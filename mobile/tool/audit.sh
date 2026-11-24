@@ -25,8 +25,7 @@ report() {
     exit 1
   fi
   if [ -n "$out" ]; then
-    while IFS= read -r line; do printf '[%s] %s
-' "$name" "$line"; done <<<"$out"
+    while IFS= read -r line; do printf '[%s] %s\n' "$name" "$line"; done <<<"$out"
     found=1
   fi
 }
@@ -39,8 +38,7 @@ filtered() {
   out="$(grep "$@")"
   rc=$?
   [ "$rc" -ge 2 ] && return 2
-  [ -n "$out" ] && printf '%s
-' "$out" | grep -vP "$filter"
+  [ -n "$out" ] && printf '%s\n' "$out" | grep -vP "$filter"
   return 0
 }
 
@@ -74,7 +72,7 @@ if [ ${#_d[@]} -gt 0 ]; then
 fi
 
 # §7.6 metinler: U+200C yok
-report "§7.6 metinler: U+200C (sıfır genişlikli birleştirmeyen)" grep -rnIF "$(printf 'â')" lib assets
+report "§7.6 metinler: U+200C (sıfır genişlikli birleştirmeyen)" grep -rnIF "$(printf '\xe2\x80\x8c')" lib assets
 
 # §9.2 renk: elle renk yok (presentation/theme hariç)
 report "§9.2 renk: kodda elle renk" filtered "presentation/theme/" -rnE "Color\(0x|(^|[^A-Za-z_])Colors\.|CupertinoColors\.|Color\.fromARGB|Color\.fromRGBO" lib --include=*.dart

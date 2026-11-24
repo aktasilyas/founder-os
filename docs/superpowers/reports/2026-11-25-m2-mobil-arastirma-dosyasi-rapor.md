@@ -27,6 +27,7 @@ Görev 2 tasarım farkları (golden ↔ `docs/flutter/ekranlar/`, 1× ölçü):
 | C2 K1 | İlgili fikir kutuda ve "Fikre git" Figma'daki gibi; Figma'daki ayrı "Gerekçeyle aş" düğmesi yerine alt satırda "Bekle / Gerekçeyle aş" ve açık gerekçe alanı; telefon ekranında alt sayfa | Brif; tek alt sayfa kalıbı (A4 ile aynı) |
 | C2 K3 | Başlık ve gövde Figma metni; "Araştırmaya dön" yok (Görev 5-6'da A5 ile gelir); alt sayfa | Brif; ekran sonraki görevde |
 | C2 K5 | Başlık ve gövde Figma metni ("8 gündür"); ilgili proje kutusu ve "Projeye git" yok (M3); bileşen düzeyinde, arka plan boş | Proje ekranı M3'te |
+| C2 K2 | Gövde brifteki metin: "Yeni proje için birini duraklat. Üçüncü proje ilk ikisini yavaşlatır." (Figma: "Go kararı kaydedilir, fikir sırada bekler. Yer açmak için bir projeyi duraklat."). K2 sayfası için golden yok (proje ekranı M3) | Plan zorunlu kıldığı metin; Figma metni davranışla (Go sonrası fikir sırada bekler) örtüşüyor |
 | A10 | Park kartında etiket "Park", altında ayrı "Yeniden bak: 12 Ocak 2027" satırı (Figma "Park · 12 Oca'da yeniden bak" tek etiket) | Brif; kısa ay adı üretilmedi (TASARIM "Metin farkları") |
 
 Görev 1 çıktıları:
@@ -48,6 +49,9 @@ Görev 1 çıktıları:
 
 ## Sorunlar
 - Görev 2: Yok. (RED notu için bkz. Kaldığı yer.)
+- Görev 2 (inceleme düzeltmesi 1): `audit.sh` yeniden yazılırken §7.6 U+200C komutundaki `printf 'â'` kaçışı bozuk baytlara (mojibake) dönüşmüş, kural sessizce devre dışı kalmıştı; `printf '[%s] %s
+'` ve `filtered` içindeki `printf '%s
+'` da gerçek satır sonuna dönmüştü. Kaçışlar f125712'deki gibi geri konuldu. Doğrulama: `lib/tmp_zw.dart` içine gerçek U+200C konunca `[§7.6 metinler: U+200C ...] lib/tmp_zw.dart:1:...` ve çıkış 1; dosya silinince "Denetim: temiz", çıkış 0. Ek: geçici `Text('a')` dosyası §7.2 bulgusu veriyor (çıkış 1).
 - Görev 1: Yok. (RED aşamasında beklenen hata: `Exception: You've bumped the schema version for your drift database but didn't provide a strategy for schema updates.`)
 - Görev 1 (inceleme düzeltmesi): drift 2.35.4 `_runMigrations` önce `onUpgrade`, sonra uygulamanın `beforeOpen`'ını çalıştırır, `PRAGMA user_version`'ı en son ve işlem dışında yazar. `createTable` `IF NOT EXISTS` olduğu için güvenliydi; üretilen `CREATE INDEX` değildi. İndeks yazıldıktan sonra `user_version` yazılana kadar (beforeOpen dahil) bir çökme/hata, her sonraki açılışta `SqliteException(1): ... index suggestions_owner_idea_status_idx already exists` ile veritabanını açılmaz bırakırdı. Düzeltildi; test bu durumu gerçek v1 dosyasıyla kurar.
 
@@ -60,5 +64,5 @@ Görev 1 çıktıları:
 - Görev 1: Yok. (Telefona güncelleme yalnızca `adb install -r` ile yapılır; v1 veriler korunur.)
 
 ## Mimara sorular
-- Görev 2: Yok.
+- Görev 2: K2 kural sayfası gövdesi Figma C2'den farklı (plan metni uygulandı, yukarıdaki tabloda). Figma metni "Go kararı kaydedilir, fikir sırada bekler. Yer açmak için bir projeyi duraklat." K2 yalnız Go kararında çıkar ve Figma metni o akışı anlatıyor; Figma metnine geçilsin mi (`ruleK2Body`)?
 - Görev 1: Yok.
