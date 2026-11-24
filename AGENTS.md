@@ -68,4 +68,5 @@ Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API 
 - Araştırma skill'i: `.claude/skills/idea-research/SKILL.md` (Codex için aynısı `.agents/skills/idea-research/SKILL.md`); dosyalar `data/research/` altına yazılır
 - Rakip ve ayrışma: `docs/rakip-ve-ayrisma.md`
 - Fikir adayları (mimarın önerdiği, havuza aktarılacak fikirler): `docs/fikir-adaylari/`
+- Flutter uygulaması (mimar notu, kapsam, kurallar): `docs/flutter/`. Sıradaki görev: `docs/flutter/mimar-notu.md`
 - Referans: `docs/reference/` (Postgres şeması, inceleme PDF'i)
