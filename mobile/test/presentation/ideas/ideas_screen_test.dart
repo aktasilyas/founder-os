@@ -120,6 +120,23 @@ void main() {
     await h.dispose(tester);
   });
 
+  testWidgets('bekleme çipi dakika tikiyle kaybolur', (tester) async {
+    final h = AppHarness(_now.subtract(const Duration(hours: 23, minutes: 59)));
+    await h.repo.capture(title: 'Yeni fikir', importance: Importance.medium);
+    h.clock.advance(const Duration(hours: 23, minutes: 59));
+
+    await h.pump(tester);
+    expect(find.text('1 sa sonra'), findsOneWidget);
+
+    // Saat ilerler; hiçbir şey geçersiz kılınmaz, yalnızca periyodik tik.
+    h.clock.advance(const Duration(minutes: 1));
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pump();
+    expect(find.textContaining('sa sonra'), findsNothing);
+
+    await h.dispose(tester);
+  });
+
   testWidgets('K1 aşıldıktan sonra iki odak kartı ve 2/1 sayacı', (
     tester,
   ) async {

@@ -235,38 +235,48 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ruleOverrideNote => 'İstisna olay kaydına yazılır.';
 
   @override
-  String get ruleK1Title => 'Aynı anda tek araştırma';
+  String get ruleK1Title => 'Araştırmada zaten bir fikir var';
 
   @override
-  String get ruleK2Title => 'En fazla iki aktif proje';
+  String get ruleK2Title => 'İki aktif proje var';
 
   @override
-  String get ruleK3Title => 'Go için araştırma dosyası';
+  String get ruleK3Title => 'Kabul edilmiş araştırma dosyası yok';
 
   @override
-  String get ruleK4Title => '24 saat bekleme';
+  String get ruleK4Title => 'Bu fikir havuzda yeni';
 
   @override
-  String get ruleK5Title => 'Kanıtsız proje';
+  String ruleK5Title(int days) {
+    return 'Bir projede $days gündür kanıt yok';
+  }
 
   @override
-  String get ruleK1Why =>
-      'İki fikri aynı anda araştırmak ikisini de yarım bırakır.';
+  String get ruleK5TitleNoEvidence => 'Bir projede hiç kanıt yok';
 
   @override
-  String get ruleK2Why => 'Üçüncü proje ilk ikisini yavaşlatır.';
+  String get ruleK1Body =>
+      'Aynı anda tek fikir araştırılır. Önce onu karara bağla.';
 
   @override
-  String get ruleK3Why =>
-      'Go kararı bir araştırmaya dayanmalı; yoksa heves karar verir.';
+  String get ruleK2Body =>
+      'Yeni proje için birini duraklat. Üçüncü proje ilk ikisini yavaşlatır.';
 
   @override
-  String get ruleK4Why =>
-      'Yeni fikrin heyecanı bir günde geçer; ertesi gün hâlâ istiyorsan araştır.';
+  String get ruleK3Body =>
+      'Go kararı araştırmaya dayanır. No-go ve park her zaman serbest.';
 
   @override
-  String get ruleK5Why =>
-      'İlerlemeyen proje varken yeni fikre geçmek ondan kaçmaktır.';
+  String ruleK4Body(int hours) {
+    return '$hours saat sonra araştırmaya alınabilir. Bekleme, hevesi gerçek ihtiyaçtan ayırmak için var.';
+  }
+
+  @override
+  String get ruleK5Body =>
+      'Yeni araştırma başlamadan önce o işi ilerlet ya da dürüstçe duraklat.';
+
+  @override
+  String get ruleGoToIdea => 'Fikre git';
 
   @override
   String get violationK1 =>
@@ -293,14 +303,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get violationK5NoEvidence =>
       'Aktif bir projede hiç kanıtla kapanan adım yok. Önce onu ilerlet ya da duraklat.';
-
-  @override
-  String ruleK1Researching(String title) {
-    return 'Araştırmadaki fikir: $title';
-  }
-
-  @override
-  String get ruleGoToResearching => 'Araştırmadakine git';
 
   @override
   String get decisionTitle => 'Bu fikir yapılmalı mı?';
@@ -348,6 +350,11 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String tagWithNote(String tag, String note) {
     return '$tag · $note';
+  }
+
+  @override
+  String revisitLine(String date) {
+    return 'Yeniden bak: $date';
   }
 
   @override

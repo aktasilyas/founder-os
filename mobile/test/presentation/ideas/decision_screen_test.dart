@@ -12,6 +12,7 @@ import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/common/format.dart';
+import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/stale_notice.dart';
 import 'package:founder_os/presentation/ideas/decided_ideas_screen.dart';
 import 'package:founder_os/presentation/ideas/decision_screen.dart';
@@ -84,8 +85,6 @@ void main() {
       await _tapSubmit(tester, l);
 
       expect(find.text(l.ruleK3Title), findsOneWidget);
-      await tester.tap(find.text(l.ruleOverride));
-      await tester.pumpAndSettle();
       await tester.enterText(
         find.descendant(
           of: find.byType(BottomSheet),
@@ -251,9 +250,18 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('counter-decided')));
     await tester.pumpAndSettle();
     expect(
-      find.text(l.tagWithNote(l.statusParked, l.revisitOn('12 Ocak 2027'))),
+      find.descendant(
+        of: find
+            .ancestor(
+              of: find.text(l.revisitLine('12 Ocak 2027')),
+              matching: find.byType(InkWell),
+            )
+            .first,
+        matching: find.text(l.statusParked),
+      ),
       findsOneWidget,
     );
+    expect(find.text(l.revisitLine('12 Ocak 2027')), findsOneWidget);
 
     await h.dispose(tester);
   });
@@ -302,13 +310,59 @@ void main() {
       expect(find.byType(StaleNotice), findsNothing);
     },
   );
+
+  testWidgets(
+    'beklenmeyen hata: Error türü de LoadFailure ve Yenile gösterir',
+    (tester) async {
+      final repo = _StaleRepository(
+        Idea(
+          id: 'x',
+          title: 'Hatalı fikir',
+          pitch: '',
+          importance: Importance.medium,
+          status: IdeaStatus.researching,
+          revisitAt: null,
+          createdAt: _now,
+          pooledAt: _now,
+          researchStartedAt: _now,
+          decidedAt: null,
+        ),
+        error: StateError('disk'),
+      );
+      await pumpApp(
+        tester,
+        const DecisionScreen(ideaId: 'x'),
+        overrides: [
+          ideaRepositoryProvider.overrideWithValue(repo),
+          clockProvider.overrideWithValue(FixedClock(_now)),
+        ],
+      );
+
+      await tester.tap(find.byKey(const ValueKey('verdict-noGo')));
+      await tester.enterText(find.byKey(_rationale), 'Gerekçe');
+      await tester.pumpAndSettle();
+      await _tapSubmit(tester, l);
+
+      expect(find.byType(StaleNotice), findsNothing);
+      expect(find.byType(LoadFailure), findsOneWidget);
+      expect(find.text(l.unexpectedError('decide')), findsOneWidget);
+      expect(find.text(l.refresh), findsOneWidget);
+
+      await tester.tap(find.text(l.refresh));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoadFailure), findsNothing);
+    },
+  );
 }
 
-/// `decide` her çağrıda `StaleStateError` atar.
+/// `decide` her çağrıda hata atar (varsayılan `StaleStateError`).
 class _StaleRepository implements IdeaRepository {
-  _StaleRepository(this.idea);
+  _StaleRepository(this.idea, {this.error});
 
   final Idea idea;
+
+  /// Verilmezse `StaleStateError` atılır.
+  final Object? error;
   int calls = 0;
   IdeaStatus? expected;
 
@@ -330,7 +384,7 @@ class _StaleRepository implements IdeaRepository {
   }) async {
     calls++;
     expected = expectedStatus;
-    throw StaleStateError(ideaId);
+    throw error ?? StaleStateError(ideaId);
   }
 
   @override

@@ -466,65 +466,77 @@ abstract class AppLocalizations {
   /// **'İstisna olay kaydına yazılır.'**
   String get ruleOverrideNote;
 
-  /// K1 kural başlığı.
+  /// K1 kural sayfası başlığı.
   ///
   /// In tr, this message translates to:
-  /// **'Aynı anda tek araştırma'**
+  /// **'Araştırmada zaten bir fikir var'**
   String get ruleK1Title;
 
-  /// K2 kural başlığı.
+  /// K2 kural sayfası başlığı.
   ///
   /// In tr, this message translates to:
-  /// **'En fazla iki aktif proje'**
+  /// **'İki aktif proje var'**
   String get ruleK2Title;
 
-  /// K3 kural başlığı.
+  /// K3 kural sayfası başlığı.
   ///
   /// In tr, this message translates to:
-  /// **'Go için araştırma dosyası'**
+  /// **'Kabul edilmiş araştırma dosyası yok'**
   String get ruleK3Title;
 
-  /// K4 kural başlığı.
+  /// K4 kural sayfası başlığı.
   ///
   /// In tr, this message translates to:
-  /// **'24 saat bekleme'**
+  /// **'Bu fikir havuzda yeni'**
   String get ruleK4Title;
 
-  /// K5 kural başlığı.
+  /// K5 kural sayfası başlığı.
   ///
   /// In tr, this message translates to:
-  /// **'Kanıtsız proje'**
-  String get ruleK5Title;
+  /// **'Bir projede {days} gündür kanıt yok'**
+  String ruleK5Title(int days);
 
-  /// K1 kuralının nedeni.
+  /// K5 kural sayfası başlığı, hiç kanıt yokken.
   ///
   /// In tr, this message translates to:
-  /// **'İki fikri aynı anda araştırmak ikisini de yarım bırakır.'**
-  String get ruleK1Why;
+  /// **'Bir projede hiç kanıt yok'**
+  String get ruleK5TitleNoEvidence;
 
-  /// K2 kuralının nedeni.
+  /// K1 kural sayfası gövdesi.
   ///
   /// In tr, this message translates to:
-  /// **'Üçüncü proje ilk ikisini yavaşlatır.'**
-  String get ruleK2Why;
+  /// **'Aynı anda tek fikir araştırılır. Önce onu karara bağla.'**
+  String get ruleK1Body;
 
-  /// K3 kuralının nedeni.
+  /// K2 kural sayfası gövdesi.
   ///
   /// In tr, this message translates to:
-  /// **'Go kararı bir araştırmaya dayanmalı; yoksa heves karar verir.'**
-  String get ruleK3Why;
+  /// **'Yeni proje için birini duraklat. Üçüncü proje ilk ikisini yavaşlatır.'**
+  String get ruleK2Body;
 
-  /// K4 kuralının nedeni.
+  /// K3 kural sayfası gövdesi.
   ///
   /// In tr, this message translates to:
-  /// **'Yeni fikrin heyecanı bir günde geçer; ertesi gün hâlâ istiyorsan araştır.'**
-  String get ruleK4Why;
+  /// **'Go kararı araştırmaya dayanır. No-go ve park her zaman serbest.'**
+  String get ruleK3Body;
 
-  /// K5 kuralının nedeni.
+  /// K4 kural sayfası gövdesi.
   ///
   /// In tr, this message translates to:
-  /// **'İlerlemeyen proje varken yeni fikre geçmek ondan kaçmaktır.'**
-  String get ruleK5Why;
+  /// **'{hours} saat sonra araştırmaya alınabilir. Bekleme, hevesi gerçek ihtiyaçtan ayırmak için var.'**
+  String ruleK4Body(int hours);
+
+  /// K5 kural sayfası gövdesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni araştırma başlamadan önce o işi ilerlet ya da dürüstçe duraklat.'**
+  String get ruleK5Body;
+
+  /// K1 kural sayfasındaki eylem: araştırmadaki fikre gider.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fikre git'**
+  String get ruleGoToIdea;
 
   /// K1 ihlal metni.
   ///
@@ -561,18 +573,6 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Aktif bir projede hiç kanıtla kapanan adım yok. Önce onu ilerlet ya da duraklat.'**
   String get violationK5NoEvidence;
-
-  /// K1 kartında araştırmadaki fikrin adı.
-  ///
-  /// In tr, this message translates to:
-  /// **'Araştırmadaki fikir: {title}'**
-  String ruleK1Researching(String title);
-
-  /// K1 kartındaki eylem.
-  ///
-  /// In tr, this message translates to:
-  /// **'Araştırmadakine git'**
-  String get ruleGoToResearching;
 
   /// Karar sayfası başlığı.
   ///
@@ -663,6 +663,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'{tag} · {note}'**
   String tagWithNote(String tag, String note);
+
+  /// Park kartında etiketin altındaki ayrı satır.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeniden bak: {date}'**
+  String revisitLine(String date);
 
   /// Yeniden bakma satırı.
   ///

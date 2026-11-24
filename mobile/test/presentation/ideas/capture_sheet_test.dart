@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/ideas/idea.dart';
+import 'package:founder_os/domain/ideas/idea_repository.dart';
+import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/load_failure.dart';
+import 'package:founder_os/presentation/ideas/capture_sheet.dart';
+import 'package:founder_os/presentation/ideas/idea_providers.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/pump_app.dart';
 
 final _now = DateTime.utc(2026, 12, 1, 12);
 final _titleField = find.byKey(const ValueKey('capture-title'));
@@ -132,4 +139,50 @@ void main() {
 
     await h.dispose(tester);
   });
+
+  testWidgets('capture: beklenmeyen hata LoadFailure ve Yenile gösterir', (
+    tester,
+  ) async {
+    final repo = _ThrowingRepository();
+    await pumpApp(
+      tester,
+      const CaptureSheet(),
+      overrides: [ideaRepositoryProvider.overrideWithValue(repo)],
+    );
+    await tester.enterText(_titleField, 'Not uygulamasına sesli özet');
+    await tester.pump();
+    await tester.tap(find.text(l.captureSubmit));
+    await tester.pumpAndSettle();
+
+    expect(repo.calls, 1);
+    expect(find.byType(LoadFailure), findsOneWidget);
+    expect(find.text(l.unexpectedError('capture')), findsOneWidget);
+    expect(find.text(l.refresh), findsOneWidget);
+    // Düğme yeniden etkin; yazı korunur.
+    expect(_submit(tester, l).onPressed, isNotNull);
+
+    await tester.tap(find.text(l.refresh));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoadFailure), findsNothing);
+    expect(find.text('Not uygulamasına sesli özet'), findsOneWidget);
+  });
+}
+
+/// `capture` her çağrıda `StateError` (bir `Error`) atar.
+class _ThrowingRepository implements IdeaRepository {
+  int calls = 0;
+
+  @override
+  Future<Idea> capture({
+    required String title,
+    String pitch = '',
+    required Importance importance,
+  }) async {
+    calls++;
+    throw StateError('disk');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError(invocation.memberName.toString());
 }

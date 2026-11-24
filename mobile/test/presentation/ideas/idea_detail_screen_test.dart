@@ -104,7 +104,6 @@ void main() {
       expect(find.text(l.ruleK4Title), findsOneWidget);
       expect(find.text(l.ruleK1Title), findsNothing);
 
-      await _tap(tester, _inSheet(find.text(l.ruleOverride)));
       await tester.enterText(
         _inSheet(find.byType(TextField)),
         'Rakip dün çıktı',
@@ -155,10 +154,10 @@ void main() {
       expect(k1, findsOneWidget);
       expect(k4, findsOneWidget);
       expect(tester.getTopLeft(k1).dy, lessThan(tester.getTopLeft(k4).dy));
-      expect(find.text(l.ruleK1Researching('Kalem SDK')), findsOneWidget);
+      expect(_inSheet(find.text('Kalem SDK')), findsOneWidget);
 
-      // "Araştırmadakine git" araştırmadaki fikrin detayını açar.
-      await _tap(tester, find.text(l.ruleGoToResearching));
+      // "Fikre git" araştırmadaki fikrin detayını açar.
+      await _tap(tester, find.text(l.ruleGoToIdea));
       expect(find.byType(BottomSheet), findsNothing);
       final top = find.byType(IdeaDetailScreen).last;
       expect(tester.widget<IdeaDetailScreen>(top).ideaId, research.id);

@@ -3,8 +3,6 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:founder_os/domain/ideas/violation.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
-import 'package:founder_os/presentation/common/info_row.dart';
-import 'package:founder_os/presentation/common/status_tag.dart';
 import 'package:founder_os/presentation/common/violation_text.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
@@ -19,8 +17,9 @@ IconData _ruleIcon(Violation v) => switch (v) {
   K5Violation() => LucideIcons.clock,
 };
 
-/// Kural sayfası. "Bekle" ya da kapatma `null`; "Gerekçeyle aş" ilk dokunuşta
-/// gerekçe alanını açar, ikinci dokunuş kırpılmış gerekçeyi döndürür.
+/// Kural sayfası. "Bekle" ya da kapatma `null`; gerekçe alanı açık gelir ve
+/// "Gerekçeyle aş" gerekçe boşken pasiftir, doluyken kırpılmış gerekçeyi
+/// döndürür.
 Future<String?> showRuleSheet(
   BuildContext context, {
   required List<Violation> violations,
@@ -28,36 +27,28 @@ Future<String?> showRuleSheet(
   VoidCallback? onGoToResearching,
 }) {
   final l = AppLocalizations.of(context);
-  final hasK1 = violations.any((v) => v is K1Violation);
   return _showSheet(
     context,
     (sheetContext) => _GateSheet(
       header: [
-        for (final v in violations) _RuleCard(violation: v),
-        if (hasK1 && researchingTitle != null) ...[
-          InfoRow(
-            icon: LucideIcons.lightbulb,
-            text: l.ruleK1Researching(researchingTitle),
-            tone: StatusTone.neutral,
+        for (final v in violations)
+          _RuleCard(
+            violation: v,
+            researchingTitle: v is K1Violation ? researchingTitle : null,
+            onGoToResearching: v is K1Violation && onGoToResearching != null
+                ? () {
+                    Navigator.of(sheetContext).pop();
+                    onGoToResearching();
+                  }
+                : null,
           ),
-          if (onGoToResearching != null) ...[
-            const SizedBox(height: AppSpacing.s),
-            PrimaryButton(
-              label: l.ruleGoToResearching,
-              onPressed: () {
-                Navigator.of(sheetContext).pop();
-                onGoToResearching();
-              },
-            ),
-          ],
-        ],
       ],
       reasonLabel: l.ruleReasonLabel,
       reasonHint: l.ruleReasonHint,
       note: l.ruleOverrideNote,
       cancelLabel: l.ruleWait,
       confirmLabel: l.ruleOverride,
-      startOpen: false,
+      startOpen: true,
       warning: true,
     ),
   );
@@ -118,42 +109,43 @@ Future<String?> _showSheet(BuildContext context, WidgetBuilder builder) {
 }
 
 class _RuleCard extends StatelessWidget {
-  const _RuleCard({required this.violation});
+  const _RuleCard({
+    required this.violation,
+    this.researchingTitle,
+    this.onGoToResearching,
+  });
 
   final Violation violation;
+
+  /// K1: araştırmadaki fikrin adı; verilirse kutuda gösterilir.
+  final String? researchingTitle;
+
+  /// K1: "Fikre git"; verilirse eylem düğmesi ve kutunun dokunuşu olur.
+  final VoidCallback? onGoToResearching;
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
+    final related = researchingTitle;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.m),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: c.statusHoldBg,
-                  borderRadius: BorderRadius.circular(AppRadius.field),
-                ),
-                child: SizedBox.square(
-                  dimension: AppSpacing.minTouch,
-                  child: Icon(
-                    _ruleIcon(violation),
-                    color: c.statusHoldFg,
-                    size: 22,
-                  ),
-                ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: c.statusHoldBg,
+              borderRadius: BorderRadius.circular(AppRadius.field),
+            ),
+            child: SizedBox.square(
+              dimension: AppSpacing.minTouch,
+              child: Icon(
+                _ruleIcon(violation),
+                color: c.statusHoldFg,
+                size: 22,
               ),
-              const Spacer(),
-              StatusTag(
-                label: violation.rule,
-                tone: StatusTone.hold,
-                small: true,
-              ),
-            ],
+            ),
           ),
           const SizedBox(height: AppSpacing.inner),
           Text(
@@ -162,15 +154,71 @@ class _RuleCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            violationMessage(l, violation),
+            ruleBody(l, violation),
             style: AppTextStyles.body.copyWith(color: c.textSecondary),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            ruleWhy(l, violation),
-            style: AppTextStyles.bodySmall.copyWith(color: c.textMuted),
-          ),
+          if (related != null) ...[
+            const SizedBox(height: AppSpacing.inner),
+            _RelatedBox(title: related, onTap: onGoToResearching),
+          ],
+          if (onGoToResearching != null) ...[
+            const SizedBox(height: AppSpacing.s),
+            SizedBox(
+              width: double.infinity,
+              child: PrimaryButton(
+                label: l.ruleGoToIdea,
+                onPressed: onGoToResearching,
+              ),
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// K1'de ilgili öğe: başlık ve sağda chevron, kutu içinde (C2).
+class _RelatedBox extends StatelessWidget {
+  const _RelatedBox({required this.title, required this.onTap});
+
+  final String title;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final radius = BorderRadius.circular(AppRadius.listCard);
+    return Material(
+      color: c.bgField,
+      borderRadius: radius,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.m,
+              vertical: AppSpacing.inner,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.cardTitle.copyWith(
+                      color: c.textPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s),
+                Icon(LucideIcons.chevron_right, size: 18, color: c.textMuted),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

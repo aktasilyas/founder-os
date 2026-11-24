@@ -2,55 +2,37 @@ import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
-import 'package:founder_os/domain/ideas/idea_errors.dart';
 import 'package:founder_os/domain/ideas/idea_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/domain/ideas/violation.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/action_error.dart';
 import 'package:founder_os/presentation/common/rule_sheet.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
 import 'package:go_router/go_router.dart';
 
-/// Detay ekranında bir eylemin bıraktığı sorun: bayat durum ya da
-/// beklenmeyen hata. Ekran bunu tek satırlık uyarıyla gösterir.
-@immutable
-sealed class IdeaActionIssue {
-  const IdeaActionIssue();
-}
-
-final class StaleIssue extends IdeaActionIssue {
-  const StaleIssue();
-}
-
-final class FailedIssue extends IdeaActionIssue {
-  const FailedIssue(this.code, this.error);
-
-  final String code;
-  final Object error;
-}
-
-class IdeaActionIssueNotifier extends Notifier<IdeaActionIssue?> {
+class IdeaActionIssueNotifier extends Notifier<ActionIssue?> {
   IdeaActionIssueNotifier(this.ideaId);
 
   final String ideaId;
 
   @override
-  IdeaActionIssue? build() => null;
+  ActionIssue? build() => null;
 
-  void report(IdeaActionIssue issue) => state = issue;
+  void report(ActionIssue issue) => state = issue;
 
   void clear() => state = null;
 }
 
 /// Fikir başına son eylem sorunu; ekran kapanınca düşer.
 final ideaActionIssueProvider = NotifierProvider.autoDispose
-    .family<IdeaActionIssueNotifier, IdeaActionIssue?, String>(
+    .family<IdeaActionIssueNotifier, ActionIssue?, String>(
       IdeaActionIssueNotifier.new,
     );
 
-/// Depo çağrısını sarar: hata eşlemesi `InvalidTransitionError` ve
-/// `StaleStateError` -> bayat durum, `NotFoundError` -> `/fikirler`,
-/// diğerleri -> "Bir şey ters gitti (kod)".
+/// Depo çağrısını sarar; hata `mapActionError` ile eşlenir: bayat durum ->
+/// uyarı ve "Yenile", `NotFoundError` -> `/fikirler`, diğerleri (`Error` dahil)
+/// -> "Bir şey ters gitti (kod)".
 Future<void> _guard(
   BuildContext context,
   WidgetRef ref,
@@ -62,15 +44,14 @@ Future<void> _guard(
   issue.clear();
   try {
     await body();
-  } on NotFoundError {
-    if (context.mounted) GoRouter.of(context).go('/fikirler');
-  } on InvalidTransitionError {
-    if (context.mounted) issue.report(const StaleIssue());
-  } on StaleStateError {
-    if (context.mounted) issue.report(const StaleIssue());
-  } on Exception catch (e) {
-    // Ayrıntı `LoadFailure` içinde, hata başına bir kez debug günlüğüne yazılır.
-    if (context.mounted) issue.report(FailedIssue(code, e));
+  } on Object catch (e) {
+    if (!context.mounted) return;
+    switch (mapActionError(e, code: code)) {
+      case NotFoundIssue():
+        GoRouter.of(context).go('/fikirler');
+      case final ActionIssue mapped:
+        issue.report(mapped);
+    }
   }
 }
 

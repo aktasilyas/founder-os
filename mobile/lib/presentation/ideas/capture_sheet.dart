@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,15 +5,19 @@ import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_errors.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/action_error.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/common/importance_selector.dart';
 import 'package:founder_os/presentation/common/info_row.dart';
+import 'package:founder_os/presentation/common/load_failure.dart';
+import 'package:founder_os/presentation/common/stale_notice.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_motion.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
+import 'package:go_router/go_router.dart';
 
 /// A2 · Fikir yakala. Her sekmeden açılır; alt gezinmenin de üstünü örter.
 Future<void> showCaptureSheet(BuildContext context) {
@@ -48,11 +51,17 @@ class _CaptureSheetState extends ConsumerState<CaptureSheet> {
   bool _pitchOpen = false;
   bool _busy = false;
   String? _error;
+  ActionIssue? _issue;
 
   @override
   void initState() {
     super.initState();
-    _title.addListener(() => setState(() => _error = null));
+    _title.addListener(
+      () => setState(() {
+        _error = null;
+        _issue = null;
+      }),
+    );
   }
 
   @override
@@ -71,6 +80,7 @@ class _CaptureSheetState extends ConsumerState<CaptureSheet> {
     setState(() {
       _busy = true;
       _error = null;
+      _issue = null;
     });
     var closed = false;
     try {
@@ -87,14 +97,24 @@ class _CaptureSheetState extends ConsumerState<CaptureSheet> {
       }
     } on ValidationError {
       _error = l.fieldErrorTitle;
-    } on Exception catch (e) {
-      if (kDebugMode) debugPrint('CaptureSheet: $e');
-      _error = l.unexpectedError('capture');
+    } on Object catch (e) {
+      switch (mapActionError(e, code: 'capture')) {
+        case NotFoundIssue():
+          if (mounted) {
+            closed = true;
+            Navigator.of(context).pop();
+            GoRouter.of(context).go('/fikirler');
+          }
+        case final ActionIssue issue:
+          _issue = issue;
+      }
     } finally {
       // Sayfa açık kalıyorsa düğme her durumda yeniden etkin olur.
       if (mounted && !closed) setState(() => _busy = false);
     }
   }
+
+  void _refresh() => setState(() => _issue = null);
 
   @override
   Widget build(BuildContext context) {
@@ -151,6 +171,17 @@ class _CaptureSheetState extends ConsumerState<CaptureSheet> {
             helperColor: _error == null ? c.textMuted : c.statusNoGoFg,
             onDone: _submit,
           ),
+          if (_issue case final issue?) ...[
+            const SizedBox(height: AppSpacing.s),
+            switch (issue) {
+              UnexpectedIssue(:final code, :final error) => LoadFailure(
+                error: error ?? code,
+                code: code,
+                onRefresh: _refresh,
+              ),
+              _ => StaleNotice(onRefresh: _refresh),
+            },
+          ],
           const SizedBox(height: AppSpacing.section),
           Text(
             l.importanceLegend,

@@ -4,6 +4,7 @@ import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_rules.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/action_error.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/common/importance_dots.dart';
@@ -320,7 +321,7 @@ class _ActionBar extends StatelessWidget {
     required this.child,
   });
 
-  final IdeaActionIssue? issue;
+  final ActionIssue? issue;
   final VoidCallback onRefresh;
   final Widget child;
 
@@ -352,15 +353,16 @@ class _ActionBar extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: AppSpacing.s),
                 child: StaleNotice(onRefresh: onRefresh),
               ),
-              FailedIssue(:final code, :final error) => Padding(
+              UnexpectedIssue(:final code, :final error) => Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.s),
                 child: LoadFailure(
-                  error: error,
+                  error: error ?? code,
                   code: code,
                   onRefresh: onRefresh,
                 ),
               ),
-              null => const SizedBox.shrink(),
+              // Bulunamadı eylemde `/fikirler`'e gider; çubukta satır yok.
+              NotFoundIssue() || null => const SizedBox.shrink(),
             },
             child,
           ],

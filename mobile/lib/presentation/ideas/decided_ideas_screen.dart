@@ -172,10 +172,10 @@ class _DecidedCard extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final verdict = _verdictOf(idea.status)!;
     final rationale = ref.watch(ideaDecisionProvider(idea.id)).value?.rationale;
-    final revisitAt = idea.revisitAt;
+    // Park'ta tarih etikette değil, altında ayrı satırda (A10).
+    final revisitAt = verdict == Verdict.parked ? idea.revisitAt : null;
     final note = switch (verdict) {
       Verdict.go => l.queued,
-      Verdict.parked when revisitAt != null => l.revisitOn(utcDate(revisitAt)),
       _ => null,
     };
     final label = verdictLabel(l, verdict);
@@ -221,6 +221,16 @@ class _DecidedCard extends ConsumerWidget {
                     ),
                   ],
                 ),
+                if (revisitAt != null) ...[
+                  const SizedBox(height: AppSpacing.s),
+                  Text(
+                    l.revisitLine(utcDate(revisitAt)),
+                    style: AppTextStyles.label.copyWith(
+                      color: c.textMuted,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.inner),
                 Text(
                   idea.title,

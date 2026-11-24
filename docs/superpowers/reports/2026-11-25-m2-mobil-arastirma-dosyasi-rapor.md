@@ -4,7 +4,30 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 1 bitti (fix(mobile-data): idempotent v1 to v2 migration), sıradaki Görev 2.
+Görev 2 bitti (fix(mobile-ui): figma rule sheet copy, park line, unified action errors), sıradaki Görev 3.
+
+Görev 2 çıktıları (A19, A20):
+- Kural sayfası Figma'ya geçti: K kod etiketi yok, başlık durumu söylüyor, gövde tek paragraf (`ruleK1..K5Title/Body`, `ruleK5TitleNoEvidence`; `ruleK*Why` ve `ruleK1Researching` silindi; `ruleGoToResearching` yerine `ruleGoToIdea` = "Fikre git"). K1'de ilgili fikir kutuda (başlık + chevron, dokununca fikre gider), altında "Fikre git". Gerekçe alanı açık gelir; "Gerekçeyle aş" boşken pasif. `ruleWhy` kalktı, yerine `ruleBody`; `violationMessage` (web'le birebir) kaldı.
+- A10: Park kartında etiket yalnız "Park", altında ayrı satır `revisitLine` ("Yeniden bak: 12 Ocak 2027", `utcDate`). `revisitOn` detay ekranındaki karar kartında duruyor.
+- `presentation/common/action_error.dart`: `sealed ActionIssue` (`StaleIssue`, `NotFoundIssue`, `UnexpectedIssue(code)`) ve `mapActionError(Object, {code})`. Detay (`idea_actions.dart` `_guard`, `idea_detail_screen.dart`), karar ve yakalama ekranları bu tek eşlemeyi kullanır; `Error` türleri artık yakalanır. Eski `IdeaActionIssue`/`FailedIssue` kaldırıldı.
+- Karar ekranı: `NotFoundError` artık `/fikirler`'e gider (bayat uyarısı değil); beklenmeyen hata `LoadFailure` + "Yenile". Yakalama sayfası: beklenmeyen hata `LoadFailure` + "Yenile" (yazı korunur), bayat `StaleNotice`, bulunamadı `/fikirler`.
+- `nowProvider` (`idea_providers.dart`): `StreamController` + `Timer.periodic` + `WidgetsBindingObserver`; `AppLifecycleState.resumed` hemen yeni değer yayar.
+- `tool/audit.sh`: `report KURAL komut...` komutu kendisi çalıştırır; çıkış kodu 2 ise "denetim komutu hata verdi: <kural>" yazıp 1 ile çıkar (süzgeçli üç denetim `filtered` ile aynı güvenceyi verir). Elle doğrulama: geçici bozuk desen (`grep -n "[android" ...` ve `-rn "[Duration"`) → "denetim komutu hata verdi: §14.1 ağ: ..." / "§10.2 hareket: ..." ve çıkış 1; geçici `print(` dosyası → "BULGU VAR", çıkış 1; gerçek betik "Denetim: temiz", çıkış 0. §9.2 renk deseni M1 raporundaki öneriyle güncellendi (`(^|[^A-Za-z_])Colors\.|CupertinoColors\.`; `Colors.red` ve `CupertinoColors.red` yakalanıyor, `AppColors.` yakalanmıyor).
+- `docs/flutter/web-farklari.md` oluşturuldu (kural sayfası metinleri, A10 Park satırı).
+- Golden'lar yenilendi: `A4.png`, `C2-K1.png`, `C2-K3.png`, `C2-K5.png`, `A10.png` (diğerleri bayt bayt aynı). Kural sayfası golden'larında metin imleci/odak titremesini önlemek için ekran çekmeden önce odak bırakılıyor.
+- RED: yeni testler derlenemedi (eksik `action_error.dart`, `ruleBody`, `revisitLine`, `ruleGoToIdea`); derleme sorunu dışında gerçek davranış kırmızısı: `nowProvider ön plana dönüşte yeni değer yayar` ("Expected: DateTime 14:00, Actual: 12:00" benzeri, ön plana dönüşte değer yenilenmedi). GREEN: `flutter test` 134 test geçti.
+- Doğrulama (`mobile/`): `dart format --set-exit-if-changed lib test` 0 değişiklik; `flutter analyze` sorun yok; `flutter test` 134 test geçti; `bash tool/audit.sh` "Denetim: temiz"; `flutter build apk --debug` başarılı.
+- Yeni paket yok.
+
+Görev 2 tasarım farkları (golden ↔ `docs/flutter/ekranlar/`, 1× ölçü):
+
+| Ekran | Fark | Neden |
+|---|---|---|
+| A4 | K kod etiketi yok; başlık ve gövde Figma metni. Gerekçe alanı açık, "Gerekçeyle aş" pasif; sayfa üst kenarı Figma'dan yüksek (alan açık olduğu için) | Mimar kararı (M1 sorusu); gerekçe alanı brif |
+| C2 K1 | İlgili fikir kutuda ve "Fikre git" Figma'daki gibi; Figma'daki ayrı "Gerekçeyle aş" düğmesi yerine alt satırda "Bekle / Gerekçeyle aş" ve açık gerekçe alanı; telefon ekranında alt sayfa | Brif; tek alt sayfa kalıbı (A4 ile aynı) |
+| C2 K3 | Başlık ve gövde Figma metni; "Araştırmaya dön" yok (Görev 5-6'da A5 ile gelir); alt sayfa | Brif; ekran sonraki görevde |
+| C2 K5 | Başlık ve gövde Figma metni ("8 gündür"); ilgili proje kutusu ve "Projeye git" yok (M3); bileşen düzeyinde, arka plan boş | Proje ekranı M3'te |
+| A10 | Park kartında etiket "Park", altında ayrı "Yeniden bak: 12 Ocak 2027" satırı (Figma "Park · 12 Oca'da yeniden bak" tek etiket) | Brif; kısa ay adı üretilmedi (TASARIM "Metin farkları") |
 
 Görev 1 çıktıları:
 - `mobile/build.yaml`: `drift_dev` seçenekleri (`databases: founder_os: lib/data/db/app_database.dart`, `schema_dir: drift_schemas/`, `test_dir: test/drift/`).
@@ -16,19 +39,26 @@ Görev 1 çıktıları:
 - Yeni paket yok (drift 2.35.4, drift_dev 2.35.3, sqlite3 3.9.2 aynı).
 
 ## Plandan sapmalar
+- Görev 2: `mapActionError(Object error)` imzasına isteğe bağlı adlandırılmış `code` parametresi eklendi (varsayılan `'unexpected'`); brif "çağıranın kodu" dediği halde imza tek argümanlıydı. `UnexpectedIssue(String code, {Object? error})` hata nesnesini debug günlüğü için taşır; eşitlik yalnız `code`'a bakar.
+- Görev 2: K1'in ilgili fikir kutusu ve "Fikre git" düğmesi, eski sürümdeki gibi tüm kartlardan sonra değil K1 kartının içinde duruyor (Figma). K1 yokken ya da `onGoToResearching` verilmeyince (karar ekranı) kutu ve düğme çizilmez.
+- Görev 2: `audit.sh` §9.2 deseni M1 raporundaki (A19) öneriye çekildi; brif yalnızca çıkış kodu 2 işlemesini istiyordu.
 - Görev 1 (inceleme düzeltmesi): Brifteki `await m.createIndex(schema.suggestionsOwnerIdeaStatusIdx)` yerine `customStatement('CREATE INDEX IF NOT EXISTS ...')` ve adımlar `transaction` içinde; üretilen indeks komutu `IF NOT EXISTS` içermediği için yarıda kalan geçiş tekrarında düşüyordu.
 - Görev 1: Brif üretilen adım dosyasını `lib/data/db/schema_steps.dart` diye adlandırıyor; `drift_dev make-migrations` (2.35.3) dosyayı veritabanı dosyasının yanına `lib/data/db/app_database.steps.dart` adıyla yazıyor ve bu ad ayarlanamıyor. Üretilen ad korundu (elle yeniden adlandırmak her `make-migrations` çalışmasında dosyayı ikiler).
 - Görev 1: Üretilen geçiş testi `AppDatabase(schema.newConnection())` çağırıyor; `AppDatabase` zorunlu `clock` aldığı için testte `AppDatabase(e, clock: FixedClock(t0))` sarmalayıcısı kullanıldı. Üretim kodu değişmedi.
 
 ## Sorunlar
+- Görev 2: Yok. (RED notu için bkz. Kaldığı yer.)
 - Görev 1: Yok. (RED aşamasında beklenen hata: `Exception: You've bumped the schema version for your drift database but didn't provide a strategy for schema updates.`)
 - Görev 1 (inceleme düzeltmesi): drift 2.35.4 `_runMigrations` önce `onUpgrade`, sonra uygulamanın `beforeOpen`'ını çalıştırır, `PRAGMA user_version`'ı en son ve işlem dışında yazar. `createTable` `IF NOT EXISTS` olduğu için güvenliydi; üretilen `CREATE INDEX` değildi. İndeks yazıldıktan sonra `user_version` yazılana kadar (beforeOpen dahil) bir çökme/hata, her sonraki açılışta `SqliteException(1): ... index suggestions_owner_idea_status_idx already exists` ile veritabanını açılmaz bırakırdı. Düzeltildi; test bu durumu gerçek v1 dosyasıyla kurar.
 
 ## Ertelenen bulgular
+- Görev 2: Karar ve yakalama ekranlarında `NotFoundIssue` → `/fikirler` yolu için widget testi yok (`context.go` için yönlendirici gerekir); eşleme `action_error_test.dart` ile, yönlendirme kodu elle incelemeyle doğrulandı.
 - Görev 1: Yok. (İlk raporda yazılan yarıda kalan geçiş riski yanlış yeri gösteriyordu ve ertelenmedi; düzeltildi, bkz. Sorunlar.)
 
 ## İlyas'tan beklenen
+- Görev 2: Yok. (Telefona güncelleme yalnızca `adb install -r` ile.)
 - Görev 1: Yok. (Telefona güncelleme yalnızca `adb install -r` ile yapılır; v1 veriler korunur.)
 
 ## Mimara sorular
+- Görev 2: Yok.
 - Görev 1: Yok.

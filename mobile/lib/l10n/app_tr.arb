@@ -314,45 +314,63 @@
   "@ruleOverrideNote": {
     "description": "İstisna notu."
   },
-  "ruleK1Title": "Aynı anda tek araştırma",
+  "ruleK1Title": "Araştırmada zaten bir fikir var",
   "@ruleK1Title": {
-    "description": "K1 kural başlığı."
+    "description": "K1 kural sayfası başlığı."
   },
-  "ruleK2Title": "En fazla iki aktif proje",
+  "ruleK2Title": "İki aktif proje var",
   "@ruleK2Title": {
-    "description": "K2 kural başlığı."
+    "description": "K2 kural sayfası başlığı."
   },
-  "ruleK3Title": "Go için araştırma dosyası",
+  "ruleK3Title": "Kabul edilmiş araştırma dosyası yok",
   "@ruleK3Title": {
-    "description": "K3 kural başlığı."
+    "description": "K3 kural sayfası başlığı."
   },
-  "ruleK4Title": "24 saat bekleme",
+  "ruleK4Title": "Bu fikir havuzda yeni",
   "@ruleK4Title": {
-    "description": "K4 kural başlığı."
+    "description": "K4 kural sayfası başlığı."
   },
-  "ruleK5Title": "Kanıtsız proje",
+  "ruleK5Title": "Bir projede {days} gündür kanıt yok",
   "@ruleK5Title": {
-    "description": "K5 kural başlığı."
+    "description": "K5 kural sayfası başlığı.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   },
-  "ruleK1Why": "İki fikri aynı anda araştırmak ikisini de yarım bırakır.",
-  "@ruleK1Why": {
-    "description": "K1 kuralının nedeni."
+  "ruleK5TitleNoEvidence": "Bir projede hiç kanıt yok",
+  "@ruleK5TitleNoEvidence": {
+    "description": "K5 kural sayfası başlığı, hiç kanıt yokken."
   },
-  "ruleK2Why": "Üçüncü proje ilk ikisini yavaşlatır.",
-  "@ruleK2Why": {
-    "description": "K2 kuralının nedeni."
+  "ruleK1Body": "Aynı anda tek fikir araştırılır. Önce onu karara bağla.",
+  "@ruleK1Body": {
+    "description": "K1 kural sayfası gövdesi."
   },
-  "ruleK3Why": "Go kararı bir araştırmaya dayanmalı; yoksa heves karar verir.",
-  "@ruleK3Why": {
-    "description": "K3 kuralının nedeni."
+  "ruleK2Body": "Yeni proje için birini duraklat. Üçüncü proje ilk ikisini yavaşlatır.",
+  "@ruleK2Body": {
+    "description": "K2 kural sayfası gövdesi."
   },
-  "ruleK4Why": "Yeni fikrin heyecanı bir günde geçer; ertesi gün hâlâ istiyorsan araştır.",
-  "@ruleK4Why": {
-    "description": "K4 kuralının nedeni."
+  "ruleK3Body": "Go kararı araştırmaya dayanır. No-go ve park her zaman serbest.",
+  "@ruleK3Body": {
+    "description": "K3 kural sayfası gövdesi."
   },
-  "ruleK5Why": "İlerlemeyen proje varken yeni fikre geçmek ondan kaçmaktır.",
-  "@ruleK5Why": {
-    "description": "K5 kuralının nedeni."
+  "ruleK4Body": "{hours} saat sonra araştırmaya alınabilir. Bekleme, hevesi gerçek ihtiyaçtan ayırmak için var.",
+  "@ruleK4Body": {
+    "description": "K4 kural sayfası gövdesi.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleK5Body": "Yeni araştırma başlamadan önce o işi ilerlet ya da dürüstçe duraklat.",
+  "@ruleK5Body": {
+    "description": "K5 kural sayfası gövdesi."
+  },
+  "ruleGoToIdea": "Fikre git",
+  "@ruleGoToIdea": {
+    "description": "K1 kural sayfasındaki eylem: araştırmadaki fikre gider."
   },
   "violationK1": "Araştırmada zaten bir fikir var. Önce onu karara bağla.",
   "@violationK1": {
@@ -387,19 +405,6 @@
   "violationK5NoEvidence": "Aktif bir projede hiç kanıtla kapanan adım yok. Önce onu ilerlet ya da duraklat.",
   "@violationK5NoEvidence": {
     "description": "K5 ihlal metni, hiç kanıt yokken."
-  },
-  "ruleK1Researching": "Araştırmadaki fikir: {title}",
-  "@ruleK1Researching": {
-    "description": "K1 kartında araştırmadaki fikrin adı.",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "ruleGoToResearching": "Araştırmadakine git",
-  "@ruleGoToResearching": {
-    "description": "K1 kartındaki eylem."
   },
   "decisionTitle": "Bu fikir yapılmalı mı?",
   "@decisionTitle": {
@@ -465,6 +470,15 @@
         "type": "String"
       },
       "note": {
+        "type": "String"
+      }
+    }
+  },
+  "revisitLine": "Yeniden bak: {date}",
+  "@revisitLine": {
+    "description": "Park kartında etiketin altındaki ayrı satır.",
+    "placeholders": {
+      "date": {
         "type": "String"
       }
     }

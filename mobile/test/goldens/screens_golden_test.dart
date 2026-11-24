@@ -229,7 +229,6 @@ void main() {
     await h.pump(tester, topInset: _statusBar);
     await _tapText(tester, 'Microsoft Fabric kapasite ve maliyet bekçisi');
     await _tapText(tester, l.startResearch);
-    await _tapText(tester, l.ruleOverride);
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     await expectLater(find.byType(FounderOsApp), matchesGoldenFile('A4.png'));
@@ -241,6 +240,8 @@ void main() {
     await h.pump(tester, topInset: _statusBar);
     await _tapText(tester, 'Microsoft Fabric kapasite ve maliyet bekçisi');
     await _tapText(tester, l.startResearch);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
     await expectLater(
       find.byType(FounderOsApp),
       matchesGoldenFile('C2-K1.png'),
@@ -265,6 +266,8 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     await _tapText(tester, l.decisionSubmit);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
     await expectLater(
       find.byType(FounderOsApp),
       matchesGoldenFile('C2-K3.png'),
@@ -301,6 +304,8 @@ void main() {
       ),
     );
     await tester.tap(find.text('K5'));
+    await tester.pumpAndSettle();
+    FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('C2-K5.png'));
   });

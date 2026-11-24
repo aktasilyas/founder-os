@@ -74,10 +74,21 @@ void main() {
     expect(find.text(l.decidedTitle), findsOneWidget);
     expect(find.text(l.tagWithNote(l.statusGo, l.queued)), findsOneWidget);
     expect(find.text(l.statusNoGo), findsWidgets);
+    // Park etiketi yalnız "Park"; yeniden bakma tarihi altında ayrı satır.
     expect(
-      find.text(l.tagWithNote(l.statusParked, l.revisitOn('12 Ocak 2027'))),
+      find.descendant(
+        of: find
+            .ancestor(
+              of: find.text('Yeniden bak: 12 Ocak 2027'),
+              matching: find.byType(InkWell),
+            )
+            .first,
+        matching: find.text(l.statusParked),
+      ),
       findsOneWidget,
     );
+    expect(find.text('Yeniden bak: 12 Ocak 2027'), findsOneWidget);
+    expect(find.textContaining('12 Ocak 2027'), findsOneWidget);
     expect(find.text(shortDate(_now)), findsOneWidget);
     expect(find.text('Orta kesim boş.'), findsOneWidget);
     expect(find.text('Ücretsiz araçlar var.'), findsOneWidget);

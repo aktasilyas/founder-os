@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_repository.dart';
@@ -26,9 +29,35 @@ final ideaDecisionProvider = StreamProvider.autoDispose
       (ref, id) => ref.watch(ideaRepositoryProvider).watchDecision(id),
     );
 
-/// Şimdiki an: hemen bir kez, sonra dakikada bir. Bekleme çipi buna bakar.
-final nowProvider = StreamProvider<DateTime>((ref) async* {
+/// Şimdiki an: hemen bir kez, sonra dakikada bir; uygulama ön plana dönünce
+/// (`AppLifecycleState.resumed`) dakika tikini beklemeden yeniden. Bekleme çipi
+/// buna bakar.
+final nowProvider = StreamProvider<DateTime>((ref) {
   final clock = ref.watch(clockProvider);
-  yield clock.now();
-  yield* Stream.periodic(const Duration(minutes: 1), (_) => clock.now());
+  final controller = StreamController<DateTime>();
+  void emit() {
+    if (!controller.isClosed) controller.add(clock.now());
+  }
+
+  emit();
+  final timer = Timer.periodic(const Duration(minutes: 1), (_) => emit());
+  final observer = _ResumeObserver(emit);
+  WidgetsBinding.instance.addObserver(observer);
+  ref.onDispose(() {
+    timer.cancel();
+    WidgetsBinding.instance.removeObserver(observer);
+    unawaited(controller.close());
+  });
+  return controller.stream;
 });
+
+class _ResumeObserver with WidgetsBindingObserver {
+  _ResumeObserver(this.onResumed);
+
+  final VoidCallback onResumed;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) onResumed();
+  }
+}

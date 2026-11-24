@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/domain/ideas/violation.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
@@ -45,22 +46,58 @@ FilledButton _button(WidgetTester t, String label) => t.widget<FilledButton>(
 
 void main() {
   final l = lookupAppLocalizations(const Locale('tr'));
-  final cases = <String, Violation>{
-    'K1': const K1Violation('i1'),
-    'K3': const K3Violation(),
-    'K4': const K4Violation(23),
-    'K5': const K5Violation('p1', 8),
-  };
+  final cases =
+      <String, ({Violation v, String title, String body, String? code})>{
+        'K1': (
+          v: const K1Violation('i1'),
+          title: 'Araştırmada zaten bir fikir var',
+          body: 'Aynı anda tek fikir araştırılır. Önce onu karara bağla.',
+          code: 'K1',
+        ),
+        'K3': (
+          v: const K3Violation(),
+          title: 'Kabul edilmiş araştırma dosyası yok',
+          body:
+              'Go kararı araştırmaya dayanır. No-go ve park her zaman serbest.',
+          code: 'K3',
+        ),
+        'K4': (
+          v: const K4Violation(23),
+          title: 'Bu fikir havuzda yeni',
+          body:
+              '23 saat sonra araştırmaya alınabilir. Bekleme, hevesi gerçek '
+              'ihtiyaçtan ayırmak için var.',
+          code: 'K4',
+        ),
+        'K5': (
+          v: const K5Violation('p1', 8),
+          title: 'Bir projede 8 gündür kanıt yok',
+          body:
+              'Yeni araştırma başlamadan önce o işi ilerlet ya da dürüstçe '
+              'duraklat.',
+          code: 'K5',
+        ),
+        'K5 kanıtsız': (
+          v: const K5Violation('p1', null),
+          title: 'Bir projede hiç kanıt yok',
+          body:
+              'Yeni araştırma başlamadan önce o işi ilerlet ya da dürüstçe '
+              'duraklat.',
+          code: 'K5',
+        ),
+      };
 
   for (final entry in cases.entries) {
     testWidgets(
-      'kural sayfası: ${entry.key} metni görünür, gerekçe boşken aşılamaz',
+      'kural sayfası: ${entry.key} başlık ve tek paragraf gövde görünür, '
+      'kod etiketi yok; gerekçe alanı açık, boşken aşılamaz',
       (tester) async {
         String? result = 'unset';
+        final c = entry.value;
         await pumpApp(
           tester,
           _Host(
-            violations: [entry.value],
+            violations: [c.v],
             researchingTitle: 'Kalem SDK',
             onResult: (r) => result = r,
           ),
@@ -68,11 +105,12 @@ void main() {
         await tester.tap(find.text('aç'));
         await tester.pumpAndSettle();
 
-        expect(find.text(violationMessage(l, entry.value)), findsOneWidget);
-        expect(find.byType(TextField), findsNothing);
+        expect(find.text(c.title), findsOneWidget);
+        expect(find.text(c.body), findsOneWidget);
+        expect(find.text(c.code!), findsNothing);
+        expect(find.text(violationMessage(l, c.v)), findsNothing);
 
-        await tester.tap(find.text('Gerekçeyle aş'));
-        await tester.pumpAndSettle();
+        // Gerekçe alanı baştan açık; boşken "Gerekçeyle aş" pasif.
         expect(find.byType(TextField), findsOneWidget);
         expect(_button(tester, 'Gerekçeyle aş').onPressed, isNull);
 
@@ -138,8 +176,10 @@ void main() {
     );
     await tester.tap(find.text('aç'));
     await tester.pumpAndSettle();
-    expect(find.text('Araştırmadaki fikir: Kalem SDK'), findsOneWidget);
-    await tester.tap(find.text('Araştırmadakine git'));
+    // İlgili öğe kutuda (başlık ve chevron); eylem "Fikre git".
+    expect(find.text('Kalem SDK'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.chevron_right), findsOneWidget);
+    await tester.tap(find.text('Fikre git'));
     await tester.pumpAndSettle();
     expect(went, 1);
     expect(find.text('Bekle'), findsNothing);

@@ -13,20 +13,23 @@ String violationMessage(AppLocalizations l, Violation v) => switch (v) {
         : l.violationK5(daysSinceEvidence),
 };
 
-/// Kural sayfası başlığı.
+/// Kural sayfası başlığı: durumu söyler.
 String ruleTitle(AppLocalizations l, Violation v) => switch (v) {
   K1Violation() => l.ruleK1Title,
   K2Violation() => l.ruleK2Title,
   K3Violation() => l.ruleK3Title,
   K4Violation() => l.ruleK4Title,
-  K5Violation() => l.ruleK5Title,
+  K5Violation(:final daysSinceEvidence) =>
+    daysSinceEvidence == null
+        ? l.ruleK5TitleNoEvidence
+        : l.ruleK5Title(daysSinceEvidence),
 };
 
-/// Kuralın neden var olduğunu anlatan kısa cümle.
-String ruleWhy(AppLocalizations l, Violation v) => switch (v) {
-  K1Violation() => l.ruleK1Why,
-  K2Violation() => l.ruleK2Why,
-  K3Violation() => l.ruleK3Why,
-  K4Violation() => l.ruleK4Why,
-  K5Violation() => l.ruleK5Why,
+/// Kural sayfası gövdesi: tek paragraf.
+String ruleBody(AppLocalizations l, Violation v) => switch (v) {
+  K1Violation() => l.ruleK1Body,
+  K2Violation() => l.ruleK2Body,
+  K3Violation() => l.ruleK3Body,
+  K4Violation(:final hoursLeft) => l.ruleK4Body(hoursLeft),
+  K5Violation() => l.ruleK5Body,
 };

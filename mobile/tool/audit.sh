@@ -12,14 +12,36 @@ existing() {
   for d in "$@"; do [ -d "$d" ] && printf '%s\n' "$d"; done
 }
 
-# report KURAL_ADI: stdin'deki her satırı kuralın adıyla yazdırır; satır varsa bulgu sayar.
+# report KURAL_ADI komut...: komutu çalıştırır, çıktısındaki her satırı kuralın adıyla
+# yazdırır; satır varsa bulgu sayar. Komut 2 ile (hata) çıkarsa betik "denetim komutu
+# hata verdi" yazıp 1 ile çıkar; bozuk bir desen sessizce "temiz" sayılmaz.
 report() {
-  local name="$1" out
-  out="$(cat)"
+  local name="$1" out rc
+  shift
+  out="$("$@")"
+  rc=$?
+  if [ "$rc" -ge 2 ]; then
+    echo "denetim komutu hata verdi: $name" >&2
+    exit 1
+  fi
   if [ -n "$out" ]; then
-    while IFS= read -r line; do printf '[%s] %s\n' "$name" "$line"; done <<<"$out"
+    while IFS= read -r line; do printf '[%s] %s
+' "$name" "$line"; done <<<"$out"
     found=1
   fi
+}
+
+# Süzgeçli denetimler: ilk grep 2 ile çıkarsa 2 döner (report yakalar); süzgeç
+# grep'inin 1'i ("satır kalmadı") hata değildir.
+filtered() {
+  local filter="$1" out rc
+  shift
+  out="$(grep "$@")"
+  rc=$?
+  [ "$rc" -ge 2 ] && return 2
+  [ -n "$out" ] && printf '%s
+' "$out" | grep -vP "$filter"
+  return 0
 }
 
 # Kod dosyalarında arama (üretilen l10n dosyaları hariç tutulmaz; yalnızca verilen klasörlerde aranır).
@@ -27,47 +49,47 @@ dirs() { mapfile -t _d < <(existing "$@"); }
 
 # §3 Katman: domain
 dirs lib/domain
-[ ${#_d[@]} -gt 0 ] && grep -rnE "package:(flutter|drift|riverpod|flutter_riverpod|go_router)|dart:(io|ui)|/(data|presentation|app)/" "${_d[@]}" | report "§3 katman: domain yasaklı içe aktarma"
+[ ${#_d[@]} -gt 0 ] && report "§3 katman: domain yasaklı içe aktarma" grep -rnE "package:(flutter|drift|riverpod|flutter_riverpod|go_router)|dart:(io|ui)|/(data|presentation|app)/" "${_d[@]}"
 
 # §3 Katman: data
 dirs lib/data
-[ ${#_d[@]} -gt 0 ] && grep -rnE "/(presentation|app)/|flutter/material|riverpod" "${_d[@]}" | report "§3 katman: data yasaklı içe aktarma"
+[ ${#_d[@]} -gt 0 ] && report "§3 katman: data yasaklı içe aktarma" grep -rnE "/(presentation|app)/|flutter/material|riverpod" "${_d[@]}"
 
 # §3 Katman: presentation
 dirs lib/presentation
-[ ${#_d[@]} -gt 0 ] && grep -rn "/data/" "${_d[@]}" | report "§3 katman: presentation data/ içe aktaramaz"
+[ ${#_d[@]} -gt 0 ] && report "§3 katman: presentation data/ içe aktaramaz" grep -rn "/data/" "${_d[@]}"
 
 # §3 ek kural 1: Saat (lib/app içinde DateTime.now() serbest)
 dirs lib/domain lib/data
-[ ${#_d[@]} -gt 0 ] && grep -rnF "DateTime.now()" "${_d[@]}" | report "§3.1 saat: DateTime.now() yalnızca app/ içinde"
+[ ${#_d[@]} -gt 0 ] && report "§3.1 saat: DateTime.now() yalnızca app/ içinde" grep -rnF "DateTime.now()" "${_d[@]}"
 
 # §3 ek kural 5: olay kaydı değiştirilemez
-grep -rnE "update\(.*events|delete\(.*events" lib | report "§3.5 olay kaydı: events üzerinde update/delete"
+report "§3.5 olay kaydı: events üzerinde update/delete" grep -rnE "update\(.*events|delete\(.*events" lib
 
 # §7.2 metinler: widget'ta Türkçe metin sabiti yok
 dirs lib/presentation
 if [ ${#_d[@]} -gt 0 ]; then
-  grep -rnP "Text\(\s*'|Text\(\s*\"" "${_d[@]}" | report "§7.2 metinler: Text() içinde sabit metin"
-  grep -rnP "(*UTF)[çğıöşüÇĞİÖŞÜ]" "${_d[@]}" | grep -vP '^[^:]+:\d+:\s*//' | report "§7.2 metinler: presentation içinde Türkçe karakter"
+  report "§7.2 metinler: Text() içinde sabit metin" grep -rnP "Text\(\s*'|Text\(\s*\"" "${_d[@]}"
+  report "§7.2 metinler: presentation içinde Türkçe karakter" filtered '^[^:]+:\d+:\s*//' -rnP "(*UTF)[çğıöşüÇĞİÖŞÜ]" "${_d[@]}"
 fi
 
 # §7.6 metinler: U+200C yok
-grep -rnIF "$(printf '\xe2\x80\x8c')" lib assets | report "§7.6 metinler: U+200C (sıfır genişlikli birleştirmeyen)"
+report "§7.6 metinler: U+200C (sıfır genişlikli birleştirmeyen)" grep -rnIF "$(printf 'â')" lib assets
 
 # §9.2 renk: elle renk yok (presentation/theme hariç)
-grep -rnE "Color\(0x|\bColors\.|Color\.fromARGB|Color\.fromRGBO" lib --include=*.dart | grep -v "presentation/theme/" | report "§9.2 renk: kodda elle renk"
+report "§9.2 renk: kodda elle renk" filtered "presentation/theme/" -rnE "Color\(0x|(^|[^A-Za-z_])Colors\.|CupertinoColors\.|Color\.fromARGB|Color\.fromRGBO" lib --include=*.dart
 
 # §10.2 hareket: süre yalnızca presentation/theme içinde
-grep -rn "Duration(milliseconds" lib | grep -v "presentation/theme" | report "§10.2 hareket: Duration(milliseconds) theme dışında"
+report "§10.2 hareket: Duration(milliseconds) theme dışında" filtered "presentation/theme" -rn "Duration(milliseconds" lib
 
 # §11.5 print( yok
-grep -rn "print(" lib | grep -v debugPrint | report "§11.5 hata: print("
+report "§11.5 hata: print(" filtered "debugPrint" -rn "print(" lib
 
 # §11.6 boş catch yok
-grep -rnP "catch\s*\([^)]*\)\s*\{\s*\}" lib | report "§11.6 hata: boş catch"
+report "§11.6 hata: boş catch" grep -rnP "catch\s*\([^)]*\)\s*\{\s*\}" lib
 
 # §14.1 ağ: ana manifestte INTERNET izni yok
-grep -n "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml | report "§14.1 ağ: ana manifestte INTERNET izni"
+report "§14.1 ağ: ana manifestte INTERNET izni" grep -n "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml
 
 if [ "$found" -ne 0 ]; then
   echo "Denetim: BULGU VAR" >&2

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +6,7 @@ import 'package:founder_os/domain/ideas/idea_errors.dart';
 import 'package:founder_os/domain/ideas/idea_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/action_error.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/common/format.dart';
@@ -43,6 +43,7 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
   DateTime? _revisitAt;
   bool _busy = false;
   bool _stale = false;
+  UnexpectedIssue? _unexpected;
   String? _error;
 
   @override
@@ -96,6 +97,7 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
     setState(() {
       _busy = true;
       _stale = false;
+      _unexpected = null;
       _error = null;
     });
     final repo = ref.read(ideaRepositoryProvider);
@@ -128,19 +130,22 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
             if (overrideReason == null || !mounted) return;
         }
       }
-    } on InvalidTransitionError {
-      _stale = true;
-    } on StaleStateError {
-      _stale = true;
-    } on NotFoundError {
-      _stale = true;
     } on ValidationError catch (e) {
       _error = e.field == IdeaField.rejectedAlternative
           ? l.fieldErrorRejected
           : l.fieldErrorRationale;
-    } on Exception catch (e) {
-      if (kDebugMode) debugPrint('DecisionScreen: $e');
-      _error = l.unexpectedError('decide');
+    } on Object catch (e) {
+      switch (mapActionError(e, code: 'decide')) {
+        case StaleIssue():
+          _stale = true;
+        case NotFoundIssue():
+          if (mounted) {
+            left = true;
+            context.go('/fikirler');
+          }
+        case final UnexpectedIssue unexpected:
+          _unexpected = unexpected;
+      }
     } finally {
       // Ekran açık kalıyorsa düğme her durumda yeniden etkin olur.
       if (mounted && !left) setState(() => _busy = false);
@@ -151,6 +156,7 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
     ref.invalidate(ideaProvider(widget.ideaId));
     setState(() {
       _stale = false;
+      _unexpected = null;
       _error = null;
     });
   }
@@ -271,6 +277,7 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
           if (idea != null)
             _ActionBar(
               stale: _stale,
+              unexpected: _unexpected,
               error: _error,
               onRefresh: _refresh,
               submit: PrimaryButton(
@@ -408,12 +415,14 @@ class _DateField extends StatelessWidget {
 class _ActionBar extends StatelessWidget {
   const _ActionBar({
     required this.stale,
+    required this.unexpected,
     required this.error,
     required this.onRefresh,
     required this.submit,
   });
 
   final bool stale;
+  final UnexpectedIssue? unexpected;
   final String? error;
   final VoidCallback onRefresh;
   final Widget submit;
@@ -442,6 +451,14 @@ class _ActionBar extends StatelessWidget {
           children: [
             if (stale) ...[
               StaleNotice(onRefresh: onRefresh),
+              const SizedBox(height: AppSpacing.s),
+            ],
+            if (unexpected case final u?) ...[
+              LoadFailure(
+                error: u.error ?? u.code,
+                code: u.code,
+                onRefresh: onRefresh,
+              ),
               const SizedBox(height: AppSpacing.s),
             ],
             if (error != null) ...[
