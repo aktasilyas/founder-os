@@ -1,117 +1,78 @@
-import 'dart:io';
+import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/app/platform_agent_bridge.dart';
+import 'package:founder_os/domain/brief/brief_extraction.dart';
 import 'package:founder_os/presentation/brief/agent_bridge.dart';
-import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 void main() {
-  late Directory dir;
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() => dir = Directory.systemTemp.createTempSync('fos_share_'));
-  tearDown(() => dir.deleteSync(recursive: true));
-
-  String write(String name, List<int> bytes) {
-    // Eklenti Android'de önbellekteki mutlak yolu verir.
-    final f = File('${dir.path}/$name')..writeAsBytesSync(bytes);
-    return f.absolute.path;
-  }
-
-  group('shareFromMedia', () {
-    test('boş liste null', () async {
-      expect(await shareFromMedia([]), isNull);
+  group('shareFromMessage', () {
+    test('null mesaj null', () {
+      expect(shareFromMessage(null), isNull);
     });
 
-    test('metin paylaşımı SharedText', () async {
-      final share = await shareFromMedia([
-        SharedMediaFile(
-          path: 'yanıt ```json {"a":1}```',
-          type: SharedMediaType.text,
-          mimeType: 'text/plain',
-        ),
-      ]);
+    test('metin paylaşımı SharedText', () {
+      final share = shareFromMessage({
+        'kind': 'text',
+        'text': 'yanıt ```json {"a":1}```',
+      });
       expect((share! as SharedText).text, 'yanıt ```json {"a":1}```');
     });
 
-    test('application/json dosyası UTF-8 okunur', () async {
+    test('dosya baytları UTF-8 çözülür', () {
       // {"ö":1} UTF-8 baytları.
-      final path = write('brief.json', const [
-        0x7B,
-        0x22,
-        0xC3,
-        0xB6,
-        0x22,
-        0x3A,
-        0x31,
-        0x7D,
-      ]);
-      final share = await shareFromMedia([
-        SharedMediaFile(
-          path: path,
-          type: SharedMediaType.file,
-          mimeType: 'application/json',
-        ),
-      ]);
+      final share = shareFromMessage({
+        'kind': 'file',
+        'name': 'brief.json',
+        'bytes': Uint8List.fromList(const [
+          0x7B, 0x22, 0xC3, 0xB6, 0x22, 0x3A, 0x31, 0x7D, //
+        ]),
+      });
       final file = share! as SharedFile;
       expect(file.name, 'brief.json');
       expect(file.text, '{"ö":1}');
     });
 
-    test('text/plain dosyası (text türünde yol) dosya olarak okunur', () async {
-      final path = write('yanit.txt', const [0x68, 0x69]);
-      final share = await shareFromMedia([
-        SharedMediaFile(
-          path: path,
-          type: SharedMediaType.text,
-          mimeType: 'text/plain',
-        ),
-      ]);
-      expect((share! as SharedFile).text, 'hi');
-    });
-
-    test('UTF-8 olmayan dosya SharedUnreadable', () async {
-      final path = write('bozuk.json', const [0xFF, 0xFE, 0x00]);
-      final share = await shareFromMedia([
-        SharedMediaFile(
-          path: path,
-          type: SharedMediaType.file,
-          mimeType: 'application/json',
-        ),
-      ]);
-      expect(share, isA<SharedUnreadable>());
-    });
-
-    test('desteklenmeyen tür SharedUnreadable', () async {
-      final path = write('a.pdf', const [0x25]);
+    test('UTF-8 olmayan dosya SharedUnreadable', () {
       expect(
-        await shareFromMedia([
-          SharedMediaFile(
-            path: path,
-            type: SharedMediaType.file,
-            mimeType: 'application/pdf',
-          ),
-        ]),
-        isA<SharedUnreadable>(),
-      );
-      expect(
-        await shareFromMedia([
-          SharedMediaFile(path: '/x.png', type: SharedMediaType.image),
-        ]),
+        shareFromMessage({
+          'kind': 'file',
+          'name': 'bozuk.json',
+          'bytes': Uint8List.fromList(const [0xFF, 0xFE, 0x00]),
+        }),
         isA<SharedUnreadable>(),
       );
     });
 
-    test('olmayan dosya SharedUnreadable', () async {
-      expect(
-        await shareFromMedia([
-          SharedMediaFile(
-            path: '${dir.path}/yok.json',
-            type: SharedMediaType.file,
-            mimeType: 'application/json',
-          ),
-        ]),
-        isA<SharedUnreadable>(),
-      );
+    test('sınırı aşan paylaşım SharedTooLarge', () {
+      expect(shareFromMessage({'kind': 'tooLarge'}), isA<SharedTooLarge>());
+    });
+
+    test('bozuk ya da bilinmeyen mesaj SharedUnreadable, hata atmaz', () {
+      for (final msg in <Object?>[
+        {'kind': 'unreadable'},
+        {'kind': 'text'},
+        {'kind': 'text', 'text': 3},
+        {'kind': 'file', 'name': 'a.json'},
+        {'kind': 'file', 'bytes': 'yazı'},
+        {'kind': 'resim'},
+        <Object?, Object?>{},
+        'düz metin',
+        42,
+      ]) {
+        expect(shareFromMessage(msg), isA<SharedUnreadable>(), reason: '$msg');
+      }
+    });
+
+    test('dosya adı yoksa varsayılan ad', () {
+      final share = shareFromMessage({
+        'kind': 'file',
+        'bytes': Uint8List.fromList(const [0x7B, 0x7D]),
+      });
+      expect((share! as SharedFile).text, '{}');
     });
   });
 
@@ -124,21 +85,114 @@ void main() {
     },
   );
 
-  test('PlatformAgentBridge soğuk başlangıç paylaşımını verir, reset sonrası '
-      'null', () async {
-    ReceiveSharingIntent.setMockValues(
-      initialMedia: [
-        SharedMediaFile(
-          path: '{"a":1}',
-          type: SharedMediaType.text,
-          mimeType: 'text/plain',
-        ),
-      ],
-      mediaStream: const Stream.empty(),
+  group('readCapped', () {
+    Stream<Uint8List> chunks(int count, int size) =>
+        Stream.fromIterable([for (var i = 0; i < count; i++) Uint8List(size)]);
+
+    test('sınır içinde tüm baytlar', () async {
+      final bytes = await readCapped(chunks(3, 10), cap: 30);
+      expect(bytes, hasLength(30));
+    });
+
+    test('sınır aşılınca null ve akış bırakılır', () async {
+      var cancelled = false;
+      final controller = StreamController<Uint8List>(
+        onCancel: () => cancelled = true,
+      );
+      final result = readCapped(controller.stream, cap: 15);
+      controller
+        ..add(Uint8List(10))
+        ..add(Uint8List(10));
+      expect(await result, isNull);
+      expect(cancelled, isTrue);
+    });
+
+    test('bilinen boyut sınırı aşıyorsa okunmaz', () async {
+      var listened = false;
+      final controller = StreamController<Uint8List>(
+        onListen: () => listened = true,
+      );
+      expect(
+        await readCapped(controller.stream, cap: 15, knownSize: 16),
+        isNull,
+      );
+      expect(listened, isFalse);
+    });
+
+    test('okuma sınırı BOM payıyla 1 MB', () {
+      expect(maxImportReadBytes, maxBriefBytes + 3);
+    });
+  });
+
+  group('PlatformAgentBridge', () {
+    const method = MethodChannel('founder_os/share');
+    final calls = <String>[];
+    Object? initial;
+
+    setUp(() {
+      calls.clear();
+      initial = {'kind': 'text', 'text': '{"a":1}'};
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(method, (call) async {
+            calls.add(call.method);
+            switch (call.method) {
+              case 'getInitialShare':
+                return initial;
+              case 'reset':
+                initial = null;
+                return null;
+            }
+            return null;
+          });
+    });
+
+    tearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(method, null),
     );
-    final bridge = PlatformAgentBridge();
-    expect(await bridge.initialShare(), isA<SharedText>());
-    await bridge.resetShare();
-    expect(await bridge.initialShare(), isNull);
+
+    test('soğuk başlangıç paylaşımı verir, reset sonrası null', () async {
+      final bridge = PlatformAgentBridge();
+      expect(await bridge.initialShare(), isA<SharedText>());
+      await bridge.resetShare();
+      expect(await bridge.initialShare(), isNull);
+      expect(calls, ['getInitialShare', 'reset', 'getInitialShare']);
+    });
+
+    test('kanal hatası initialShare için null, hata atmaz', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            method,
+            (call) async => throw PlatformException(code: 'x'),
+          );
+      expect(await PlatformAgentBridge().initialShare(), isNull);
+    });
+
+    test('openExternal tam http(s) olmayan adresi açmaz', () async {
+      final bridge = PlatformAgentBridge();
+      for (final link in [
+        'javascript:alert(1)',
+        'intent://x#Intent;end',
+        'file:///data/data/x',
+        'https://',
+        'https://ornek',
+        'ftp://a.example/x',
+      ]) {
+        expect(
+          await bridge.openExternal(Uri.parse(link)),
+          isFalse,
+          reason: link,
+        );
+      }
+    });
+  });
+
+  group('isSafeExternalLink', () {
+    test('yalnız tam http(s) link', () {
+      expect(isSafeExternalLink(Uri.parse('https://a.example/yol')), isTrue);
+      expect(isSafeExternalLink(Uri.parse('http://a.example')), isTrue);
+      expect(isSafeExternalLink(Uri.parse('mailto:a@b.com')), isFalse);
+      expect(isSafeExternalLink(Uri.parse('content://x/y')), isFalse);
+    });
   });
 }

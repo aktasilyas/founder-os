@@ -57,6 +57,14 @@ void main() {
 
         bridge
           ..pickUnreadable = false
+          ..pickTooLarge = true;
+        await expectLater(
+          bridge.pickJsonFile(),
+          throwsA(isA<PickedFileTooLarge>()),
+        );
+
+        bridge
+          ..pickTooLarge = false
           ..picked = null;
         expect(await bridge.pickJsonFile(), isNull);
       },
@@ -78,6 +86,23 @@ void main() {
       await sub.cancel();
       await bridge.dispose();
     });
+  });
+
+  test('openExternal tam http(s) olmayan adresi açmaz', () async {
+    final bridge = FakeAgentBridge();
+    expect(
+      await bridge.openExternal(Uri.parse('javascript:alert(1)')),
+      isFalse,
+    );
+    expect(await bridge.openExternal(Uri.parse('https://ornek')), isFalse);
+    expect(bridge.opened, isEmpty);
+    expect(await bridge.openExternal(Uri.parse('https://a.example')), isTrue);
+    expect(bridge.opened, [Uri.parse('https://a.example')]);
+  });
+
+  test('sınırı aşan paylaşım SharedTooLarge olarak gelir', () async {
+    final bridge = FakeAgentBridge(initial: const SharedTooLarge());
+    expect(await bridge.initialShare(), isA<SharedTooLarge>());
   });
 
   test('agentBridgeProvider override edilmezse UnimplementedError', () {

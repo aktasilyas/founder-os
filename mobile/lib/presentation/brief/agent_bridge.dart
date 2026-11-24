@@ -26,6 +26,12 @@ final class SharedUnreadable extends IncomingShare {
   const SharedUnreadable();
 }
 
+/// Paylaşılan içerik okuma sınırını (1 MB + BOM payı) aştı; sınırın ötesi hiç
+/// okunmadı.
+final class SharedTooLarge extends IncomingShare {
+  const SharedTooLarge();
+}
+
 /// Dosya seçicide seçilen dosya; içerik UTF-8 olarak okunmuştur. Boyut sınırını
 /// `extractBriefJson` denetler.
 final class PickedFile {
@@ -46,6 +52,17 @@ final class PickedFileUnreadable implements Exception {
   String toString() => 'PickedFileUnreadable($name)';
 }
 
+/// Seçilen dosya okuma sınırını (1 MB + BOM payı) aştı; dosya okunmadı.
+/// [AgentBridge.pickJsonFile] bunu fırlatır.
+final class PickedFileTooLarge implements Exception {
+  const PickedFileTooLarge([this.name]);
+
+  final String? name;
+
+  @override
+  String toString() => 'PickedFileTooLarge($name)';
+}
+
 /// Ajanla tek köprü: paylaşım sayfası, pano, dosya seçici, paylaşım hedefi ve
 /// dış tarayıcı (KAPSAM §5.1-§5.2). Gerçeklemesi `app/` içinde bağlanır.
 abstract interface class AgentBridge {
@@ -59,7 +76,7 @@ abstract interface class AgentBridge {
   Future<String?> readClipboardText();
 
   /// `.json`/`.txt` dosyası seçtirir; vazgeçilirse `null`, okunamazsa
-  /// [PickedFileUnreadable] fırlatır.
+  /// [PickedFileUnreadable], sınırı aşarsa [PickedFileTooLarge] fırlatır.
   Future<PickedFile?> pickJsonFile();
 
   /// Uygulamayı açan (soğuk başlangıç) paylaşım; [resetShare] çağrılana dek
@@ -72,7 +89,8 @@ abstract interface class AgentBridge {
   /// Tüketilen paylaşımı unutur; sonra [initialShare] `null` döner.
   Future<void> resetShare();
 
-  /// Adresi dış uygulamada (tarayıcı) açar; açılamazsa `false`.
+  /// Adresi dış uygulamada (tarayıcı) açar. Tam bir http(s) adresi değilse
+  /// (`isFullHttpUrl`) hiç denemeden `false`; açılamazsa da `false`.
   Future<bool> openExternal(Uri uri);
 }
 

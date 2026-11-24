@@ -4,7 +4,22 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 6 bitti (feat(mobile): agent bridge for share, clipboard, file picker and share target), sıradaki Görev 7.
+Görev 6 bitti (fix(mobile): native in-memory share target, size caps and safe external links), sıradaki Görev 7.
+
+Görev 6 inceleme düzeltmesi 1:
+- **Kritik (veri kaybı):** `receive_sharing_intent` 1.9.0 `FileDirectory.getDataColumn` her `content://` `EXTRA_STREAM`'i Dart çalışmadan `File(cacheDir, <gönderenin _display_name'i>)` yoluna temizlemeden kopyalıyordu; `../app_flutter/founder_os.sqlite` adı veren bir gönderen veritabanının üzerine yazabilirdi. Paket çıkarıldı; paylaşım hedefi `MainActivity.kt` içinde yerel kod: `SEND` + `text/plain`/`application/json` için `EXTRA_TEXT` (CharSequence da) ya da `contentResolver.openInputStream(EXTRA_STREAM)` arka plan iş parçacığında en fazla `MAX_SHARE_BYTES + 1` bayt belleğe okunur (`MAX_SHARE_BYTES` = 1 MB + 3 bayt BOM payı = Dart `maxImportReadBytes`); aşılırsa `tooLarge`, fazlası tamponlanmaz. Hiçbir dosya yazılmaz; görünen ad yalnız etiket (`/` sonrası). Kanallar: `founder_os/share` (`getInitialShare`, `reset`; okuma sürerken gelen `getInitialShare` sonucu bekletilir) ve `founder_os/share/events` (Dart dinlemeden gelen sıcak paylaşım kuyrukta bekler).
+- Yeniden teslim: `FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY` taşıyan niyet ve `savedInstanceState != null` iken gelen niyet yok sayılır; okunan `SEND` niyeti `setIntent(Intent(ACTION_MAIN))` ile değiştirilir.
+- Bozuk paylaşım (ne `EXTRA_TEXT` ne `EXTRA_STREAM`, başka MIME, bozuk ek, okuma hatası) `unreadable` → `SharedUnreadable`; Dart eşlemesi `shareFromMessage` beklenmeyen her biçimde `SharedUnreadable` verir, hata atmaz.
+- Yeni türler: `SharedTooLarge` (`IncomingShare`) ve `PickedFileTooLarge` (istisna). Dosya seçici önce `PlatformFile.lengthSync()` ile boyutu denetler, sonra `readCapped` akışı en fazla `maxImportReadBytes` okur; aşılırsa `PickedFileTooLarge`.
+- `openExternal` yalnız `isFullHttpUrl` geçen adresi açar (`isSafeExternalLink`); `javascript:`, `intent:`, `file:`, `content:`, `https://ornek` hiç denenmeden `false`. `FakeAgentBridge` aynı kuralı uygular.
+- `compileSdk` yeniden `flutter.compileSdkVersion` (37 yalnız eklenti içindi; ilk sürümdeki sapma ve mimara soru kapandı).
+- Paketler: `share_plus` 13.3.1, `file_picker` 13.4.1, `url_launcher` 6.3.3 (değişmedi); `receive_sharing_intent` yok.
+- Birleşik manifest (`flutter build apk --release` sonrası): `INTERNET`, `STORAGE`, `MEDIA` yok; yalnız önceden de var olan `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (androidx.core). Debug: yalnız Flutter'ın debug `INTERNET`'i.
+- Testler: `test/app/platform_agent_bridge_test.dart` yeniden yazıldı (`shareFromMessage` metin/dosya/UTF-8/tooLarge/9 bozuk biçim/varsayılan ad, `readCapped` sınır içi/aşım ve akışın bırakılması/bilinen boyut, `maxImportReadBytes`, sahte kanal ile soğuk başlangıç + reset ve kanal hatasında null, `openExternal` altı güvensiz link, `isSafeExternalLink`); sözleşme testine `openExternal` reddi, `PickedFileTooLarge` ve `SharedTooLarge`. Yerel kod cihazda Görev 9'da.
+- RED: `flutter test test/app test/presentation/brief` derlenemedi (`Method not found: 'shareFromMessage'`, `receive_sharing_intent` çözülemedi). GREEN: aynı komut 24 test geçti.
+- Doğrulama (`mobile/`): `dart format --set-exit-if-changed lib test` 0 değişiklik; `flutter analyze` sorun yok; `flutter test` 280 test geçti; `bash tool/audit.sh` "Denetim: temiz"; `flutter build apk --debug` ve `--release` başarılı.
+
+Görev 6 ilk commit: feat(mobile): agent bridge for share, clipboard, file picker and share target.
 
 Görev 6 çıktıları:
 - `presentation/brief/agent_bridge.dart`: `sealed IncomingShare` (`SharedText(text)`, `SharedFile(name, text)`, `SharedUnreadable()`), `PickedFile(name, text)`, `PickedFileUnreadable` (istisna), `abstract interface class AgentBridge` (`shareText`, `copyText`, `readClipboardText`, `pickJsonFile`, `initialShare`, `incomingShares`, `resetShare`, `openExternal`), `agentBridgeProvider` (override edilmezse `UnimplementedError`).
@@ -97,7 +112,8 @@ Görev 1 çıktıları:
 - Yeni paket yok (drift 2.35.4, drift_dev 2.35.3, sqlite3 3.9.2 aynı).
 
 ## Plandan sapmalar
-- Görev 6: `receive_sharing_intent` 1.9.0 `compileSdk 37` istiyor (`checkDebugAarMetadata`: "Dependency ':receive_sharing_intent' requires … compile against version 37 or later"). `android/app/build.gradle.kts` içinde `compileSdk = 37` yazıldı (yalnız derleme API düzeyi; `targetSdk` ve `minSdk` Flutter varsayılanında: 36 / 24; android-37.0 platformu kurulu). AGP 9.1.0 en fazla 36 öneriyor, derleme geçiyor.
+- Görev 6 (inceleme düzeltmesi 1): **`receive_sharing_intent` çıkarıldı** (brif ve KURALLAR §6 onu seçiyordu). Neden: gelen dosyayı gönderenin verdiği adla, temizlemeden önbelleğe yazıyordu; `../` içeren ad uygulama verisinin (veritabanı dahil) üzerine yazabilirdi. Yerine `MainActivity.kt`'de bellek içi, 1 MB sınırlı yerel paylaşım hedefi. `AgentBridge` arayüzü korundu; `SharedTooLarge` ve `PickedFileTooLarge` eklendi. Aşağıdaki `compileSdk 37` sapması geri alındı.
+- Görev 6 (ilk sürüm, geri alındı): `receive_sharing_intent` 1.9.0 `compileSdk 37` istiyor (`checkDebugAarMetadata`: "Dependency ':receive_sharing_intent' requires … compile against version 37 or later"). `android/app/build.gradle.kts` içinde `compileSdk = 37` yazıldı (yalnız derleme API düzeyi; `targetSdk` ve `minSdk` Flutter varsayılanında: 36 / 24; android-37.0 platformu kurulu). AGP 9.1.0 en fazla 36 öneriyor, derleme geçiyor.
 - Görev 6: `file_picker` 13.x'te `withData` parametresi yok; `FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['json', 'txt'])` sonra `PlatformFile.readAsBytes()` kullanıldı (aynı sonuç: içerik bellekte, UTF-8 çözülür).
 - Görev 6: `pickJsonFile()` dönüş türü `PickedFile?` olduğu için `PickedFileUnreadable` bir istisna (`implements Exception`) olarak gerçeklendi: vazgeçme `null`, okunamayan dosya `throw PickedFileUnreadable(name)`.
 - Görev 6: Brifteki sözleşme testine ek olarak `PlatformAgentBridge`'in paylaşım eşlemesi (`shareFromMedia`) birim testlidir (`test/app/`).
@@ -127,7 +143,7 @@ Görev 1 çıktıları:
 - Görev 1 (inceleme düzeltmesi): drift 2.35.4 `_runMigrations` önce `onUpgrade`, sonra uygulamanın `beforeOpen`'ını çalıştırır, `PRAGMA user_version`'ı en son ve işlem dışında yazar. `createTable` `IF NOT EXISTS` olduğu için güvenliydi; üretilen `CREATE INDEX` değildi. İndeks yazıldıktan sonra `user_version` yazılana kadar (beforeOpen dahil) bir çökme/hata, her sonraki açılışta `SqliteException(1): ... index suggestions_owner_idea_status_idx already exists` ile veritabanını açılmaz bırakırdı. Düzeltildi; test bu durumu gerçek v1 dosyasıyla kurar.
 
 ## Ertelenen bulgular
-- Görev 6: Paylaşılan ve seçilen dosya boyutu okunmadan önce denetlenmez (eklenti dosyayı önbelleğe tümüyle kopyalar, seçici tümünü okur); 1 MB sınırını `extractBriefJson` metin üzerinde uygular. Çok büyük dosya belleğe alınır. `text` türünde paylaşılan metin tesadüfen var olan mutlak bir dosya yolu ise dosya olarak okunur (pratikte olası değil). Uygulama açıkken akıştan gelen paylaşım sonrası `resetShare` çağırmak tüketicinin (Görev 8) işi.
+- Görev 6: `EXTRA_TEXT` metni boyutça sınırlanmaz (zaten Binder sınırıyla gelir); 1 MB sınırını `extractBriefJson` uygular. `SharedTooLarge`/`PickedFileTooLarge` arayüzde `extractBriefJson`'ın boyut hatasıyla aynı metne eşlenmeli (Görev 7-8). `resetShare` yalnız soğuk başlangıç paylaşımını siler; akıştan gelenler bir kez teslim edilir.
 - Görev 5: Yok.
 - Görev 4: Yok. (İlk rapordaki "saklı dosya ayrışmazsa `StateError`" bulgusu inceleme düzeltmesi 1'de kapatıldı: saklı dosya gevşek okunur.)
 - Görev 3: Kapanmamış ```` ```json ```` bloğu (ajan yanıtı yarıda kesilmiş) `NoJsonBlock` verir; arayüz metni bunu "blok bulunamadı" diye söyleyecekse kesik yanıt için yanıltıcı olabilir (Görev 7 metni).
@@ -143,7 +159,7 @@ Görev 1 çıktıları:
 - Görev 1: Yok. (Telefona güncelleme yalnızca `adb install -r` ile yapılır; v1 veriler korunur.)
 
 ## Mimara sorular
-- Görev 6: `compileSdk = 37` kalıcı olsun mu, yoksa `receive_sharing_intent` 36 ile derlenen eski bir sürüme mi sabitlensin?
+- Görev 6: Yok. (`compileSdk 37` sorusu paket çıkarılınca kalktı.)
 - Görev 5: Yok.
 - Görev 4: Yok.
 - Görev 3: Yok.

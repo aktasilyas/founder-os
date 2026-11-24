@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:founder_os/domain/brief/source_url.dart';
 import 'package:founder_os/presentation/brief/agent_bridge.dart';
 
 /// Test köprüsü: çağrıları kaydeder; panoyu, seçilen dosyayı ve paylaşımları
@@ -21,7 +22,10 @@ class FakeAgentBridge implements AgentBridge {
   /// Doğruysa [pickJsonFile] [PickedFileUnreadable] fırlatır.
   bool pickUnreadable = false;
 
-  /// [openExternal]'ın sonucu.
+  /// Doğruysa [pickJsonFile] [PickedFileTooLarge] fırlatır.
+  bool pickTooLarge = false;
+
+  /// [openExternal]'ın tam http(s) adres için sonucu.
   bool openResult;
 
   /// Soğuk başlangıç paylaşımı; [resetShare] bunu siler.
@@ -60,6 +64,7 @@ class FakeAgentBridge implements AgentBridge {
   Future<PickedFile?> pickJsonFile() async {
     pickCount++;
     if (pickUnreadable) throw PickedFileUnreadable(picked?.name);
+    if (pickTooLarge) throw PickedFileTooLarge(picked?.name);
     return picked;
   }
 
@@ -77,6 +82,8 @@ class FakeAgentBridge implements AgentBridge {
 
   @override
   Future<bool> openExternal(Uri uri) async {
+    // Gerçek köprüyle aynı sözleşme: tam http(s) olmayan adres açılmaz.
+    if (!isFullHttpUrl(uri.toString())) return false;
     opened.add(uri);
     return openResult;
   }

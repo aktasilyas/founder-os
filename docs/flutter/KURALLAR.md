@@ -102,7 +102,7 @@ Onaylanan ilk liste:
 | `path_provider` | Veritabanı ve yedek dosyası yolu |
 | `share_plus` | "Ajana ver" ve yedek dışa aktarma için paylaşım sayfası |
 | `file_picker` | "Dosya seç" ile içe aktarma |
-| `receive_sharing_intent` | Paylaşım hedefi (seçildi, M2 Görev 6: metin ve `application/json` dosyası; dosyayı önbelleğe kopyalar, depolama izni istemez) |
+| — (paket yok) | Paylaşım hedefi: `MainActivity` içinde yerel kod (M2 Görev 6). `receive_sharing_intent` denendi ve çıkarıldı: gelen dosyayı gönderenin verdiği adla önbelleğe yazıyordu (`../` ile veritabanının üzerine yazılabilir). Yerel kod içeriği 1 MB sınırıyla belleğe okur, dosya yazmaz |
 | `uuid` | Kimlikler |
 | `url_launcher` | Kaynak linkini dış tarayıcıda açmak; uygulama ağ isteği yapmaz |
 | `meta`, `collection` | Domain'in izinli içe aktarmaları (§3) |
