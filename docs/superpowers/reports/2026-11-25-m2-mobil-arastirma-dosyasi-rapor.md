@@ -4,6 +4,21 @@
 sürüyor
 
 ## Kaldığı yer
+Görev 6 bitti (feat(mobile): agent bridge for share, clipboard, file picker and share target), sıradaki Görev 7.
+
+Görev 6 çıktıları:
+- `presentation/brief/agent_bridge.dart`: `sealed IncomingShare` (`SharedText(text)`, `SharedFile(name, text)`, `SharedUnreadable()`), `PickedFile(name, text)`, `PickedFileUnreadable` (istisna), `abstract interface class AgentBridge` (`shareText`, `copyText`, `readClipboardText`, `pickJsonFile`, `initialShare`, `incomingShares`, `resetShare`, `openExternal`), `agentBridgeProvider` (override edilmezse `UnimplementedError`).
+- `app/platform_agent_bridge.dart`: `PlatformAgentBridge` — `SharePlus.instance.share(ShareParams(text: …))`, Flutter `Clipboard`, `FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['json', 'txt'])` + `readAsBytes` ve katı UTF-8 çözme, `ReceiveSharingIntent` (`getInitialMedia`/`getMediaStream`/`reset`), `launchUrl(..., mode: LaunchMode.externalApplication)` (`PlatformException` → `false`). `shareFromMedia` eklentinin listesini çevirir: ilk öğe; `text` türünde var olan mutlak yol dosya, değilse metin; `file` türünde `application/json` ya da `text/*` (MIME yoksa `.json`/`.txt`) UTF-8 okunur; resim/video/url, başka MIME, okunamayan ya da UTF-8 olmayan dosya `SharedUnreadable`.
+- `app/bootstrap.dart`: `agentBridgeProvider.overrideWithValue(PlatformAgentBridge())`.
+- `test/support/fake_agent_bridge.dart`: `FakeAgentBridge` (çağrıları kaydeder; `clipboard`, `picked`, `pickUnreadable`, `initial`, `emitShare`, `openResult` testten verilir).
+- Manifest: `MainActivity` `launchMode="singleTask"`; `SEND` + `DEFAULT` için `text/plain` ve `application/json` intent filtreleri; `<queries>` içinde `VIEW` + `https` (izin değil).
+- `mobile/AGENTS.md` ve `docs/flutter/KURALLAR.md` §6: `receive_sharing_intent` seçildi.
+- Paketler (çözülen sürümler): `share_plus` 13.3.1 (`share_plus_platform_interface` 7.2.0, `cross_file` 0.3.5+5), `file_picker` 13.4.1 (`android_file_picker` 2.2.1, `file_picker_platform_interface` 4.3.0), `receive_sharing_intent` 1.9.0, `url_launcher` 6.3.3 (`url_launcher_android` 6.3.35). Lisanslar: share_plus, url_launcher BSD-3; file_picker MIT; receive_sharing_intent Apache-2.0. Hiçbiri ağ isteği yapmaz.
+- Birleşik manifestte paketlerin ekledikleri: `share_plus` → `ShareFileProvider` (exported=false) ve `SharePlusPendingIntent` alıcısı; `file_picker` (`android_file_picker`) → `<queries>` `GET_CONTENT`/`OPEN_DOCUMENT`/`OPEN_DOCUMENT_TREE`/`CREATE_DOCUMENT`; `url_launcher` → `WebViewActivity` (exported=false); `receive_sharing_intent` → hiçbir şey. **Yeni izin yok.** Debug birleşik manifest: `INTERNET` yalnız Flutter'ın debug manifestinden; release birleşik manifest (`flutter build apk --release` sonrası): `INTERNET`, `STORAGE`, `MEDIA` yok. İki manifestte de görülen `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (signature düzeyi, androidx.core) paketlerden önceki release manifestinde de vardı.
+- Testler: `test/presentation/brief/agent_bridge_contract_test.dart` (6 test: pano, başlangıç paylaşımı bir kez/`resetShare` sonrası null, kayıt, dosya seçme/okunamaz/vazgeçme, akış, provider hatası); `test/app/platform_agent_bridge_test.dart` (9 test: `shareFromMedia` eşlemesi geçici dosyalarla, UTF-8 çözme, `ReceiveSharingIntent.setMockValues` ile soğuk başlangıç + reset). Gerçek paylaşım sayfası, seçici ve tarayıcı Görev 9'da cihazda.
+- RED: `flutter test test/presentation/brief/agent_bridge_contract_test.dart` derlenemedi (`agent_bridge.dart`, `fake_agent_bridge.dart` yok; ör. `Error: Undefined name 'agentBridgeProvider'`). GREEN: aynı dosya 6 test geçti. Platform testi gerçeklemeden sonra yazıldı; ilk çalıştırmada BOM beklentisi (dart:convert BOM'u atıyor) ve Windows'ta `/` ile başlamayan mutlak yol yüzünden düştü; kod `File.isAbsolute`'a geçti, beklenti düzeltildi.
+- Doğrulama (`mobile/`): `dart format --set-exit-if-changed lib test` 0 değişiklik; `flutter analyze` sorun yok; `flutter test` 271 test geçti; `bash tool/audit.sh` "Denetim: temiz"; `flutter build apk --debug` başarılı.
+
 Görev 5 bitti (feat(mobile): research prompt asset; idea-research skill without fos), sıradaki Görev 6.
 
 Görev 4 inceleme düzeltmesi 1:
@@ -82,6 +97,10 @@ Görev 1 çıktıları:
 - Yeni paket yok (drift 2.35.4, drift_dev 2.35.3, sqlite3 3.9.2 aynı).
 
 ## Plandan sapmalar
+- Görev 6: `receive_sharing_intent` 1.9.0 `compileSdk 37` istiyor (`checkDebugAarMetadata`: "Dependency ':receive_sharing_intent' requires … compile against version 37 or later"). `android/app/build.gradle.kts` içinde `compileSdk = 37` yazıldı (yalnız derleme API düzeyi; `targetSdk` ve `minSdk` Flutter varsayılanında: 36 / 24; android-37.0 platformu kurulu). AGP 9.1.0 en fazla 36 öneriyor, derleme geçiyor.
+- Görev 6: `file_picker` 13.x'te `withData` parametresi yok; `FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['json', 'txt'])` sonra `PlatformFile.readAsBytes()` kullanıldı (aynı sonuç: içerik bellekte, UTF-8 çözülür).
+- Görev 6: `pickJsonFile()` dönüş türü `PickedFile?` olduğu için `PickedFileUnreadable` bir istisna (`implements Exception`) olarak gerçeklendi: vazgeçme `null`, okunamayan dosya `throw PickedFileUnreadable(name)`.
+- Görev 6: Brifteki sözleşme testine ek olarak `PlatformAgentBridge`'in paylaşım eşlemesi (`shareFromMedia`) birim testlidir (`test/app/`).
 - Görev 5: Skill dosyaları CRLF satır sonlu olduğu için (web testi `\r?\n` okur) CRLF korundu; iki kopya bayt bayt aynı. İstem varlığı LF; testler karşılaştırmadan önce CRLF'yi LF'ye çevirir. Skill'in 1. ve 5. bölümü değişti, 6. bölüm ve iskelet değişmedi; web testi `skill iskeleti şemayla uyumlu` çalıştırılmadı (web donduruldu) ama aynı başlık ve iskelet korunduğu için kırılmaz. Skill giriş cümlesinde "yazıp göndermek" "yazıp vermek" oldu (`fos` yok).
 - Görev 4: Web `briefs.test.ts`'teki `yeni araştırma turunda…` durumu tur kuralına uyarlandı: "araştırmada değil" iken (yeniden açılmış, havuzda) `current` son turun kabul edilmiş dosyasını verir; yeni tur başlayınca null. Web'in `since` vermeden yaptığı denetim mobilde yok (arayüzde `since` parametresi yok). `submit` araştırmadaki fikirleri transaction içinde okur (web dışarıda okur); doğrulama ile yazma arasında fikir karara bağlanamaz.
 - Görev 3: `pricing` anahtarı var ve `null` ise `Metin olmalı` hatası verilir (zod `optional` `null`'ı kabul etmez; web ile aynı). Enum alanında metin olmayan değer de `Şunlardan biri olmalı: …` verir (ayrı tür mesajı yok).
@@ -95,6 +114,7 @@ Görev 1 çıktıları:
 - Görev 1: Üretilen geçiş testi `AppDatabase(schema.newConnection())` çağırıyor; `AppDatabase` zorunlu `clock` aldığı için testte `AppDatabase(e, clock: FixedClock(t0))` sarmalayıcısı kullanıldı. Üretim kodu değişmedi.
 
 ## Sorunlar
+- Görev 6: `flutter build apk --debug` ilk denemede `receive_sharing_intent` compileSdk 37 hatasıyla düştü (bkz. Plandan sapmalar). `flutter build apk --release` uyarısı: `Expected to find fonts for (packages/cupertino_icons/CupertinoIcons, …)` — bir paketin `CupertinoIcons` başvurusu; derleme başarılı, uygulama bu simgeleri kullanmıyor.
 - Görev 5 (inceleme düzeltmesi 1): İstem iskeleti `"ideaId": "<fikir-kimliği>"` taşıyordu; sohbet ajanı bırakırsa içe alma yanıltıcı "Bu fikir araştırmada değil" derdi. `buildResearchPrompt` iskeletteki bu belirteci tek geçişte gerçek kimlikle değiştirir; varlık skill bölümleriyle bayt bayt aynı kaldı. Kapanış cümlesi "ideaId yukarıdaki Fikir kimliği ile aynı olmalı" dedi (yalnız varlıkta). Skill `description` yeni akışa göre güncellendi. Rapor satır sonları CRLF'ye normalleştirildi, Görev 5 sapma satırındaki bozuk kod parçası düzeltildi.
 - Görev 5: Yok. (RED: varlık yokken `flutter test test/assets` → `No file or variants found for asset: assets/agent/research_prompt_tr.txt`.)
 - Görev 4: Yok.
@@ -107,6 +127,7 @@ Görev 1 çıktıları:
 - Görev 1 (inceleme düzeltmesi): drift 2.35.4 `_runMigrations` önce `onUpgrade`, sonra uygulamanın `beforeOpen`'ını çalıştırır, `PRAGMA user_version`'ı en son ve işlem dışında yazar. `createTable` `IF NOT EXISTS` olduğu için güvenliydi; üretilen `CREATE INDEX` değildi. İndeks yazıldıktan sonra `user_version` yazılana kadar (beforeOpen dahil) bir çökme/hata, her sonraki açılışta `SqliteException(1): ... index suggestions_owner_idea_status_idx already exists` ile veritabanını açılmaz bırakırdı. Düzeltildi; test bu durumu gerçek v1 dosyasıyla kurar.
 
 ## Ertelenen bulgular
+- Görev 6: Paylaşılan ve seçilen dosya boyutu okunmadan önce denetlenmez (eklenti dosyayı önbelleğe tümüyle kopyalar, seçici tümünü okur); 1 MB sınırını `extractBriefJson` metin üzerinde uygular. Çok büyük dosya belleğe alınır. `text` türünde paylaşılan metin tesadüfen var olan mutlak bir dosya yolu ise dosya olarak okunur (pratikte olası değil). Uygulama açıkken akıştan gelen paylaşım sonrası `resetShare` çağırmak tüketicinin (Görev 8) işi.
 - Görev 5: Yok.
 - Görev 4: Yok. (İlk rapordaki "saklı dosya ayrışmazsa `StateError`" bulgusu inceleme düzeltmesi 1'de kapatıldı: saklı dosya gevşek okunur.)
 - Görev 3: Kapanmamış ```` ```json ```` bloğu (ajan yanıtı yarıda kesilmiş) `NoJsonBlock` verir; arayüz metni bunu "blok bulunamadı" diye söyleyecekse kesik yanıt için yanıltıcı olabilir (Görev 7 metni).
@@ -114,6 +135,7 @@ Görev 1 çıktıları:
 - Görev 1: Yok. (İlk raporda yazılan yarıda kalan geçiş riski yanlış yeri gösteriyordu ve ertelenmedi; düzeltildi, bkz. Sorunlar.)
 
 ## İlyas'tan beklenen
+- Görev 6: Yok. (`launchMode` `singleTask` oldu; telefona güncelleme yalnızca `adb install -r` ile.)
 - Görev 5: Yok.
 - Görev 4: Yok.
 - Görev 3: Yok.
@@ -121,6 +143,7 @@ Görev 1 çıktıları:
 - Görev 1: Yok. (Telefona güncelleme yalnızca `adb install -r` ile yapılır; v1 veriler korunur.)
 
 ## Mimara sorular
+- Görev 6: `compileSdk = 37` kalıcı olsun mu, yoksa `receive_sharing_intent` 36 ile derlenen eski bir sürüme mi sabitlensin?
 - Görev 5: Yok.
 - Görev 4: Yok.
 - Görev 3: Yok.

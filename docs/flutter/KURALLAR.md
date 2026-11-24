@@ -102,7 +102,7 @@ Onaylanan ilk liste:
 | `path_provider` | Veritabanı ve yedek dosyası yolu |
 | `share_plus` | "Ajana ver" ve yedek dışa aktarma için paylaşım sayfası |
 | `file_picker` | "Dosya seç" ile içe aktarma |
-| `receive_sharing_intent` ya da eşdeğeri | Paylaşım hedefi |
+| `receive_sharing_intent` | Paylaşım hedefi (seçildi, M2 Görev 6: metin ve `application/json` dosyası; dosyayı önbelleğe kopyalar, depolama izni istemez) |
 | `uuid` | Kimlikler |
 | `url_launcher` | Kaynak linkini dış tarayıcıda açmak; uygulama ağ isteği yapmaz |
 | `meta`, `collection` | Domain'in izinli içe aktarmaları (§3) |

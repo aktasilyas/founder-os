@@ -6,7 +6,9 @@ plugins {
 
 android {
     namespace = "com.aktasilyas.founder_os"
-    compileSdk = flutter.compileSdkVersion
+    // receive_sharing_intent 1.9.0 compileSdk 37 ister (AAR metadata). Yalnız
+    // derleme API düzeyi; targetSdk (çalışma davranışı) Flutter varsayılanında.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
