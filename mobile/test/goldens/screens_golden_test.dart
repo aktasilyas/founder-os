@@ -9,8 +9,10 @@ import 'package:founder_os/presentation/theme/app_theme.dart';
 
 import '../support/app_harness.dart';
 
-// Figma çerçevesindeki saat: 24 Kasım; öğle UTC her saat diliminde aynı gün.
-final _now = DateTime.utc(2026, 11, 24, 12);
+// Figma çerçevesindeki an: 24 Kasım, yerel 21:05 (A3'te havuza giriş 1 saat
+// önce, 20:05). Yerel duvar saatinden kurulur; çizilen saat ve günler makinenin
+// saat diliminden bağımsızdır.
+final _now = DateTime(2026, 11, 24, 21, 5).toUtc();
 
 // Figma'daki durum çubuğu payı (9:41 satırı).
 const _statusBar = 44.0;
@@ -47,7 +49,7 @@ Future<AppHarness> _figmaSample() async {
 /// A10 örnek verisi: Go bugün (24 Kasım), No-go 22 Kasım, Park 20 Kasım (12 Ocak'ta
 /// yeniden bak).
 Future<AppHarness> _decidedSample() async {
-  final h = AppHarness(DateTime.utc(2026, 11, 19, 12));
+  final h = AppHarness(DateTime(2026, 11, 19, 12).toUtc());
   final go = await h.repo.capture(
     title: "Flutter için kalem ve PDF işaretleme SDK'sı",
     importance: Importance.high,

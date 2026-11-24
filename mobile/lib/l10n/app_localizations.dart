@@ -379,7 +379,7 @@ abstract class AppLocalizations {
   /// Olay: yakalandı.
   ///
   /// In tr, this message translates to:
-  /// **'Havuza girdi'**
+  /// **'Fikir yakalandı'**
   String get evCaptured;
 
   /// Olay: önem değişti. level: low, medium ya da high.

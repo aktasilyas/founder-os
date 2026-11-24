@@ -24,8 +24,8 @@ import 'package:founder_os/presentation/theme/app_theme.dart';
 import '../../support/app_harness.dart';
 import '../../support/fixed_clock.dart';
 
-// Öğle UTC: her saat diliminde 1 saat önce de aynı yerel gün.
-final _now = DateTime.utc(2026, 11, 24, 12);
+// Yerel öğle: 1 saat önce de aynı yerel gün (saat diliminden bağımsız).
+final _now = DateTime(2026, 11, 24, 12).toUtc();
 
 Future<void> _openDetail(WidgetTester tester, String ideaId) async {
   unawaited(
@@ -313,6 +313,126 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets(
+    'yükleme hatası: geçmiş okunamazsa uyarı ve Yenile; Yenile yeniden okur',
+    (tester) async {
+      final repo = _ErrorRepo(
+        status: IdeaStatus.pool,
+        historyFirst: () => Stream.error(StateError('disk')),
+      );
+      await _pumpScreen(tester, repo);
+
+      expect(find.text(l.unexpectedError('idea-history')), findsOneWidget);
+      expect(find.byType(HistoryList), findsNothing);
+
+      await _tap(tester, find.text(l.refresh));
+      expect(find.text(l.unexpectedError('idea-history')), findsNothing);
+      expect(find.byType(HistoryList), findsOneWidget);
+      expect(repo.historyCalls, 2);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'yükleme hatası: karar okunamazsa uyarı ve Yenile; Yenile yeniden okur',
+    (tester) async {
+      final repo = _ErrorRepo(
+        status: IdeaStatus.noGo,
+        decisionFirst: () => Stream.error(StateError('disk')),
+      );
+      await _pumpScreen(tester, repo);
+
+      expect(find.text(l.unexpectedError('idea-decision')), findsOneWidget);
+      expect(find.byType(DecisionCard), findsNothing);
+
+      await _tap(tester, find.text(l.refresh));
+      expect(find.text(l.unexpectedError('idea-decision')), findsNothing);
+      expect(find.byType(DecisionCard), findsOneWidget);
+      expect(repo.decisionCalls, 2);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+}
+
+Future<void> _pumpScreen(WidgetTester tester, IdeaRepository repo) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      // Riverpod'un kendi yeniden denemesi kapalı: Yenile'yi sınıyoruz.
+      retry: (_, _) => null,
+      overrides: [
+        ideaRepositoryProvider.overrideWithValue(repo),
+        clockProvider.overrideWithValue(FixedClock(_now)),
+      ],
+      child: MaterialApp(
+        locale: const Locale('tr'),
+        supportedLocales: const [Locale('tr')],
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: buildAppTheme(),
+        home: const IdeaDetailScreen(ideaId: 'x'),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// İlk geçmiş ya da karar aboneliği `*First` ile hata verebilir; sonrakiler
+/// veri döner. Abonelikler sayılır.
+class _ErrorRepo implements IdeaRepository {
+  _ErrorRepo({required this.status, this.historyFirst, this.decisionFirst});
+
+  final IdeaStatus status;
+  final Stream<List<IdeaEvent>> Function()? historyFirst;
+  final Stream<IdeaDecision?> Function()? decisionFirst;
+  int historyCalls = 0;
+  int decisionCalls = 0;
+
+  @override
+  Stream<Idea?> watchIdea(String id) => Stream.value(
+    Idea(
+      id: 'x',
+      title: 'Hatalı fikir',
+      pitch: '',
+      importance: Importance.medium,
+      status: status,
+      revisitAt: null,
+      createdAt: _now,
+      pooledAt: _now,
+      researchStartedAt: null,
+      decidedAt: status.isDecided ? _now : null,
+    ),
+  );
+
+  @override
+  Stream<List<IdeaEvent>> watchHistory(String ideaId) =>
+      historyCalls++ == 0 && historyFirst != null
+      ? historyFirst!()
+      : Stream.value([
+          IdeaEvent(
+            id: 1,
+            type: 'idea.captured',
+            actor: 'user',
+            payload: const {'title': 'Hatalı fikir', 'importance': 2},
+            createdAt: _now,
+          ),
+        ]);
+
+  @override
+  Stream<IdeaDecision?> watchDecision(String ideaId) =>
+      decisionCalls++ == 0 && decisionFirst != null
+      ? decisionFirst!()
+      : Stream.value(
+          IdeaDecision(
+            verdict: Verdict.noGo,
+            rationale: 'Pazar dar',
+            rejectedAlternative: null,
+            decidedAt: _now,
+          ),
+        );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError(invocation.memberName.toString());
 }
 
 /// Havuzdaki fikri gösterir; araştırmaya alma her zaman bayat durum hatası verir.

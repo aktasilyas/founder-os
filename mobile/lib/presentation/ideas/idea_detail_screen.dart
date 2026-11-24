@@ -77,10 +77,19 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
     final missing = failure == null && async.hasValue && idea == null;
     final issue = ref.watch(ideaActionIssueProvider(widget.ideaId));
     final now = ref.watch(nowProvider).value ?? ref.watch(clockProvider).now();
-    final history = ref.watch(ideaHistoryProvider(widget.ideaId)).value;
-    final decision = idea != null && idea.status.isDecided
-        ? ref.watch(ideaDecisionProvider(widget.ideaId)).value
+    // Riverpod hata durumunda `.value` null döner; hata ayrıca gösterilir.
+    final historyAsync = ref.watch(ideaHistoryProvider(widget.ideaId));
+    final historyError = historyAsync is AsyncError<List<IdeaEvent>>
+        ? historyAsync.error
         : null;
+    final history = historyError == null ? historyAsync.value : null;
+    final decisionAsync = idea != null && idea.status.isDecided
+        ? ref.watch(ideaDecisionProvider(widget.ideaId))
+        : null;
+    final decisionError = decisionAsync is AsyncError<IdeaDecision?>
+        ? decisionAsync.error
+        : null;
+    final decision = decisionError == null ? decisionAsync?.value : null;
     final motion = AppMotion.of(context);
 
     final children = <Widget>[
@@ -125,6 +134,14 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
           alignment: Alignment.topCenter,
           child: _statusBlock(idea, decision, now),
         ),
+        if (decisionError != null) ...[
+          const SizedBox(height: AppSpacing.section),
+          LoadFailure(
+            error: decisionError,
+            code: 'idea-decision',
+            onRefresh: _refresh,
+          ),
+        ],
         if (!idea.status.isDecided) ...[
           const SizedBox(height: AppSpacing.m),
           _ImportanceCard(
@@ -137,6 +154,14 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
         if (history != null && history.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.m),
           HistoryList(events: history, now: now),
+        ],
+        if (historyError != null) ...[
+          const SizedBox(height: AppSpacing.m),
+          LoadFailure(
+            error: historyError,
+            code: 'idea-history',
+            onRefresh: _refresh,
+          ),
         ],
       ],
     ];
@@ -279,10 +304,7 @@ class _ImportanceCard extends StatelessWidget {
               style: AppTextStyles.button.copyWith(color: c.textPrimary),
             ),
             const SizedBox(height: AppSpacing.titleGap),
-            ImportanceSelector(
-              value: value,
-              onChanged: (i) => onChanged?.call(i),
-            ),
+            ImportanceSelector(value: value, onChanged: onChanged),
           ],
         ),
       ),

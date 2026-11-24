@@ -15,7 +15,9 @@ class ImportanceSelector extends StatelessWidget {
   });
 
   final Importance value;
-  final ValueChanged<Importance> onChanged;
+
+  /// `null` iken seçenekler pasif.
+  final ValueChanged<Importance>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +36,7 @@ class ImportanceSelector extends StatelessWidget {
               importance: entry.key,
               label: entry.value,
               selected: entry.key == value,
-              onTap: () => onChanged(entry.key),
+              onTap: onChanged == null ? null : () => onChanged!(entry.key),
             ),
           ),
         ],
@@ -54,7 +56,7 @@ class _Option extends StatelessWidget {
   final Importance importance;
   final String label;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +64,7 @@ class _Option extends StatelessWidget {
     final radius = BorderRadius.circular(AppRadius.field);
     return Semantics(
       button: true,
+      enabled: onTap != null,
       selected: selected,
       child: Material(
         color: selected ? c.statusResearchBg : c.bgField,

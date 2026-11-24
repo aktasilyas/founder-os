@@ -175,7 +175,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get history => 'Geçmiş';
 
   @override
-  String get evCaptured => 'Havuza girdi';
+  String get evCaptured => 'Fikir yakalandı';
 
   @override
   String evImportance(String level) {

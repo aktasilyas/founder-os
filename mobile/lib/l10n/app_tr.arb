@@ -231,7 +231,7 @@
   "@history": {
     "description": "Olay geçmişi başlığı."
   },
-  "evCaptured": "Havuza girdi",
+  "evCaptured": "Fikir yakalandı",
   "@evCaptured": {
     "description": "Olay: yakalandı."
   },

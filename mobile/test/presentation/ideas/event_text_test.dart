@@ -21,7 +21,7 @@ void main() {
       (
         'idea.captured',
         {'title': 'Kalem SDK', 'importance': 2},
-        'Havuza girdi',
+        'Fikir yakalandı',
       ),
       ('idea.importance_set', {'importance': 1}, 'Önem değişti: düşük'),
       ('idea.importance_set', {'importance': 2}, 'Önem değişti: orta'),
