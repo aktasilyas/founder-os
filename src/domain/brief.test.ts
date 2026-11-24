@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { parseBrief, validateBrief } from './brief';
 
@@ -45,4 +46,12 @@ test('validateBrief: en az 2 rakip ya da en az 3 sorgu', () => {
   expect(validateBrief(few.brief, ['i1'])).toEqual([{ path: 'competitors', message: 'En az 2 rakip ya da en az 3 arama sorgusu gerekli' }]);
   const enough = parseBrief(valid({ competitors: one, searchLog: ['q1', 'q2', 'q3'] })); if (!enough.ok) throw new Error('beklenmedik');
   expect(validateBrief(enough.brief, ['i1'])).toEqual([]);
+});
+
+test('skill iskeleti şemayla uyumlu', () => {
+  const md = readFileSync('.claude/skills/idea-research/SKILL.md', 'utf8');
+  const json = md.split('## 6. Dosya iskeleti')[1].match(/```json\r?\n([\s\S]*?)```/)![1];
+  const skeleton = JSON.parse(json);
+  const filled = { ...skeleton, summary: 'x', recommendation: { ...skeleton.recommendation, rationale: 'x' } };
+  expect(parseBrief(filled).ok).toBe(true);
 });

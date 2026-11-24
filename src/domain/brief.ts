@@ -4,7 +4,7 @@ import { z } from 'zod';
 const nonBlank = (message: string) => z.string().refine((s) => s.trim().length > 0, { message });
 
 /** Kaynak linki yalnızca http(s); javascript:, data: vb. reddedilir. */
-const SourceUrl = z.string().regex(/^https?:\/\/\S+$/i, { message: 'Kaynak linki http:// ya da https:// ile başlamalı' });
+const SourceUrl = z.string().regex(/^https?:\/\//i, { message: 'Kaynak linki http:// ya da https:// ile başlamalı' });
 const AccessedAt = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Erişim tarihi YYYY-AA-GG biçiminde olmalı' });
 
 const Sourced = z.object({ sourceUrl: SourceUrl, accessedAt: AccessedAt });

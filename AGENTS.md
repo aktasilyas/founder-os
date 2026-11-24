@@ -18,12 +18,14 @@ Tek kullanıcılı, yerel çalışan bir odak aracı: her fikir aynı kapıdan g
 - `npm run build` — üretim derlemesi (ağ erişimi olmadan geçmeli)
 - `npm run lint` — ESLint
 - `npm test` — Vitest (`vitest run`)
-- `npm run typecheck` — `tsc --noEmit`
+- `npm run typecheck` — `next typegen && tsc --noEmit`
+- `npm run fos -- <komut>` — ajanın komut satırı aracı: `idea list`, `idea show <id> --md`, `research submit <dosya.json> --source agent:<ad>`. Karar, araştırmaya alma ve kural aşma komutu yoktur (K7)
 
 ## Klasörler
 - `src/domain` — saf kurallar (yalnızca `zod`); veritabanı, Next.js ve saat bilmez, zamanı parametre alır
 - `src/db` — Drizzle şeması ve SQLite istemcisi; migration'lar `drizzle/`
 - `src/services` — `userId` alan servisler; durum ve olayı tek transaction'da yazar
+- `src/cli` — `fos` komut satırı aracı; servisleri doğrudan çağırır, sunucu gerekmez
 - `src/app` — Next.js App Router sayfaları ve server action'lar; yalnızca servisi çağırır
 - `src/ui` — arayüz metinleri (`messages.tr.ts`)
 - `docs` — tasarım, planlar, rakip takibi, Postgres referans şeması
@@ -46,6 +48,7 @@ Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API 
 ## Dokümanlar
 - Tasarım: `docs/superpowers/specs/2026-11-24-founder-os-design.md`
 - Dilim 1 planı (bitti): `docs/superpowers/plans/2026-11-24-dilim-1-fikir-kapisi.md`
-- Dilim 2 planı (sırada): `docs/superpowers/plans/2026-11-24-dilim-2-arastirma-kapisi.md`
+- Dilim 2 planı (uygulandı; gerçek bir fikirle uçtan uca kullanım bekliyor): `docs/superpowers/plans/2026-11-24-dilim-2-arastirma-kapisi.md`
+- Araştırma skill'i: `.claude/skills/idea-research/SKILL.md` (Codex için aynısı `.agents/skills/idea-research/SKILL.md`); dosyalar `data/research/` altına yazılır
 - Rakip ve ayrışma: `docs/rakip-ve-ayrisma.md`
 - Referans: `docs/reference/` (Postgres şeması, inceleme PDF'i)
