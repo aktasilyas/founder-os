@@ -1,15 +1,15 @@
 # M1 mobil fikir kapısı — rapor
 
 ## Durum
-takıldı — telefon bağlı değil; İlyas'ın telefonu bağlaması ve kabulü bekleniyor
+İlyas'ın telefon kabulünü bekliyor
 
 ## Kaldığı yer
-Görev 1-8 bitti (son commit 1c77254); Görev 9 kurulum adımında: telefon bağlı değil. Release APK derlendi, kurulmadı.
+Görev 1-8 bitti (son kod commit'i 1c77254); Görev 9: release APK 24 Kasım 23:31'de telefona kuruldu (OPPO CPH2813, `adb install -r` → Success), uygulama açıldı ve ilk açılış ekranı geldi. Sıradaki: İlyas'ın kabul listesi, sonra tüm dalın son incelemesi.
 
 Görev 9 çıktıları: yalnızca bu rapor değişti.
 - Doğrulama (`mobile/`): `dart format --set-exit-if-changed lib test` 0 değişiklik; `flutter analyze` sorun yok; `flutter test` toplam 114 test geçti; `bash tool/audit.sh` "Denetim: temiz"; `flutter build apk --debug` başarılı.
 - `flutter build apk --release` başarılı: `mobile/build/app/outputs/flutter-apk/app-release.apk`, 61157176 bayt (58,3 MB), şablonun hata ayıklama imzasıyla. `android/app/src/main/AndroidManifest.xml` içinde `INTERNET` izni yok. APK commit edilmedi.
-- `adb devices` boş: bağlı cihaz yok, `adb install` çalıştırılmadı.
+- Telefon bağlandı (`adb devices`: CPH2813). `adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk` → Success; paket `com.aktasilyas.founder_os` kurulu, uygulama açılışta çökmedi (logcat'te FATAL yok).
 
 Golden ↔ Figma karşılaştırma tablosu (golden'lar `mobile/test/goldens/`, Figma `docs/flutter/ekranlar/`; ayrıntılı fark satırları yukarıdaki Görev 6-8 tablolarında):
 
@@ -173,7 +173,7 @@ Yazı tipi: Plus Jakarta Sans statik TTF, kaynak `https://github.com/tokotype/Pl
 - `flutter pub get` 3 paketin (`material_color_utilities`, `test_api`, `vector_math`) daha yeni sürümü olduğunu bildiriyor; SDK'ya sabitli geçişli bağımlılıklar, işlem gerekmiyor.
 
 ## İlyas'tan beklenen
-Telefonu USB hata ayıklamayla bağla; sonra `adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk` (APK yukarıda anlatıldığı gibi derlendi, commit edilmedi; `mobile/` içinde `flutter build apk --release` ile yeniden üretilir).
+Kurulum yapıldı (24 Kasım). Güncelleme için: `adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk` (APK yukarıda anlatıldığı gibi derlendi, commit edilmedi; `mobile/` içinde `flutter build apk --release` ile yeniden üretilir).
 
 Uyarı: Uygulamayı kaldırmak verileri siler (yedek M4'te gelir). Güncellemeyi her zaman `install -r` ile yap; önce kaldırıp yeniden kurma.
 
