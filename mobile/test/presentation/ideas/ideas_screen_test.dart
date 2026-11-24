@@ -12,7 +12,8 @@ import 'package:founder_os/presentation/ideas/widgets/focus_card.dart';
 
 import '../../support/app_harness.dart';
 
-final _now = DateTime.utc(2026, 12, 1, 12);
+// Yerel öğlen: 'Salı, 1 Aralık' her saat diliminde aynı güne düşer.
+final _now = DateTime(2026, 12, 1, 12).toUtc();
 
 Finder _counter(String key, String value) => find.descendant(
   of: find.byKey(ValueKey('counter-$key')),

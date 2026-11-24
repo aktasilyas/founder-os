@@ -12,17 +12,19 @@ final ideaListsProvider = StreamProvider<IdeaLists>(
   (ref) => ref.watch(ideaRepositoryProvider).watchLists(),
 );
 
-final ideaProvider = StreamProvider.family<Idea?, String>(
+final ideaProvider = StreamProvider.autoDispose.family<Idea?, String>(
   (ref, id) => ref.watch(ideaRepositoryProvider).watchIdea(id),
 );
 
-final ideaHistoryProvider = StreamProvider.family<List<IdeaEvent>, String>(
-  (ref, id) => ref.watch(ideaRepositoryProvider).watchHistory(id),
-);
+final ideaHistoryProvider = StreamProvider.autoDispose
+    .family<List<IdeaEvent>, String>(
+      (ref, id) => ref.watch(ideaRepositoryProvider).watchHistory(id),
+    );
 
-final ideaDecisionProvider = StreamProvider.family<IdeaDecision?, String>(
-  (ref, id) => ref.watch(ideaRepositoryProvider).watchDecision(id),
-);
+final ideaDecisionProvider = StreamProvider.autoDispose
+    .family<IdeaDecision?, String>(
+      (ref, id) => ref.watch(ideaRepositoryProvider).watchDecision(id),
+    );
 
 /// Şimdiki an: hemen bir kez, sonra dakikada bir. Bekleme çipi buna bakar.
 final nowProvider = StreamProvider<DateTime>((ref) async* {

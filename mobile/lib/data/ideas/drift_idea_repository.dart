@@ -245,6 +245,9 @@ final class DriftIdeaRepository implements IdeaRepository {
         ),
       );
     }
+    // M2: web'deki decide (`src/services/ideas.ts`, suggestions süre sonu
+    // bloğu) bu fikrin bekleyen (`pending`) `research_brief` önerilerini de
+    // `expired` yapar; `suggestions` gelince buraya eklenecek.
     final row = await _guardedUpdate(
       idea,
       IdeasCompanion(

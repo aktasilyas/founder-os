@@ -173,6 +173,18 @@ void main() {
     await h.dispose(tester);
   });
 
+  _golden('Henüz hazır değil (Bugün sekmesi)', (tester) async {
+    final h = AppHarness(_now);
+    await h.pump(tester, topInset: _statusBar);
+    await tester.tap(find.text(l.navToday));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(FounderOsApp),
+      matchesGoldenFile('NotReady.png'),
+    );
+    await h.dispose(tester);
+  });
+
   _golden('A9 · Karar ver', (tester) async {
     final h = await _figmaSample();
     await h.pump(tester, topInset: _statusBar);

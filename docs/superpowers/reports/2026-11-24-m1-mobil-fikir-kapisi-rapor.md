@@ -1,10 +1,10 @@
 # M1 mobil fikir kapısı — rapor
 
 ## Durum
-İlyas'ın telefon kabulünü bekliyor
+bitti (İlyas telefonda kabul etti, 24 Kasım)
 
 ## Kaldığı yer
-Görev 1-8 bitti (son kod commit'i 1c77254); Görev 9: release APK 24 Kasım 23:31'de telefona kuruldu (OPPO CPH2813, `adb install -r` → Success), uygulama açıldı ve ilk açılış ekranı geldi. Sıradaki: İlyas'ın kabul listesi, sonra tüm dalın son incelemesi.
+M1 bitti; son kod commit'i `fix(mobile): final review fixes for m1`; sıradaki: mimarın M2 planı.
 
 Görev 9 çıktıları: yalnızca bu rapor değişti.
 - Doğrulama (`mobile/`): `dart format --set-exit-if-changed lib test` 0 değişiklik; `flutter analyze` sorun yok; `flutter test` toplam 114 test geçti; `bash tool/audit.sh` "Denetim: temiz"; `flutter build apk --debug` başarılı.
@@ -172,6 +172,15 @@ Yazı tipi: Plus Jakarta Sans statik TTF, kaynak `https://github.com/tokotype/Pl
 ## Ertelenen bulgular
 - `flutter pub get` 3 paketin (`material_color_utilities`, `test_api`, `vector_math`) daha yeni sürümü olduğunu bildiriyor; SDK'ya sabitli geçişli bağımlılıklar, işlem gerekmiyor.
 
+- Son inceleme düzeltmeleri (`fix(mobile): final review fixes for m1`): şema v1 anlık görüntüsü `mobile/drift_schemas/drift_schema_v1.json`; `NotReady.png` golden; fikir family sağlayıcıları `autoDispose`; `ideas_screen_test` saat diliminden bağımsız; `decide` içinde M2 işaret yorumu (bekleyen `research_brief` önerileri süresi dolar).
+- Son incelemeden ertelenenler:
+  - Bulunamadı eşlemesi tutarsız: detay `/fikirler`'e dönüyor, karar sayfası bayat uyarısı gösteriyor.
+  - Eylem hatası gösterimi farklı: detayda "Yenile" var, karar ve yakalamada düz metin.
+  - Akışlar yalnızca `Exception` yakalıyor (`Error` türleri geçiyor).
+  - `nowProvider` uygulama ön plana dönünce yenilenmiyor (dakikalık tik beklenir).
+  - Bekleme çipi testi periyodik tiki sınamıyor.
+  - `audit.sh` grep'in 2 ile (hata) çıkmasını algılayamıyor.
+
 ## İlyas'tan beklenen
 Kurulum yapıldı (24 Kasım). Güncelleme için: `adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk` (APK yukarıda anlatıldığı gibi derlendi, commit edilmedi; `mobile/` içinde `flutter build apk --release` ile yeniden üretilir).
 
@@ -191,3 +200,8 @@ Kabulden sonra mimar raporu okur ve M2 planını yazar.
 ## Mimara sorular
 - Kural sayfası metinleri Figma'dan farklı (A4, C2; tam metinler Görev 8 tasarım farkları tablosunda): Figma başlığı durumu söylüyor ("Bu fikir havuzda yeni", "Araştırmada zaten bir fikir var", "Kabul edilmiş araştırma dosyası yok", "Bir projede 8 gündür kanıt yok") ve gövdede kuralın gerekçesini tek paragraf yazıyor; kod Görev 5'ten gelen kural adı başlığını ("24 saat bekleme" …), web ile birebir engel metnini (`violationMessage`) ve ayrı neden cümlesini gösteriyor. A4'te K kod etiketi Figma'da yok, C2'de var. Figma metinlerine ve A4'te etiketsiz düzene geçilsin mi (engel metni web'den ayrışır, `web-farklari.md` gerekir)? Bileşen plan gereği değiştirilmedi.
 - A10 Park etiketi brifteki biçimle ("Park · 12 Ocak 2027 tarihinde yeniden bak", `revisitOn(utcDate(revisitAt))`) 390 birim ekranda iki satıra kırılıyor; Figma kısa biçim kullanıyor ("Park · 12 Oca'da yeniden bak"). Kısa ay adı ve ekli biçim mi (TASARIM "Metin farkları" ek üretimini sakıncalı buluyor), yoksa tarih etiketin dışında ayrı satırda mı gösterilsin? Şimdilik brif uygulandı.
+- **Şema v1 ve M2 (önemli).** Telefondaki gerçek veri v1 şemasında. Anlık görüntü `mobile/drift_schemas/drift_schema_v1.json` olarak commit edildi, `schemaVersion` değişmedi. M2, `suggestions` tablosunu eklemeden önce `onUpgrade` ve bu v1 anlık görüntüsünden bir geçiş testi ile başlamalı; aksi halde `adb install -r` sonrası veritabanı açılamaz, kaldırıp kurmak ise veriyi siler (yedek M4'te).
+- **Denetim komutları KURALLAR ile `tool/audit.sh` arasında ayrışmış.** KURALLAR §3 ek kural 1 `grep -rn "DateTime.now()" lib/domain lib/data` diyor; `.` her karakterle eşleştiği için aynen çalıştırılınca yanlış bulgu veriyor (1 isabet: `clock.dart` içinde `DateTime now();`). `audit.sh` `grep -rnF "DateTime.now()"` kullanıyor. §9.2 "Denetim" renk komutu `\bColors\.` ile aynen çalıştırılınca 39 yanlış isabet veriyor (`AppColors.` kullanımları). Önerilen metinler:
+  - §3.1: `grep -rnF "DateTime.now()" lib/domain lib/data` boş.
+  - §9.2: `grep -rnE "Color\(0x|(^|[^A-Za-z_])Colors\.|CupertinoColors\.|Color\.fromARGB|Color\.fromRGBO" lib --include=*.dart | grep -v "presentation/theme/"` boş.
+  - Not: `\bColors\.` `CupertinoColors.` ifadesini kaçırıyor (`\b` öncesi harf olmadığı için `Cupertino` içindeki `Colors` zaten eşleşmez); önerilen desen ikisini de yakalar. `audit.sh` aynı desene geçirilmeli.
