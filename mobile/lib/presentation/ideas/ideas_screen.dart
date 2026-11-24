@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +7,7 @@ import 'package:founder_os/presentation/common/app_bottom_nav.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/common/format.dart';
+import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
 import 'package:founder_os/presentation/ideas/capture_sheet.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
@@ -192,63 +192,21 @@ class _FirstRun extends StatelessWidget {
   }
 }
 
-/// Yükleme hatası: tek satırlık uyarı ve yenileme eylemi. Ayrıntı yalnızca
-/// debug derlemesinde, hata başına bir kez yazılır (her yeniden çizimde değil).
-class _Failure extends ConsumerStatefulWidget {
+/// Yükleme hatası: tek satırlık uyarı ve yenileme eylemi.
+class _Failure extends ConsumerWidget {
   const _Failure({required this.error});
 
   final Object error;
 
   @override
-  ConsumerState<_Failure> createState() => _FailureState();
-}
-
-class _FailureState extends ConsumerState<_Failure> {
-  @override
-  void initState() {
-    super.initState();
-    _log();
-  }
-
-  @override
-  void didUpdateWidget(_Failure oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.error, widget.error)) _log();
-  }
-
-  void _log() {
-    if (kDebugMode) debugPrint('IdeasScreen: ${widget.error}');
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    final l = AppLocalizations.of(context);
+  Widget build(BuildContext context, WidgetRef ref) {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.screen),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                l.unexpectedError('ideas-load'),
-                style: AppTextStyles.body.copyWith(color: c.statusNoGoFg),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.s),
-            TextButton(
-              onPressed: () => ref.invalidate(ideaListsProvider),
-              style: TextButton.styleFrom(
-                minimumSize: const Size(
-                  AppSpacing.minTouch,
-                  AppSpacing.minTouch,
-                ),
-                foregroundColor: c.accentStrong,
-                textStyle: AppTextStyles.button,
-              ),
-              child: Text(l.refresh),
-            ),
-          ],
+        child: LoadFailure(
+          error: error,
+          code: 'ideas-load',
+          onRefresh: () => ref.invalidate(ideaListsProvider),
         ),
       ),
     );

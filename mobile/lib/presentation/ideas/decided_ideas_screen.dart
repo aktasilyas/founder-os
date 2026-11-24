@@ -4,6 +4,7 @@ import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/format.dart';
+import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/screen_header.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
@@ -37,7 +38,9 @@ class _DecidedIdeasScreenState extends ConsumerState<DecidedIdeasScreen> {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
-    final decided = ref.watch(ideaListsProvider).value?.decided;
+    final lists = ref.watch(ideaListsProvider);
+    final failure = lists is AsyncError<IdeaLists> ? lists.error : null;
+    final decided = failure == null ? lists.value?.decided : null;
     final shown = [
       for (final idea in decided ?? const <Idea>[])
         if (_filter == null || _verdictOf(idea.status) == _filter) idea,
@@ -77,6 +80,12 @@ class _DecidedIdeasScreenState extends ConsumerState<DecidedIdeasScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.s),
+          if (failure != null)
+            LoadFailure(
+              error: failure,
+              code: 'decided-load',
+              onRefresh: () => ref.invalidate(ideaListsProvider),
+            ),
           if (decided != null && shown.isEmpty)
             Text(
               l.emptyDecided,

@@ -10,6 +10,7 @@ import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/common/format.dart';
+import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/rule_sheet.dart';
 import 'package:founder_os/presentation/common/screen_header.dart';
 import 'package:founder_os/presentation/common/stale_notice.dart';
@@ -158,7 +159,12 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
-    final idea = ref.watch(ideaProvider(widget.ideaId)).value;
+    final async = ref.watch(ideaProvider(widget.ideaId));
+    // Yükleme hatası ya da fikrin artık olmaması formu gizler; ikisi de
+    // yenileme eylemiyle gösterilir.
+    final failure = async is AsyncError<Idea?> ? async.error : null;
+    final idea = failure == null ? async.value : null;
+    final missing = failure == null && async.hasValue && idea == null;
     final goEnabled = idea?.status == IdeaStatus.researching;
     // Durum değişip Go geçersiz kaldıysa seçim düşer.
     if (!goEnabled && _verdict == Verdict.go) _verdict = null;
@@ -180,6 +186,18 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
               ),
               children: [
                 ScreenHeader(title: l.decide),
+                if (failure != null) ...[
+                  const SizedBox(height: AppSpacing.m),
+                  LoadFailure(
+                    error: failure,
+                    code: 'decision-load',
+                    onRefresh: _refresh,
+                  ),
+                ],
+                if (missing) ...[
+                  const SizedBox(height: AppSpacing.m),
+                  StaleNotice(onRefresh: _refresh),
+                ],
                 if (idea != null) ...[
                   const SizedBox(height: AppSpacing.m),
                   _IdeaTitleCard(title: idea.title),

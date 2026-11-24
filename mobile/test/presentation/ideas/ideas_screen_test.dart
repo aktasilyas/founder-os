@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/domain/ideas/idea_repository.dart';
@@ -87,6 +88,16 @@ void main() {
     expect(find.text('Uyum kiti'), findsOneWidget);
     expect(find.text('23 sa sonra'), findsOneWidget);
     expect(find.textContaining('sa sonra'), findsOneWidget);
+
+    // Odak kartındaki "Karar ver" Figma'daki gibi SemiBold 14 (düğme stili).
+    final decide = tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.byType(FocusCard),
+        matching: find.text(l.decide),
+      ),
+    );
+    expect(decide.text.style?.fontWeight, FontWeight.w600);
+    expect(decide.text.style?.fontSize, 14);
 
     await h.dispose(tester);
   });

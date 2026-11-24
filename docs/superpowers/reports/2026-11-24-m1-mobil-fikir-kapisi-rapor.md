@@ -4,7 +4,7 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 7 bitti (feat(mobile-ui): decision screen and decided ideas list), sıradaki Görev 8. Yarım kalan iş yok.
+Görev 7 bitti (fix(mobile-ui): surface load errors on decision screens), sıradaki Görev 8. Yarım kalan iş yok.
 
 Görev 7 çıktıları: `mobile/lib/presentation/ideas/decision_screen.dart` (A9), `decided_ideas_screen.dart` (A10), `widgets/verdict_selector.dart`, `mobile/lib/presentation/common/stale_notice.dart`, `common/screen_header.dart` (A9/A10 ortak üst satır); router `/fikir/:id/karar` ve `/fikirler/karara-baglanan` (ikisi de kök navigator'da, alt gezinmesiz); odak kartında "Karar ver", A1 "Karar" sayacı A10'u açar. Testler `test/presentation/ideas/decision_screen_test.dart` (5), `decided_ideas_screen_test.dart` (4); golden `A9.png`, `A10.png` eklendi, `A1.png` ve `A2.png` yenilendi (odak kartında "Karar ver"; A2'de alt sayfanın arkasında A1 görünür). Yeni paket yok.
 
@@ -94,6 +94,8 @@ Yazı tipi: Plus Jakarta Sans statik TTF, kaynak `https://github.com/tokotype/Pl
 - Görev 7: A10 kartında karar gerekçesi de gösterilir (`ideaDecisionProvider`, en çok iki satır); brifte yok, Figma'da var.
 - Görev 7: `expectedStatus` = gönderim anında ekranda çizili durum (canlı `ideaProvider`); K3 sayfasından sonra yapılan ikinci çağrı da ilk dokunuştaki durumu gönderir. `InvalidTransitionError`, `StaleStateError` ve `NotFoundError` `StaleNotice` gösterir; "Yenile" `ideaProvider`'ı yeniden okur. Durum değişip Go geçersizleşirse Go seçimi düşer.
 - Görev 7: Yeniden bakma tarihi: en erken yarın, en geç iki yıl sonrası (yerel gün); seçilen gün `DateTime.utc(y, m, d)`. "İki yıl" bir K kuralı olmadığından `Limits`'e değil `decision_screen.dart` içindeki `_revisitMaxYears` sabitine yazıldı.
+- Görev 7 düzeltme: A9 ve A10 yükleme hatasını gizlemiyor. `ideaProvider` / `ideaListsProvider` hata verirse başlığın altında "Bir şey ters gitti (decision-load / decided-load)" ve "Yenile" (sağlayıcı yeniden okunur); ayrıntı hata başına bir kez debug günlüğüne yazılır. A9'da fikir artık yoksa (`null`) `StaleNotice` görünür. Ortak `presentation/common/load_failure.dart` (`LoadFailure`) eklendi; Fikirler ekranının `_Failure`'ı da bunu kullanır. Testler: `test/presentation/ideas/decision_load_error_test.dart` (3).
+- Görev 7 düzeltme: İnceleme odak kartındaki "Karar ver" etiketinin normal ağırlıkta çizildiğini bildirdi. Ölçüldü: `SecondaryButton` metni `AppTextStyles.button` (SemiBold 600, 14), TASARIM "Gövde, düğme (SemiBold)" ile aynı; golden ile Figma A1 kırpıntıları yan yana aynı kalınlıkta (koyu piksel sayısı 1503 / 1576). Kod değişmedi; `ideas_screen_test` ağırlığı ve boyutu doğruluyor. Golden'lar değişmedi.
 - Görev 7: `ToneTile` isteğe bağlı `onTap` aldı (Material + InkWell); `FocusCard` zorunlu `onDecide` aldı.
 - Görev 5: ARB `app_tr.arb` bir betikle üretildi (101 anahtar, her birine `@` açıklaması); `evImportance` ve `importanceSemantics` ICU `select` kullanır. `staleIdea` brif gereği web'deki "Sayfayı yenile" eki olmadan.
 
@@ -112,4 +114,4 @@ Yazı tipi: Plus Jakarta Sans statik TTF, kaynak `https://github.com/tokotype/Pl
 Yok.
 
 ## Mimara sorular
-Yok.
+- A10 Park etiketi brifteki biçimle ("Park · 12 Ocak 2027 tarihinde yeniden bak", `revisitOn(utcDate(revisitAt))`) 390 birim ekranda iki satıra kırılıyor; Figma kısa biçim kullanıyor ("Park · 12 Oca'da yeniden bak"). Kısa ay adı ve ekli biçim mi (TASARIM "Metin farkları" ek üretimini sakıncalı buluyor), yoksa tarih etiketin dışında ayrı satırda mı gösterilsin? Şimdilik brif uygulandı.
