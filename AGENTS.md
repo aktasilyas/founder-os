@@ -61,4 +61,5 @@ Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API 
 - Dilim 2 planı (uygulandı; gerçek bir fikirle uçtan uca kullanım bekliyor): `docs/superpowers/plans/2026-11-24-dilim-2-arastirma-kapisi.md`
 - Araştırma skill'i: `.claude/skills/idea-research/SKILL.md` (Codex için aynısı `.agents/skills/idea-research/SKILL.md`); dosyalar `data/research/` altına yazılır
 - Rakip ve ayrışma: `docs/rakip-ve-ayrisma.md`
+- Fikir adayları (mimarın önerdiği, havuza aktarılacak fikirler): `docs/fikir-adaylari/`
 - Referans: `docs/reference/` (Postgres şeması, inceleme PDF'i)

@@ -1,0 +1,17 @@
+[
+  {
+    "title": "Flutter için kalem ve PDF işaretleme SDK'sı (ücretli paket)",
+    "importance": 3,
+    "pitch": "[Mimar önerisi, 24 Kas 2026] Sorun: Flutter'da el yazısı ve PDF üstüne çizim isteyen ekipler ya temel ücretsiz paketlerle ya da fiyatı satış görüşmesiyle belirlenen kurumsal SDK'larla kalıyor. Kim öder: eğitim, saha formu, imza ve not uygulaması yapan ekipler; uygulama başına yıllık lisans (USD). Neden biz: Elyanotes'un çizim motoru ve pub.dev'deki araç çubuğu hazır. En büyük bilinmeyen: talebin büyüklüğü ve Syncfusion'ın ücretsiz topluluk lisansının orta kesimi ne kadar kapattığı."
+  },
+  {
+    "title": "Microsoft Fabric kapasite ve maliyet bekçisi",
+    "importance": 2,
+    "pitch": "[Mimar önerisi, 24 Kas 2026] Sorun: Fabric kapasitesi beklenmedik biçimde doluyor ya da boşa ödeniyor; ekipler faturayı ve kısıtlamayı (throttling) olaydan sonra fark ediyor. Kim öder: Fabric kullanan orta ölçekli şirketlerin veri ekipleri ve danışmanlık firmaları; aylık abonelik (USD). Neden biz: Fabric üzerinde günlük veri mühendisliği deneyimi. En büyük bilinmeyenler: Microsoft'un aynı işi platforma eklemesi, ücretsiz FUAM'ın yeterli bulunması, müşteri kiracısına erişim güveni ve iş sözleşmesindeki fikri mülkiyet ile ek iş sınırı."
+  },
+  {
+    "title": "Flutter uygulamaları için mağaza uyum kiti (gizlilik beyanı, rıza, hesap silme)",
+    "importance": 1,
+    "pitch": "[Mimar önerisi, 24 Kas 2026] Sorun: Play Veri Güvenliği formu, Apple gizlilik manifesti ve hesap silme zorunluluğu yüzünden uygulamalar reddediliyor ya da kaldırılıyor; ücretsiz araçlar yalnızca formu dolduruyor, uygulama içi akışı yazmıyor. Kim öder: bağımsız Flutter geliştiricileri ve ajanslar; tek seferlik lisans (USD). Neden biz: Flutter ve izin yönetimi deneyimi birlikte. En büyük bilinmeyen: uyumun tek başına satın alma nedeni olup olmadığı ve genel başlangıç kitlerinin bunu bir özellik olarak eklemesi."
+  }
+]
