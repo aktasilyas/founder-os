@@ -1,10 +1,15 @@
 # M2 mobil araştırma dosyası — rapor
 
 ## Durum
-sürüyor
+takıldı — telefon bağlı değil; İlyas'ın telefonu bağlaması ve kabulü bekleniyor
 
 ## Kaldığı yer
-Görev 8 bitti (feat(mobile-ui): brief summary and full view, accept/reject, share target), sıradaki Görev 9.
+Görev 1-8 bitti (son kod commit'i 83ace53); Görev 9 yedek/kurulum adımında: telefon bağlı değil. Release APK derlendi, kurulmadı.
+
+Görev 9 (kısmi; telefon yok):
+- Adım 1 doğrulama (`mobile/`): `dart format --set-exit-if-changed lib test` 0 değişiklik; `flutter analyze` sorun yok; `flutter test` **315 test geçti**; `bash tool/audit.sh` "Denetim: temiz"; `flutter build apk --debug` başarılı.
+- `flutter build apk --release` başarılı: `mobile/build/app/outputs/flutter-apk/app-release.apk` 62 227 815 bayt (59,3 MB); repoya girmez. Release birleşik manifestte `INTERNET` yok (yalnız `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`); ana `AndroidManifest.xml`'de de yok.
+- `adb devices` boş: telefon bağlı değil. Yedek ve kurulum yapılmadı, `adb` ile hiçbir şey çalıştırılmadı.
 
 Görev 8 çıktıları:
 - `presentation/brief/brief_summary_card.dart` (A7): `BriefSummaryCard(BriefRecord record)`; etiket "Ajan önerisi" (ışıltılı) / "Kabul edildi"; Özet; "Rakipler" sayaçlı, ilk üç rakip (ad, "Fiyat: …" yoksa "Boşluk: …", `SourceChip`); "Şikâyetler · n" ve "Arama kaydı · n" satırları (48 birim, chevron) ve kartın kendisi A8'i açar (`briefRoute` → `/fikir/<BriefRecord.ideaId>/dosya`); en sonda nötr kutu "Ajanın önerisi: Go" + "{n} rakip · {m} şikâyet · {k} kaynak" (k = farklı `sourceUrl`, `briefSourceCount`).
@@ -229,6 +234,24 @@ Görev 1 çıktıları:
 - Görev 1: Yok. (İlk raporda yazılan yarıda kalan geçiş riski yanlış yeri gösteriyordu ve ertelenmedi; düzeltildi, bkz. Sorunlar.)
 
 ## İlyas'tan beklenen
+- Telefonu USB hata ayıklamayla bağla.
+- Güncelleme (veri korunarak; yalnızca `adb install -r`), sırayla:
+  - (a) Yedek: `adb exec-out run-as com.aktasilyas.founder_os cat databases/founder_os.sqlite > founder_os_v1_yedek.sqlite` (yol `drift_flutter`'ın kullandığı konumdur; farklıysa `adb shell run-as com.aktasilyas.founder_os ls -R` ile bulunur; kopya repoya girmez).
+  - (b) Kurulum: `adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk`.
+  - (c) Uygulamayı aç; M1'de girilen fikirler yerinde olmalı. Değilse dur ve yedeği koru.
+- Kabul listesi:
+  1. Güncellemeden sonra M1'deki fikirler duruyor mu?
+  2. Araştırmadaki gerçek bir fikirde "Ajana ver" → telefondaki Claude uygulamasını seç; istem eksiksiz geldi mi?
+  3. Claude yanıtını bitirince yanıtı kopyala, Founder OS'ta "İçe aktar → Panodan yapıştır". Doğrulama hatası çıkarsa "Hataları kopyala" ile Claude'a geri ver; kaç turda geçti?
+  4. Aynı yanıtı bir kez de "Paylaş → Founder OS" ile dene.
+  5. Dosya kartını ve tam dosyayı incele; kaynak çiplerinden birini aç. Gereksiz ya da eksik bölüm var mı?
+  6. Dosyayı kabul et ve kendi gerekçenle karar ver. Go seçtiysen kural sayfası çıkmamalı.
+  7. Notlar (A9): toplam süre, doğrulama turu sayısı, işe yaramayan bölüm.
+- Paylaşım hedefi cihaz kontrolleri:
+  - Drive/Dosyalar/Gmail'den bir .json/.md paylaşmak içe aktarır.
+  - Son Uygulamalar'dan yeniden açmak tekrar içe aktarmaz.
+  - Uygulama kapalıyken (soğuk başlangıç) yapılan paylaşım kaybolmaz.
+  - Ek (Görev 6): kendi `file://` ve `content://com.aktasilyas.founder_os.flutter.share_provider/…` paylaşımı "okunamaz" vermeli.
 - Görev 8: Yok. (Paylaşım hedefi ve dış tarayıcı cihazda Görev 9'da.)
 - Görev 7: Yok.
 - Görev 6: Yok. (`launchMode` `singleTask` oldu; telefona güncelleme yalnızca `adb install -r` ile.)
