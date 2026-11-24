@@ -94,11 +94,611 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('tr')];
 
-  /// No description provided for @appName.
+  /// Uygulama adı.
   ///
   /// In tr, this message translates to:
   /// **'Founder OS'**
   String get appName;
+
+  /// Adsız selamlama.
+  ///
+  /// In tr, this message translates to:
+  /// **'Merhaba'**
+  String get greeting;
+
+  /// Adlı selamlama.
+  ///
+  /// In tr, this message translates to:
+  /// **'Merhaba {name}'**
+  String greetingNamed(String name);
+
+  /// Alt gezinme: bugün sekmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugün'**
+  String get navToday;
+
+  /// Alt gezinme: fikirler sekmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fikirler'**
+  String get navIdeas;
+
+  /// Alt gezinme: projeler sekmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Projeler'**
+  String get navProjects;
+
+  /// Alt gezinme: ayarlar sekmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ayarlar'**
+  String get navSettings;
+
+  /// Yakalama düğmesinin erişilebilirlik etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fikir yakala'**
+  String get navCapture;
+
+  /// Henüz yapılmamış bölümün yer tutucusu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu bölüm henüz hazır değil.'**
+  String get notReady;
+
+  /// Sayaç etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırmada'**
+  String get counterResearching;
+
+  /// Sayaç etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Havuzda'**
+  String get counterPool;
+
+  /// Sayaç etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Karar'**
+  String get counterDecided;
+
+  /// Araştırmadaki fikir sayısı / üst sınır.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count}/{max}'**
+  String researchingRatio(int count, int max);
+
+  /// Bölüm başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şu an araştırmada'**
+  String get researchingNow;
+
+  /// Bölüm başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Havuz'**
+  String get sectionPool;
+
+  /// Boş havuz mesajı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Havuz boş. Aklındaki fikri + ile yaz.'**
+  String get emptyPool;
+
+  /// Bekleme çipi.
+  ///
+  /// In tr, this message translates to:
+  /// **'{hours} sa sonra'**
+  String cooldownChip(int hours);
+
+  /// Durum etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Havuzda'**
+  String get statusPool;
+
+  /// Durum etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırmada'**
+  String get statusResearching;
+
+  /// Durum etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Go'**
+  String get statusGo;
+
+  /// Durum etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'No-go'**
+  String get statusNoGo;
+
+  /// Durum etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Park'**
+  String get statusParked;
+
+  /// Önem seçicisinin etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Önem'**
+  String get importanceLegend;
+
+  /// Önem seçeneği.
+  ///
+  /// In tr, this message translates to:
+  /// **'Düşük'**
+  String get importanceLow;
+
+  /// Önem seçeneği.
+  ///
+  /// In tr, this message translates to:
+  /// **'Orta'**
+  String get importanceMedium;
+
+  /// Önem seçeneği.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yüksek'**
+  String get importanceHigh;
+
+  /// Önem noktalarının ekran okuyucu etiketi. level: low, medium ya da high.
+  ///
+  /// In tr, this message translates to:
+  /// **'Önem: {level, select, low{düşük} medium{orta} high{yüksek} other{}}'**
+  String importanceSemantics(String level);
+
+  /// Yakalama sayfasının başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni fikir'**
+  String get captureTitle;
+
+  /// Başlık alanının yer tutucusu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tek satır yeter. Ayrıntıyı sonra eklersin.'**
+  String get captureTitleHint;
+
+  /// Açıklama alanını açan eylem.
+  ///
+  /// In tr, this message translates to:
+  /// **'Açıklama ekle'**
+  String get captureAddPitch;
+
+  /// Açıklama alanının yer tutucusu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tek cümlelik açıklama'**
+  String get capturePitchHint;
+
+  /// Yakalama sayfasındaki bilgi kutusu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Havuzda 24 saat bekler, sonra araştırmaya alınabilir.'**
+  String get capturePoolInfo;
+
+  /// Yakalama gönder düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Havuza at'**
+  String get captureSubmit;
+
+  /// Vazgeçme düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Vazgeç'**
+  String get cancel;
+
+  /// İlk açılış başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Her fikir aynı kapıdan geçer'**
+  String get firstRunTitle;
+
+  /// İlk açılış açıklaması.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aklındaki fikri yaz. 24 saat havuzda bekler, sonra araştırır ve karar verirsin.'**
+  String get firstRunBody;
+
+  /// İlk açılış eylemi.
+  ///
+  /// In tr, this message translates to:
+  /// **'İlk fikrini yaz'**
+  String get firstRunAction;
+
+  /// Fikri araştırmaya alma eylemi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırmaya al'**
+  String get startResearch;
+
+  /// Karar verme eylemi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Karar ver'**
+  String get decide;
+
+  /// Bekleme kutusu.
+  ///
+  /// In tr, this message translates to:
+  /// **'{hours} saat sonra araştırmaya alınabilir'**
+  String cooldownBox(int hours);
+
+  /// Havuza giriş satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Havuza girdi: {when}'**
+  String pooledAtLine(String when);
+
+  /// Bugün için zaman ifadesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'bugün {time}'**
+  String whenToday(String time);
+
+  /// Dün için zaman ifadesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'dün {time}'**
+  String whenYesterday(String time);
+
+  /// Olay geçmişi başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geçmiş'**
+  String get history;
+
+  /// Olay: yakalandı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Havuza girdi'**
+  String get evCaptured;
+
+  /// Olay: önem değişti. level: low, medium ya da high.
+  ///
+  /// In tr, this message translates to:
+  /// **'Önem değişti: {level, select, low{düşük} medium{orta} high{yüksek} other{}}'**
+  String evImportance(String level);
+
+  /// Olay: araştırma başladı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırmaya alındı'**
+  String get evResearch;
+
+  /// Olay: kural aşıldı.
+  ///
+  /// In tr, this message translates to:
+  /// **'{rule} gerekçeyle aşıldı: {reason}'**
+  String evOverride(String rule, String reason);
+
+  /// Olay: karar verildi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Karar: {verdict}'**
+  String evDecided(String verdict);
+
+  /// Olay: havuza geri alındı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Havuza geri alındı: {reason}'**
+  String evReopened(String reason);
+
+  /// Geri alma eylemi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Havuza geri al'**
+  String get reopen;
+
+  /// Geri alma sayfasının açıklaması.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fikir havuza döner ve 24 saat bekleme yeniden başlar.'**
+  String get reopenBody;
+
+  /// Geri alma gerekçesi etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Neden geri alıyorsun?'**
+  String get reopenReasonLabel;
+
+  /// Geri alma onay düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri al'**
+  String get reopenSubmit;
+
+  /// Kural sayfası: beklemeyi seç.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bekle'**
+  String get ruleWait;
+
+  /// Kural sayfası: gerekçeyle aş.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gerekçeyle aş'**
+  String get ruleOverride;
+
+  /// İstisna gerekçesi alan etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'İstisna gerekçesi'**
+  String get ruleReasonLabel;
+
+  /// İstisna gerekçesi yer tutucusu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Örn. rakip dün çıktı, beklemek pahalı…'**
+  String get ruleReasonHint;
+
+  /// İstisna notu.
+  ///
+  /// In tr, this message translates to:
+  /// **'İstisna olay kaydına yazılır.'**
+  String get ruleOverrideNote;
+
+  /// K1 kural başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aynı anda tek araştırma'**
+  String get ruleK1Title;
+
+  /// K2 kural başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'En fazla iki aktif proje'**
+  String get ruleK2Title;
+
+  /// K3 kural başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Go için araştırma dosyası'**
+  String get ruleK3Title;
+
+  /// K4 kural başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'24 saat bekleme'**
+  String get ruleK4Title;
+
+  /// K5 kural başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kanıtsız proje'**
+  String get ruleK5Title;
+
+  /// K1 kuralının nedeni.
+  ///
+  /// In tr, this message translates to:
+  /// **'İki fikri aynı anda araştırmak ikisini de yarım bırakır.'**
+  String get ruleK1Why;
+
+  /// K2 kuralının nedeni.
+  ///
+  /// In tr, this message translates to:
+  /// **'Üçüncü proje ilk ikisini yavaşlatır.'**
+  String get ruleK2Why;
+
+  /// K3 kuralının nedeni.
+  ///
+  /// In tr, this message translates to:
+  /// **'Go kararı bir araştırmaya dayanmalı; yoksa heves karar verir.'**
+  String get ruleK3Why;
+
+  /// K4 kuralının nedeni.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni fikrin heyecanı bir günde geçer; ertesi gün hâlâ istiyorsan araştır.'**
+  String get ruleK4Why;
+
+  /// K5 kuralının nedeni.
+  ///
+  /// In tr, this message translates to:
+  /// **'İlerlemeyen proje varken yeni fikre geçmek ondan kaçmaktır.'**
+  String get ruleK5Why;
+
+  /// K1 ihlal metni.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırmada zaten bir fikir var. Önce onu karara bağla.'**
+  String get violationK1;
+
+  /// K2 ihlal metni.
+  ///
+  /// In tr, this message translates to:
+  /// **'İki aktif proje var. Yeni proje için birini duraklat.'**
+  String get violationK2;
+
+  /// K3 ihlal metni.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kabul edilmiş araştırma dosyası yok. Go kararı araştırmaya dayanmalı.'**
+  String get violationK3;
+
+  /// K4 ihlal metni.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu fikir havuzda yeni. {hours} saat sonra araştırmaya alınabilir.'**
+  String violationK4(int hours);
+
+  /// K5 ihlal metni.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aktif bir projede {days} gündür kanıtla kapanan adım yok. Önce onu ilerlet ya da duraklat.'**
+  String violationK5(int days);
+
+  /// K5 ihlal metni, hiç kanıt yokken.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aktif bir projede hiç kanıtla kapanan adım yok. Önce onu ilerlet ya da duraklat.'**
+  String get violationK5NoEvidence;
+
+  /// K1 kartında araştırmadaki fikrin adı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırmadaki fikir: {title}'**
+  String ruleK1Researching(String title);
+
+  /// K1 kartındaki eylem.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırmadakine git'**
+  String get ruleGoToResearching;
+
+  /// Karar sayfası başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu fikir yapılmalı mı?'**
+  String get decisionTitle;
+
+  /// Karar gerekçesi etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gerekçe'**
+  String get decisionRationaleLabel;
+
+  /// Karar gerekçesi yer tutucusu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Örn. üç rakibin hiçbiri mobilde değil…'**
+  String get decisionRationaleHint;
+
+  /// Karar sayfası notu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kararını kendi gerekçenle yaz.'**
+  String get decisionOwnWords;
+
+  /// Reddedilen alternatif etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Reddedilen alternatif'**
+  String get decisionRejectedLabel;
+
+  /// Reddedilen alternatif yer tutucusu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Örn. önce yalnızca web sürümü…'**
+  String get decisionRejectedHint;
+
+  /// Yeniden bakma tarihi etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeniden bakma tarihi'**
+  String get decisionRevisitLabel;
+
+  /// Tarih seçme eylemi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tarih seç (isteğe bağlı)'**
+  String get decisionRevisitPick;
+
+  /// Karar gönder düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kararı kaydet'**
+  String get decisionSubmit;
+
+  /// Go kuralı notu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Go kararı yalnızca araştırmadaki fikre verilir.'**
+  String get goOnlyFromResearch;
+
+  /// Karar listesi başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Karara bağlananlar'**
+  String get decidedTitle;
+
+  /// Filtre: hepsi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tümü'**
+  String get filterAll;
+
+  /// Sırada bekleyen karar etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'sırada'**
+  String get queued;
+
+  /// Yeniden bakma satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'{date} tarihinde yeniden bak'**
+  String revisitOn(String date);
+
+  /// Boş karar listesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz karara bağlanan fikir yok.'**
+  String get emptyDecided;
+
+  /// Karar kartı başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Karar'**
+  String get decisionCardTitle;
+
+  /// Bayat durum uyarısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu fikir başka yerde değişti.'**
+  String get staleIdea;
+
+  /// Yenileme eylemi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yenile'**
+  String get refresh;
+
+  /// Beklenmeyen hata mesajı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bir şey ters gitti ({code}).'**
+  String unexpectedError(String code);
+
+  /// Başlık doğrulama hatası.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başlık 1-120 karakter olmalı.'**
+  String get fieldErrorTitle;
+
+  /// Gerekçe doğrulama hatası.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gerekçe boş olamaz.'**
+  String get fieldErrorRationale;
+
+  /// Reddedilen alternatif doğrulama hatası.
+  ///
+  /// In tr, this message translates to:
+  /// **'Go kararında reddedilen alternatifi yaz.'**
+  String get fieldErrorRejected;
+
+  /// Neden doğrulama hatası.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gerekçe boş olamaz.'**
+  String get fieldErrorReason;
+
+  /// Geri düğmesinin etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri'**
+  String get back;
 }
 
 class _AppLocalizationsDelegate

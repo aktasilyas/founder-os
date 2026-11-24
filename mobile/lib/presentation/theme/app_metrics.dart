@@ -1,0 +1,68 @@
+import 'package:flutter/widgets.dart';
+
+/// Aralıklar (`TASARIM.md` "Köşe, boşluk, gölge").
+abstract final class AppSpacing {
+  static const double xs = 4;
+  static const double s = 8;
+  static const double titleGap = 10;
+  static const double inner = 12;
+  static const double m = 16;
+  static const double screen = 20;
+  static const double section = 20;
+  static const double l = 24;
+
+  static const double cardPadding = 18;
+  static const double listCardPadding = 16;
+
+  static const double buttonHeight = 48;
+  static const double buttonPaddingH = 18;
+  static const double minTouch = 48;
+
+  static const double navHeight = 68;
+  static const double navInset = 16;
+  static const double navBottom = 18;
+  static const double captureButton = 50;
+}
+
+/// Köşe yarıçapları.
+abstract final class AppRadius {
+  static const double field = 14;
+  static const double button = 16;
+  static const double listCard = 18;
+  static const double infoBox = 20;
+  static const double card = 24;
+  static const double nav = 26;
+  static const double bar = 28;
+  static const double sheet = 28;
+  static const double sheetTop = 32;
+  static const double pill = 999;
+}
+
+/// Gölgeler. Renk `#1F2440`; %5 -> 0x0D, %9 -> 0x17, %10 -> 0x1A.
+abstract final class AppShadows {
+  static const _ink = 0x1F2440;
+
+  static const card = [
+    BoxShadow(
+      color: Color(0x0D000000 | _ink),
+      offset: Offset(0, 4),
+      blurRadius: 14,
+    ),
+  ];
+
+  static const focusCard = [
+    BoxShadow(
+      color: Color(0x17000000 | _ink),
+      offset: Offset(0, 10),
+      blurRadius: 28,
+    ),
+  ];
+
+  static const sheet = [
+    BoxShadow(
+      color: Color(0x1A000000 | _ink),
+      offset: Offset(0, -8),
+      blurRadius: 28,
+    ),
+  ];
+}

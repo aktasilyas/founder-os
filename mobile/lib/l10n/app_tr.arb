@@ -1,4 +1,498 @@
 {
   "@@locale": "tr",
-  "appName": "Founder OS"
+  "appName": "Founder OS",
+  "@appName": {
+    "description": "Uygulama adı."
+  },
+  "greeting": "Merhaba",
+  "@greeting": {
+    "description": "Adsız selamlama."
+  },
+  "greetingNamed": "Merhaba {name}",
+  "@greetingNamed": {
+    "description": "Adlı selamlama.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "navToday": "Bugün",
+  "@navToday": {
+    "description": "Alt gezinme: bugün sekmesi."
+  },
+  "navIdeas": "Fikirler",
+  "@navIdeas": {
+    "description": "Alt gezinme: fikirler sekmesi."
+  },
+  "navProjects": "Projeler",
+  "@navProjects": {
+    "description": "Alt gezinme: projeler sekmesi."
+  },
+  "navSettings": "Ayarlar",
+  "@navSettings": {
+    "description": "Alt gezinme: ayarlar sekmesi."
+  },
+  "navCapture": "Fikir yakala",
+  "@navCapture": {
+    "description": "Yakalama düğmesinin erişilebilirlik etiketi."
+  },
+  "notReady": "Bu bölüm henüz hazır değil.",
+  "@notReady": {
+    "description": "Henüz yapılmamış bölümün yer tutucusu."
+  },
+  "counterResearching": "Araştırmada",
+  "@counterResearching": {
+    "description": "Sayaç etiketi."
+  },
+  "counterPool": "Havuzda",
+  "@counterPool": {
+    "description": "Sayaç etiketi."
+  },
+  "counterDecided": "Karar",
+  "@counterDecided": {
+    "description": "Sayaç etiketi."
+  },
+  "researchingRatio": "{count}/{max}",
+  "@researchingRatio": {
+    "description": "Araştırmadaki fikir sayısı / üst sınır.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "researchingNow": "Şu an araştırmada",
+  "@researchingNow": {
+    "description": "Bölüm başlığı."
+  },
+  "sectionPool": "Havuz",
+  "@sectionPool": {
+    "description": "Bölüm başlığı."
+  },
+  "emptyPool": "Havuz boş. Aklındaki fikri + ile yaz.",
+  "@emptyPool": {
+    "description": "Boş havuz mesajı."
+  },
+  "cooldownChip": "{hours} sa sonra",
+  "@cooldownChip": {
+    "description": "Bekleme çipi.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "statusPool": "Havuzda",
+  "@statusPool": {
+    "description": "Durum etiketi."
+  },
+  "statusResearching": "Araştırmada",
+  "@statusResearching": {
+    "description": "Durum etiketi."
+  },
+  "statusGo": "Go",
+  "@statusGo": {
+    "description": "Durum etiketi."
+  },
+  "statusNoGo": "No-go",
+  "@statusNoGo": {
+    "description": "Durum etiketi."
+  },
+  "statusParked": "Park",
+  "@statusParked": {
+    "description": "Durum etiketi."
+  },
+  "importanceLegend": "Önem",
+  "@importanceLegend": {
+    "description": "Önem seçicisinin etiketi."
+  },
+  "importanceLow": "Düşük",
+  "@importanceLow": {
+    "description": "Önem seçeneği."
+  },
+  "importanceMedium": "Orta",
+  "@importanceMedium": {
+    "description": "Önem seçeneği."
+  },
+  "importanceHigh": "Yüksek",
+  "@importanceHigh": {
+    "description": "Önem seçeneği."
+  },
+  "importanceSemantics": "Önem: {level, select, low{düşük} medium{orta} high{yüksek} other{}}",
+  "@importanceSemantics": {
+    "description": "Önem noktalarının ekran okuyucu etiketi. level: low, medium ya da high.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "captureTitle": "Yeni fikir",
+  "@captureTitle": {
+    "description": "Yakalama sayfasının başlığı."
+  },
+  "captureTitleHint": "Tek satır yeter. Ayrıntıyı sonra eklersin.",
+  "@captureTitleHint": {
+    "description": "Başlık alanının yer tutucusu."
+  },
+  "captureAddPitch": "Açıklama ekle",
+  "@captureAddPitch": {
+    "description": "Açıklama alanını açan eylem."
+  },
+  "capturePitchHint": "Tek cümlelik açıklama",
+  "@capturePitchHint": {
+    "description": "Açıklama alanının yer tutucusu."
+  },
+  "capturePoolInfo": "Havuzda 24 saat bekler, sonra araştırmaya alınabilir.",
+  "@capturePoolInfo": {
+    "description": "Yakalama sayfasındaki bilgi kutusu."
+  },
+  "captureSubmit": "Havuza at",
+  "@captureSubmit": {
+    "description": "Yakalama gönder düğmesi."
+  },
+  "cancel": "Vazgeç",
+  "@cancel": {
+    "description": "Vazgeçme düğmesi."
+  },
+  "firstRunTitle": "Her fikir aynı kapıdan geçer",
+  "@firstRunTitle": {
+    "description": "İlk açılış başlığı."
+  },
+  "firstRunBody": "Aklındaki fikri yaz. 24 saat havuzda bekler, sonra araştırır ve karar verirsin.",
+  "@firstRunBody": {
+    "description": "İlk açılış açıklaması."
+  },
+  "firstRunAction": "İlk fikrini yaz",
+  "@firstRunAction": {
+    "description": "İlk açılış eylemi."
+  },
+  "startResearch": "Araştırmaya al",
+  "@startResearch": {
+    "description": "Fikri araştırmaya alma eylemi."
+  },
+  "decide": "Karar ver",
+  "@decide": {
+    "description": "Karar verme eylemi."
+  },
+  "cooldownBox": "{hours} saat sonra araştırmaya alınabilir",
+  "@cooldownBox": {
+    "description": "Bekleme kutusu.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "pooledAtLine": "Havuza girdi: {when}",
+  "@pooledAtLine": {
+    "description": "Havuza giriş satırı.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "whenToday": "bugün {time}",
+  "@whenToday": {
+    "description": "Bugün için zaman ifadesi.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "whenYesterday": "dün {time}",
+  "@whenYesterday": {
+    "description": "Dün için zaman ifadesi.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "history": "Geçmiş",
+  "@history": {
+    "description": "Olay geçmişi başlığı."
+  },
+  "evCaptured": "Havuza girdi",
+  "@evCaptured": {
+    "description": "Olay: yakalandı."
+  },
+  "evImportance": "Önem değişti: {level, select, low{düşük} medium{orta} high{yüksek} other{}}",
+  "@evImportance": {
+    "description": "Olay: önem değişti. level: low, medium ya da high.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "evResearch": "Araştırmaya alındı",
+  "@evResearch": {
+    "description": "Olay: araştırma başladı."
+  },
+  "evOverride": "{rule} gerekçeyle aşıldı: {reason}",
+  "@evOverride": {
+    "description": "Olay: kural aşıldı.",
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "evDecided": "Karar: {verdict}",
+  "@evDecided": {
+    "description": "Olay: karar verildi.",
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "evReopened": "Havuza geri alındı: {reason}",
+  "@evReopened": {
+    "description": "Olay: havuza geri alındı.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "reopen": "Havuza geri al",
+  "@reopen": {
+    "description": "Geri alma eylemi."
+  },
+  "reopenBody": "Fikir havuza döner ve 24 saat bekleme yeniden başlar.",
+  "@reopenBody": {
+    "description": "Geri alma sayfasının açıklaması."
+  },
+  "reopenReasonLabel": "Neden geri alıyorsun?",
+  "@reopenReasonLabel": {
+    "description": "Geri alma gerekçesi etiketi."
+  },
+  "reopenSubmit": "Geri al",
+  "@reopenSubmit": {
+    "description": "Geri alma onay düğmesi."
+  },
+  "ruleWait": "Bekle",
+  "@ruleWait": {
+    "description": "Kural sayfası: beklemeyi seç."
+  },
+  "ruleOverride": "Gerekçeyle aş",
+  "@ruleOverride": {
+    "description": "Kural sayfası: gerekçeyle aş."
+  },
+  "ruleReasonLabel": "İstisna gerekçesi",
+  "@ruleReasonLabel": {
+    "description": "İstisna gerekçesi alan etiketi."
+  },
+  "ruleReasonHint": "Örn. rakip dün çıktı, beklemek pahalı…",
+  "@ruleReasonHint": {
+    "description": "İstisna gerekçesi yer tutucusu."
+  },
+  "ruleOverrideNote": "İstisna olay kaydına yazılır.",
+  "@ruleOverrideNote": {
+    "description": "İstisna notu."
+  },
+  "ruleK1Title": "Aynı anda tek araştırma",
+  "@ruleK1Title": {
+    "description": "K1 kural başlığı."
+  },
+  "ruleK2Title": "En fazla iki aktif proje",
+  "@ruleK2Title": {
+    "description": "K2 kural başlığı."
+  },
+  "ruleK3Title": "Go için araştırma dosyası",
+  "@ruleK3Title": {
+    "description": "K3 kural başlığı."
+  },
+  "ruleK4Title": "24 saat bekleme",
+  "@ruleK4Title": {
+    "description": "K4 kural başlığı."
+  },
+  "ruleK5Title": "Kanıtsız proje",
+  "@ruleK5Title": {
+    "description": "K5 kural başlığı."
+  },
+  "ruleK1Why": "İki fikri aynı anda araştırmak ikisini de yarım bırakır.",
+  "@ruleK1Why": {
+    "description": "K1 kuralının nedeni."
+  },
+  "ruleK2Why": "Üçüncü proje ilk ikisini yavaşlatır.",
+  "@ruleK2Why": {
+    "description": "K2 kuralının nedeni."
+  },
+  "ruleK3Why": "Go kararı bir araştırmaya dayanmalı; yoksa heves karar verir.",
+  "@ruleK3Why": {
+    "description": "K3 kuralının nedeni."
+  },
+  "ruleK4Why": "Yeni fikrin heyecanı bir günde geçer; ertesi gün hâlâ istiyorsan araştır.",
+  "@ruleK4Why": {
+    "description": "K4 kuralının nedeni."
+  },
+  "ruleK5Why": "İlerlemeyen proje varken yeni fikre geçmek ondan kaçmaktır.",
+  "@ruleK5Why": {
+    "description": "K5 kuralının nedeni."
+  },
+  "violationK1": "Araştırmada zaten bir fikir var. Önce onu karara bağla.",
+  "@violationK1": {
+    "description": "K1 ihlal metni."
+  },
+  "violationK2": "İki aktif proje var. Yeni proje için birini duraklat.",
+  "@violationK2": {
+    "description": "K2 ihlal metni."
+  },
+  "violationK3": "Kabul edilmiş araştırma dosyası yok. Go kararı araştırmaya dayanmalı.",
+  "@violationK3": {
+    "description": "K3 ihlal metni."
+  },
+  "violationK4": "Bu fikir havuzda yeni. {hours} saat sonra araştırmaya alınabilir.",
+  "@violationK4": {
+    "description": "K4 ihlal metni.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "violationK5": "Aktif bir projede {days} gündür kanıtla kapanan adım yok. Önce onu ilerlet ya da duraklat.",
+  "@violationK5": {
+    "description": "K5 ihlal metni.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "violationK5NoEvidence": "Aktif bir projede hiç kanıtla kapanan adım yok. Önce onu ilerlet ya da duraklat.",
+  "@violationK5NoEvidence": {
+    "description": "K5 ihlal metni, hiç kanıt yokken."
+  },
+  "ruleK1Researching": "Araştırmadaki fikir: {title}",
+  "@ruleK1Researching": {
+    "description": "K1 kartında araştırmadaki fikrin adı.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleGoToResearching": "Araştırmadakine git",
+  "@ruleGoToResearching": {
+    "description": "K1 kartındaki eylem."
+  },
+  "decisionTitle": "Bu fikir yapılmalı mı?",
+  "@decisionTitle": {
+    "description": "Karar sayfası başlığı."
+  },
+  "decisionRationaleLabel": "Gerekçe",
+  "@decisionRationaleLabel": {
+    "description": "Karar gerekçesi etiketi."
+  },
+  "decisionRationaleHint": "Örn. üç rakibin hiçbiri mobilde değil…",
+  "@decisionRationaleHint": {
+    "description": "Karar gerekçesi yer tutucusu."
+  },
+  "decisionOwnWords": "Kararını kendi gerekçenle yaz.",
+  "@decisionOwnWords": {
+    "description": "Karar sayfası notu."
+  },
+  "decisionRejectedLabel": "Reddedilen alternatif",
+  "@decisionRejectedLabel": {
+    "description": "Reddedilen alternatif etiketi."
+  },
+  "decisionRejectedHint": "Örn. önce yalnızca web sürümü…",
+  "@decisionRejectedHint": {
+    "description": "Reddedilen alternatif yer tutucusu."
+  },
+  "decisionRevisitLabel": "Yeniden bakma tarihi",
+  "@decisionRevisitLabel": {
+    "description": "Yeniden bakma tarihi etiketi."
+  },
+  "decisionRevisitPick": "Tarih seç (isteğe bağlı)",
+  "@decisionRevisitPick": {
+    "description": "Tarih seçme eylemi."
+  },
+  "decisionSubmit": "Kararı kaydet",
+  "@decisionSubmit": {
+    "description": "Karar gönder düğmesi."
+  },
+  "goOnlyFromResearch": "Go kararı yalnızca araştırmadaki fikre verilir.",
+  "@goOnlyFromResearch": {
+    "description": "Go kuralı notu."
+  },
+  "decidedTitle": "Karara bağlananlar",
+  "@decidedTitle": {
+    "description": "Karar listesi başlığı."
+  },
+  "filterAll": "Tümü",
+  "@filterAll": {
+    "description": "Filtre: hepsi."
+  },
+  "queued": "sırada",
+  "@queued": {
+    "description": "Sırada bekleyen karar etiketi."
+  },
+  "revisitOn": "{date} tarihinde yeniden bak",
+  "@revisitOn": {
+    "description": "Yeniden bakma satırı.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "emptyDecided": "Henüz karara bağlanan fikir yok.",
+  "@emptyDecided": {
+    "description": "Boş karar listesi."
+  },
+  "decisionCardTitle": "Karar",
+  "@decisionCardTitle": {
+    "description": "Karar kartı başlığı."
+  },
+  "staleIdea": "Bu fikir başka yerde değişti.",
+  "@staleIdea": {
+    "description": "Bayat durum uyarısı."
+  },
+  "refresh": "Yenile",
+  "@refresh": {
+    "description": "Yenileme eylemi."
+  },
+  "unexpectedError": "Bir şey ters gitti ({code}).",
+  "@unexpectedError": {
+    "description": "Beklenmeyen hata mesajı.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldErrorTitle": "Başlık 1-120 karakter olmalı.",
+  "@fieldErrorTitle": {
+    "description": "Başlık doğrulama hatası."
+  },
+  "fieldErrorRationale": "Gerekçe boş olamaz.",
+  "@fieldErrorRationale": {
+    "description": "Gerekçe doğrulama hatası."
+  },
+  "fieldErrorRejected": "Go kararında reddedilen alternatifi yaz.",
+  "@fieldErrorRejected": {
+    "description": "Reddedilen alternatif doğrulama hatası."
+  },
+  "fieldErrorReason": "Gerekçe boş olamaz.",
+  "@fieldErrorReason": {
+    "description": "Neden doğrulama hatası."
+  },
+  "back": "Geri",
+  "@back": {
+    "description": "Geri düğmesinin etiketi."
+  }
 }

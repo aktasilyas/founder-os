@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/theme/app_theme.dart';
 
 /// Uygulama kökü. Görev 6'da router'a geçer.
 class FounderOsApp extends StatelessWidget {
@@ -11,7 +12,7 @@ class FounderOsApp extends StatelessWidget {
       locale: const Locale('tr'),
       supportedLocales: const [Locale('tr')],
       localizationsDelegates: AppLocalizations.localizationsDelegates,
-      theme: ThemeData(fontFamily: 'PlusJakartaSans'),
+      theme: buildAppTheme(),
       home: const _HomePage(),
     );
   }

@@ -4,7 +4,9 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 4 bitti (feat(mobile-data): idea repository with gates, events and stale guard), sıradaki Görev 5. Yarım kalan iş yok.
+Görev 5 bitti (feat(mobile-ui): theme, l10n strings and shared components), sıradaki Görev 6. Yarım kalan iş yok.
+
+Görev 5 çıktıları: `mobile/lib/presentation/theme/` (renk, yazı, ölçü, hareket, tema), `mobile/lib/presentation/common/` (durum etiketi, düğmeler, önem noktaları ve seçici, bilgi satırı, ihlal metinleri, kural ve gerekçe sayfası, tarih biçimi), 101 anahtarlı `app_tr.arb`, `test/flutter_test_config.dart` (tarih verisi ve gömülü yazı aileleri), `test/support/pump_app.dart`. Çözülen sürüm: `flutter_lucide 1.78.0` (MIT, yazı tipi olarak gömülü).
 
 Görev 4 çıktıları: `mobile/lib/domain/ideas/` (idea, idea_errors, idea_repository), `mobile/lib/data/ideas/drift_idea_repository.dart`, `mobile/test/data/ideas/idea_repository_test.dart` (web'in dokuz durumu aynı adlarla + çift dokunma, watchLists, olay payload'ları = 12 durum). Çözülen sürüm: `uuid 4.6.0` (önceden geçişliydi, doğrudan bağımlılık oldu).
 
@@ -42,6 +44,9 @@ Yazı tipi: Plus Jakarta Sans statik TTF, kaynak `https://github.com/tokotype/Pl
 - Görev 4: Listeler (`lists`, `watchLists`) sahibin bütün fikirlerini tek sorguyla okur, bölümlere ayırma ve sıralama Dart'ta kararlı sıralamayla (`mergeSort`) yapılır; tek akış izlenebilsin diye. Sıra kuralları brif ile aynı.
 - Görev 4: Web'de `find` ve kural denetimi transaction dışındaydı; mobilde okuma dahil her şey tek `db.transaction` içinde (brif gereği). Drift transaction'ları sıraya koyduğu için çift dokunmada ikinci çağrı güncel durumu (`researching`) okur ve `InvalidTransitionError` alır; `StaleStateError` yalnızca okuma ile yazma arasında durum yine de değişirse atılır (testte tetiklenmiyor).
 - Görev 4: `setImportance` da tek transaction'da ve aynı durum korumalı UPDATE ile yazar (durum değiştirmez; korumanın zararı yok).
+- Görev 5: `tool/audit.sh` §9.2 `Colors\.` deseni `AppColors.of(context)` satırlarını da yakalıyordu (alt dize eşleşmesi); `Colors\.` yapıldı. Gerçek `Colors.red` yine yakalanıyor (geçici dosyayla doğrulandı).
+- Görev 5: `showReasonSheet` ayrı dosya olmadan `rule_sheet.dart` içinde; iki sayfa aynı `_GateSheet` gövdesini kullanır. `pump_app.dart` `Override` türünü `flutter_riverpod/misc.dart` içinden alır (Riverpod 3'te ana kütüphane dışa aktarmıyor).
+- Görev 5: ARB `app_tr.arb` bir betikle üretildi (101 anahtar, her birine `@` açıklaması); `evImportance` ve `importanceSemantics` ICU `select` kullanır. `staleIdea` brif gereği web'deki "Sayfayı yenile" eki olmadan.
 
 ## Sorunlar
 - Çözüldü: `audit.sh` ilk yazımda bulguyu yazdırıyor ama 0 ile çıkıyordu (boru hattı alt kabuğunda `found` kayboluyordu). `shopt -s lastpipe` ile düzeltildi; kırmızı/yeşil yeniden doğrulandı (geçici `lib/domain/_deneme.dart` ile 1, silince 0).

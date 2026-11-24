@@ -55,7 +55,7 @@ fi
 grep -rnIF "$(printf '\xe2\x80\x8c')" lib assets | report "§7.6 metinler: U+200C (sıfır genişlikli birleştirmeyen)"
 
 # §9.2 renk: elle renk yok (presentation/theme hariç)
-grep -rnE "Color\(0x|Colors\.|Color\.fromARGB|Color\.fromRGBO" lib --include=*.dart | grep -v "presentation/theme/" | report "§9.2 renk: kodda elle renk"
+grep -rnE "Color\(0x|\bColors\.|Color\.fromARGB|Color\.fromRGBO" lib --include=*.dart | grep -v "presentation/theme/" | report "§9.2 renk: kodda elle renk"
 
 # §10.2 hareket: süre yalnızca presentation/theme içinde
 grep -rn "Duration(milliseconds" lib | grep -v "presentation/theme" | report "§10.2 hareket: Duration(milliseconds) theme dışında"
