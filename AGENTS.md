@@ -1,0 +1,50 @@
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+# Founder OS — proje haritası
+
+## Ne
+Tek kullanıcılı, yerel çalışan bir odak aracı: her fikir aynı kapıdan geçer (havuz → araştırma → karar), kabul edilen fikir plana döner ve her an tek bir sıradaki iş görünür. Kurallar kodda zorlanır; aşmak gerekçe ister ve olay kaydına geçer.
+
+## Komutlar
+- `npm run dev` — geliştirme sunucusu (localhost)
+- `npm run build` — üretim derlemesi (ağ erişimi olmadan geçmeli)
+- `npm run lint` — ESLint
+- `npm test` — Vitest (`vitest run`)
+- `npm run typecheck` — `tsc --noEmit`
+
+## Klasörler
+- `src/domain` — saf kurallar (yalnızca `zod`); veritabanı, Next.js ve saat bilmez, zamanı parametre alır
+- `src/db` — Drizzle şeması ve SQLite istemcisi; migration'lar `drizzle/`
+- `src/services` — `userId` alan servisler; durum ve olayı tek transaction'da yazar
+- `src/app` — Next.js App Router sayfaları ve server action'lar; yalnızca servisi çağırır
+- `src/ui` — arayüz metinleri (`messages.tr.ts`)
+- `docs` — tasarım, planlar, rakip takibi, Postgres referans şeması
+
+## Kurallar
+- Node 22+, Windows'ta çalışır; yalnızca localhost; giriş yok; ücretli API çağrısı yok.
+- `next/font/google` kullanılmaz.
+- `src/domain/**` saftır; `new Date()` çağırmaz.
+- Veritabanına yalnızca `src/services/**` erişir, `src/db/**` üzerinden. Yerel kullanıcı kimliği `local`.
+- Sınırların tek kaynağı `LIMITS` (1 araştırma, 2 aktif proje, 24 saat bekleme, 7 gün kanıtsızlık).
+- Arayüz Türkçedir; bütün metinler `src/ui/messages.tr.ts` içindedir.
+- Her durum değişikliği ile olay kaydı aynı transaction'dadır; `events` güncellenemez ve silinemez.
+- Veritabanı dosyası `data/` altındadır ve repoya girmez.
+- Her görev `npm run typecheck && npm test` yeşilken commit ile biter.
+- Ajan yalnızca öneri ve kanıt yazar; karar vermez, adım kapatmaz, kural aşmaz (K7).
+
+## Kapsam dışı (v1)
+Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API çağrısı, araç kataloğu, serbest sohbet, görev yönetimi, şablon editörü, mobil uygulama, MCP sunucusu, ajanı uygulamanın başlatması.
+
+## Dokümanlar
+- Tasarım: `docs/superpowers/specs/2026-11-24-founder-os-design.md`
+- Dilim 1 planı: `docs/superpowers/plans/2026-11-24-dilim-1-fikir-kapisi.md`
+- Rakip ve ayrışma: `docs/rakip-ve-ayrisma.md`
+- Referans: `docs/reference/` (Postgres şeması, inceleme PDF'i)
