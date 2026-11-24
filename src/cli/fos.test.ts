@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from 'vitest';
 import { LOCAL_USER_ID, openDb, type Db } from '@/db/client';
+import { events } from '@/db/schema';
 import { ideaService } from '@/services/ideas';
 import { briefService } from '@/services/briefs';
 import { runCli } from './fos';
@@ -63,4 +64,32 @@ test.each([
 ])('K7: %j komutu yoktur', (argv) => {
   expect(run(...argv)).toBe(2);
   expect(err[0]).toBe('Bilinmeyen komut');
+});
+
+test('research submit: BOM ile yazılmış dosya kabul edilir', () => {
+  files['bom.json'] = '﻿' + brief();
+  expect(run('research', 'submit', 'bom.json', '--source', 'agent:codex')).toBe(0);
+});
+
+test('research submit: komut satırından gelen her dosya ajan çıktısıdır', () => {
+  files['b.json'] = brief();
+  expect(run('research', 'submit', 'b.json', '--source', 'ben')).toBe(0);
+  const latest = briefService(db, LOCAL_USER_ID).latestForIdea(ideaId);
+  expect(latest).toMatchObject({ source: 'agent:ben' });
+  const ev = db.select().from(events).all().at(-1)!;
+  expect(ev).toMatchObject({ type: 'brief.submitted', actor: 'agent' });
+});
+
+test('idea show: önceki araştırma turunun dosyası yazılmaz', () => {
+  files['b.json'] = brief();
+  run('research', 'submit', 'b.json', '--source', 'agent:x');
+  const s = briefService(db, LOCAL_USER_ID, () => clock);
+  s.reject(s.latestForIdea(ideaId)!.id, 'Eski tur');
+  const ideas = ideaService(db, LOCAL_USER_ID, () => clock);
+  ideas.decide(ideaId, { verdict: 'parked', rationale: 'r' });
+  clock = new Date(clock.getTime() + 3_600_000); ideas.reopen(ideaId, 'yeniden');
+  clock = new Date(clock.getTime() + 24 * 3_600_000); ideas.startResearch(ideaId);
+  out = [];
+  expect(run('idea', 'show', ideaId, '--md')).toBe(0);
+  expect(out.join('\n')).not.toContain('Eski tur');
 });

@@ -1,6 +1,6 @@
 // Araştırma dosyası servisi: ajan önerisini doğrular, "öneri" olarak yazar; kabul/ret yalnızca kullanıcıdan gelir (K7).
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import type { Db } from '@/db/client';
 import { events, ideas, suggestions } from '@/db/schema';
 import { parseBrief, validateBrief, type BriefIssue, type ResearchBrief } from '@/domain/brief';
@@ -27,7 +27,7 @@ type SuggestionRow = typeof suggestions.$inferSelect;
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
 const KIND = 'research_brief';
-const DEFAULT_SOURCE = 'agent:unknown';
+export const AGENT_UNKNOWN = 'agent:unknown';
 
 const toRow = (s: SuggestionRow): BriefRow => ({
   id: s.id,
@@ -87,7 +87,7 @@ export function briefService(db: Db, userId: string, now: () => Date = () => new
       const issues = validateBrief(parsed.brief, researching);
       if (issues.length > 0) return { ok: false, issues };
 
-      const src = source.trim() || DEFAULT_SOURCE;
+      const src = source.trim() || AGENT_UNKNOWN;
       const ideaId = parsed.brief.ideaId;
       const at = now();
       return db.transaction((tx) => {
@@ -101,11 +101,19 @@ export function briefService(db: Db, userId: string, now: () => Date = () => new
       });
     },
 
-    latestForIdea(ideaId: string): BriefRow | null {
+    /** since: araştırma turunun başı; verilirse önceki turların dosyaları sayılmaz (K3 ile aynı kapsam). */
+    latestForIdea(ideaId: string, since?: Date | null): BriefRow | null {
       const row = db
         .select()
         .from(suggestions)
-        .where(and(eq(suggestions.ownerId, userId), eq(suggestions.ideaId, ideaId), eq(suggestions.kind, KIND)))
+        .where(
+          and(
+            eq(suggestions.ownerId, userId),
+            eq(suggestions.ideaId, ideaId),
+            eq(suggestions.kind, KIND),
+            since ? gte(suggestions.createdAt, since) : undefined,
+          ),
+        )
         .orderBy(desc(suggestions.createdAt), desc(sql`rowid`))
         .get();
       return row ? toRow(row) : null;

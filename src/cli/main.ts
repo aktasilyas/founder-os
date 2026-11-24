@@ -17,4 +17,5 @@ const code = runCli(
   },
   { db: getDb(), userId: LOCAL_USER_ID },
 );
-process.exit(code);
+// process.exit, Windows'ta eşzamansız stdout yazımını kesebilir.
+process.exitCode = code;

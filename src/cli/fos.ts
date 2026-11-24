@@ -1,7 +1,7 @@
 // fos: ajanın uygulamaya tek kapısı. Yalnızca okuma ve öneri gönderme vardır (K7):
 // karar verme, araştırmaya alma, adım kapatma ve kural aşma komutu yoktur.
 import type { Db } from '@/db/client';
-import { briefService } from '@/services/briefs';
+import { AGENT_UNKNOWN, briefService } from '@/services/briefs';
 import { ideaService, type IdeaRow } from '@/services/ideas';
 import { cli } from '@/ui/messages.tr';
 
@@ -50,7 +50,8 @@ function ideaShow(id: string, io: CliIo, deps: Deps): number {
     io.out(idea.pitch);
   }
   const briefs = briefService(deps.db, deps.userId, deps.now);
-  const latest = briefs.latestForIdea(idea.id);
+  // Araştırmadaki fikirde yalnızca bu turun dosyası güncel sayılır (K3 ile aynı kapsam).
+  const latest = briefs.latestForIdea(idea.id, idea.status === 'researching' ? idea.researchStartedAt : null);
   if (latest) {
     io.out('');
     io.out(cli.latestBrief(latest.status));
@@ -63,7 +64,9 @@ function ideaShow(id: string, io: CliIo, deps: Deps): number {
 function researchSubmit(args: string[], io: CliIo, deps: Deps): number {
   const [path, ...flags] = args;
   const sourceAt = flags.indexOf('--source');
-  const source = sourceAt >= 0 ? (flags[sourceAt + 1] ?? '') : 'agent:unknown';
+  // fos'tan gelen her dosya ajan çıktısıdır: kaynak her zaman agent: önekini taşır (olay aktörü agent olur).
+  const given = sourceAt >= 0 ? (flags[sourceAt + 1] ?? '').trim() : '';
+  const source = !given ? AGENT_UNKNOWN : given.startsWith('agent:') ? given : `agent:${given}`;
 
   let text: string;
   try {
@@ -78,7 +81,8 @@ function researchSubmit(args: string[], io: CliIo, deps: Deps): number {
   }
   let json: unknown;
   try {
-    json = JSON.parse(text);
+    // Windows PowerShell 5.1 UTF-8 dosyaları BOM ile yazar.
+    json = JSON.parse(text.replace(/^﻿/, ''));
   } catch {
     io.err(cli.invalidJson);
     return 1;
@@ -86,7 +90,7 @@ function researchSubmit(args: string[], io: CliIo, deps: Deps): number {
 
   const result = briefService(deps.db, deps.userId, deps.now).submit(json, source);
   if (!result.ok) {
-    for (const issue of result.issues) io.err(`${issue.path || '(kök)'}: ${issue.message}`);
+    for (const issue of result.issues) io.err(`${issue.path || cli.rootPath}: ${issue.message}`);
     return 1;
   }
   io.out(cli.submitted(result.suggestionId));

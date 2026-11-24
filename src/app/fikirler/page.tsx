@@ -11,7 +11,7 @@ import { IdeaRow, type IdeaView } from './idea-row';
 const HOUR = 3_600_000;
 const dateFmt = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-type BriefLookup = (ideaId: string) => IdeaView['brief'];
+type BriefLookup = (row: Row) => IdeaView['brief'];
 
 function view(row: Row, now: Date, briefOf: BriefLookup): IdeaView {
   const base = { id: row.id, title: row.title, pitch: row.pitch, importance: row.importance as 1 | 2 | 3, status: row.status };
@@ -24,7 +24,7 @@ function view(row: Row, now: Date, briefOf: BriefLookup): IdeaView {
   }
   if (row.status === 'researching') {
     const note = ageText((now.getTime() - (row.researchStartedAt ?? now).getTime()) / HOUR);
-    return { ...base, note, cooling: false, brief: briefOf(row.id) };
+    return { ...base, note, cooling: false, brief: briefOf(row) };
   }
   if (row.status === 'parked' && row.revisitAt) {
     return { ...base, note: revisitText(dateFmt.format(row.revisitAt)), cooling: false };
@@ -72,7 +72,8 @@ async function IdeaSections() {
   const db = getDb();
   const { researching, pool, decided } = ideaService(db, LOCAL_USER_ID).list();
   const briefs = briefService(db, LOCAL_USER_ID);
-  const briefOf: BriefLookup = (ideaId) => briefs.latestForIdea(ideaId)?.status ?? null;
+  // Yalnızca bu araştırma turunun dosyası; önceki turun kabulü K3'ü karşılamaz, burada da sayılmaz.
+  const briefOf: BriefLookup = (row) => briefs.latestForIdea(row.id, row.researchStartedAt)?.status ?? null;
 
   return (
     <>

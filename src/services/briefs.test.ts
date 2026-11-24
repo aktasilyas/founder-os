@@ -85,3 +85,15 @@ test('sahiplik: başka kullanıcı ne gönderebilir ne kabul edebilir', () => {
   expect(other.submit(brief(), 'agent:x').ok).toBe(false);
   expect(() => other.accept(s.suggestionId)).toThrow(NotFoundError);
 });
+
+test('yeni araştırma turunda önceki turun dosyası güncel sayılmaz', () => {
+  const s = briefs.submit(brief(), 'agent:x'); if (!s.ok) throw new Error('beklenmedik');
+  briefs.accept(s.suggestionId);
+  ideas.decide(ideaId, { verdict: 'no_go', rationale: 'Şimdi değil' });
+  advance(H); ideas.reopen(ideaId, 'Yeniden'); advance(24 * H);
+  const r = ideas.startResearch(ideaId); if (!r.ok) throw new Error('beklenmedik');
+  expect(briefs.latestForIdea(ideaId)).toMatchObject({ status: 'accepted' });
+  expect(briefs.latestForIdea(ideaId, r.idea.researchStartedAt)).toBeNull();
+  advance(H); briefs.submit(brief({ summary: 'Yeni tur' }), 'agent:x');
+  expect(briefs.latestForIdea(ideaId, r.idea.researchStartedAt)).toMatchObject({ status: 'pending', brief: { summary: 'Yeni tur' } });
+});

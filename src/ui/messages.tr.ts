@@ -162,6 +162,7 @@ export const cli = {
     '  npm run fos -- research submit <dosya.json> [--source agent:<ad>]',
   ],
   ideaNotFound: 'Fikir bulunamadı',
+  rootPath: '(kök)',
   fileUnreadable: (path: string) => `Dosya okunamadı: ${path}`,
   fileTooLarge: 'Dosya çok büyük (en fazla 1 MB)',
   invalidJson: 'Geçersiz JSON',

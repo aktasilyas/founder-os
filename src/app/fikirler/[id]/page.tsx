@@ -37,7 +37,8 @@ async function Review({ params }: { params: PageProps<'/fikirler/[id]'>['params'
   if (!idea) notFound();
 
   const briefs = briefService(db, LOCAL_USER_ID);
-  const latest = briefs.latestForIdea(idea.id);
+  // Araştırmadaki fikirde yalnızca bu turun dosyası güncel sayılır (K3 ile aynı kapsam).
+  const latest = briefs.latestForIdea(idea.id, idea.status === 'researching' ? idea.researchStartedAt : null);
   const rejectReason = latest?.status === 'rejected' ? briefs.rejectReason(latest.id) : null;
   const canDecide = idea.status === 'researching' && latest?.status === 'accepted';
   const needsAgent = idea.status === 'researching' && (!latest || latest.status === 'rejected' || latest.status === 'expired');
