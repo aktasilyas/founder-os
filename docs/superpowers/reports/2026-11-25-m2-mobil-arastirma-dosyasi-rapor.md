@@ -4,7 +4,21 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 2 bitti (fix(mobile-ui): figma rule sheet copy, park line, unified action errors), sıradaki Görev 3.
+Görev 3 bitti (feat(mobile-domain): research brief model, validation, extraction and prompt), sıradaki Görev 4.
+
+Görev 3 çıktıları (`mobile/lib/domain/brief/`, saf Dart):
+- `research_brief.dart`: `ResearchBrief` ve alt değer sınıfları (değer eşitliği, `toJson`; `pricing` yoksa anahtar yazılmaz), `Strength`, `TrendDirection`, `BriefVerdict` (`no_go`), `Confidence` (her birinde `json` değeri).
+- `brief_validation.dart`: `BriefIssue`, `sealed BriefParse` (`BriefParsed`, `BriefInvalid`), `parseBrief` (bütün hataları zod alan sırasıyla toplar; bilinmeyen alanlar atılır), `validateBrief` (web'le aynı iki kural ve sıra). Mesajlar sabit olarak dışa açık (`msgSourceUrl` …).
+- `source_url.dart`: `isFullHttpUrl`, `sourceHost`, `sourceLabel(url, fallback:)`. Web'in altı kaynak linki durumu ve `javascript:`/`data:` aynı sonucu veriyor; A10 korunuyor (`https://a.` geçer), A11 mobilde kapandı (`şikayetvar.com`).
+- `brief_extraction.dart`: `maxBriefBytes`, `sealed Extraction`, `extractBriefJson` (BOM → bayt sınırı → boş → düz JSON ya da ilk ```` ```json ```` bloğu).
+- `research_prompt.dart`: `ResearchPromptInput`, `buildResearchPrompt` (tek geçişte doldurma; değerdeki `{{…}}` yeniden doldurulmaz), `utcDay`.
+- Testler `mobile/test/domain/brief/` (71 test): web `brief.test.ts`'in 15 durumu aynı adlarla (`skill iskeleti şemayla uyumlu` Görev 5'te), brifteki dört ek test, özel mesajların birebirliği, kaynak linki/etiket tabloları, içe alma tablosu ve 1 MB sınırı, istem testleri. SKILL.md §6 iskeletinin ayrıştığı geçici bir testle doğrulandı (test commit edilmedi; Görev 5'in işi).
+- RED: dört test dosyası derlenemedi (`brief_validation.dart`, `source_url.dart`, `brief_extraction.dart`, `research_prompt.dart` yok; ör. `Error: Method not found: 'isFullHttpUrl'`). GREEN: `flutter test test/domain/brief` 71 test geçti.
+- Doğrulama (`mobile/`): `dart format --set-exit-if-changed lib test` 0 değişiklik; `flutter analyze` sorun yok; `flutter test` 205 test geçti; `bash tool/audit.sh` "Denetim: temiz"; `flutter build apk --debug` başarılı.
+- `docs/flutter/web-farklari.md`'ye dört satır: Türkçe tür/eksik alan hataları, kaynak linki ayrıştırma, A11 Unicode etiket, ```` ```json ```` bloğundan içe alma.
+- Yeni paket yok (`meta`, `collection` zaten vardı).
+
+Görev 2 bitti (fix(mobile-ui): figma rule sheet copy, park line, unified action errors).
 
 Görev 2 çıktıları (A19, A20):
 - Kural sayfası Figma'ya geçti: K kod etiketi yok, başlık durumu söylüyor, gövde tek paragraf (`ruleK1..K5Title/Body`, `ruleK5TitleNoEvidence`; `ruleK*Why` ve `ruleK1Researching` silindi; `ruleGoToResearching` yerine `ruleGoToIdea` = "Fikre git"). K1'de ilgili fikir kutuda (başlık + chevron, dokununca fikre gider), altında "Fikre git". Gerekçe alanı açık gelir; "Gerekçeyle aş" boşken pasif. `ruleWhy` kalktı, yerine `ruleBody`; `violationMessage` (web'le birebir) kaldı.
@@ -40,6 +54,9 @@ Görev 1 çıktıları:
 - Yeni paket yok (drift 2.35.4, drift_dev 2.35.3, sqlite3 3.9.2 aynı).
 
 ## Plandan sapmalar
+- Görev 3: `pricing` anahtarı var ve `null` ise `Metin olmalı` hatası verilir (zod `optional` `null`'ı kabul etmez; web ile aynı). Enum alanında metin olmayan değer de `Şunlardan biri olmalı: …` verir (ayrı tür mesajı yok).
+- Görev 3: İstemde ret gerekçesi yalnız boşluksa yok sayılır (satır silinir); gerekçe kırpılarak yazılır. Açıklama boşluktan ibaretse `-`.
+- Görev 3: İçe almada blok başlığı ```` ```json ```` ile satır sonu arasında başka metin taşıyabilir; `jsonc` gibi etiketler blok sayılmaz; dil etiketsiz ```` ``` ```` bloğu `NoJsonBlock` verir. Bayt sınırı BOM atıldıktan sonra sayılır (web `fos` BOM'u da sayar; 3 baytlık fark `web-farklari.md`'de).
 - Görev 2: `mapActionError(Object error)` imzasına isteğe bağlı adlandırılmış `code` parametresi eklendi (varsayılan `'unexpected'`); brif "çağıranın kodu" dediği halde imza tek argümanlıydı. `UnexpectedIssue(String code, {Object? error})` hata nesnesini debug günlüğü için taşır; eşitlik yalnız `code`'a bakar.
 - Görev 2: K1'in ilgili fikir kutusu ve "Fikre git" düğmesi, eski sürümdeki gibi tüm kartlardan sonra değil K1 kartının içinde duruyor (Figma). K1 yokken ya da `onGoToResearching` verilmeyince (karar ekranı) kutu ve düğme çizilmez.
 - Görev 2: `audit.sh` §9.2 deseni M1 raporundaki (A19) öneriye çekildi; brif yalnızca çıkış kodu 2 işlemesini istiyordu.
@@ -48,6 +65,7 @@ Görev 1 çıktıları:
 - Görev 1: Üretilen geçiş testi `AppDatabase(schema.newConnection())` çağırıyor; `AppDatabase` zorunlu `clock` aldığı için testte `AppDatabase(e, clock: FixedClock(t0))` sarmalayıcısı kullanıldı. Üretim kodu değişmedi.
 
 ## Sorunlar
+- Görev 3: Yok.
 - Görev 2: Yok. (RED notu için bkz. Kaldığı yer.)
 - Görev 2 (inceleme düzeltmesi 1): `audit.sh` yeniden yazılırken §7.6 U+200C komutundaki `printf 'â'` kaçışı bozuk baytlara (mojibake) dönüşmüş, kural sessizce devre dışı kalmıştı; `printf '[%s] %s
 '` ve `filtered` içindeki `printf '%s
@@ -56,13 +74,16 @@ Görev 1 çıktıları:
 - Görev 1 (inceleme düzeltmesi): drift 2.35.4 `_runMigrations` önce `onUpgrade`, sonra uygulamanın `beforeOpen`'ını çalıştırır, `PRAGMA user_version`'ı en son ve işlem dışında yazar. `createTable` `IF NOT EXISTS` olduğu için güvenliydi; üretilen `CREATE INDEX` değildi. İndeks yazıldıktan sonra `user_version` yazılana kadar (beforeOpen dahil) bir çökme/hata, her sonraki açılışta `SqliteException(1): ... index suggestions_owner_idea_status_idx already exists` ile veritabanını açılmaz bırakırdı. Düzeltildi; test bu durumu gerçek v1 dosyasıyla kurar.
 
 ## Ertelenen bulgular
+- Görev 3: Kapanmamış ```` ```json ```` bloğu (ajan yanıtı yarıda kesilmiş) `NoJsonBlock` verir; arayüz metni bunu "blok bulunamadı" diye söyleyecekse kesik yanıt için yanıltıcı olabilir (Görev 7 metni).
 - Görev 2: Karar ve yakalama ekranlarında `NotFoundIssue` → `/fikirler` yolu için widget testi yok (`context.go` için yönlendirici gerekir); eşleme `action_error_test.dart` ile, yönlendirme kodu elle incelemeyle doğrulandı.
 - Görev 1: Yok. (İlk raporda yazılan yarıda kalan geçiş riski yanlış yeri gösteriyordu ve ertelenmedi; düzeltildi, bkz. Sorunlar.)
 
 ## İlyas'tan beklenen
+- Görev 3: Yok.
 - Görev 2: Yok. (Telefona güncelleme yalnızca `adb install -r` ile.)
 - Görev 1: Yok. (Telefona güncelleme yalnızca `adb install -r` ile yapılır; v1 veriler korunur.)
 
 ## Mimara sorular
+- Görev 3: Yok.
 - Görev 2: K2 kural sayfası gövdesi Figma C2'den farklı (plan metni uygulandı, yukarıdaki tabloda). Figma metni "Go kararı kaydedilir, fikir sırada bekler. Yer açmak için bir projeyi duraklat." K2 yalnız Go kararında çıkar ve Figma metni o akışı anlatıyor; Figma metnine geçilsin mi (`ruleK2Body`)?
 - Görev 1: Yok.
