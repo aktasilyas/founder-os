@@ -1,14 +1,16 @@
 'use client';
 
+import Link from 'next/link';
 import { startTransition, useActionState, useState, type FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import type { IdeaStatus, Verdict } from '@/domain/ideas';
-import { t, verdictLabel } from '@/ui/messages.tr';
+import { researchHandoffPrompt, t, verdictLabel } from '@/ui/messages.tr';
 import { reopenIdeaAction, startResearchAction, type ActionState } from './actions';
+import { CopyButton } from './copy-button';
 import { DecisionForm } from './decision-form';
 import { ImportanceDots, type Importance } from './importance';
 import { OverrideActions, OverrideField, ViolationList } from './violations';
@@ -23,6 +25,8 @@ export type IdeaView = {
   note: string;
   /** K4 beklemesi sürüyor mu (not vurgulanır). */
   cooling: boolean;
+  /** Araştırmadaki fikrin son dosyasının durumu; dosya yoksa null. */
+  brief?: 'pending' | 'accepted' | 'rejected' | 'expired' | null;
 };
 
 type Run = (prev: ActionState | null, form: FormData) => Promise<ActionState>;
@@ -52,7 +56,7 @@ export function IdeaRow({ idea }: { idea: IdeaView }) {
         </span>
       </div>
       {idea.status === 'pool' && <PoolActions idea={idea} />}
-      {idea.status === 'researching' && <DecideButton idea={idea} verdicts={['go', 'no_go', 'parked']} primary />}
+      {idea.status === 'researching' && <ResearchActions idea={idea} />}
       {(idea.status === 'go' || idea.status === 'no_go' || idea.status === 'parked') && <DecidedActions idea={idea} />}
     </li>
   );
@@ -87,6 +91,29 @@ function PoolActions({ idea }: { idea: IdeaView }) {
         )}
       </form>
       {state?.ok === false && state.stale && <p role="status" className="text-sm text-destructive">{t.staleIdea}</p>}
+    </div>
+  );
+}
+
+const BRIEF_NOTE = { pending: t.briefArrived, accepted: t.briefAccepted, rejected: t.briefRejected, expired: t.briefWaiting } as const;
+
+/** Araştırmadaki satır: tek birincil eylem dosya durumuna göre değişir (hedef 7). */
+function ResearchActions({ idea }: { idea: IdeaView }) {
+  const brief = idea.brief ?? null;
+  const reviewHref = `/fikirler/${idea.id}`;
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-sm text-muted-foreground">{brief ? BRIEF_NOTE[brief] : t.briefWaiting}</span>
+      <div className="flex flex-wrap items-start gap-2">
+        {brief === 'pending' || brief === 'accepted' ? (
+          <Link href={reviewHref} className={buttonVariants({ size: 'sm' })}>
+            {brief === 'pending' ? t.review : t.decide}
+          </Link>
+        ) : (
+          <CopyButton text={researchHandoffPrompt(idea.id)} label={t.handToAgent} />
+        )}
+        {brief === 'accepted' ? null : <DecideButton idea={idea} verdicts={['go', 'no_go', 'parked']} />}
+      </div>
     </div>
   );
 }

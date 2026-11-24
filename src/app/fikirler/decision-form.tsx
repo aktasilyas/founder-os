@@ -13,16 +13,35 @@ import { decideIdeaAction, type ActionState } from './actions';
 import { OverrideField, ViolationList } from './violations';
 
 /** Tek ekranlık karar formu. Gerekçe boş başlar (tasarım 7. bölüm). */
-export function DecisionForm({ ideaId, status, verdicts, onDone }: { ideaId: string; status: IdeaStatus; verdicts: Verdict[]; onDone: () => void }) {
+/** inline: diyalog dışında (inceleme sayfasında) kullanılır; vazgeç düğmesi olmaz. */
+export function DecisionForm({
+  ideaId,
+  status,
+  verdicts,
+  onDone,
+  inline,
+}: {
+  ideaId: string;
+  status: IdeaStatus;
+  verdicts: Verdict[];
+  onDone?: () => void;
+  inline?: boolean;
+}) {
   const [verdict, setVerdict] = useState<Verdict>(verdicts[0]);
   const [state, action, pending] = useActionState(async (prev: ActionState | null, form: FormData) => {
     const result = await decideIdeaAction(prev, form);
-    if (result.ok) onDone();
+    if (result.ok) onDone?.();
     return result;
   }, null);
   const failed = state?.ok === false ? state : null;
   const fieldError = failed?.fieldError;
   const blocked = failed?.violations?.length ? failed.violations : null;
+
+  const submit = (
+    <Button type="submit" disabled={pending}>
+      {verdict === 'go' && blocked ? t.overrideLabel : t.decisionSubmit}
+    </Button>
+  );
 
   return (
     <form
@@ -98,12 +117,14 @@ export function DecisionForm({ ideaId, status, verdicts, onDone }: { ideaId: str
         {failed?.stale && <p role="status" className="text-sm text-destructive">{t.staleIdea}</p>}
       </FieldGroup>
 
-      <DialogFooter>
-        <DialogClose render={<Button type="button" variant="ghost" />}>{t.cancel}</DialogClose>
-        <Button type="submit" disabled={pending}>
-          {verdict === 'go' && blocked ? t.overrideLabel : t.decisionSubmit}
-        </Button>
-      </DialogFooter>
+      {inline ? (
+        <div className="flex">{submit}</div>
+      ) : (
+        <DialogFooter>
+          <DialogClose render={<Button type="button" variant="ghost" />}>{t.cancel}</DialogClose>
+          {submit}
+        </DialogFooter>
+      )}
     </form>
   );
 }

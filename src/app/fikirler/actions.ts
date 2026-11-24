@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { getDb, LOCAL_USER_ID } from '@/db/client';
 import type { IdeaStatus, Verdict, Violation } from '@/domain/ideas';
+import { briefService, BriefStateError } from '@/services/briefs';
 import { ideaService, InvalidTransitionError, NotFoundError, ValidationError, type GateResult } from '@/services/ideas';
 
 export type ActionState =
@@ -40,10 +41,11 @@ function run(fn: () => GateResult | unknown): ActionState {
     }
   } catch (e) {
     if (e instanceof ValidationError) return { ok: false, fieldError: e.field };
-    if (e instanceof InvalidTransitionError || e instanceof NotFoundError) return { ok: false, stale: true };
+    if (e instanceof InvalidTransitionError || e instanceof NotFoundError || e instanceof BriefStateError) return { ok: false, stale: true };
     throw e;
   }
-  revalidatePath('/fikirler');
+  // layout: liste ve /fikirler/[id] inceleme sayfası birlikte yenilenir.
+  revalidatePath('/fikirler', 'layout');
   return { ok: true };
 }
 
@@ -73,4 +75,12 @@ export async function decideIdeaAction(_prev: ActionState | null, form: FormData
 
 export async function reopenIdeaAction(_prev: ActionState | null, form: FormData): Promise<ActionState> {
   return run(() => service().reopen(str(form, 'ideaId'), str(form, 'reason'), expected(form)));
+}
+
+export async function acceptBriefAction(_prev: ActionState | null, form: FormData): Promise<ActionState> {
+  return run(() => briefService(getDb(), LOCAL_USER_ID).accept(str(form, 'suggestionId')));
+}
+
+export async function rejectBriefAction(_prev: ActionState | null, form: FormData): Promise<ActionState> {
+  return run(() => briefService(getDb(), LOCAL_USER_ID).reject(str(form, 'suggestionId'), str(form, 'reason')));
 }
