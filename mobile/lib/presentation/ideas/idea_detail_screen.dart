@@ -4,6 +4,7 @@ import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_rules.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/brief/brief_card.dart';
 import 'package:founder_os/presentation/common/action_error.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
@@ -35,7 +36,7 @@ import 'package:go_router/go_router.dart';
     };
 
 /// A3 · Fikir detayı. Üç hâl: havuzda (bekleme kutusu, önem, "Araştırmaya
-/// al"), araştırmada (bekleme kutusu yok, birincil eylem "Karar ver") ve
+/// al"), araştırmada (A5: dosya bölümü, alt çubukta ikincil "Karar ver") ve
 /// karara bağlanan (salt okunur, karar kartı, "Havuza geri al").
 class IdeaDetailScreen extends ConsumerStatefulWidget {
   const IdeaDetailScreen({required this.ideaId, super.key});
@@ -212,8 +213,15 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
     );
   }
 
-  /// Havuzda: kalan süre varsa bekleme kutusu. Karara bağlanan: karar kartı.
+  /// Havuzda: kalan süre varsa bekleme kutusu. Araştırmada: dosya bölümü.
+  /// Karara bağlanan: karar kartı.
   Widget _statusBlock(Idea idea, IdeaDecision? decision, DateTime now) {
+    if (idea.status == IdeaStatus.researching) {
+      return Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.section),
+        child: ResearchBriefSection(idea: idea),
+      );
+    }
     if (idea.status == IdeaStatus.pool) {
       final hoursLeft = cooldownHoursLeft(idea.pooledAt, now);
       if (hoursLeft > 0) {
@@ -262,7 +270,7 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
           ],
         );
       case IdeaStatus.researching:
-        return PrimaryButton(
+        return SecondaryButton(
           label: l.decide,
           onPressed: disabled ? null : decide,
         );

@@ -4,7 +4,34 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 6 bitti (fix(mobile): accept only foreign content uris in share target), sıradaki Görev 7.
+Görev 7 bitti (feat(mobile-ui): hand to agent, import sheet and brief steps card), sıradaki Görev 8.
+
+Görev 7 çıktıları:
+- `presentation/brief/brief_providers.dart`: `briefRepositoryProvider`, `currentBriefProvider` (`StreamProvider.autoDispose.family<BriefRecord?, String>`, `watchCurrent`), `researchPromptTemplateProvider` (`rootBundle.loadString(..., cache: false)`; önbelleği provider tutar).
+- `presentation/brief/import_flow.dart`: `ImportOutcome` (`ImportDone(ideaId)`, `ImportFailed(problem)`), `ImportProblem` (`ClipboardEmpty`, `FileUnreadable`, `ShareUnreadable`, `ExtractionProblem(Extraction e)`, `SchemaProblem(issues)`), `importBrief(ref, raw:, via:)`, `importFromSource(ref, via)` (pano/dosya; vazgeçme `null`; `PickedFileTooLarge` → `ExtractionProblem(TooLarge())`, `PickedFileUnreadable` → `FileUnreadable`), `importProblemLine`, `issuesForAgent` (KAPSAM §5.3; kök hatada yalnız mesaj), `handToAgent` (istem; bu turda reddedilmiş dosya varsa gerekçesi; önce `copyText`, "Kopyalandı", sonra `shareText`), `openImportedIdea`, `showNotice`.
+- `presentation/brief/import_sheet.dart` (A6): `showImportSheet(context, {initial})`, iki seçenek (son yöntem vurgulu), ret tonunda hata kutusu (yol + mesaj), ipucu, "Hataları kopyala" / "Yeniden dene" (son yöntemi yineler; paylaşım sonucunda yok), diğer hatalar tek satır; depo hatası `LoadFailure` (`brief-import`).
+- `presentation/brief/brief_card.dart`: `ResearchBriefSection` (A5 detayı), `BriefStepsCard` (Bekleniyor / Reddedildi, ret gerekçesi satırı kartın üstünde, adım 1 metni "Ret gerekçesi isteme eklenir."), `BriefStatusCard` (bekleyen/kabul edilmiş: geçici başlık + etiket, A7 Görev 8'de).
+- `presentation/brief/brief_status_text.dart`: `BriefPhase` (süresi dolmuş = dosya yok), `briefStatusLine`.
+- `ideas/widgets/focus_card.dart`: dosya durumu satırı; solda "Ajana ver" (birincil; bekleyen/kabul edilmişte "İncele" → detay), sağda "Karar ver" (ikincil). `idea_detail_screen.dart`: araştırmada dosya bölümü, alt çubukta ikincil "Karar ver". `app/bootstrap.dart`: `DriftBriefRepository` bağlandı. `theme/app_metrics.dart`: `AppStep` (numara 28, adım düğmesi en az 160).
+- Test desteği: `AppHarness` artık `briefs` (`DriftBriefRepository`) ve `bridge` (`FakeAgentBridge`) taşır; `test/support/brief_fixture.dart` (`briefJson`, `briefJsonWithTwoIssues`, `agentReply`).
+- Testler: `test/presentation/brief/brief_card_test.dart` (4), `import_sheet_test.dart` (9), `ideas_screen_test.dart`'a odak kartı dört durum + Ajana ver + İncele; `idea_detail_screen_test.dart`'ta araştırmadaki "Karar ver" artık ikincil.
+- Golden'lar: `A1.png`, `A2.png` (A1 arkada), `A3-arastirmada.png` (artık A5 içeriği; Görev 8 kabul edilmiş dosyayla yeniler) yenilendi; `A5.png`, `A5-reddedildi.png`, `A6.png` yeni.
+- Gelen paylaşım (`ShareListener`, `incomingShares`, `resetShare`) Görev 8'de; bu görev bağlamadı.
+- RED: `flutter test test/presentation/brief test/presentation/ideas/ideas_screen_test.dart` derlenemedi (`Error when reading 'lib/presentation/brief/brief_card.dart'`, `The getter 'briefCardTitle' isn't defined`). GREEN: `flutter test test/presentation` 77 test geçti.
+- Doğrulama (`mobile/`): `dart format --set-exit-if-changed lib test` 0 değişiklik; `flutter analyze` sorun yok; `flutter test` 297 test geçti; `bash tool/audit.sh` "Denetim: temiz"; `flutter build apk --debug` başarılı.
+- Yeni paket yok.
+
+Görev 7 tasarım farkları (golden ↔ `docs/flutter/ekranlar/`, 1× ölçü):
+
+| Ekran | Fark | Neden |
+|---|---|---|
+| A1 | Başlık örnek veride "(ücretli paket)" ekiyle iki satır; selamda ad ve avatar yok (M1 ile aynı) | Örnek veri M1 golden'larıyla ortak |
+| A5 | Kartın altında M1'in önem kartı ve geçmişi duruyor (Figma A5'te yok); başlık iki satır | M1 davranışı (önem seçimi, geçmiş) korundu; Figma çerçevesinde bu öğeler çizilmemiş |
+| A5 reddedildi | Figma'da çizilmedi: aynı kart, etiket "Reddedildi" (ret tonu), kartın üstünde ret tonlu bilgi satırı "Önceki dosya reddedildi: …", adım 1 metni "Ret gerekçesi isteme eklenir." | Brif; bilgi satırı kalıbı |
+| A6 | Hata yolları 13 pt yarı kalın; arkadaki A5 başlığı iki satır olduğundan kart sayfanın altında daha yukarıda | Örnek veri |
+| A6 tek satırlık hata | Figma'da çizilmedi: seçeneklerin altında ret renginde tek satır, düğme yok (seçeneğe yeniden dokunmak yeniden dener) | KAPSAM §5.3 "tek satırlık hata" |
+
+Görev 6 bitti (fix(mobile): accept only foreign content uris in share target).
 
 Görev 6 inceleme düzeltmesi 2:
 - `MainActivity.isForeignContentUri`: `EXTRA_STREAM` yalnız şeması `content` olan ve yetkisi (`<kullanıcı>@` öneki atılmış, küçük harf) bu paket adına eşit olmayan, `<paket>.` ile başlamayan adresse açılır. `file://`, `android.resource://` ve uygulamanın kendi sağlayıcıları (`….flutter.share_provider`, `….androidx-startup`) akış açılmadan `unreadable` olur. Neden: `openInputStream` bunları uygulamanın kendi kimliğiyle açar; gönderen özel dosyaları (veritabanı dahil) paylaşım diye okutabilirdi. Dart eşlemesi değişmedi (`unreadable` → `SharedUnreadable`, mevcut testlerde); `shareFromMessage` belgesine not eklendi.
@@ -120,6 +147,7 @@ Görev 1 çıktıları:
 - Yeni paket yok (drift 2.35.4, drift_dev 2.35.3, sqlite3 3.9.2 aynı).
 
 ## Plandan sapmalar
+- Görev 7: Başarıda brif `context.go('/fikir/<ideaId>')` diyor; `/fikir/:id` kök düzeyde bir yol olduğundan `go` yığını tek sayfaya indirir ve detaydaki geri düğmesi (`context.pop`) düşer. Yerine `openImportedIdea`: zaten o fikrin detayındaysa yerinde kalır, değilse `push` (başka fikrin dosyasında geri, açık olan fikre döner). Pano ve dosya okuma `importBrief`'in önüne `importFromSource(ref, via)` olarak eklendi (vazgeçme `null`); beklenmeyen depo hatası `ImportProblem`'e eklenmedi, sayfada `LoadFailure('brief-import')` gösterilir. Bekleyen/kabul edilmiş dosyada alt çubuk da şimdilik ikincil "Karar ver" (Görev 8 A7 eylemlerini koyar).
 - Görev 6 (inceleme düzeltmesi 1): **`receive_sharing_intent` çıkarıldı** (brif ve KURALLAR §6 onu seçiyordu). Neden: gelen dosyayı gönderenin verdiği adla, temizlemeden önbelleğe yazıyordu; `../` içeren ad uygulama verisinin (veritabanı dahil) üzerine yazabilirdi. Yerine `MainActivity.kt`'de bellek içi, 1 MB sınırlı yerel paylaşım hedefi. `AgentBridge` arayüzü korundu; `SharedTooLarge` ve `PickedFileTooLarge` eklendi. Aşağıdaki `compileSdk 37` sapması geri alındı.
 - Görev 6 (ilk sürüm, geri alındı): `receive_sharing_intent` 1.9.0 `compileSdk 37` istiyor (`checkDebugAarMetadata`: "Dependency ':receive_sharing_intent' requires … compile against version 37 or later"). `android/app/build.gradle.kts` içinde `compileSdk = 37` yazıldı (yalnız derleme API düzeyi; `targetSdk` ve `minSdk` Flutter varsayılanında: 36 / 24; android-37.0 platformu kurulu). AGP 9.1.0 en fazla 36 öneriyor, derleme geçiyor.
 - Görev 6: `file_picker` 13.x'te `withData` parametresi yok; `FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['json', 'txt'])` sonra `PlatformFile.readAsBytes()` kullanıldı (aynı sonuç: içerik bellekte, UTF-8 çözülür).
@@ -138,6 +166,7 @@ Görev 1 çıktıları:
 - Görev 1: Üretilen geçiş testi `AppDatabase(schema.newConnection())` çağırıyor; `AppDatabase` zorunlu `clock` aldığı için testte `AppDatabase(e, clock: FixedClock(t0))` sarmalayıcısı kullanıldı. Üretim kodu değişmedi.
 
 ## Sorunlar
+- Görev 7: `rootBundle.loadString` önbelleğe aldığı `Future`'ı önceki testin sahte zamanlayıcı zonunda tamamlanmış olarak verdiği için sonraki widget testinde "Ajana ver" hiç bitmiyordu (`Bad state: No element`, `bridge.shared` boş; test tek başına geçiyordu). Provider `cache: false` ile okur; önbelleği provider tutar.
 - Görev 6: `flutter build apk --debug` ilk denemede `receive_sharing_intent` compileSdk 37 hatasıyla düştü (bkz. Plandan sapmalar). `flutter build apk --release` uyarısı: `Expected to find fonts for (packages/cupertino_icons/CupertinoIcons, …)` — bir paketin `CupertinoIcons` başvurusu; derleme başarılı, uygulama bu simgeleri kullanmıyor.
 - Görev 5 (inceleme düzeltmesi 1): İstem iskeleti `"ideaId": "<fikir-kimliği>"` taşıyordu; sohbet ajanı bırakırsa içe alma yanıltıcı "Bu fikir araştırmada değil" derdi. `buildResearchPrompt` iskeletteki bu belirteci tek geçişte gerçek kimlikle değiştirir; varlık skill bölümleriyle bayt bayt aynı kaldı. Kapanış cümlesi "ideaId yukarıdaki Fikir kimliği ile aynı olmalı" dedi (yalnız varlıkta). Skill `description` yeni akışa göre güncellendi. Rapor satır sonları CRLF'ye normalleştirildi, Görev 5 sapma satırındaki bozuk kod parçası düzeltildi.
 - Görev 5: Yok. (RED: varlık yokken `flutter test test/assets` → `No file or variants found for asset: assets/agent/research_prompt_tr.txt`.)
@@ -151,6 +180,7 @@ Görev 1 çıktıları:
 - Görev 1 (inceleme düzeltmesi): drift 2.35.4 `_runMigrations` önce `onUpgrade`, sonra uygulamanın `beforeOpen`'ını çalıştırır, `PRAGMA user_version`'ı en son ve işlem dışında yazar. `createTable` `IF NOT EXISTS` olduğu için güvenliydi; üretilen `CREATE INDEX` değildi. İndeks yazıldıktan sonra `user_version` yazılana kadar (beforeOpen dahil) bir çökme/hata, her sonraki açılışta `SqliteException(1): ... index suggestions_owner_idea_status_idx already exists` ile veritabanını açılmaz bırakırdı. Düzeltildi; test bu durumu gerçek v1 dosyasıyla kurar.
 
 ## Ertelenen bulgular
+- Görev 7: Odak kartı dosya akışının ilk değeri gelene dek bir an "Araştırma dosyası bekleniyor" ve "Ajana ver" gösterir (detayda bölüm boş bekler). Görev 3'ün kapanmamış blok bulgusu: kesik yanıt brifteki "Metinde JSON bloğu yok…" metnini alır (metin brifte birebir verildi).
 - Görev 6: `EXTRA_TEXT` metni boyutça sınırlanmaz (zaten Binder sınırıyla gelir); 1 MB sınırını `extractBriefJson` uygular. `SharedTooLarge`/`PickedFileTooLarge` arayüzde `extractBriefJson`'ın boyut hatasıyla aynı metne eşlenmeli (Görev 7-8). `resetShare` yalnız soğuk başlangıç paylaşımını siler; akıştan gelenler bir kez teslim edilir.
 - Görev 5: Yok.
 - Görev 4: Yok. (İlk rapordaki "saklı dosya ayrışmazsa `StateError`" bulgusu inceleme düzeltmesi 1'de kapatıldı: saklı dosya gevşek okunur.)
@@ -159,6 +189,7 @@ Görev 1 çıktıları:
 - Görev 1: Yok. (İlk raporda yazılan yarıda kalan geçiş riski yanlış yeri gösteriyordu ve ertelenmedi; düzeltildi, bkz. Sorunlar.)
 
 ## İlyas'tan beklenen
+- Görev 7: Yok.
 - Görev 6: Yok. (`launchMode` `singleTask` oldu; telefona güncelleme yalnızca `adb install -r` ile.)
 - Görev 5: Yok.
 - Görev 4: Yok.
@@ -167,6 +198,7 @@ Görev 1 çıktıları:
 - Görev 1: Yok. (Telefona güncelleme yalnızca `adb install -r` ile yapılır; v1 veriler korunur.)
 
 ## Mimara sorular
+- Görev 7: A5 Figma çerçevesinde önem kartı ve geçmiş yok; M1'den kalan bu iki öğe araştırmadaki fikirde kaldırılsın mı? (Şimdilik kartın altında duruyor.)
 - Görev 6: Yok. (`compileSdk 37` sorusu paket çıkarılınca kalktı.)
 - Görev 5: Yok.
 - Görev 4: Yok.

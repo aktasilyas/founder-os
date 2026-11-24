@@ -114,7 +114,7 @@ void main() {
       expect(find.byType(BottomSheet), findsNothing);
       expect(_inDetail(find.text(l.statusResearching)), findsOneWidget);
       expect(find.byType(CooldownBox), findsNothing);
-      expect(find.widgetWithText(PrimaryButton, l.decide), findsOne);
+      expect(find.widgetWithText(SecondaryButton, l.decide), findsOne);
       expect(find.text(l.startResearch), findsNothing);
       final history = find.byType(HistoryList);
       expect(

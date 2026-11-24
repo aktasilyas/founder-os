@@ -2,15 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/ideas/idea_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/ideas/idea_detail_screen.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
 import 'package:founder_os/presentation/ideas/ideas_screen.dart';
 import 'package:founder_os/presentation/ideas/widgets/focus_card.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/brief_fixture.dart';
 
 // Yerel öğlen: 'Salı, 1 Aralık' her saat diliminde aynı güne düşer.
 final _now = DateTime(2026, 12, 1, 12).toUtc();
@@ -182,4 +185,99 @@ void main() {
 
     await h.dispose(tester);
   });
+
+  testWidgets(
+    'odak kartı dosya durumunu ve Ajana ver / Karar ver düğmelerini gösterir',
+    (tester) async {
+      final h = AppHarness(_now.subtract(const Duration(hours: 30)));
+      final titles = ['Dosyasız', 'Bekleyen', 'Reddedilen', 'Kabul edilen'];
+      final ids = <String, String>{};
+      for (final t in titles) {
+        ids[t] = (await h.repo.capture(
+          title: t,
+          importance: Importance.medium,
+        )).id;
+      }
+      h.clock.advance(const Duration(hours: 25));
+      for (final (i, t) in titles.indexed) {
+        expect(
+          await h.repo.startResearch(
+            ids[t]!,
+            overrideReason: i == 0 ? null : 'Paralel araştırma',
+          ),
+          isA<Applied>(),
+        );
+      }
+      h.clock.advance(const Duration(minutes: 1));
+      Future<String> submit(String t) async => ((await h.briefs.submit(
+        briefJson(ids[t]!),
+        via: ImportVia.file,
+      )) as Submitted).suggestionId;
+      await submit('Bekleyen');
+      await h.briefs.reject(await submit('Reddedilen'), reason: 'Eksik');
+      await h.briefs.accept(await submit('Kabul edilen'));
+
+      await h.pump(tester);
+
+      Finder card(String title) =>
+          find.ancestor(of: find.text(title), matching: find.byType(FocusCard));
+      void expectCard(String title, String line, String left) {
+        final c = card(title);
+        expect(c, findsOneWidget, reason: title);
+        expect(
+          find.descendant(of: c, matching: find.text(line)),
+          findsOneWidget,
+          reason: title,
+        );
+        expect(
+          find.descendant(
+            of: c,
+            matching: find.widgetWithText(PrimaryButton, left),
+          ),
+          findsOneWidget,
+          reason: title,
+        );
+        expect(
+          find.descendant(
+            of: c,
+            matching: find.widgetWithText(SecondaryButton, l.decide),
+          ),
+          findsOneWidget,
+          reason: title,
+        );
+      }
+
+      expectCard('Dosyasız', l.briefWaiting, l.handToAgent);
+      expectCard('Bekleyen', l.briefArrived, l.review);
+      expectCard('Reddedilen', l.briefRejectedLine, l.handToAgent);
+      expectCard('Kabul edilen', l.briefAcceptedLine, l.review);
+
+      // Ajana ver: istem kopyalanır ve paylaşılır.
+      final hand = find.descendant(
+        of: card('Dosyasız'),
+        matching: find.text(l.handToAgent),
+      );
+      await tester.ensureVisible(hand);
+      await tester.tap(hand);
+      await tester.pumpAndSettle();
+      expect(h.bridge.shared.single, contains(ids['Dosyasız']!));
+      expect(h.bridge.copied.single, h.bridge.shared.single);
+      expect(find.text(l.copied), findsOneWidget);
+
+      // İncele: detayı açar.
+      final review = find.descendant(
+        of: card('Bekleyen'),
+        matching: find.text(l.review),
+      );
+      await tester.ensureVisible(review);
+      await tester.tap(review);
+      await tester.pumpAndSettle();
+      final detail = tester.widget<IdeaDetailScreen>(
+        find.byType(IdeaDetailScreen),
+      );
+      expect(detail.ideaId, ids['Bekleyen']);
+
+      await h.dispose(tester);
+    },
+  );
 }

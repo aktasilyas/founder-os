@@ -759,6 +759,240 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Geri'**
   String get back;
+
+  /// Araştırma istemini paylaşım sayfasına verir ve panoya kopyalar (A1, A5).
+  ///
+  /// In tr, this message translates to:
+  /// **'Ajana ver'**
+  String get handToAgent;
+
+  /// Panoya kopyalama bildirimi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kopyalandı'**
+  String get copied;
+
+  /// Odak kartında gelen ya da kabul edilmiş dosyayı açar (A1).
+  ///
+  /// In tr, this message translates to:
+  /// **'İncele'**
+  String get review;
+
+  /// A1 odak kartı dosya durumu: dosya yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırma dosyası bekleniyor'**
+  String get briefWaiting;
+
+  /// A1 odak kartı dosya durumu: bekleyen dosya.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosya geldi, karar bekliyor'**
+  String get briefArrived;
+
+  /// A1 odak kartı dosya durumu: reddedilmiş dosya.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosya reddedildi, yenisi bekleniyor'**
+  String get briefRejectedLine;
+
+  /// A1 odak kartı dosya durumu: kabul edilmiş dosya.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosya kabul edildi, karar bekliyor'**
+  String get briefAcceptedLine;
+
+  /// A5 dosya kartı başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırma dosyası'**
+  String get briefCardTitle;
+
+  /// A5 dosya kartı etiketi: dosya yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bekleniyor'**
+  String get briefTagWaiting;
+
+  /// A5 dosya kartı etiketi: dosya reddedildi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Reddedildi'**
+  String get briefTagRejected;
+
+  /// Dosya kartı etiketi: bekleyen dosya.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ajan önerisi'**
+  String get briefTagSuggested;
+
+  /// Dosya kartı etiketi: kabul edilmiş dosya.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kabul edildi'**
+  String get briefTagAccepted;
+
+  /// A5 kartının üstündeki ret gerekçesi satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Önceki dosya reddedildi: {reason}'**
+  String briefRejectedWith(String reason);
+
+  /// A5 adım 1 başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'İstemi ajana ver'**
+  String get briefStep1Title;
+
+  /// A5 adım 1 açıklaması.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fikir bağlamı ve araştırma kuralları tek metin olarak paylaşılır.'**
+  String get briefStep1Body;
+
+  /// A5 adım 1 açıklaması: önceki dosya reddedildiyse.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ret gerekçesi isteme eklenir.'**
+  String get briefStep1Rejected;
+
+  /// A5 adım 2 başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ajan araştırsın'**
+  String get briefStep2Title;
+
+  /// A5 adım 2 açıklaması.
+  ///
+  /// In tr, this message translates to:
+  /// **'Claude ya da Codex güncel kaynaklarla dosyayı hazırlar.'**
+  String get briefStep2Body;
+
+  /// A5 adım 3 başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosyayı içe aktar'**
+  String get briefStep3Title;
+
+  /// A5 adım 3 açıklaması.
+  ///
+  /// In tr, this message translates to:
+  /// **'Panodan, dosyadan ya da paylaşarak.'**
+  String get briefStep3Body;
+
+  /// A5 adım 3 düğmesi; A6 sayfasını açar.
+  ///
+  /// In tr, this message translates to:
+  /// **'İçe aktar'**
+  String get importAction;
+
+  /// A5 kartının altındaki not.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ajan yalnızca öneri yazar; karar sende.'**
+  String get briefAgentNote;
+
+  /// A6 alt sayfa başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosyayı içe aktar'**
+  String get importSheetTitle;
+
+  /// Alt sayfayı kapatma düğmesinin etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapat'**
+  String get close;
+
+  /// A6 kaynak seçeneği: pano.
+  ///
+  /// In tr, this message translates to:
+  /// **'Panodan yapıştır'**
+  String get importFromClipboard;
+
+  /// A6 kaynak seçeneği: dosya seçici.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosya seç'**
+  String get importPickFile;
+
+  /// İçe aktarma başarı bildirimi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosya içe aktarıldı'**
+  String get importDone;
+
+  /// A6 hata kutusu başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosya {count} yerde şemaya uymuyor'**
+  String briefIssuesTitle(int count);
+
+  /// A6 hata kutusunun altındaki ipucu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hataları ajana geri ver, düzeltilmiş dosyayı yeniden içe aktar.'**
+  String get briefIssuesHint;
+
+  /// A6: ajana verilecek hata metnini panoya koyar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hataları kopyala'**
+  String get copyIssues;
+
+  /// A6: son içe aktarma yöntemini yeniden çalıştırır.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeniden dene'**
+  String get retry;
+
+  /// "Hataları kopyala" metninin ilk satırı (KAPSAM §5.3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Founder OS araştırma dosyası doğrulamadan geçmedi ({count} hata). Düzeltip JSON bloğunu yeniden ver:'**
+  String briefIssuesForAgent(int count);
+
+  /// İçe aktarma hatası: pano boş.
+  ///
+  /// In tr, this message translates to:
+  /// **'Panoda metin yok.'**
+  String get importClipboardEmpty;
+
+  /// İçe aktarma hatası: seçilen dosya okunamadı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosya okunamadı.'**
+  String get importFileUnreadable;
+
+  /// İçe aktarma hatası: paylaşım okunamadı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Paylaşılan içerik okunamadı.'**
+  String get importShareUnreadable;
+
+  /// İçe aktarma hatası: 1 MB sınırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosya çok büyük (en fazla 1 MB).'**
+  String get importTooLarge;
+
+  /// İçe aktarma hatası: boş metin.
+  ///
+  /// In tr, this message translates to:
+  /// **'Metin boş.'**
+  String get importEmpty;
+
+  /// İçe aktarma hatası: JSON bloğu yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Metinde JSON bloğu yok. Ajanın yanıtındaki ```json bloğunu kopyala.'**
+  String get importNoJsonBlock;
+
+  /// İçe aktarma hatası: bozuk JSON.
+  ///
+  /// In tr, this message translates to:
+  /// **'JSON okunamadı. Bloğu eksiksiz kopyala.'**
+  String get importInvalidJson;
 }
 
 class _AppLocalizationsDelegate

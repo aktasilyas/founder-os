@@ -570,5 +570,176 @@
   "back": "Geri",
   "@back": {
     "description": "Geri düğmesinin etiketi."
+  },
+  "handToAgent": "Ajana ver",
+  "@handToAgent": {
+    "description": "Araştırma istemini paylaşım sayfasına verir ve panoya kopyalar (A1, A5)."
+  },
+  "copied": "Kopyalandı",
+  "@copied": {
+    "description": "Panoya kopyalama bildirimi."
+  },
+  "review": "İncele",
+  "@review": {
+    "description": "Odak kartında gelen ya da kabul edilmiş dosyayı açar (A1)."
+  },
+  "briefWaiting": "Araştırma dosyası bekleniyor",
+  "@briefWaiting": {
+    "description": "A1 odak kartı dosya durumu: dosya yok."
+  },
+  "briefArrived": "Dosya geldi, karar bekliyor",
+  "@briefArrived": {
+    "description": "A1 odak kartı dosya durumu: bekleyen dosya."
+  },
+  "briefRejectedLine": "Dosya reddedildi, yenisi bekleniyor",
+  "@briefRejectedLine": {
+    "description": "A1 odak kartı dosya durumu: reddedilmiş dosya."
+  },
+  "briefAcceptedLine": "Dosya kabul edildi, karar bekliyor",
+  "@briefAcceptedLine": {
+    "description": "A1 odak kartı dosya durumu: kabul edilmiş dosya."
+  },
+  "briefCardTitle": "Araştırma dosyası",
+  "@briefCardTitle": {
+    "description": "A5 dosya kartı başlığı."
+  },
+  "briefTagWaiting": "Bekleniyor",
+  "@briefTagWaiting": {
+    "description": "A5 dosya kartı etiketi: dosya yok."
+  },
+  "briefTagRejected": "Reddedildi",
+  "@briefTagRejected": {
+    "description": "A5 dosya kartı etiketi: dosya reddedildi."
+  },
+  "briefTagSuggested": "Ajan önerisi",
+  "@briefTagSuggested": {
+    "description": "Dosya kartı etiketi: bekleyen dosya."
+  },
+  "briefTagAccepted": "Kabul edildi",
+  "@briefTagAccepted": {
+    "description": "Dosya kartı etiketi: kabul edilmiş dosya."
+  },
+  "briefRejectedWith": "Önceki dosya reddedildi: {reason}",
+  "@briefRejectedWith": {
+    "description": "A5 kartının üstündeki ret gerekçesi satırı.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "briefStep1Title": "İstemi ajana ver",
+  "@briefStep1Title": {
+    "description": "A5 adım 1 başlığı."
+  },
+  "briefStep1Body": "Fikir bağlamı ve araştırma kuralları tek metin olarak paylaşılır.",
+  "@briefStep1Body": {
+    "description": "A5 adım 1 açıklaması."
+  },
+  "briefStep1Rejected": "Ret gerekçesi isteme eklenir.",
+  "@briefStep1Rejected": {
+    "description": "A5 adım 1 açıklaması: önceki dosya reddedildiyse."
+  },
+  "briefStep2Title": "Ajan araştırsın",
+  "@briefStep2Title": {
+    "description": "A5 adım 2 başlığı."
+  },
+  "briefStep2Body": "Claude ya da Codex güncel kaynaklarla dosyayı hazırlar.",
+  "@briefStep2Body": {
+    "description": "A5 adım 2 açıklaması."
+  },
+  "briefStep3Title": "Dosyayı içe aktar",
+  "@briefStep3Title": {
+    "description": "A5 adım 3 başlığı."
+  },
+  "briefStep3Body": "Panodan, dosyadan ya da paylaşarak.",
+  "@briefStep3Body": {
+    "description": "A5 adım 3 açıklaması."
+  },
+  "importAction": "İçe aktar",
+  "@importAction": {
+    "description": "A5 adım 3 düğmesi; A6 sayfasını açar."
+  },
+  "briefAgentNote": "Ajan yalnızca öneri yazar; karar sende.",
+  "@briefAgentNote": {
+    "description": "A5 kartının altındaki not."
+  },
+  "importSheetTitle": "Dosyayı içe aktar",
+  "@importSheetTitle": {
+    "description": "A6 alt sayfa başlığı."
+  },
+  "close": "Kapat",
+  "@close": {
+    "description": "Alt sayfayı kapatma düğmesinin etiketi."
+  },
+  "importFromClipboard": "Panodan yapıştır",
+  "@importFromClipboard": {
+    "description": "A6 kaynak seçeneği: pano."
+  },
+  "importPickFile": "Dosya seç",
+  "@importPickFile": {
+    "description": "A6 kaynak seçeneği: dosya seçici."
+  },
+  "importDone": "Dosya içe aktarıldı",
+  "@importDone": {
+    "description": "İçe aktarma başarı bildirimi."
+  },
+  "briefIssuesTitle": "Dosya {count} yerde şemaya uymuyor",
+  "@briefIssuesTitle": {
+    "description": "A6 hata kutusu başlığı.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "briefIssuesHint": "Hataları ajana geri ver, düzeltilmiş dosyayı yeniden içe aktar.",
+  "@briefIssuesHint": {
+    "description": "A6 hata kutusunun altındaki ipucu."
+  },
+  "copyIssues": "Hataları kopyala",
+  "@copyIssues": {
+    "description": "A6: ajana verilecek hata metnini panoya koyar."
+  },
+  "retry": "Yeniden dene",
+  "@retry": {
+    "description": "A6: son içe aktarma yöntemini yeniden çalıştırır."
+  },
+  "briefIssuesForAgent": "Founder OS araştırma dosyası doğrulamadan geçmedi ({count} hata). Düzeltip JSON bloğunu yeniden ver:",
+  "@briefIssuesForAgent": {
+    "description": "\"Hataları kopyala\" metninin ilk satırı (KAPSAM §5.3).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importClipboardEmpty": "Panoda metin yok.",
+  "@importClipboardEmpty": {
+    "description": "İçe aktarma hatası: pano boş."
+  },
+  "importFileUnreadable": "Dosya okunamadı.",
+  "@importFileUnreadable": {
+    "description": "İçe aktarma hatası: seçilen dosya okunamadı."
+  },
+  "importShareUnreadable": "Paylaşılan içerik okunamadı.",
+  "@importShareUnreadable": {
+    "description": "İçe aktarma hatası: paylaşım okunamadı."
+  },
+  "importTooLarge": "Dosya çok büyük (en fazla 1 MB).",
+  "@importTooLarge": {
+    "description": "İçe aktarma hatası: 1 MB sınırı."
+  },
+  "importEmpty": "Metin boş.",
+  "@importEmpty": {
+    "description": "İçe aktarma hatası: boş metin."
+  },
+  "importNoJsonBlock": "Metinde JSON bloğu yok. Ajanın yanıtındaki ```json bloğunu kopyala.",
+  "@importNoJsonBlock": {
+    "description": "İçe aktarma hatası: JSON bloğu yok."
+  },
+  "importInvalidJson": "JSON okunamadı. Bloğu eksiksiz kopyala.",
+  "@importInvalidJson": {
+    "description": "İçe aktarma hatası: bozuk JSON."
   }
 }

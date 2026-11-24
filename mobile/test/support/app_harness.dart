@@ -2,19 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/app/app.dart';
+import 'package:founder_os/data/brief/drift_brief_repository.dart';
 import 'package:founder_os/data/db/app_database.dart';
 import 'package:founder_os/data/ideas/drift_idea_repository.dart';
+import 'package:founder_os/presentation/brief/agent_bridge.dart';
+import 'package:founder_os/presentation/brief/brief_providers.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
 
+import 'fake_agent_bridge.dart';
 import 'fixed_clock.dart';
 import 'test_database.dart';
 
-/// Test için bellek içi veritabanı, depo ve sabit saat.
+/// Test için bellek içi veritabanı, depolar, sahte ajan köprüsü ve sabit saat.
 class AppHarness {
   AppHarness(DateTime start) : clock = FixedClock(start) {
     db = memoryDatabase(clock);
     repo = DriftIdeaRepository(
+      db,
+      userId: AppDatabase.localUserId,
+      clock: clock,
+    );
+    briefs = DriftBriefRepository(
       db,
       userId: AppDatabase.localUserId,
       clock: clock,
@@ -24,6 +33,8 @@ class AppHarness {
   final FixedClock clock;
   late final AppDatabase db;
   late final DriftIdeaRepository repo;
+  late final DriftBriefRepository briefs;
+  final FakeAgentBridge bridge = FakeAgentBridge();
 
   /// Uygulamanın tamamını 390 × 844 (piksel oranı 2) ekranda çizer.
   Future<void> pump(WidgetTester t, {double topInset = 0}) async {
@@ -37,6 +48,8 @@ class AppHarness {
         overrides: [
           clockProvider.overrideWithValue(clock),
           ideaRepositoryProvider.overrideWithValue(repo),
+          briefRepositoryProvider.overrideWithValue(briefs),
+          agentBridgeProvider.overrideWithValue(bridge),
         ],
         child: const FounderOsApp(),
       ),
@@ -47,6 +60,7 @@ class AppHarness {
   /// Ağacı söker (akışlar kapanır), sonra veritabanını kapatır.
   Future<void> dispose(WidgetTester t) async {
     await t.pumpWidget(const SizedBox.shrink());
+    await bridge.dispose();
     await db.close();
   }
 }

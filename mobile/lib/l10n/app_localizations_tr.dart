@@ -411,4 +411,131 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get back => 'Geri';
+
+  @override
+  String get handToAgent => 'Ajana ver';
+
+  @override
+  String get copied => 'Kopyalandı';
+
+  @override
+  String get review => 'İncele';
+
+  @override
+  String get briefWaiting => 'Araştırma dosyası bekleniyor';
+
+  @override
+  String get briefArrived => 'Dosya geldi, karar bekliyor';
+
+  @override
+  String get briefRejectedLine => 'Dosya reddedildi, yenisi bekleniyor';
+
+  @override
+  String get briefAcceptedLine => 'Dosya kabul edildi, karar bekliyor';
+
+  @override
+  String get briefCardTitle => 'Araştırma dosyası';
+
+  @override
+  String get briefTagWaiting => 'Bekleniyor';
+
+  @override
+  String get briefTagRejected => 'Reddedildi';
+
+  @override
+  String get briefTagSuggested => 'Ajan önerisi';
+
+  @override
+  String get briefTagAccepted => 'Kabul edildi';
+
+  @override
+  String briefRejectedWith(String reason) {
+    return 'Önceki dosya reddedildi: $reason';
+  }
+
+  @override
+  String get briefStep1Title => 'İstemi ajana ver';
+
+  @override
+  String get briefStep1Body =>
+      'Fikir bağlamı ve araştırma kuralları tek metin olarak paylaşılır.';
+
+  @override
+  String get briefStep1Rejected => 'Ret gerekçesi isteme eklenir.';
+
+  @override
+  String get briefStep2Title => 'Ajan araştırsın';
+
+  @override
+  String get briefStep2Body =>
+      'Claude ya da Codex güncel kaynaklarla dosyayı hazırlar.';
+
+  @override
+  String get briefStep3Title => 'Dosyayı içe aktar';
+
+  @override
+  String get briefStep3Body => 'Panodan, dosyadan ya da paylaşarak.';
+
+  @override
+  String get importAction => 'İçe aktar';
+
+  @override
+  String get briefAgentNote => 'Ajan yalnızca öneri yazar; karar sende.';
+
+  @override
+  String get importSheetTitle => 'Dosyayı içe aktar';
+
+  @override
+  String get close => 'Kapat';
+
+  @override
+  String get importFromClipboard => 'Panodan yapıştır';
+
+  @override
+  String get importPickFile => 'Dosya seç';
+
+  @override
+  String get importDone => 'Dosya içe aktarıldı';
+
+  @override
+  String briefIssuesTitle(int count) {
+    return 'Dosya $count yerde şemaya uymuyor';
+  }
+
+  @override
+  String get briefIssuesHint =>
+      'Hataları ajana geri ver, düzeltilmiş dosyayı yeniden içe aktar.';
+
+  @override
+  String get copyIssues => 'Hataları kopyala';
+
+  @override
+  String get retry => 'Yeniden dene';
+
+  @override
+  String briefIssuesForAgent(int count) {
+    return 'Founder OS araştırma dosyası doğrulamadan geçmedi ($count hata). Düzeltip JSON bloğunu yeniden ver:';
+  }
+
+  @override
+  String get importClipboardEmpty => 'Panoda metin yok.';
+
+  @override
+  String get importFileUnreadable => 'Dosya okunamadı.';
+
+  @override
+  String get importShareUnreadable => 'Paylaşılan içerik okunamadı.';
+
+  @override
+  String get importTooLarge => 'Dosya çok büyük (en fazla 1 MB).';
+
+  @override
+  String get importEmpty => 'Metin boş.';
+
+  @override
+  String get importNoJsonBlock =>
+      'Metinde JSON bloğu yok. Ajanın yanıtındaki ```json bloğunu kopyala.';
+
+  @override
+  String get importInvalidJson => 'JSON okunamadı. Bloğu eksiksiz kopyala.';
 }

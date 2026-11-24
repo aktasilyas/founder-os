@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/app/app.dart';
+import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/domain/ideas/violation.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
@@ -8,6 +9,7 @@ import 'package:founder_os/presentation/common/rule_sheet.dart';
 import 'package:founder_os/presentation/theme/app_theme.dart';
 
 import '../support/app_harness.dart';
+import '../support/brief_fixture.dart';
 
 // Figma çerçevesindeki an: 24 Kasım, yerel 21:05 (A3'te havuza giriş 1 saat
 // önce, 20:05). Yerel duvar saatinden kurulur; çizilen saat ve günler makinenin
@@ -45,6 +47,12 @@ Future<AppHarness> _figmaSample() async {
   h.clock.advance(const Duration(hours: 1));
   return h;
 }
+
+const _researchTitle =
+    "Flutter için kalem ve PDF işaretleme SDK'sı (ücretli paket)";
+
+Future<String> _researchId(AppHarness h) async =>
+    (await h.repo.lists()).researching.single.id;
 
 /// A10 örnek verisi: Go bugün (24 Kasım), No-go 22 Kasım, Park 20 Kasım (12 Ocak'ta
 /// yeniden bak).
@@ -334,6 +342,49 @@ void main() {
       find.byType(FounderOsApp),
       matchesGoldenFile('A3-karar.png'),
     );
+    await h.dispose(tester);
+  });
+
+  _golden('A5 · Fikir detayı (araştırmada)', (tester) async {
+    final h = await _figmaSample();
+    await h.pump(tester, topInset: _statusBar);
+    await _tapText(tester, _researchTitle);
+    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('A5.png'));
+    await h.dispose(tester);
+  });
+
+  _golden('A5 · Fikir detayı (dosya reddedildi)', (tester) async {
+    final h = await _figmaSample();
+    final id = await _researchId(h);
+    final submitted = await h.briefs.submit(
+      briefJson(id),
+      via: ImportVia.clipboard,
+    ) as Submitted;
+    await h.briefs.reject(
+      submitted.suggestionId,
+      reason: 'Rakip fiyatları kaynaksız; resmi sayfalardan al.',
+    );
+    await h.pump(tester, topInset: _statusBar);
+    await _tapText(tester, _researchTitle);
+    await expectLater(
+      find.byType(FounderOsApp),
+      matchesGoldenFile('A5-reddedildi.png'),
+    );
+    await h.dispose(tester);
+  });
+
+  _golden('A6 · Araştırma dosyasını içe aktar (iki şema hatası)', (
+    tester,
+  ) async {
+    final h = await _figmaSample();
+    h.bridge.clipboard = agentReply(
+      briefJsonWithTwoIssues(await _researchId(h)),
+    );
+    await h.pump(tester, topInset: _statusBar);
+    await _tapText(tester, _researchTitle);
+    await _tapText(tester, l.importAction);
+    await _tapText(tester, l.importFromClipboard);
+    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('A6.png'));
     await h.dispose(tester);
   });
 }

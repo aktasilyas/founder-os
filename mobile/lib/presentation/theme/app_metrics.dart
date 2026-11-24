@@ -86,3 +86,10 @@ abstract final class AppIconSize {
 abstract final class AppDot {
   static const double bullet = 5;
 }
+
+/// A5 adımlar kartı: numara dairesi ve adım düğmesinin en küçük genişliği
+/// (Figma "Ajana ver" ve "İçe aktar" 160 birim).
+abstract final class AppStep {
+  static const double number = 28;
+  static const double actionMinWidth = 160;
+}
