@@ -1,12 +1,15 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/presentation/ideas/decided_ideas_screen.dart';
+import 'package:founder_os/presentation/ideas/decision_screen.dart';
 import 'package:founder_os/presentation/ideas/idea_detail_screen.dart';
 import 'package:founder_os/presentation/ideas/ideas_screen.dart';
 import 'package:founder_os/presentation/shell/home_shell.dart';
 import 'package:founder_os/presentation/shell/not_ready_screen.dart';
 import 'package:go_router/go_router.dart';
 
-/// Alt gezinmesi olan ekranlar kabuğun içinde, olmayanlar (A3 detay) dışında.
+/// Alt gezinmesi olan ekranlar kabuğun içinde, olmayanlar (A3 detay, A9 karar,
+/// A10 karara bağlanan) kök navigator'da, kabuğun üstünde.
 final routerProvider = Provider<GoRouter>((ref) {
   final rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
   final router = GoRouter(
@@ -17,7 +20,21 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => HomeShell(navigationShell: shell),
         branches: [
           _branch('/bugun', (_) => const NotReadyScreen()),
-          _branch('/fikirler', (_) => const IdeasScreen()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/fikirler',
+                builder: (context, state) => const IdeasScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'karara-baglanan',
+                    parentNavigatorKey: rootKey,
+                    builder: (context, state) => const DecidedIdeasScreen(),
+                  ),
+                ],
+              ),
+            ],
+          ),
           _branch('/projeler', (_) => const NotReadyScreen()),
           _branch('/ayarlar', (_) => const NotReadyScreen()),
         ],
@@ -27,6 +44,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootKey,
         builder: (context, state) =>
             IdeaDetailScreen(ideaId: state.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'karar',
+            parentNavigatorKey: rootKey,
+            builder: (context, state) =>
+                DecisionScreen(ideaId: state.pathParameters['id']!),
+          ),
+        ],
       ),
     ],
   );

@@ -41,6 +41,47 @@ Future<AppHarness> _figmaSample() async {
   return h;
 }
 
+/// A10 örnek verisi: Go bugün (24 Kasım), No-go 22 Kasım, Park 20 Kasım (12 Ocak'ta
+/// yeniden bak).
+Future<AppHarness> _decidedSample() async {
+  final h = AppHarness(DateTime.utc(2026, 11, 19, 12));
+  final go = await h.repo.capture(
+    title: "Flutter için kalem ve PDF işaretleme SDK'sı",
+    importance: Importance.high,
+  );
+  final noGo = await h.repo.capture(
+    title: 'Dijital davetiye ve LCV',
+    importance: Importance.medium,
+  );
+  final park = await h.repo.capture(
+    title: 'Pazaryeri soru asistanı',
+    importance: Importance.low,
+  );
+  h.clock.advance(const Duration(days: 1));
+  await h.repo.decide(
+    park.id,
+    verdict: Verdict.parked,
+    rationale: 'Bankalar paket olarak dağıtıyor; pazar netleşince bakılır.',
+    revisitAt: DateTime.utc(2027, 1, 12),
+  );
+  h.clock.advance(const Duration(days: 2));
+  await h.repo.decide(
+    noGo.id,
+    verdict: Verdict.noGo,
+    rationale: 'Ücretsiz Türkçe araçlar var; misafir verisi tutmak gerekir.',
+  );
+  await h.repo.startResearch(go.id);
+  h.clock.advance(const Duration(days: 2));
+  await h.repo.decide(
+    go.id,
+    verdict: Verdict.go,
+    rationale: 'Orta kesim boş, çizim motoru hazır.',
+    rejectedAlternative: 'Önce Fabric bekçisini araştırmak',
+    overrideReason: "Araştırma dosyası M2'de geliyor",
+  );
+  return h;
+}
+
 /// Golden'da imleç yanıp sönmesin; gölgeler Figma'daki gibi bulanık çizilsin
 /// (test ortamı gölgeleri varsayılan olarak keskin çizer). Bayraklar test
 /// gövdesi bitmeden geri alınır; çerçeve bunu denetler.
@@ -85,6 +126,37 @@ void main() {
     final h = AppHarness(_now);
     await h.pump(tester, topInset: _statusBar);
     await expectLater(find.byType(FounderOsApp), matchesGoldenFile('C1.png'));
+    await h.dispose(tester);
+  });
+
+  _golden('A9 · Karar ver', (tester) async {
+    final h = await _figmaSample();
+    await h.pump(tester, topInset: _statusBar);
+    await tester.tap(find.text(l.decide));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('verdict-go')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('decision-rationale')),
+      'Orta kesim boş, çizim motoru hazır. İlk iş fiyatı açık yazan tek '
+      'sayfalık tanıtım.',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('decision-rejected')),
+      'Önce Fabric bekçisini araştırmak',
+    );
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('A9.png'));
+    await h.dispose(tester);
+  });
+
+  _golden('A10 · Karara bağlanan', (tester) async {
+    final h = await _decidedSample();
+    await h.pump(tester, topInset: _statusBar);
+    await tester.tap(find.byKey(const ValueKey('counter-decided')));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('A10.png'));
     await h.dispose(tester);
   });
 }

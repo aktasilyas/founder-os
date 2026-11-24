@@ -72,6 +72,7 @@ class _IdeasList extends StatelessWidget {
           researching: lists.researching.length,
           pool: lists.pool.length,
           decided: lists.decided.length,
+          onDecidedTap: () => context.push('/fikirler/karara-baglanan'),
         ),
         if (lists.researching.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.section),
@@ -79,7 +80,11 @@ class _IdeasList extends StatelessWidget {
           const SizedBox(height: AppSpacing.titleGap),
           for (final (i, idea) in lists.researching.indexed) ...[
             if (i > 0) const SizedBox(height: AppSpacing.inner),
-            FocusCard(idea: idea, onTap: () => _openIdea(context, idea)),
+            FocusCard(
+              idea: idea,
+              onTap: () => _openIdea(context, idea),
+              onDecide: () => context.push('/fikir/${idea.id}/karar'),
+            ),
           ],
         ],
         const SizedBox(height: AppSpacing.section),

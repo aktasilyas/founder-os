@@ -580,6 +580,12 @@ abstract class AppLocalizations {
   /// **'Bu fikir yapılmalı mı?'**
   String get decisionTitle;
 
+  /// Karar sayfası: Go, No-go, Park seçeneklerinin etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Karar'**
+  String get decisionVerdictLegend;
+
   /// Karar gerekçesi etiketi.
   ///
   /// In tr, this message translates to:
@@ -595,7 +601,7 @@ abstract class AppLocalizations {
   /// Karar sayfası notu.
   ///
   /// In tr, this message translates to:
-  /// **'Kararını kendi gerekçenle yaz.'**
+  /// **'Kendi cümlenle yaz. Öneriden kopyalanmaz.'**
   String get decisionOwnWords;
 
   /// Reddedilen alternatif etiketi.
@@ -637,7 +643,7 @@ abstract class AppLocalizations {
   /// Karar listesi başlığı.
   ///
   /// In tr, this message translates to:
-  /// **'Karara bağlananlar'**
+  /// **'Karara bağlanan'**
   String get decidedTitle;
 
   /// Filtre: hepsi.
@@ -651,6 +657,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'sırada'**
   String get queued;
+
+  /// Karar etiketi ve kısa not (ör. "Go · sırada").
+  ///
+  /// In tr, this message translates to:
+  /// **'{tag} · {note}'**
+  String tagWithNote(String tag, String note);
 
   /// Yeniden bakma satırı.
   ///

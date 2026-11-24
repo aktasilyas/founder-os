@@ -4,7 +4,26 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 6 bitti (fix(mobile-ui): capture scrim, golden diff table and error refresh), sıradaki Görev 7. Yarım kalan iş yok.
+Görev 7 bitti (feat(mobile-ui): decision screen and decided ideas list), sıradaki Görev 8. Yarım kalan iş yok.
+
+Görev 7 çıktıları: `mobile/lib/presentation/ideas/decision_screen.dart` (A9), `decided_ideas_screen.dart` (A10), `widgets/verdict_selector.dart`, `mobile/lib/presentation/common/stale_notice.dart`, `common/screen_header.dart` (A9/A10 ortak üst satır); router `/fikir/:id/karar` ve `/fikirler/karara-baglanan` (ikisi de kök navigator'da, alt gezinmesiz); odak kartında "Karar ver", A1 "Karar" sayacı A10'u açar. Testler `test/presentation/ideas/decision_screen_test.dart` (5), `decided_ideas_screen_test.dart` (4); golden `A9.png`, `A10.png` eklendi, `A1.png` ve `A2.png` yenilendi (odak kartında "Karar ver"; A2'de alt sayfanın arkasında A1 görünür). Yeni paket yok.
+
+Görev 7 tasarım farkları (golden ↔ `docs/flutter/ekranlar/`):
+
+| Ekran | Fark | Neden |
+|---|---|---|
+| A1 | Odak kartında "Karar ver" tam genişlikte; Figma'da sağ yarıda, solunda "Ajana ver" | "Ajana ver" M2'de; tek düğme boş yarımla bırakılmadı |
+| A9 | İdea kartında "Araştırma dosyası kabul edildi" satırı yok | Araştırma dosyası M2'de; M1'de kabul edilmiş dosya yok (K3 her Go'da çıkar) |
+| A9 | "Aktif proje 0/2. Go kararıyla proje açılabilir." bilgi satırı yok | Projeler M1 kapsamında değil (K2 ve proje açma sonraki dilim) |
+| A9 | Etiket "Reddedilen alternatif", Figma'da "(isteğe bağlı)" eki var | Brif ve depo Go'da alternatifi zorunlu tutuyor (`ValidationError(rejectedAlternative)`, web ile aynı); "isteğe bağlı" yanıltıcı olurdu |
+| A9 | Reddedilen alternatif yer tutucusu ARB'deki "Örn. önce yalnızca web sürümü…" (Figma "Örn. önce Fabric bekçisini araştırmak") | Figma metni örnek veriye bağlı; golden'da alan dolu olduğundan görünmüyor |
+| A9 | Fikir başlığı "(ücretli paket)" ekiyle iki satır; üst satır ve kart ~10 birim aşağıda | Görev 6 örnek başlığı (A1 ile aynı); geri düğmesi 48 birim (Figma 40), AGENTS §8.1 |
+| A9 | Seçenek ve alan metinleri 14/20 (Figma'da seçenek etiketi ~13) | Tema `body` stili; ayrı stil eklenmedi |
+| A10 | Tarih "24 Kasım 2026" (Figma "Bugün", "22 Kas") | Brif: `shortDate(decidedAt)` |
+| A10 | Park etiketi "Park · 12 Ocak 2027 tarihinde yeniden bak", iki satıra kırılıyor (Figma "Park · 12 Oca'da yeniden bak") | Brif: `revisitOn(utcDate(revisitAt))`; ek (-da/-de) üretimi TASARIM "Metin farkları" gereği kaçınıldı |
+| A10 | Go etiketi "Go · sırada" (Figma "Go · projede") | Brif: Go → `queued`; M1'de proje yok |
+| A10 | Süzgeç hapları ~36 birim görünür, dokunma alanı 48 | AGENTS §8.1 |
+| A9, A10 | Durum çubuğu çizilmez, 44 birim üst boşluk | Görev 6 ile aynı |
 
 Görev 6 çıktıları: `mobile/lib/app/` (system_clock, bootstrap, router, app), `mobile/lib/presentation/common/` (clock_provider, app_bottom_nav), `mobile/lib/presentation/ideas/` (idea_providers, ideas_screen + C1 ilk açılış, capture_sheet, geçici idea_detail_screen, widgets: focus_card, idea_card, counters_row), `mobile/lib/presentation/shell/` (home_shell, not_ready_screen), testler (`ideas_screen_test`, `capture_sheet_test`, `home_shell_test`, `support/app_harness.dart`) ve golden'lar `mobile/test/goldens/A1.png`, `A2.png`, `C1.png` (390 × 844, piksel oranı 2). Yeni paket yok.
 
@@ -70,12 +89,20 @@ Yazı tipi: Plus Jakarta Sans statik TTF, kaynak `https://github.com/tokotype/Pl
 - Görev 6: `AppSpacing`'e `tileGap` (10), `emptyIcon` (88), `emptyTop` (70), `emptyInset` (28) eklendi (A1 sayaçları, C1 düzeni).
 - Görev 6: Golden testleri `debugDisableShadows = false` ve `EditableText.debugDeterministicCursor = true` ile çizilir (test ortamı gölgeleri keskin çizer); bayraklar test gövdesi içinde geri alınır. `AppHarness` (test/support) uygulamanın tamamını bellek içi veritabanıyla açar ve sonunda ağacı söküp veritabanını kapatır.
 - Görev 6: `/fikir/:id` kabuğun dışında (A3'te alt gezinme yok); yakalama sayfası kök navigator'da açılır, alt gezinmenin de üstünü örter. Odak kartına dokunmak da detayı açar.
+- Görev 7: ARB, Figma'ya göre değişti: `decisionOwnWords` "Kendi cümlenle yaz. Öneriden kopyalanmaz.", `decidedTitle` "Karara bağlanan". Yeni anahtarlar: `decisionVerdictLegend` "Karar" (A9 seçenek etiketi), `tagWithNote` "{tag} · {note}" (A10 etiketi: "Go · sırada", "Park · … yeniden bak"). `decisionTitle` ("Bu fikir yapılmalı mı?") Figma'da olmadığı için kullanılmadı; A9 başlığı `decide` ("Karar ver").
+- Görev 7: A9/A10 üst satırı için `presentation/common/screen_header.dart` eklendi (brifte dosya adı yok; iki ekran aynı kalıbı kullanıyor).
+- Görev 7: A10 kartında karar gerekçesi de gösterilir (`ideaDecisionProvider`, en çok iki satır); brifte yok, Figma'da var.
+- Görev 7: `expectedStatus` = gönderim anında ekranda çizili durum (canlı `ideaProvider`); K3 sayfasından sonra yapılan ikinci çağrı da ilk dokunuştaki durumu gönderir. `InvalidTransitionError`, `StaleStateError` ve `NotFoundError` `StaleNotice` gösterir; "Yenile" `ideaProvider`'ı yeniden okur. Durum değişip Go geçersizleşirse Go seçimi düşer.
+- Görev 7: Yeniden bakma tarihi: en erken yarın, en geç iki yıl sonrası (yerel gün); seçilen gün `DateTime.utc(y, m, d)`. "İki yıl" bir K kuralı olmadığından `Limits`'e değil `decision_screen.dart` içindeki `_revisitMaxYears` sabitine yazıldı.
+- Görev 7: `ToneTile` isteğe bağlı `onTap` aldı (Material + InkWell); `FocusCard` zorunlu `onDecide` aldı.
 - Görev 5: ARB `app_tr.arb` bir betikle üretildi (101 anahtar, her birine `@` açıklaması); `evImportance` ve `importanceSemantics` ICU `select` kullanır. `staleIdea` brif gereği web'deki "Sayfayı yenile" eki olmadan.
 
 ## Sorunlar
 - Çözüldü: `audit.sh` ilk yazımda bulguyu yazdırıyor ama 0 ile çıkıyordu (boru hattı alt kabuğunda `found` kayboluyordu). `shopt -s lastpipe` ile düzeltildi; kırmızı/yeşil yeniden doğrulandı (geçici `lib/domain/_deneme.dart` ile 1, silince 0).
 - Önlem: `mobile/.gitattributes` ile `*.sh` LF'e sabitlendi (Windows autocrlf `audit.sh`'yi bozmasın).
 - Köke ait `.gitignore` `data/` kuralı `mobile/lib/data` ve `mobile/test/data` klasörlerini yok sayıyordu; `/data/` (yalnız kök) yapıldı.
+- Görev 7: Widget testinde drift akışını (`watchHistory(...).first`) doğrudan beklemek test bölgesinde hiç bitmedi (sahte zaman); `tester.runAsync` ile okunuyor. Durdurulan test koşusu `flutter_tester` sürecini açık bıraktı ve sonraki koşu "Flutter failed to delete file at ...\build\native_assets\windows\sqlite3.dll" hatası verdi; süreç kapatılınca geçti.
+- Görev 7: İlk tam `flutter test test/presentation` koşusunda `importance_dots_test.dart` "loading" aşamasında düştü (aynı koşuda yeni testler derlenemiyordu); tek başına ve sonraki tam koşuda geçti.
 - Açık sorun yok.
 
 ## Ertelenen bulgular

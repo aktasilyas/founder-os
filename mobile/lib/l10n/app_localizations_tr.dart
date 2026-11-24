@@ -306,13 +306,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get decisionTitle => 'Bu fikir yapılmalı mı?';
 
   @override
+  String get decisionVerdictLegend => 'Karar';
+
+  @override
   String get decisionRationaleLabel => 'Gerekçe';
 
   @override
   String get decisionRationaleHint => 'Örn. üç rakibin hiçbiri mobilde değil…';
 
   @override
-  String get decisionOwnWords => 'Kararını kendi gerekçenle yaz.';
+  String get decisionOwnWords => 'Kendi cümlenle yaz. Öneriden kopyalanmaz.';
 
   @override
   String get decisionRejectedLabel => 'Reddedilen alternatif';
@@ -334,13 +337,18 @@ class AppLocalizationsTr extends AppLocalizations {
       'Go kararı yalnızca araştırmadaki fikre verilir.';
 
   @override
-  String get decidedTitle => 'Karara bağlananlar';
+  String get decidedTitle => 'Karara bağlanan';
 
   @override
   String get filterAll => 'Tümü';
 
   @override
   String get queued => 'sırada';
+
+  @override
+  String tagWithNote(String tag, String note) {
+    return '$tag · $note';
+  }
 
   @override
   String revisitOn(String date) {

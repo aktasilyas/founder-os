@@ -1,19 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/common/importance_dots.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
-/// Araştırmadaki fikrin odak kartı. M1: etiket, önem, başlık. Dosya durumu
-/// satırı ve "Ajana ver" M2'de, "Karar ver" Görev 7'de gelir.
+/// Araştırmadaki fikrin odak kartı. M1: etiket, önem, başlık, "Karar ver".
+/// Dosya durumu satırı ve "Ajana ver" M2'de gelir.
 class FocusCard extends StatelessWidget {
-  const FocusCard({required this.idea, required this.onTap, super.key});
+  const FocusCard({
+    required this.idea,
+    required this.onTap,
+    required this.onDecide,
+    super.key,
+  });
 
   final Idea idea;
   final VoidCallback onTap;
+  final VoidCallback onDecide;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +59,11 @@ class FocusCard extends StatelessWidget {
                   style: AppTextStyles.focusTitle.copyWith(
                     color: c.textPrimary,
                   ),
+                ),
+                const SizedBox(height: AppSpacing.m),
+                SizedBox(
+                  width: double.infinity,
+                  child: SecondaryButton(label: l.decide, onPressed: onDecide),
                 ),
               ],
             ),

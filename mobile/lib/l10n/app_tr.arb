@@ -405,6 +405,10 @@
   "@decisionTitle": {
     "description": "Karar sayfası başlığı."
   },
+  "decisionVerdictLegend": "Karar",
+  "@decisionVerdictLegend": {
+    "description": "Karar sayfası: Go, No-go, Park seçeneklerinin etiketi."
+  },
   "decisionRationaleLabel": "Gerekçe",
   "@decisionRationaleLabel": {
     "description": "Karar gerekçesi etiketi."
@@ -413,7 +417,7 @@
   "@decisionRationaleHint": {
     "description": "Karar gerekçesi yer tutucusu."
   },
-  "decisionOwnWords": "Kararını kendi gerekçenle yaz.",
+  "decisionOwnWords": "Kendi cümlenle yaz. Öneriden kopyalanmaz.",
   "@decisionOwnWords": {
     "description": "Karar sayfası notu."
   },
@@ -441,7 +445,7 @@
   "@goOnlyFromResearch": {
     "description": "Go kuralı notu."
   },
-  "decidedTitle": "Karara bağlananlar",
+  "decidedTitle": "Karara bağlanan",
   "@decidedTitle": {
     "description": "Karar listesi başlığı."
   },
@@ -452,6 +456,18 @@
   "queued": "sırada",
   "@queued": {
     "description": "Sırada bekleyen karar etiketi."
+  },
+  "tagWithNote": "{tag} · {note}",
+  "@tagWithNote": {
+    "description": "Karar etiketi ve kısa not (ör. \"Go · sırada\").",
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "note": {
+        "type": "String"
+      }
+    }
   },
   "revisitOn": "{date} tarihinde yeniden bak",
   "@revisitOn": {

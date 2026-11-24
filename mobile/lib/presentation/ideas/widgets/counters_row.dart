@@ -13,6 +13,7 @@ class ToneTile extends StatelessWidget {
     required this.label,
     required this.tone,
     this.centered = false,
+    this.onTap,
     super.key,
   });
 
@@ -21,35 +22,42 @@ class ToneTile extends StatelessWidget {
   final StatusTone tone;
   final bool centered;
 
+  /// Verilirse kutu dokunulabilir (A1 "Karar" sayacı A10'u açar).
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = toneColors(AppColors.of(context), tone);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(AppRadius.infoBox),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.inner),
-        child: Column(
-          crossAxisAlignment: centered
-              ? CrossAxisAlignment.center
-              : CrossAxisAlignment.start,
-          children: [
-            Text(
-              value,
-              style: (centered ? AppTextStyles.titleL : AppTextStyles.titleXl)
-                  .copyWith(color: fg),
-            ),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: centered ? TextAlign.center : TextAlign.start,
-              style: (centered ? AppTextStyles.label : AppTextStyles.bodySmall)
-                  .copyWith(color: fg),
-            ),
-          ],
+    final radius = BorderRadius.circular(AppRadius.infoBox);
+    return Material(
+      color: bg,
+      borderRadius: radius,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.inner),
+          child: Column(
+            crossAxisAlignment: centered
+                ? CrossAxisAlignment.center
+                : CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: (centered ? AppTextStyles.titleL : AppTextStyles.titleXl)
+                    .copyWith(color: fg),
+              ),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: centered ? TextAlign.center : TextAlign.start,
+                style:
+                    (centered ? AppTextStyles.label : AppTextStyles.bodySmall)
+                        .copyWith(color: fg),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -62,12 +70,14 @@ class CountersRow extends StatelessWidget {
     required this.researching,
     required this.pool,
     required this.decided,
+    this.onDecidedTap,
     super.key,
   });
 
   final int researching;
   final int pool;
   final int decided;
+  final VoidCallback? onDecidedTap;
 
   @override
   Widget build(BuildContext context) {
@@ -98,6 +108,7 @@ class CountersRow extends StatelessWidget {
             value: decided.toString(),
             label: l.counterDecided,
             tone: StatusTone.go,
+            onTap: onDecidedTap,
           ),
         ),
       ],
