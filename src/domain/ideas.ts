@@ -31,8 +31,8 @@ function gate(violations: Violation[], overrideReason?: string): Gate {
 /** K1, K4, K5 — ihlaller bu sırayla döner. */
 export function canStartResearch(
   idea: IdeaFact,
-  ideas: IdeaFact[],
-  activeProjects: ActiveProjectFact[],
+  ideas: readonly IdeaFact[],
+  activeProjects: readonly ActiveProjectFact[],
   now: Date,
   overrideReason?: string,
 ): Gate {
@@ -66,7 +66,7 @@ export function canDecideGo(hasAcceptedBrief: boolean, overrideReason?: string):
 }
 
 /** K2: en fazla iki aktif proje. */
-export function canActivateProject(activeProjects: ActiveProjectFact[], overrideReason?: string): Gate {
+export function canActivateProject(activeProjects: readonly ActiveProjectFact[], overrideReason?: string): Gate {
   const activeCount = activeProjects.length;
   return gate(activeCount >= LIMITS.maxActiveProjects ? [{ rule: 'K2', activeCount }] : [], overrideReason);
 }
