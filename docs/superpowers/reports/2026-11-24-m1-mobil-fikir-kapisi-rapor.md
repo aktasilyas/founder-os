@@ -1,10 +1,34 @@
 # M1 mobil fikir kapısı — rapor
 
 ## Durum
-sürüyor
+takıldı — telefon bağlı değil; İlyas'ın telefonu bağlaması ve kabulü bekleniyor
 
 ## Kaldığı yer
-Görev 8 bitti (fix(mobile-ui): figma history text, detail load errors and tz-stable goldens), sıradaki Görev 9. Yarım kalan iş yok.
+Görev 1-8 bitti (son commit 1c77254); Görev 9 kurulum adımında: telefon bağlı değil. Release APK derlendi, kurulmadı.
+
+Görev 9 çıktıları: yalnızca bu rapor değişti.
+- Doğrulama (`mobile/`): `dart format --set-exit-if-changed lib test` 0 değişiklik; `flutter analyze` sorun yok; `flutter test` toplam 114 test geçti; `bash tool/audit.sh` "Denetim: temiz"; `flutter build apk --debug` başarılı.
+- `flutter build apk --release` başarılı: `mobile/build/app/outputs/flutter-apk/app-release.apk`, 61157176 bayt (58,3 MB), şablonun hata ayıklama imzasıyla. `android/app/src/main/AndroidManifest.xml` içinde `INTERNET` izni yok. APK commit edilmedi.
+- `adb devices` boş: bağlı cihaz yok, `adb install` çalıştırılmadı.
+
+Golden ↔ Figma karşılaştırma tablosu (golden'lar `mobile/test/goldens/`, Figma `docs/flutter/ekranlar/`; ayrıntılı fark satırları yukarıdaki Görev 6-8 tablolarında):
+
+| Ekran | Golden dosyası | Figma ile fark | Karar |
+|---|---|---|---|
+| A1 Fikirler | `A1.png` | Avatar ve ad yok; "Ajana ver" ve dosya satırı yok (M2); odak kartında tam genişlik "Karar ver"; ilk havuz kartı başlığı iki satıra kırılıyor; örnek başlıklar uzun | bilinçli |
+| A2 Yakalama | `A2.png` | Alt sayfa ~40 birim uzun (bilgi satırı iki satır, 48 birim dokunma alanı); önem seçenekleri 48 birim | bilinçli |
+| A3 Fikir detayı | `A3.png` | Üst menü (⋯) yok; geri düğmesi ve önem seçenekleri 48 birim; Geçmiş tek satır; bekleme kutusu metni ve ölçüleri küçük farklarla; eylem çubuğu 757 (Figma 752) | bilinçli |
+| A3 araştırmada (Figma A5) | `A3-arastirmada.png` | Birincil "Karar ver"; dosya rehberi kartı yok (M2); önem kartı görünür | bilinçli |
+| A3 karar (Figma'da yok) | `A3-karar.png` | Kalıptan türetildi (karar kartı, salt okunur); Go'da eylem çubuğu yok; eski günlerde tam tarih | bilinçli |
+| A4 Bekleme sayfası | `A4.png` | "K4" etiketi ve başlık "24 saat bekleme" (Figma: etiketsiz, "Bu fikir havuzda yeni"); gövde ve neden metni farklı; sayfa üst kenarı ~381 (Figma ~430); "Gerekçeyle aş" boşken pasif | mimara soru (kural sayfası metinleri); gerekçe düğmesi bilinçli |
+| A9 Karar ver | `A9.png` | İdea kartında dosya satırı ve "Aktif proje" satırı yok; "(isteğe bağlı)" eki yok (Go'da alternatif zorunlu); yer tutucu ve başlık metni ARB'den; seçenek yazısı 14/20 | bilinçli |
+| A10 Karara bağlananlar | `A10.png` | Tarih "24 Kasım 2026"; Park etiketi iki satıra kırılıyor; "Go · sırada"; süzgeç haplarında 48 birim dokunma alanı | Park etiketi mimara soru; diğerleri bilinçli |
+| C1 İlk açılış | `C1.png` | Figma metinleri kullanıldı (ARB değişti); durum çubuğu çizilmez | düzeltildi |
+| C2 K1 (araştırmada zaten bir fikir var) | `C2-K1.png` | Başlık, gövde ve neden metni farklı; ilgili öğe kutusu yerine bilgi satırı ve tam genişlik "Araştırmadakine git"; telefon ekranında alt sayfa | mimara soru (metinler); düzen bilinçli |
+| C2 K3 (araştırma dosyası yok) | `C2-K3.png` | Başlık ve gövde farklı; "Araştırmaya dön" yok (M2); telefon ekranında alt sayfa | mimara soru (metinler); düzen bilinçli |
+| C2 K5 (kanıtsız proje) | `C2-K5.png` | Başlık ve gövde farklı; ilgili proje satırı ve "Projeye git" yok (M3); bileşen düzeyinde, arka plan boş | mimara soru (metinler); düzen bilinçli |
+
+Her ekranda durum çubuğu çizilmez (sistem çizer), 44 birim üst boşluk verilir.
 
 Görev 8 çıktıları: `mobile/lib/presentation/ideas/idea_detail_screen.dart` (A3; geçici ekranın yerine: havuzda, araştırmada, karara bağlanan), `idea_actions.dart` (`startResearchFlow`, `reopenFlow`, `setImportanceFlow`, `ideaActionIssueProvider`), `event_text.dart` (`eventText`, `whenText`, `historyTime`), `widgets/cooldown_box.dart`, `widgets/history_list.dart`, `widgets/decision_card.dart`; `theme/app_metrics.dart`'a `AppIconSize` ve `AppDot`. Testler `test/presentation/ideas/idea_detail_screen_test.dart` (9), `event_text_test.dart` (1, 11 satırlık tablo); golden `A3.png`, `A4.png`, `C2-K1.png`, `C2-K3.png`, `C2-K5.png`, `A3-arastirmada.png`, `A3-karar.png` eklendi, önceki golden'lar değişmedi. Yeni paket yok.
 
@@ -149,7 +173,20 @@ Yazı tipi: Plus Jakarta Sans statik TTF, kaynak `https://github.com/tokotype/Pl
 - `flutter pub get` 3 paketin (`material_color_utilities`, `test_api`, `vector_math`) daha yeni sürümü olduğunu bildiriyor; SDK'ya sabitli geçişli bağımlılıklar, işlem gerekmiyor.
 
 ## İlyas'tan beklenen
-Yok.
+Telefonu USB hata ayıklamayla bağla; sonra `adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk` (APK yukarıda anlatıldığı gibi derlendi, commit edilmedi; `mobile/` içinde `flutter build apk --release` ile yeniden üretilir).
+
+Uyarı: Uygulamayı kaldırmak verileri siler (yedek M4'te gelir). Güncellemeyi her zaman `install -r` ile yap; önce kaldırıp yeniden kurma.
+
+Kabul listesi:
+1. Uygulamayı aç, + ile bir fikir yaz ve havuza at; süre 10 saniyenin altında mı?
+2. Fikri aç, "Araştırmaya al": 24 saat sayfası çıkmalı. Bir gerekçeyle aş; fikir araştırmaya geçmeli, Geçmiş'te istisna görünmeli.
+3. İkinci bir fikir yaz ve araştırmaya almayı dene: K1 ve 24 saat aynı sayfada çıkmalı. "Bekle" de.
+4. Araştırmadaki fikre Park ver (bir tarih seç), sonra Karara bağlananlar'dan aç ve gerekçeyle havuza geri al: bekleme 24 saatten yeniden başlamalı.
+5. Bir fikri araştırmaya alıp Go ver: araştırma dosyası kuralı çıkmalı; gerekçeyle geçmeli.
+6. Uygulamayı son uygulamalardan kapatıp yeniden aç: hepsi yerinde olmalı.
+7. `docs/fikir-adaylari/2026-11-24-ilk-uc-fikir.json` içindeki üç fikri telefona elle yaz (KAPSAM §0, S3).
+
+Kabulden sonra mimar raporu okur ve M2 planını yazar.
 
 ## Mimara sorular
 - Kural sayfası metinleri Figma'dan farklı (A4, C2; tam metinler Görev 8 tasarım farkları tablosunda): Figma başlığı durumu söylüyor ("Bu fikir havuzda yeni", "Araştırmada zaten bir fikir var", "Kabul edilmiş araştırma dosyası yok", "Bir projede 8 gündür kanıt yok") ve gövdede kuralın gerekçesini tek paragraf yazıyor; kod Görev 5'ten gelen kural adı başlığını ("24 saat bekleme" …), web ile birebir engel metnini (`violationMessage`) ve ayrı neden cümlesini gösteriyor. A4'te K kod etiketi Figma'da yok, C2'de var. Figma metinlerine ve A4'te etiketsiz düzene geçilsin mi (engel metni web'den ayrışır, `web-farklari.md` gerekir)? Bileşen plan gereği değiştirilmedi.
