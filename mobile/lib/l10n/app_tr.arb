@@ -741,5 +741,287 @@
   "importInvalidJson": "JSON okunamadı. Bloğu eksiksiz kopyala.",
   "@importInvalidJson": {
     "description": "İçe aktarma hatası: bozuk JSON."
+  },
+  "briefSummary": "Özet",
+  "@briefSummary": {
+    "description": "A7/A8 bölüm başlığı: özet."
+  },
+  "briefCompetitors": "Rakipler",
+  "@briefCompetitors": {
+    "description": "A7/A8 bölüm başlığı: rakipler."
+  },
+  "briefComplaintsRow": "Şikâyetler · {count}",
+  "@briefComplaintsRow": {
+    "description": "A7 satırı: şikâyet sayısı; A8'i açar.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "briefSearchLogRow": "Arama kaydı · {count}",
+  "@briefSearchLogRow": {
+    "description": "A7 satırı: arama sorgusu sayısı; A8'i açar.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "briefAgentVerdict": "Ajanın önerisi: {verdict}",
+  "@briefAgentVerdict": {
+    "description": "A7/A8 nötr kutu başlığı.",
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "briefTotals": "{competitors} rakip · {complaints} şikâyet · {sources} kaynak",
+  "@briefTotals": {
+    "description": "A7 nötr kutu alt satırı; kaynak = farklı adres sayısı.",
+    "placeholders": {
+      "competitors": {
+        "type": "int"
+      },
+      "complaints": {
+        "type": "int"
+      },
+      "sources": {
+        "type": "int"
+      }
+    }
+  },
+  "briefAccept": "Kabul et",
+  "@briefAccept": {
+    "description": "Dosyayı kabul et düğmesi."
+  },
+  "briefReject": "Reddet",
+  "@briefReject": {
+    "description": "Dosyayı reddet düğmesi ve ret sayfası onayı."
+  },
+  "briefAcceptedNotice": "Dosya kabul edildi",
+  "@briefAcceptedNotice": {
+    "description": "Kabulden sonra kısa bildirim."
+  },
+  "briefRejectTitle": "Dosyayı reddet",
+  "@briefRejectTitle": {
+    "description": "Ret gerekçesi sayfası başlığı."
+  },
+  "briefRejectBody": "Ret gerekçesi bir sonraki isteme eklenir.",
+  "@briefRejectBody": {
+    "description": "Ret gerekçesi sayfası açıklaması."
+  },
+  "briefRejectReasonLabel": "Neden reddediyorsun?",
+  "@briefRejectReasonLabel": {
+    "description": "Ret gerekçesi alanı etiketi."
+  },
+  "briefViaClipboard": "Panodan",
+  "@briefViaClipboard": {
+    "description": "A8 üst satırı: dosya panodan geldi."
+  },
+  "briefViaFile": "Dosyadan",
+  "@briefViaFile": {
+    "description": "A8 üst satırı: dosya dosya seçiciden geldi."
+  },
+  "briefViaShare": "Paylaşımla",
+  "@briefViaShare": {
+    "description": "A8 üst satırı: dosya paylaşımla geldi."
+  },
+  "briefMeta": "{source} · {time}",
+  "@briefMeta": {
+    "description": "A8 üst satırı: geliş yolu ve zaman.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "briefProblem": "Sorun",
+  "@briefProblem": {
+    "description": "A8 bölümü: sorun."
+  },
+  "briefWho": "Kim",
+  "@briefWho": {
+    "description": "A8 sorun: kim."
+  },
+  "briefPain": "Acı",
+  "@briefPain": {
+    "description": "A8 sorun: acı."
+  },
+  "briefAlternatives": "Bugünkü çözümler",
+  "@briefAlternatives": {
+    "description": "A8 sorun: bugünkü çözümler."
+  },
+  "briefDemand": "Talep sinyalleri",
+  "@briefDemand": {
+    "description": "A8 bölümü: talep sinyalleri."
+  },
+  "briefStrength": "{strength, select, weak{zayıf} medium{orta} strong{güçlü} other{}}",
+  "@briefStrength": {
+    "description": "Talep sinyali gücü etiketi.",
+    "placeholders": {
+      "strength": {
+        "type": "String"
+      }
+    }
+  },
+  "briefPricing": "Fiyat: {value}",
+  "@briefPricing": {
+    "description": "Rakip fiyatı satırı.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "briefGap": "Boşluk: {value}",
+  "@briefGap": {
+    "description": "Rakip boşluğu satırı.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "briefComplaints": "Şikâyetler",
+  "@briefComplaints": {
+    "description": "A8 bölümü: şikâyetler."
+  },
+  "briefRegulatory": "Düzenleme ve KVKK",
+  "@briefRegulatory": {
+    "description": "A8 bölümü: düzenleme ve KVKK."
+  },
+  "briefRisk": "Risk: {value}",
+  "@briefRisk": {
+    "description": "Düzenleme kaydı risk satırı.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "briefMitigation": "Önlem: {value}",
+  "@briefMitigation": {
+    "description": "Düzenleme kaydı önlem satırı.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "briefLegalNote": "Hukuki görüş değildir. Karardan önce bir uzmana danış.",
+  "@briefLegalNote": {
+    "description": "Düzenleme bölümünün altındaki not."
+  },
+  "briefTrends": "Trendler",
+  "@briefTrends": {
+    "description": "A8 bölümü: trendler."
+  },
+  "briefWeakSignal": "zayıf sinyal",
+  "@briefWeakSignal": {
+    "description": "Her trend kaydının etiketi."
+  },
+  "briefPlatforms": "Platform seçenekleri",
+  "@briefPlatforms": {
+    "description": "A8 bölümü: platform seçenekleri."
+  },
+  "briefWhy": "Neden: {value}",
+  "@briefWhy": {
+    "description": "Platform seçeneği neden satırı.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "briefTradeoff": "Bedel: {value}",
+  "@briefTradeoff": {
+    "description": "Platform seçeneği bedel satırı.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "briefRisks": "Riskler",
+  "@briefRisks": {
+    "description": "A8 bölümü: riskler."
+  },
+  "briefOpenQuestions": "Açık sorular",
+  "@briefOpenQuestions": {
+    "description": "A8 bölümü: açık sorular."
+  },
+  "briefConfidence": "Güven: {level, select, low{düşük} medium{orta} high{yüksek} other{}}",
+  "@briefConfidence": {
+    "description": "Ajanın önerisi güven etiketi.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "briefSearchLog": "Arama kaydı",
+  "@briefSearchLog": {
+    "description": "A8 bölümü: arama kaydı."
+  },
+  "briefEmpty": "Kayıt yok.",
+  "@briefEmpty": {
+    "description": "A8 boş bölüm metni."
+  },
+  "briefCount": "{count} kayıt",
+  "@briefCount": {
+    "description": "Bölüm sayacının ekran okuyucu etiketi.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sourceOpenFailed": "Bağlantı açılamadı.",
+  "@sourceOpenFailed": {
+    "description": "Kaynak linki dış tarayıcıda açılamadı."
+  },
+  "sourceCopied": "Adres kopyalandı",
+  "@sourceCopied": {
+    "description": "Kaynak linki uzun basınca panoya kopyalandı."
+  },
+  "briefDecisionAccepted": "Araştırma dosyası kabul edildi",
+  "@briefDecisionAccepted": {
+    "description": "A9 fikir kartı: bu turda kabul edilmiş dosya var."
+  },
+  "ruleBackToBrief": "Araştırma dosyasına dön",
+  "@ruleBackToBrief": {
+    "description": "K3 kural sayfası: fikrin detayına dön."
+  },
+  "shareImportFailed": "Paylaşılan dosya içe alınamadı ({code}).",
+  "@shareImportFailed": {
+    "description": "Paylaşımla içe almada beklenmeyen hata.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "briefAccessed": "erişim {date}",
+  "@briefAccessed": {
+    "description": "Kaynak çipinin yanında erişim tarihi (web ile aynı).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "briefDirection": "Yön: {direction, select, up{yükseliyor} flat{yatay} down{düşüyor} unknown{bilinmiyor} other{}}",
+  "@briefDirection": {
+    "description": "Trend yönü satırı (web ile aynı adlar).",
+    "placeholders": {
+      "direction": {
+        "type": "String"
+      }
+    }
   }
 }

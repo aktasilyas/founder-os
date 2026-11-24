@@ -4,7 +4,44 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 7 bitti (feat(mobile-ui): hand to agent, import sheet and brief steps card), sıradaki Görev 8.
+Görev 8 bitti (feat(mobile-ui): brief summary and full view, accept/reject, share target), sıradaki Görev 9.
+
+Görev 8 çıktıları:
+- `presentation/brief/brief_summary_card.dart` (A7): `BriefSummaryCard(BriefRecord record)`; etiket "Ajan önerisi" (ışıltılı) / "Kabul edildi"; Özet; "Rakipler" sayaçlı, ilk üç rakip (ad, "Fiyat: …" yoksa "Boşluk: …", `SourceChip`); "Şikâyetler · n" ve "Arama kaydı · n" satırları (48 birim, chevron) ve kartın kendisi A8'i açar (`briefRoute` → `/fikir/<BriefRecord.ideaId>/dosya`); en sonda nötr kutu "Ajanın önerisi: Go" + "{n} rakip · {m} şikâyet · {k} kaynak" (k = farklı `sourceUrl`, `briefSourceCount`).
+- `presentation/brief/brief_screen.dart` (A8): `BriefScreen(ideaId)`; üst satır etiket + "Panodan/Dosyadan/Paylaşımla · <historyTime>"; bölümler TASARIM sırasıyla ayrı kartlarda; boş bölüm "Kayıt yok."; düzenleme altında hukuki not; her trendde "zayıf sinyal"; her kaynaklı kayıtta alan adı çipi ve "erişim YYYY-AA-GG" (KAPSAM A8, web ile aynı); trendde "Yön: …"; öneri nötr kutuda gerekçe ve "Güven: …". Alt çubuk A7 ile aynı (yalnız araştırmadaki fikrin bekleyen/kabul edilmiş dosyasında); ret sonrası detaya döner.
+- `presentation/brief/widgets/source_chip.dart`: `SourceChip(url)`; yalnız `isFullHttpUrl` ise bağlantı (dokun → `openExternal`, açılamazsa "Bağlantı açılamadı."; uzun bas → panoya, "Adres kopyalandı"); dokunma alanı 48 birim; ekran okuyucu etiketi tam adres. Diğer değerler dokunulamayan düz metin. `widgets/brief_section.dart`: bölüm kartı, sayaç rozeti, kayıt, madde listesi, `RecommendationBox`, `briefVerdictLabel`, `briefSourceCount`.
+- `presentation/brief/brief_actions.dart`: `acceptBriefFlow` (onaysız, "Dosya kabul edildi"), `rejectBriefFlow` (`showReasonSheet`: "Dosyayı reddet" / "Ret gerekçesi bir sonraki isteme eklenir." / "Neden reddediyorsun?" / "Reddet"), `BriefActions` (bekleyen: Reddet + Kabul et; kabul edilmiş: birincil "Karar ver"). Hatalar `ideaActionIssueProvider(record.ideaId)`'ye; `mapActionError` artık `BriefStateError` → `StaleIssue`.
+- `presentation/brief/share_listener.dart`: `ShareListener(router:, child:)`, `FounderOsApp`'in `MaterialApp.router(builder:)` içinde bir kez. `initState`'te önce `initialShare` sıraya girer, sonra `incomingShares()`'a tek abonelik; paylaşımlar sırayla işlenir: metin/dosya → `importBrief(via: share)`; `SharedTooLarge` → `ExtractionProblem(TooLarge())` ("Dosya çok büyük (en fazla 1 MB)."), `SharedUnreadable` → `ShareUnreadable`; her paylaşımdan sonra `resetShare`; başarıda `openImportedIdea` + "Dosya içe aktarıldı", hatada `showImportSheet(initial:)`; beklenmeyen depo hatası "Paylaşılan dosya içe alınamadı (share-import)." bildirimi.
+- A9: bu turda kabul edilmiş dosya varsa fikir kartında go tonunda "Araştırma dosyası kabul edildi"; karar alanları boş başlar. K3 sayfası (`showRuleSheet(onBackToBrief:)`): araştırmadaki fikirde K3 kartında birincil "Araştırma dosyasına dön" (sayfayı ve A9'u kapatır, detaya gider; detay altta değilse açar), altında Bekle / Gerekçeyle aş.
+- Ortak: `common/action_bar.dart` `IssueActionBar` (detaydaki `_ActionBar` taşındı); `StatusTag(icon:)`; `AppIconSize.tag`, `AppBrief` (rozet 24, madde 7, çip en fazla 160).
+- Görev 7 artıkları: (a) odak kartı dosya akışı değer vermeden "Araştırma dosyası bekleniyor" ve "Ajana ver" göstermez (birincil "İncele"); akış hatası kartta `LoadFailure('brief-load')` + "Yenile". (b) A5 adım daireleri 2-3 nötr (`bgField` / `textSecondary`), "Ajana ver" ve not simgesi `LucideIcons.sparkle`; A6 hata yolu, mesajı ve ipucu 12 birim (yol 500). (c) A6'da dosya seçiminden vazgeçmek "Yeniden dene" hedefini ve vurguyu eski yönteme geri koyar. (d) "Hataları kopyala" hatası `debugPrint('copy-issues: …')`.
+- Testler: `brief_summary_card_test.dart` (4), `brief_screen_test.dart` (3), `share_listener_test.dart` (4), `focus_card_brief_test.dart` (2), `decision_screen_test.dart` +1 (K3 dön), `import_sheet_test.dart` +1 (vazgeçme), `action_error_test.dart` +1; `brief_card_test.dart` A7 kartına göre güncellendi; `ideas_error_test.dart` köprüyü override eder. `FakeAgentBridge.incomingCalls`; `richBriefJson` (Figma A8 örnek verisi).
+- Golden'lar: `A7.png`, `A8.png` (390 × 3102, içerik boyu) yeni; `A3-arastirmada.png` (kabul edilmiş dosyayla, artık A5'ten farklı), `A9.png` (kabul satırıyla), `C2-K3.png` ("Araştırma dosyasına dön"), `A1.png`, `A5.png`, `A5-reddedildi.png`, `A6.png` yenilendi.
+- RED: yeni test dosyaları derlenemedi (`Error when reading 'lib/presentation/brief/brief_screen.dart'`, `Undefined name 'BriefSummaryCard'`); derlenen testlerde 8 davranış kırmızısı (ör. soğuk paylaşımda `Found 0 widgets with type "IdeaDetailScreen"`, odak kartında yüklenirken "Araştırma dosyası bekleniyor" bulundu, K3'te `PrimaryButton` "Araştırma dosyasına dön" yok, vazgeçmeden sonra seçim `false`). GREEN: `flutter test test/presentation` 94 test geçti.
+- Doğrulama (`mobile/`): `dart format --set-exit-if-changed lib test` 0 değişiklik; `flutter analyze` sorun yok; `flutter test` 315 test geçti; `bash tool/audit.sh` "Denetim: temiz"; `flutter build apk --debug` başarılı.
+- Yeni paket yok.
+
+Görev 8 tasarım farkları (golden ↔ `docs/flutter/ekranlar/`, 1× ölçü):
+
+| Ekran | Fark | Neden |
+|---|---|---|
+| A7 | Üç rakip gösteriliyor (Figma üç rakipten ikisini çiziyor); alt satır "Fiyat: …" / "Boşluk: …" önekli (Figma "Fiyat yalnızca teklifle" ve öneksiz ikinci satır) | Brif "ilk üç rakip"; önek fiyat ile boşluğu ayırır |
+| A7 | Rakip satırı ve kaynak çipi 48 birim yüksek (Figma ~40); kartın altı (öneri kutusu) 844 ekranda çubuğun altında kalıyor | AGENTS §8.1 dokunma alanı |
+| A7 | Sayılar örnek veriden: "Şikâyetler · 2", "Arama kaydı · 4", "3 rakip · 2 şikâyet · 8 kaynak" (Figma 5 / 9 / 14) | Figma A7 sayıları A8'in kendi verisiyle tutarsız; golden A8 verisini kullanır |
+| A5, A7, A8 | Sağ üstte "⋯" menüsü yok | Menünün içeriği KAPSAM/TASARIM'da tanımlı değil; çizilmemiş ekran yazılmaz (§14.6). Mimara soru |
+| A7 | Başlık iki satır, açıklama yok | Örnek veri M1 golden'larıyla ortak |
+| A8 | Üst satır "Panodan · Bugün 21:05" (Figma "agent:claude · bugün 21:40"); "Örnek veri" çipi yok | Kaynak geliş yoludur (ajan adı bilinmez, web-farklari); `historyTime` mevcut metni büyük harfle başlar; örnek veri çipi çizilmez (global kural) |
+| A8 | Her kaynak çipinin yanında "erişim 2026-11-24"; trendde "Yön: yatay" satırı | KAPSAM A8 "her kaynaklı satırda alan adı ve erişim tarihi"; web `brief-view.tsx` yönü gösterir |
+| A8 | Boy 3102 (Figma 2811) | 48 birim çip satırları, erişim tarihi ve yön satırı |
+| A8 | Öneri başlığı 18/24 kalın (`titleM`), bölüm başlıkları 13/19 soluk | Tema stilleri; Figma ölçüsü ~17-18 ve ~12-13 |
+| A3 araştırmada | Kabul edilmiş dosyayla A7 kartı "Kabul edildi" etiketli, alt çubukta birincil "Karar ver" | Figma'da çizilmedi; brif (A7 kabul hâli) |
+| A9 | Fikir kartında go tonunda "Araştırma dosyası kabul edildi" (Figma ile aynı); başlık iki satır; "Aktif proje 0/2" bilgi kutusu yok | Örnek veri; proje sayacı M3 |
+| C2 K3 | K3 kartında birincil "Araştırma dosyasına dön" (Figma "Araştırmaya dön" metni ve yeri farklı), altında Bekle / Gerekçeyle aş | Brif metni ve sırası |
+| A5 | Adım daireleri 2-3 artık nötr, "Ajana ver" simgesi tek dört köşeli ışıltı (`sparkle`) | Görev 7 farkı kapatıldı |
+| A6 | Yol ve mesaj 12 birim, satır aralığı 16 (Figma: glif yüksekliği 12, satırdan satıra 18); ipucu 12 birim, tek satır (Figma ile aynı); yol ağırlığı 500 | Ölçüm: Figma A6 hata kutusu satır bantları 625-636 / 643-654 (12 px, aralık 18), ipucu 350 birime tek satır sığıyor; 12/18 tema stili yok, `label` 12/16 kullanıldı; yol Figma'da da orta kalınlık |
+| A1 | Odak kartında "Ajana ver" simgesi `sparkle` | Görev 7 farkı kapatıldı |
+
+Görev 7 bitti (feat(mobile-ui): hand to agent, import sheet and brief steps card).
 
 Görev 7 çıktıları:
 - `presentation/brief/brief_providers.dart`: `briefRepositoryProvider`, `currentBriefProvider` (`StreamProvider.autoDispose.family<BriefRecord?, String>`, `watchCurrent`), `researchPromptTemplateProvider` (`rootBundle.loadString(..., cache: false)`; önbelleği provider tutar).
@@ -147,6 +184,7 @@ Görev 1 çıktıları:
 - Yeni paket yok (drift 2.35.4, drift_dev 2.35.3, sqlite3 3.9.2 aynı).
 
 ## Plandan sapmalar
+- Görev 8: Detay (A3/A5/A7) ve A8'de eylem çubuğu `Scaffold.bottomNavigationBar`'a taşındı: "Dosya kabul edildi" bildirimi gövdedeki çubuğun üstüne açılıp "Karar ver"i örtüyordu (test `tap` uyarısı). A9'da çubuk yerinde kaldı (klavye açıkken "Kararı kaydet" görünür kalmalı); bunun yerine "Karar ver" A9'u açmadan önce açık bildirimi kapatır. Detaydaki `_ActionBar` ortak `IssueActionBar` oldu. `BriefStatusCard` kalktı (yerine `BriefSummaryCard`); `_BriefCardFrame` → `BriefCardFrame(onTap:)`. `acceptBriefFlow`/`rejectBriefFlow` `Future<bool>` döner (başarı; A8 retten sonra kendini kapatır — brifte yok, ret sonrası adımlar kartı detayda). `ShareListener` navigator'ın üstünde olduğu için `router` alır ve kök navigator bağlamını `routerDelegate.navigatorKey`'den okur. A8'e erişim tarihi ve trend yönü eklendi (KAPSAM A8, web). Odak kartında dosya durumu bilinmezken birincil düğme "İncele". Paylaşımda beklenmeyen depo hatası için yeni metin `shareImportFailed`.
 - Görev 7: Başarıda brif `context.go('/fikir/<ideaId>')` diyor; `/fikir/:id` kök düzeyde bir yol olduğundan `go` yığını tek sayfaya indirir ve detaydaki geri düğmesi (`context.pop`) düşer. Yerine `openImportedIdea`: zaten o fikrin detayındaysa yerinde kalır, değilse `push` (başka fikrin dosyasında geri, açık olan fikre döner). Pano ve dosya okuma `importBrief`'in önüne `importFromSource(ref, via)` olarak eklendi (vazgeçme `null`); beklenmeyen depo hatası `ImportProblem`'e eklenmedi, sayfada `LoadFailure('brief-import')` gösterilir. Bekleyen/kabul edilmiş dosyada alt çubuk da şimdilik ikincil "Karar ver" (Görev 8 A7 eylemlerini koyar).
 - Görev 6 (inceleme düzeltmesi 1): **`receive_sharing_intent` çıkarıldı** (brif ve KURALLAR §6 onu seçiyordu). Neden: gelen dosyayı gönderenin verdiği adla, temizlemeden önbelleğe yazıyordu; `../` içeren ad uygulama verisinin (veritabanı dahil) üzerine yazabilirdi. Yerine `MainActivity.kt`'de bellek içi, 1 MB sınırlı yerel paylaşım hedefi. `AgentBridge` arayüzü korundu; `SharedTooLarge` ve `PickedFileTooLarge` eklendi. Aşağıdaki `compileSdk 37` sapması geri alındı.
 - Görev 6 (ilk sürüm, geri alındı): `receive_sharing_intent` 1.9.0 `compileSdk 37` istiyor (`checkDebugAarMetadata`: "Dependency ':receive_sharing_intent' requires … compile against version 37 or later"). `android/app/build.gradle.kts` içinde `compileSdk = 37` yazıldı (yalnız derleme API düzeyi; `targetSdk` ve `minSdk` Flutter varsayılanında: 36 / 24; android-37.0 platformu kurulu). AGP 9.1.0 en fazla 36 öneriyor, derleme geçiyor.
@@ -166,6 +204,7 @@ Görev 1 çıktıları:
 - Görev 1: Üretilen geçiş testi `AppDatabase(schema.newConnection())` çağırıyor; `AppDatabase` zorunlu `clock` aldığı için testte `AppDatabase(e, clock: FixedClock(t0))` sarmalayıcısı kullanıldı. Üretim kodu değişmedi.
 
 ## Sorunlar
+- Görev 8: İlk yeşil denemede `kabul` testi "Karar ver"e dokunamadı (`derived an Offset (Offset(195.0, 796.0)) that would not hit test`): SnackBar gövdedeki eylem çubuğunu örtüyordu; çubuk `bottomNavigationBar`'a taşındı (bkz. sapmalar). A8 içerik boyu ilk denemede `maxScrollExtent` ile ölçüldü, tembel liste tahmini yüzünden altta ~125 birim boşluk kaldı; golden artık son bölümün altından ölçülür.
 - Görev 7: `rootBundle.loadString` önbelleğe aldığı `Future`'ı önceki testin sahte zamanlayıcı zonunda tamamlanmış olarak verdiği için sonraki widget testinde "Ajana ver" hiç bitmiyordu (`Bad state: No element`, `bridge.shared` boş; test tek başına geçiyordu). Provider `cache: false` ile okur; önbelleği provider tutar.
 - Görev 6: `flutter build apk --debug` ilk denemede `receive_sharing_intent` compileSdk 37 hatasıyla düştü (bkz. Plandan sapmalar). `flutter build apk --release` uyarısı: `Expected to find fonts for (packages/cupertino_icons/CupertinoIcons, …)` — bir paketin `CupertinoIcons` başvurusu; derleme başarılı, uygulama bu simgeleri kullanmıyor.
 - Görev 5 (inceleme düzeltmesi 1): İstem iskeleti `"ideaId": "<fikir-kimliği>"` taşıyordu; sohbet ajanı bırakırsa içe alma yanıltıcı "Bu fikir araştırmada değil" derdi. `buildResearchPrompt` iskeletteki bu belirteci tek geçişte gerçek kimlikle değiştirir; varlık skill bölümleriyle bayt bayt aynı kaldı. Kapanış cümlesi "ideaId yukarıdaki Fikir kimliği ile aynı olmalı" dedi (yalnız varlıkta). Skill `description` yeni akışa göre güncellendi. Rapor satır sonları CRLF'ye normalleştirildi, Görev 5 sapma satırındaki bozuk kod parçası düzeltildi.
@@ -180,6 +219,7 @@ Görev 1 çıktıları:
 - Görev 1 (inceleme düzeltmesi): drift 2.35.4 `_runMigrations` önce `onUpgrade`, sonra uygulamanın `beforeOpen`'ını çalıştırır, `PRAGMA user_version`'ı en son ve işlem dışında yazar. `createTable` `IF NOT EXISTS` olduğu için güvenliydi; üretilen `CREATE INDEX` değildi. İndeks yazıldıktan sonra `user_version` yazılana kadar (beforeOpen dahil) bir çökme/hata, her sonraki açılışta `SqliteException(1): ... index suggestions_owner_idea_status_idx already exists` ile veritabanını açılmaz bırakırdı. Düzeltildi; test bu durumu gerçek v1 dosyasıyla kurar.
 
 ## Ertelenen bulgular
+- Görev 8: A6 açıkken yeni bir hatalı paylaşım gelirse ikinci sayfa üstüne açılır (sayfanın kapanması beklenmez ki sıra tıkanmasın). Navigator 10 karede kurulamazsa paylaşım sonucu gösterilmez (içe alma yazılmış olur; yalnız `debugPrint`). K3'ten dönüş `GoRouter.pop` + gerekirse `push`; derin bağlantıyla açılmış A9'da (altta sayfa yok) yalnız `push` çalışır.
 - Görev 7: Odak kartı dosya akışının ilk değeri gelene dek bir an "Araştırma dosyası bekleniyor" ve "Ajana ver" gösterir (detayda bölüm boş bekler). Görev 3'ün kapanmamış blok bulgusu: kesik yanıt brifteki "Metinde JSON bloğu yok…" metnini alır (metin brifte birebir verildi).
 - Görev 6: `EXTRA_TEXT` metni boyutça sınırlanmaz (zaten Binder sınırıyla gelir); 1 MB sınırını `extractBriefJson` uygular. `SharedTooLarge`/`PickedFileTooLarge` arayüzde `extractBriefJson`'ın boyut hatasıyla aynı metne eşlenmeli (Görev 7-8). `resetShare` yalnız soğuk başlangıç paylaşımını siler; akıştan gelenler bir kez teslim edilir.
 - Görev 5: Yok.
@@ -189,6 +229,7 @@ Görev 1 çıktıları:
 - Görev 1: Yok. (İlk raporda yazılan yarıda kalan geçiş riski yanlış yeri gösteriyordu ve ertelenmedi; düzeltildi, bkz. Sorunlar.)
 
 ## İlyas'tan beklenen
+- Görev 8: Yok. (Paylaşım hedefi ve dış tarayıcı cihazda Görev 9'da.)
 - Görev 7: Yok.
 - Görev 6: Yok. (`launchMode` `singleTask` oldu; telefona güncelleme yalnızca `adb install -r` ile.)
 - Görev 5: Yok.
@@ -198,6 +239,7 @@ Görev 1 çıktıları:
 - Görev 1: Yok. (Telefona güncelleme yalnızca `adb install -r` ile yapılır; v1 veriler korunur.)
 
 ## Mimara sorular
+- Görev 8: A5, A7 ve A8'de Figma'daki "⋯" menüsünün içeriği tanımlı değil; ne içersin (ör. "Dosyayı yeniden içe aktar", "Kaynakları kopyala")? Şimdilik çizilmedi. Figma A7 üç rakipten ikisini gösteriyor; brif üç diyor (üç uygulandı).
 - Görev 7: A5 Figma çerçevesinde önem kartı ve geçmiş yok; M1'den kalan bu iki öğe araştırmadaki fikirde kaldırılsın mı? (Şimdilik kartın altında duruyor.)
 - Görev 6: Yok. (`compileSdk 37` sorusu paket çıkarılınca kalktı.)
 - Görev 5: Yok.

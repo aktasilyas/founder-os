@@ -6,6 +6,7 @@ import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/brief/agent_bridge.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
 
@@ -105,6 +106,7 @@ void main() {
         overrides: [
           clockProvider.overrideWithValue(h.clock),
           ideaRepositoryProvider.overrideWithValue(repo),
+          agentBridgeProvider.overrideWithValue(h.bridge),
         ],
         child: const FounderOsApp(),
       ),

@@ -21,12 +21,16 @@ class StatusTag extends StatelessWidget {
     required this.label,
     required this.tone,
     this.small = false,
+    this.icon,
     super.key,
   });
 
   final String label;
   final StatusTone tone;
   final bool small;
+
+  /// Etiketin solundaki simge (ör. "Ajan önerisi" yanında ışıltı).
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -41,13 +45,27 @@ class StatusTag extends StatelessWidget {
           horizontal: small ? AppSpacing.s : AppSpacing.titleGap,
           vertical: small ? 3 : AppSpacing.xs,
         ),
-        child: Text(
-          label,
-          style: (small ? AppTextStyles.chip : AppTextStyles.label).copyWith(
-            color: fg,
-          ),
-        ),
+        child: _content(fg),
       ),
+    );
+  }
+
+  Widget _content(Color fg) {
+    final text = Text(
+      label,
+      style: (small ? AppTextStyles.chip : AppTextStyles.label).copyWith(
+        color: fg,
+      ),
+    );
+    final icon = this.icon;
+    if (icon == null) return text;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: AppIconSize.tag, color: fg),
+        const SizedBox(width: AppSpacing.xs),
+        Flexible(child: text),
+      ],
     );
   }
 }

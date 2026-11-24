@@ -5,7 +5,11 @@ import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/domain/ideas/violation.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/brief/brief_screen.dart';
+import 'package:founder_os/presentation/brief/widgets/brief_section.dart';
+import 'package:founder_os/presentation/common/action_bar.dart';
 import 'package:founder_os/presentation/common/rule_sheet.dart';
+import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_theme.dart';
 
 import '../support/app_harness.dart';
@@ -127,6 +131,20 @@ Future<AppHarness> _k1Sample() async {
   return h;
 }
 
+/// Araştırmadaki fikre Figma A8 örnek dosyası (bekleyen); kimliği döner.
+Future<String> _pendingBrief(AppHarness h) async {
+  final submitted = await h.briefs.submit(
+    richBriefJson(await _researchId(h)),
+    via: ImportVia.clipboard,
+  ) as Submitted;
+  return submitted.suggestionId;
+}
+
+/// Örnek dosya gelir ve kabul edilir.
+Future<void> _acceptedBrief(AppHarness h) async {
+  await h.briefs.accept(await _pendingBrief(h));
+}
+
 Future<void> _tapText(WidgetTester tester, String text) async {
   final f = find.text(text).last;
   await tester.ensureVisible(f);
@@ -195,6 +213,7 @@ void main() {
 
   _golden('A9 · Karar ver', (tester) async {
     final h = await _figmaSample();
+    await _acceptedBrief(h);
     await h.pump(tester, topInset: _statusBar);
     await tester.tap(find.text(l.decide));
     await tester.pumpAndSettle();
@@ -320,6 +339,7 @@ void main() {
 
   _golden('A3 · Fikir detayı (araştırmada)', (tester) async {
     final h = await _figmaSample();
+    await _acceptedBrief(h);
     await h.pump(tester, topInset: _statusBar);
     await _tapText(
       tester,
@@ -385,6 +405,34 @@ void main() {
     await _tapText(tester, l.importAction);
     await _tapText(tester, l.importFromClipboard);
     await expectLater(find.byType(FounderOsApp), matchesGoldenFile('A6.png'));
+    await h.dispose(tester);
+  });
+
+  _golden('A7 · Fikir detayı (dosya geldi)', (tester) async {
+    final h = await _figmaSample();
+    await _pendingBrief(h);
+    await h.pump(tester, topInset: _statusBar);
+    await _tapText(tester, _researchTitle);
+    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('A7.png'));
+    await h.dispose(tester);
+  });
+
+  _golden('A8 · Araştırma dosyası (içerik boyu)', (tester) async {
+    final h = await _figmaSample();
+    await _pendingBrief(h);
+    await h.pump(tester, topInset: _statusBar);
+    await _tapText(tester, _researchTitle);
+    await _tapText(tester, l.briefSearchLogRow(4));
+    expect(find.byType(BriefScreen), findsOneWidget);
+    // Ekran içerik boyuna uzatılır: önce bütün bölümler çizilsin diye uzun
+    // ekran, sonra son bölümün altı + liste alt boşluğu + eylem çubuğu.
+    tester.view.physicalSize = const Size(780, 12000);
+    await tester.pumpAndSettle();
+    final last = tester.getRect(find.byType(BriefSection).last).bottom;
+    final bar = tester.getSize(find.byType(IssueActionBar)).height;
+    tester.view.physicalSize = Size(780, (last + AppSpacing.l + bar) * 2);
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('A8.png'));
     await h.dispose(tester);
   });
 }

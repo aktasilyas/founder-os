@@ -40,6 +40,9 @@ class FakeAgentBridge implements AgentBridge {
   int pickCount = 0;
   int resetCount = 0;
 
+  /// [incomingShares] kaç kez çağrıldı (her çağrı yeni bir yerel abonelik).
+  int incomingCalls = 0;
+
   /// Uygulama açıkken gelen bir paylaşımı yayar.
   void emitShare(IncomingShare share) => _shares.add(share);
 
@@ -72,7 +75,10 @@ class FakeAgentBridge implements AgentBridge {
   Future<IncomingShare?> initialShare() async => initial;
 
   @override
-  Stream<IncomingShare> incomingShares() => _shares.stream;
+  Stream<IncomingShare> incomingShares() {
+    incomingCalls++;
+    return _shares.stream;
+  }
 
   @override
   Future<void> resetShare() async {

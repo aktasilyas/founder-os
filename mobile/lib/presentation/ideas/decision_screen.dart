@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_errors.dart';
 import 'package:founder_os/domain/ideas/idea_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/brief/brief_providers.dart';
 import 'package:founder_os/presentation/common/action_error.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
@@ -123,11 +125,22 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
             context.go('/fikirler');
             return;
           case Blocked(:final violations):
+            var backToBrief = false;
             overrideReason = await showRuleSheet(
               context,
               violations: violations,
+              // K3: araştırmadaki fikrin dosyasına dönüş (karar yazılmaz).
+              onBackToBrief: shown.status == IdeaStatus.researching
+                  ? () => backToBrief = true
+                  : null,
             );
-            if (overrideReason == null || !mounted) return;
+            if (!mounted) return;
+            if (backToBrief) {
+              left = true;
+              _backToIdea(shown.id);
+              return;
+            }
+            if (overrideReason == null) return;
         }
       }
     } on ValidationError catch (e) {
@@ -149,6 +162,17 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
     } finally {
       // Ekran açık kalıyorsa düğme her durumda yeniden etkin olur.
       if (mounted && !left) setState(() => _busy = false);
+    }
+  }
+
+  /// Karar ekranını kapatır ve fikrin detayına gider; detay zaten altta ise
+  /// yalnız kapatır (geri, önceki ekrana döner).
+  void _backToIdea(String ideaId) {
+    final router = GoRouter.of(context);
+    final target = '/fikir/$ideaId';
+    if (router.canPop()) router.pop();
+    if (router.routerDelegate.currentConfiguration.uri.path != target) {
+      router.push(target);
     }
   }
 
@@ -206,7 +230,16 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
                 ],
                 if (idea != null) ...[
                   const SizedBox(height: AppSpacing.m),
-                  _IdeaTitleCard(title: idea.title),
+                  _IdeaTitleCard(
+                    title: idea.title,
+                    briefAccepted:
+                        idea.status == IdeaStatus.researching &&
+                        ref
+                                .watch(currentBriefProvider(idea.id))
+                                .value
+                                ?.status ==
+                            BriefStatus.accepted,
+                  ),
                   const SizedBox(height: AppSpacing.section),
                   Text(l.decisionVerdictLegend, style: labelStyle),
                   const SizedBox(height: AppSpacing.s),
@@ -292,9 +325,13 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
 }
 
 class _IdeaTitleCard extends StatelessWidget {
-  const _IdeaTitleCard({required this.title});
+  const _IdeaTitleCard({required this.title, required this.briefAccepted});
 
   final String title;
+
+  /// Bu turda kabul edilmiş dosya var: başlığın altında go tonunda satır.
+  /// Ajanın önerisi karar alanlarına taşınmaz (K7).
+  final bool briefAccepted;
 
   @override
   Widget build(BuildContext context) {
@@ -307,9 +344,36 @@ class _IdeaTitleCard extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.cardPadding),
-        child: Text(
-          title,
-          style: AppTextStyles.cardTitle.copyWith(color: c.textPrimary),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: AppTextStyles.cardTitle.copyWith(color: c.textPrimary),
+            ),
+            if (briefAccepted) ...[
+              const SizedBox(height: AppSpacing.s),
+              Row(
+                children: [
+                  Icon(
+                    LucideIcons.circle_check,
+                    size: AppIconSize.s,
+                    color: c.statusGoFg,
+                  ),
+                  const SizedBox(width: AppSpacing.s),
+                  Expanded(
+                    child: Text(
+                      AppLocalizations.of(context).briefDecisionAccepted,
+                      style: AppTextStyles.label.copyWith(
+                        color: c.statusGoFg,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
         ),
       ),
     );

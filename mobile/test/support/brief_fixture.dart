@@ -70,3 +70,134 @@ String agentReply(Map<String, Object?> json) =>
     'Araştırmayı bitirdim, özet aşağıda.\n\n'
     '```json\n${const JsonEncoder.withIndent('  ').convert(json)}\n```\n\n'
     'Kararı sen ver.';
+
+/// Figma A8 örnek verisi (üç rakip, iki şikâyet, dört sorgu); [over] üst
+/// düzey alanları değiştirir. Örnek metinler gerçek araştırma değildir.
+Map<String, Object?> richBriefJson(
+  String ideaId, {
+  Map<String, Object?> over = const {},
+}) => {
+  'ideaId': ideaId,
+  'summary':
+      'Orta kesimde açık fiyatlı, kalem odaklı bir kit yok. Kurumsal '
+      "SDK'lar teklifle satılıyor, ücretsiz paketler temel kalıyor. "
+      'Talebin büyüklüğü belirsiz.',
+  'problem': {
+    'who': 'Flutter ile eğitim, saha formu ve not uygulaması yapan ekipler',
+    'pain':
+        'Kalem ve PDF işaretleme için ya temel paketlere ya da teklifle '
+        "satılan kurumsal SDK'lara mahkûmlar",
+    'currentAlternatives': [
+      'Nutrient',
+      'Syncfusion',
+      "pub.dev'deki ücretsiz paketler",
+    ],
+  },
+  'demandSignals': [
+    {
+      'sourceUrl': 'https://pub.dev/packages?q=pdf+annotation',
+      'accessedAt': '2026-11-24',
+      'claim': 'Ücretsiz işaretleme paketleri düzenli güncelleniyor',
+      'strength': 'medium',
+    },
+    {
+      'sourceUrl': 'https://www.reddit.com/r/FlutterDev/',
+      'accessedAt': '2026-11-24',
+      'claim': 'Kalem gecikmesi şikâyetleri forumlarda tekrar ediyor',
+      'strength': 'weak',
+    },
+  ],
+  'trends': [
+    {
+      'sourceUrl': 'https://trends.google.com/trends/explore?q=flutter',
+      'accessedAt': '2026-11-24',
+      'term': '"flutter pdf annotation" araması son 12 ayda yatay',
+      'direction': 'flat',
+    },
+  ],
+  'competitors': [
+    {
+      'sourceUrl': 'https://www.nutrient.io/sdk/flutter/',
+      'accessedAt': '2026-11-24',
+      'name': 'Nutrient',
+      'pricing': 'yalnızca teklifle',
+      'gaps': ['küçük ekip için pahalı ve yavaş satın alma'],
+    },
+    {
+      'sourceUrl': 'https://pub.dev/packages/syncfusion_flutter_pdfviewer',
+      'accessedAt': '2026-11-24',
+      'name': 'Syncfusion',
+      'pricing': 'küçük ekiplere ücretsiz topluluk lisansı',
+      'gaps': ['kalem desteği sınırlı'],
+    },
+    {
+      'sourceUrl': 'https://www.compdf.com/flutter',
+      'accessedAt': '2026-11-24',
+      'name': 'ComPDF',
+      'pricing': 'teklifle',
+      'gaps': ['kalem odaklı değil'],
+    },
+  ],
+  'complaints': [
+    {
+      'sourceUrl': 'https://github.com/flutter/flutter/issues',
+      'accessedAt': '2026-11-24',
+      'theme': 'Kalem gecikmesi',
+      'paraphrase':
+          "Çizgi parmağın gerisinde kalıyor; düşük uçlu Android'de daha "
+          'belirgin.',
+    },
+    {
+      'sourceUrl': 'https://www.reddit.com/r/FlutterDev/',
+      'accessedAt': '2026-11-24',
+      'theme': 'Fiyat belirsizliği',
+      'paraphrase': 'Fiyatı öğrenmek için satışla görüşmek gerekiyor.',
+    },
+  ],
+  'regulatory': [
+    {
+      'sourceUrl': 'https://www.kvkk.gov.tr/',
+      'accessedAt': '2026-11-24',
+      'topic': 'Kişisel veri',
+      'risk': 'SDK kullanıcı verisi toplamazsa yük doğmaz',
+      'mitigation': 'telemetri yok, lisans doğrulaması çevrimdışı',
+    },
+  ],
+  'platformOptions': [
+    {
+      'platform': 'pub.dev paketi ve lisans anahtarı',
+      'why': 'alıcı zaten orada arıyor',
+      'tradeoff': 'korsan kullanıma açık',
+    },
+    {
+      'platform': 'Kaynak kodlu lisans',
+      'why': 'kurumsal alıcı kaynak ister',
+      'tradeoff': 'destek yükü artar',
+    },
+  ],
+  'risks': [
+    'Ücretsiz topluluk lisansı küçük ekipleri tutabilir',
+    'Her Flutter sürümünde uyum bakımı',
+    'Tek kişilik destek yükü',
+  ],
+  'openQuestions': [
+    'Kaç ekip yıllık lisansa para verir?',
+    'Kalem desteği rakipte gerçekte ne düzeyde?',
+  ],
+  'recommendation': {
+    'verdict': 'go',
+    'rationale':
+        "Kurumsal SDK'lar teklifle satılıyor, ücretsiz paketler temel "
+        'kalıyor. Aradaki boşluk küçük bir ekibin açık fiyatlı bir kitle '
+        'girebileceği kadar net. Talebin büyüklüğü ucuz bir sınamayla '
+        'ölçülmeli.',
+    'confidence': 'medium',
+  },
+  'searchLog': [
+    'flutter pdf annotation sdk pricing',
+    'flutter stylus latency issue',
+    'syncfusion community license terms',
+    'flutter handwriting package',
+  ],
+  ...over,
+};

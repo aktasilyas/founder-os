@@ -77,6 +77,8 @@ abstract final class AppShadows {
 
 /// Simge boyutları.
 abstract final class AppIconSize {
+  /// Etiket içindeki simge ("Ajan önerisi").
+  static const double tag = 12;
   static const double s = 14;
   static const double m = 18;
   static const double l = 20;
@@ -92,4 +94,15 @@ abstract final class AppDot {
 abstract final class AppStep {
   static const double number = 28;
   static const double actionMinWidth = 160;
+}
+
+/// Araştırma dosyası (A7, A8): sayaç rozetinin en küçük genişliği ve madde
+/// işaretinin üst boşluğu (13/19 satırda 5 birimlik noktayı ortalar).
+abstract final class AppBrief {
+  static const double badge = 24;
+  static const double bulletTop = 7;
+
+  /// A7 rakip satırında kaynak çipinin en büyük genişliği (uzun alan adı
+  /// kısaltılır).
+  static const double chipMaxWidth = 160;
 }

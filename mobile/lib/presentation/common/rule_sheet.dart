@@ -17,7 +17,9 @@ IconData _ruleIcon(Violation v) => switch (v) {
   K5Violation() => LucideIcons.clock,
 };
 
-/// Kural sayfası. "Bekle" ya da kapatma `null`; gerekçe alanı açık gelir ve
+/// Kural sayfası. K1'de [onGoToResearching] "Fikre git", K3'te
+/// [onBackToBrief] birincil "Araştırma dosyasına dön" olur (sayfayı kapatır,
+/// sonra çağrılır). "Bekle" ya da kapatma `null`; gerekçe alanı açık gelir ve
 /// "Gerekçeyle aş" gerekçe boşken pasiftir, doluyken kırpılmış gerekçeyi
 /// döndürür.
 Future<String?> showRuleSheet(
@@ -25,6 +27,7 @@ Future<String?> showRuleSheet(
   required List<Violation> violations,
   String? researchingTitle,
   VoidCallback? onGoToResearching,
+  VoidCallback? onBackToBrief,
 }) {
   final l = AppLocalizations.of(context);
   return _showSheet(
@@ -39,6 +42,12 @@ Future<String?> showRuleSheet(
                 ? () {
                     Navigator.of(sheetContext).pop();
                     onGoToResearching();
+                  }
+                : null,
+            onBackToBrief: v is K3Violation && onBackToBrief != null
+                ? () {
+                    Navigator.of(sheetContext).pop();
+                    onBackToBrief();
                   }
                 : null,
           ),
@@ -113,6 +122,7 @@ class _RuleCard extends StatelessWidget {
     required this.violation,
     this.researchingTitle,
     this.onGoToResearching,
+    this.onBackToBrief,
   });
 
   final Violation violation;
@@ -122,6 +132,9 @@ class _RuleCard extends StatelessWidget {
 
   /// K1: "Fikre git"; verilirse eylem düğmesi ve kutunun dokunuşu olur.
   final VoidCallback? onGoToResearching;
+
+  /// K3: "Araştırma dosyasına dön"; verilirse birincil düğme olur.
+  final VoidCallback? onBackToBrief;
 
   @override
   Widget build(BuildContext context) {
@@ -168,6 +181,16 @@ class _RuleCard extends StatelessWidget {
               child: PrimaryButton(
                 label: l.ruleGoToIdea,
                 onPressed: onGoToResearching,
+              ),
+            ),
+          ],
+          if (onBackToBrief != null) ...[
+            const SizedBox(height: AppSpacing.inner),
+            SizedBox(
+              width: double.infinity,
+              child: PrimaryButton(
+                label: l.ruleBackToBrief,
+                onPressed: onBackToBrief,
               ),
             ),
           ],

@@ -993,6 +993,288 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'JSON okunamadı. Bloğu eksiksiz kopyala.'**
   String get importInvalidJson;
+
+  /// A7/A8 bölüm başlığı: özet.
+  ///
+  /// In tr, this message translates to:
+  /// **'Özet'**
+  String get briefSummary;
+
+  /// A7/A8 bölüm başlığı: rakipler.
+  ///
+  /// In tr, this message translates to:
+  /// **'Rakipler'**
+  String get briefCompetitors;
+
+  /// A7 satırı: şikâyet sayısı; A8'i açar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şikâyetler · {count}'**
+  String briefComplaintsRow(int count);
+
+  /// A7 satırı: arama sorgusu sayısı; A8'i açar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Arama kaydı · {count}'**
+  String briefSearchLogRow(int count);
+
+  /// A7/A8 nötr kutu başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ajanın önerisi: {verdict}'**
+  String briefAgentVerdict(String verdict);
+
+  /// A7 nötr kutu alt satırı; kaynak = farklı adres sayısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'{competitors} rakip · {complaints} şikâyet · {sources} kaynak'**
+  String briefTotals(int competitors, int complaints, int sources);
+
+  /// Dosyayı kabul et düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kabul et'**
+  String get briefAccept;
+
+  /// Dosyayı reddet düğmesi ve ret sayfası onayı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Reddet'**
+  String get briefReject;
+
+  /// Kabulden sonra kısa bildirim.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosya kabul edildi'**
+  String get briefAcceptedNotice;
+
+  /// Ret gerekçesi sayfası başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosyayı reddet'**
+  String get briefRejectTitle;
+
+  /// Ret gerekçesi sayfası açıklaması.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ret gerekçesi bir sonraki isteme eklenir.'**
+  String get briefRejectBody;
+
+  /// Ret gerekçesi alanı etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Neden reddediyorsun?'**
+  String get briefRejectReasonLabel;
+
+  /// A8 üst satırı: dosya panodan geldi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Panodan'**
+  String get briefViaClipboard;
+
+  /// A8 üst satırı: dosya dosya seçiciden geldi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosyadan'**
+  String get briefViaFile;
+
+  /// A8 üst satırı: dosya paylaşımla geldi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Paylaşımla'**
+  String get briefViaShare;
+
+  /// A8 üst satırı: geliş yolu ve zaman.
+  ///
+  /// In tr, this message translates to:
+  /// **'{source} · {time}'**
+  String briefMeta(String source, String time);
+
+  /// A8 bölümü: sorun.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sorun'**
+  String get briefProblem;
+
+  /// A8 sorun: kim.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kim'**
+  String get briefWho;
+
+  /// A8 sorun: acı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Acı'**
+  String get briefPain;
+
+  /// A8 sorun: bugünkü çözümler.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugünkü çözümler'**
+  String get briefAlternatives;
+
+  /// A8 bölümü: talep sinyalleri.
+  ///
+  /// In tr, this message translates to:
+  /// **'Talep sinyalleri'**
+  String get briefDemand;
+
+  /// Talep sinyali gücü etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'{strength, select, weak{zayıf} medium{orta} strong{güçlü} other{}}'**
+  String briefStrength(String strength);
+
+  /// Rakip fiyatı satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fiyat: {value}'**
+  String briefPricing(String value);
+
+  /// Rakip boşluğu satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Boşluk: {value}'**
+  String briefGap(String value);
+
+  /// A8 bölümü: şikâyetler.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şikâyetler'**
+  String get briefComplaints;
+
+  /// A8 bölümü: düzenleme ve KVKK.
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzenleme ve KVKK'**
+  String get briefRegulatory;
+
+  /// Düzenleme kaydı risk satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Risk: {value}'**
+  String briefRisk(String value);
+
+  /// Düzenleme kaydı önlem satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Önlem: {value}'**
+  String briefMitigation(String value);
+
+  /// Düzenleme bölümünün altındaki not.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hukuki görüş değildir. Karardan önce bir uzmana danış.'**
+  String get briefLegalNote;
+
+  /// A8 bölümü: trendler.
+  ///
+  /// In tr, this message translates to:
+  /// **'Trendler'**
+  String get briefTrends;
+
+  /// Her trend kaydının etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'zayıf sinyal'**
+  String get briefWeakSignal;
+
+  /// A8 bölümü: platform seçenekleri.
+  ///
+  /// In tr, this message translates to:
+  /// **'Platform seçenekleri'**
+  String get briefPlatforms;
+
+  /// Platform seçeneği neden satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Neden: {value}'**
+  String briefWhy(String value);
+
+  /// Platform seçeneği bedel satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bedel: {value}'**
+  String briefTradeoff(String value);
+
+  /// A8 bölümü: riskler.
+  ///
+  /// In tr, this message translates to:
+  /// **'Riskler'**
+  String get briefRisks;
+
+  /// A8 bölümü: açık sorular.
+  ///
+  /// In tr, this message translates to:
+  /// **'Açık sorular'**
+  String get briefOpenQuestions;
+
+  /// Ajanın önerisi güven etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Güven: {level, select, low{düşük} medium{orta} high{yüksek} other{}}'**
+  String briefConfidence(String level);
+
+  /// A8 bölümü: arama kaydı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Arama kaydı'**
+  String get briefSearchLog;
+
+  /// A8 boş bölüm metni.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kayıt yok.'**
+  String get briefEmpty;
+
+  /// Bölüm sayacının ekran okuyucu etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} kayıt'**
+  String briefCount(int count);
+
+  /// Kaynak linki dış tarayıcıda açılamadı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bağlantı açılamadı.'**
+  String get sourceOpenFailed;
+
+  /// Kaynak linki uzun basınca panoya kopyalandı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Adres kopyalandı'**
+  String get sourceCopied;
+
+  /// A9 fikir kartı: bu turda kabul edilmiş dosya var.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırma dosyası kabul edildi'**
+  String get briefDecisionAccepted;
+
+  /// K3 kural sayfası: fikrin detayına dön.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırma dosyasına dön'**
+  String get ruleBackToBrief;
+
+  /// Paylaşımla içe almada beklenmeyen hata.
+  ///
+  /// In tr, this message translates to:
+  /// **'Paylaşılan dosya içe alınamadı ({code}).'**
+  String shareImportFailed(String code);
+
+  /// Kaynak çipinin yanında erişim tarihi (web ile aynı).
+  ///
+  /// In tr, this message translates to:
+  /// **'erişim {date}'**
+  String briefAccessed(String date);
+
+  /// Trend yönü satırı (web ile aynı adlar).
+  ///
+  /// In tr, this message translates to:
+  /// **'Yön: {direction, select, up{yükseliyor} flat{yatay} down{düşüyor} unknown{bilinmiyor} other{}}'**
+  String briefDirection(String direction);
 }
 
 class _AppLocalizationsDelegate

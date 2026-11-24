@@ -9,6 +9,7 @@ import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/brief/brief_card.dart';
+import 'package:founder_os/presentation/brief/brief_summary_card.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/ideas/idea_detail_screen.dart';
 import 'package:founder_os/presentation/ideas/ideas_screen.dart';
@@ -138,7 +139,7 @@ void main() {
   });
 
   testWidgets('bekleyen ve kabul edilmiş dosyada adımlar kartı yerine '
-      'başlık ve durum etiketi', (tester) async {
+      'A7 dosya kartı ve durum etiketi', (tester) async {
     final (h, idea) = await _researching();
     final submitted = await h.briefs.submit(
       briefJson(idea.id),
@@ -148,7 +149,7 @@ void main() {
     await _openDetail(tester, idea.id);
 
     expect(find.byType(BriefStepsCard), findsNothing);
-    expect(find.byType(BriefStatusCard), findsOneWidget);
+    expect(find.byType(BriefSummaryCard), findsOneWidget);
     expect(find.text(l.briefTagSuggested), findsOneWidget);
 
     await tester.runAsync(() => h.briefs.accept(submitted.suggestionId));

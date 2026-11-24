@@ -157,6 +157,43 @@ void main() {
     await h.dispose(tester);
   });
 
+  testWidgets('dosya seçiminden vazgeçmek Yeniden dene hedefini ve vurguyu '
+      'değiştirmez', (tester) async {
+    final (h, idea, _) = await _researching();
+    h.bridge.clipboard = agentReply(briefJsonWithTwoIssues(idea.id));
+    await _openSheet(tester, h, idea);
+    await _tap(tester, _inSheet(find.text(l.importFromClipboard)));
+    expect(_inSheet(find.text(l.briefIssuesTitle(2))), findsOneWidget);
+
+    bool selected(String label) => tester
+        .widget<Semantics>(
+          find
+              .ancestor(
+                of: _inSheet(find.text(label)),
+                matching: find.byWidgetPredicate(
+                  (w) => w is Semantics && w.properties.selected != null,
+                ),
+              )
+              .first,
+        )
+        .properties
+        .selected!;
+    expect(selected(l.importFromClipboard), isTrue);
+
+    h.bridge.picked = null;
+    await _tap(tester, _inSheet(find.text(l.importPickFile)));
+    expect(h.bridge.pickCount, 1);
+    expect(_inSheet(find.text(l.briefIssuesTitle(2))), findsOneWidget);
+    expect(selected(l.importFromClipboard), isTrue);
+    expect(selected(l.importPickFile), isFalse);
+
+    await _tap(tester, _inSheet(find.text(l.retry)));
+    expect(h.bridge.clipboardReads, 2);
+    expect(h.bridge.pickCount, 1);
+
+    await h.dispose(tester);
+  });
+
   testWidgets('boş pano, blok yok, bozuk JSON, büyük dosya tek satırlık hata '
       'verir', (tester) async {
     final (h, idea, _) = await _researching();

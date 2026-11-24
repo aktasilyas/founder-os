@@ -57,6 +57,8 @@ class _ImportSheetState extends ConsumerState<ImportSheet> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final l = AppLocalizations.of(context);
+    // Vazgeçilen dosya seçimi "Yeniden dene" hedefini ve vurguyu bozmasın.
+    final previous = _method;
     setState(() {
       _busy = true;
       _method = via;
@@ -68,7 +70,7 @@ class _ImportSheetState extends ConsumerState<ImportSheet> {
       switch (outcome) {
         case null:
           // Dosya seçiminden vazgeçildi: hiçbir şey değişmez.
-          break;
+          setState(() => _method = previous);
         case ImportDone(:final ideaId):
           closed = true;
           navigator.pop();
@@ -100,8 +102,10 @@ class _ImportSheetState extends ConsumerState<ImportSheet> {
         .copyText(issuesForAgent(l, issues))
         .then(
           (_) => showNotice(messenger, l.copied),
-          onError: (Object e) =>
-              showNotice(messenger, l.unexpectedError('copy-issues')),
+          onError: (Object e) {
+            debugPrint('copy-issues: $e');
+            showNotice(messenger, l.unexpectedError('copy-issues'));
+          },
         );
   }
 
@@ -324,18 +328,20 @@ class _IssuesBlock extends StatelessWidget {
                 ),
                 for (final issue in issues) ...[
                   const SizedBox(height: AppSpacing.inner),
+                  // Figma A6: yol ve mesaj 12 birim (yol orta kalınlık).
                   if (issue.path.isNotEmpty)
                     Text(
                       issue.path,
-                      style: AppTextStyles.bodySmall.copyWith(
+                      style: AppTextStyles.label.copyWith(
                         color: c.statusNoGoFg,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                   Text(
                     issue.message,
-                    style: AppTextStyles.bodySmall.copyWith(
+                    style: AppTextStyles.label.copyWith(
                       color: c.textPrimary,
+                      fontWeight: FontWeight.w400,
                     ),
                   ),
                 ],
@@ -346,7 +352,10 @@ class _IssuesBlock extends StatelessWidget {
         const SizedBox(height: AppSpacing.inner),
         Text(
           l.briefIssuesHint,
-          style: AppTextStyles.bodySmall.copyWith(color: c.textSecondary),
+          style: AppTextStyles.label.copyWith(
+            color: c.textSecondary,
+            fontWeight: FontWeight.w400,
+          ),
         ),
         const SizedBox(height: AppSpacing.m),
         Row(

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/ideas/idea_errors.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/presentation/common/action_error.dart';
@@ -17,6 +18,13 @@ void main() {
           IdeaAction.startResearch,
         ),
       ),
+      isA<StaleIssue>(),
+    );
+  });
+
+  test('BriefStateError (dosya artık bekleyen değil) bayat durumdur', () {
+    expect(
+      mapActionError(const BriefStateError('s', BriefStatus.accepted)),
       isA<StaleIssue>(),
     );
   });

@@ -4,8 +4,10 @@ import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_rules.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/brief/brief_actions.dart';
 import 'package:founder_os/presentation/brief/brief_card.dart';
-import 'package:founder_os/presentation/common/action_error.dart';
+import 'package:founder_os/presentation/brief/brief_providers.dart';
+import 'package:founder_os/presentation/common/action_bar.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/common/importance_dots.dart';
@@ -65,7 +67,8 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
     ref
       ..invalidate(ideaProvider(widget.ideaId))
       ..invalidate(ideaHistoryProvider(widget.ideaId))
-      ..invalidate(ideaDecisionProvider(widget.ideaId));
+      ..invalidate(ideaDecisionProvider(widget.ideaId))
+      ..invalidate(currentBriefProvider(widget.ideaId));
     ref.read(ideaActionIssueProvider(widget.ideaId).notifier).clear();
   }
 
@@ -169,22 +172,20 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
     ];
 
     final actions = idea == null ? null : _actions(l, idea);
+    // Eylem çubuğu `bottomNavigationBar`'da: bildirimler (SnackBar) çubuğun
+    // üstünde açılır, düğmeleri örtmez.
     return Scaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.screen,
-                MediaQuery.paddingOf(context).top + AppSpacing.xs,
-                AppSpacing.screen,
-                AppSpacing.l,
-              ),
-              children: children,
-            ),
-          ),
-          if (idea != null && (actions != null || issue != null))
-            _ActionBar(
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.screen,
+          MediaQuery.paddingOf(context).top + AppSpacing.xs,
+          AppSpacing.screen,
+          AppSpacing.l,
+        ),
+        children: children,
+      ),
+      bottomNavigationBar: idea != null && (actions != null || issue != null)
+          ? IssueActionBar(
               issue: issue,
               onRefresh: _refresh,
               child: AnimatedSwitcher(
@@ -197,9 +198,8 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
                   child: SizedBox(width: double.infinity, child: actions),
                 ),
               ),
-            ),
-        ],
-      ),
+            )
+          : null,
     );
   }
 
@@ -270,6 +270,12 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
           ],
         );
       case IdeaStatus.researching:
+        // A7: bekleyen dosyada Reddet / Kabul et, kabul edilmişte birincil
+        // Karar ver; dosya yokken (A5) ikincil Karar ver.
+        final record = ref.watch(currentBriefProvider(idea.id)).value;
+        if (BriefActions.hasActions(record)) {
+          return BriefActions(record: record!);
+        }
         return SecondaryButton(
           label: l.decide,
           onPressed: disabled ? null : decide,
@@ -314,65 +320,6 @@ class _ImportanceCard extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.titleGap),
             ImportanceSelector(value: value, onChanged: onChanged),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Sabit eylem çubuğu: varsa bayat durum ya da hata satırı, sonra eylemler.
-class _ActionBar extends StatelessWidget {
-  const _ActionBar({
-    required this.issue,
-    required this.onRefresh,
-    required this.child,
-  });
-
-  final ActionIssue? issue;
-  final VoidCallback onRefresh;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    final issue = this.issue;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.bgCard,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadius.bar),
-        ),
-        boxShadow: AppShadows.sheet,
-      ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.screen,
-          AppSpacing.m,
-          AppSpacing.screen,
-          AppSpacing.l + MediaQuery.paddingOf(context).bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            switch (issue) {
-              StaleIssue() => Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.s),
-                child: StaleNotice(onRefresh: onRefresh),
-              ),
-              UnexpectedIssue(:final code, :final error) => Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.s),
-                child: LoadFailure(
-                  error: error ?? code,
-                  code: code,
-                  onRefresh: onRefresh,
-                ),
-              ),
-              // Bulunamadı eylemde `/fikirler`'e gider; çubukta satır yok.
-              NotFoundIssue() || null => const SizedBox.shrink(),
-            },
-            child,
           ],
         ),
       ),

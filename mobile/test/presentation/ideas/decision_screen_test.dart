@@ -16,6 +16,7 @@ import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/stale_notice.dart';
 import 'package:founder_os/presentation/ideas/decided_ideas_screen.dart';
 import 'package:founder_os/presentation/ideas/decision_screen.dart';
+import 'package:founder_os/presentation/ideas/idea_detail_screen.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
 import 'package:founder_os/presentation/ideas/ideas_screen.dart';
 import 'package:founder_os/presentation/ideas/widgets/focus_card.dart';
@@ -121,6 +122,60 @@ void main() {
       await h.dispose(tester);
     },
   );
+
+  testWidgets('K3 sayfası Araştırma dosyasına dön ile fikre götürür', (
+    tester,
+  ) async {
+    final (h, idea) = await _researching('Kalem SDK');
+    await h.pump(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FocusCard),
+        matching: find.text(l.decide),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Kabul edilmiş dosya yok: kabul satırı görünmez.
+    expect(find.text(l.briefDecisionAccepted), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('verdict-go')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(_rationale), 'Orta kesim boş');
+    await tester.enterText(find.byKey(_rejected), 'Önce web sürümü');
+    await tester.pumpAndSettle();
+    await _tapSubmit(tester, l);
+
+    expect(find.text(l.ruleK3Title), findsOneWidget);
+    final back = find.widgetWithText(PrimaryButton, l.ruleBackToBrief);
+    expect(back, findsOneWidget);
+    // Altında Bekle / Gerekçeyle aş.
+    expect(find.text(l.ruleWait), findsOneWidget);
+    expect(find.text(l.ruleOverride), findsOneWidget);
+    expect(
+      tester.getTopLeft(back).dy,
+      lessThan(tester.getTopLeft(find.text(l.ruleWait)).dy),
+    );
+
+    await tester.ensureVisible(back);
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byType(DecisionScreen), findsNothing);
+    final detail = find.byType(IdeaDetailScreen);
+    expect(detail, findsOneWidget);
+    expect(tester.widget<IdeaDetailScreen>(detail).ideaId, idea.id);
+    // Karar yazılmadı.
+    final lists = await tester.runAsync(() => h.repo.lists());
+    expect(lists!.researching.single.id, idea.id);
+
+    // Geri, fikirler ekranına döner.
+    await tester.tap(find.byTooltip(l.back));
+    await tester.pumpAndSettle();
+    expect(find.byType(IdeasScreen), findsOneWidget);
+
+    await h.dispose(tester);
+  });
 
   testWidgets('havuzdaki fikirde Go seçilemez; No-go kaydedilir', (
     tester,

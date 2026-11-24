@@ -6,6 +6,7 @@ import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/brief/brief_providers.dart';
 import 'package:founder_os/presentation/brief/brief_status_text.dart';
+import 'package:founder_os/presentation/brief/brief_summary_card.dart';
 import 'package:founder_os/presentation/brief/import_flow.dart';
 import 'package:founder_os/presentation/brief/import_sheet.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
@@ -17,7 +18,8 @@ import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
 /// Araştırmadaki fikrin detayında dosya bölümü: dosya yoksa ya da
-/// reddedildiyse A5 adımlar kartı, bekleyen ya da kabul edilmişse dosya kartı.
+/// reddedildiyse A5 adımlar kartı, bekleyen ya da kabul edilmişse A7 dosya
+/// kartı.
 class ResearchBriefSection extends ConsumerStatefulWidget {
   const ResearchBriefSection({required this.idea, super.key});
 
@@ -66,7 +68,8 @@ class _ResearchBriefSectionState extends ConsumerState<ResearchBriefSection> {
         onImport: () => showImportSheet(context),
       );
     }
-    return BriefStatusCard(phase: phase);
+    // Bekleyen ya da kabul edilmiş: kayıt vardır (A7).
+    return BriefSummaryCard(record!);
   }
 }
 
@@ -103,7 +106,7 @@ class BriefStepsCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.inner),
         ],
-        _BriefCardFrame(
+        BriefCardFrame(
           tag: rejected
               ? StatusTag(
                   label: l.briefTagRejected,
@@ -124,7 +127,7 @@ class BriefStepsCard extends StatelessWidget {
                 body: rejected ? l.briefStep1Rejected : l.briefStep1Body,
                 action: PrimaryButton(
                   label: l.handToAgent,
-                  icon: LucideIcons.sparkles,
+                  icon: LucideIcons.sparkle,
                   onPressed: onHandToAgent,
                 ),
               ),
@@ -150,7 +153,7 @@ class BriefStepsCard extends StatelessWidget {
         const SizedBox(height: AppSpacing.m),
         Row(
           children: [
-            Icon(LucideIcons.sparkles, size: AppIconSize.s, color: c.textMuted),
+            Icon(LucideIcons.sparkle, size: AppIconSize.s, color: c.textMuted),
             const SizedBox(width: AppSpacing.s),
             Expanded(
               child: Text(
@@ -168,80 +171,78 @@ class BriefStepsCard extends StatelessWidget {
   }
 }
 
-/// Bekleyen ya da kabul edilmiş dosya: başlık ve durum etiketi. İçerik (A7)
-/// Görev 8'de gelir.
-class BriefStatusCard extends StatelessWidget {
-  const BriefStatusCard({required this.phase, super.key});
+/// Dosya kartının durum etiketi: bekleyen dosyada "Ajan önerisi" (ışıltılı),
+/// kabul edilmişte "Kabul edildi".
+Widget briefTag(AppLocalizations l, BriefStatus status) =>
+    status == BriefStatus.accepted
+    ? StatusTag(label: l.briefTagAccepted, tone: StatusTone.go, small: true)
+    : StatusTag(
+        label: l.briefTagSuggested,
+        tone: StatusTone.research,
+        small: true,
+        icon: LucideIcons.sparkle,
+      );
 
-  final BriefPhase phase;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return _BriefCardFrame(
-      tag: phase == BriefPhase.accepted
-          ? StatusTag(
-              label: l.briefTagAccepted,
-              tone: StatusTone.go,
-              small: true,
-            )
-          : StatusTag(
-              label: l.briefTagSuggested,
-              tone: StatusTone.research,
-              small: true,
-            ),
-    );
-  }
-}
-
-/// Dosya kartı çerçevesi: simge, "Araştırma dosyası" başlığı, sağda etiket.
-class _BriefCardFrame extends StatelessWidget {
-  const _BriefCardFrame({required this.tag, this.child});
+/// Dosya kartı çerçevesi (A5, A7): simge, "Araştırma dosyası" başlığı, sağda
+/// etiket.
+class BriefCardFrame extends StatelessWidget {
+  const BriefCardFrame({required this.tag, this.child, this.onTap, super.key});
 
   final Widget tag;
   final Widget? child;
+
+  /// Verilirse kartın tamamı dokunulabilir (A7: A8'i açar).
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
     final child = this.child;
+    final radius = BorderRadius.circular(AppRadius.card);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: c.bgCard,
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderRadius: radius,
         boxShadow: AppShadows.card,
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.cardPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+      child: Material(
+        color: c.bgCard,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.cardPadding),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(
-                  LucideIcons.file_text,
-                  size: AppIconSize.m,
-                  color: c.textPrimary,
-                ),
-                const SizedBox(width: AppSpacing.s),
-                Expanded(
-                  child: Text(
-                    l.briefCardTitle,
-                    style: AppTextStyles.cardTitle.copyWith(
+                Row(
+                  children: [
+                    Icon(
+                      LucideIcons.file_text,
+                      size: AppIconSize.m,
                       color: c.textPrimary,
                     ),
-                  ),
+                    const SizedBox(width: AppSpacing.s),
+                    Expanded(
+                      child: Text(
+                        l.briefCardTitle,
+                        style: AppTextStyles.cardTitle.copyWith(
+                          color: c.textPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s),
+                    tag,
+                  ],
                 ),
-                const SizedBox(width: AppSpacing.s),
-                tag,
+                if (child != null) ...[
+                  const SizedBox(height: AppSpacing.section),
+                  child,
+                ],
               ],
             ),
-            if (child != null) ...[
-              const SizedBox(height: AppSpacing.section),
-              child,
-            ],
-          ],
+          ),
         ),
       ),
     );
@@ -274,13 +275,17 @@ class _Step extends StatelessWidget {
             width: AppStep.number,
             height: AppStep.number,
             alignment: Alignment.center,
+            // Yalnız ilk adım (kullanıcının şimdiki işi) vurgulu; diğerleri
+            // nötr (Figma A5).
             decoration: BoxDecoration(
-              color: c.statusResearchBg,
+              color: number == 1 ? c.statusResearchBg : c.bgField,
               shape: BoxShape.circle,
             ),
             child: Text(
               '$number',
-              style: AppTextStyles.label.copyWith(color: c.statusResearchFg),
+              style: AppTextStyles.label.copyWith(
+                color: number == 1 ? c.statusResearchFg : c.textSecondary,
+              ),
             ),
           ),
         ),

@@ -538,4 +538,199 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get importInvalidJson => 'JSON okunamadı. Bloğu eksiksiz kopyala.';
+
+  @override
+  String get briefSummary => 'Özet';
+
+  @override
+  String get briefCompetitors => 'Rakipler';
+
+  @override
+  String briefComplaintsRow(int count) {
+    return 'Şikâyetler · $count';
+  }
+
+  @override
+  String briefSearchLogRow(int count) {
+    return 'Arama kaydı · $count';
+  }
+
+  @override
+  String briefAgentVerdict(String verdict) {
+    return 'Ajanın önerisi: $verdict';
+  }
+
+  @override
+  String briefTotals(int competitors, int complaints, int sources) {
+    return '$competitors rakip · $complaints şikâyet · $sources kaynak';
+  }
+
+  @override
+  String get briefAccept => 'Kabul et';
+
+  @override
+  String get briefReject => 'Reddet';
+
+  @override
+  String get briefAcceptedNotice => 'Dosya kabul edildi';
+
+  @override
+  String get briefRejectTitle => 'Dosyayı reddet';
+
+  @override
+  String get briefRejectBody => 'Ret gerekçesi bir sonraki isteme eklenir.';
+
+  @override
+  String get briefRejectReasonLabel => 'Neden reddediyorsun?';
+
+  @override
+  String get briefViaClipboard => 'Panodan';
+
+  @override
+  String get briefViaFile => 'Dosyadan';
+
+  @override
+  String get briefViaShare => 'Paylaşımla';
+
+  @override
+  String briefMeta(String source, String time) {
+    return '$source · $time';
+  }
+
+  @override
+  String get briefProblem => 'Sorun';
+
+  @override
+  String get briefWho => 'Kim';
+
+  @override
+  String get briefPain => 'Acı';
+
+  @override
+  String get briefAlternatives => 'Bugünkü çözümler';
+
+  @override
+  String get briefDemand => 'Talep sinyalleri';
+
+  @override
+  String briefStrength(String strength) {
+    String _temp0 = intl.Intl.selectLogic(strength, {
+      'weak': 'zayıf',
+      'medium': 'orta',
+      'strong': 'güçlü',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String briefPricing(String value) {
+    return 'Fiyat: $value';
+  }
+
+  @override
+  String briefGap(String value) {
+    return 'Boşluk: $value';
+  }
+
+  @override
+  String get briefComplaints => 'Şikâyetler';
+
+  @override
+  String get briefRegulatory => 'Düzenleme ve KVKK';
+
+  @override
+  String briefRisk(String value) {
+    return 'Risk: $value';
+  }
+
+  @override
+  String briefMitigation(String value) {
+    return 'Önlem: $value';
+  }
+
+  @override
+  String get briefLegalNote =>
+      'Hukuki görüş değildir. Karardan önce bir uzmana danış.';
+
+  @override
+  String get briefTrends => 'Trendler';
+
+  @override
+  String get briefWeakSignal => 'zayıf sinyal';
+
+  @override
+  String get briefPlatforms => 'Platform seçenekleri';
+
+  @override
+  String briefWhy(String value) {
+    return 'Neden: $value';
+  }
+
+  @override
+  String briefTradeoff(String value) {
+    return 'Bedel: $value';
+  }
+
+  @override
+  String get briefRisks => 'Riskler';
+
+  @override
+  String get briefOpenQuestions => 'Açık sorular';
+
+  @override
+  String briefConfidence(String level) {
+    String _temp0 = intl.Intl.selectLogic(level, {
+      'low': 'düşük',
+      'medium': 'orta',
+      'high': 'yüksek',
+      'other': '',
+    });
+    return 'Güven: $_temp0';
+  }
+
+  @override
+  String get briefSearchLog => 'Arama kaydı';
+
+  @override
+  String get briefEmpty => 'Kayıt yok.';
+
+  @override
+  String briefCount(int count) {
+    return '$count kayıt';
+  }
+
+  @override
+  String get sourceOpenFailed => 'Bağlantı açılamadı.';
+
+  @override
+  String get sourceCopied => 'Adres kopyalandı';
+
+  @override
+  String get briefDecisionAccepted => 'Araştırma dosyası kabul edildi';
+
+  @override
+  String get ruleBackToBrief => 'Araştırma dosyasına dön';
+
+  @override
+  String shareImportFailed(String code) {
+    return 'Paylaşılan dosya içe alınamadı ($code).';
+  }
+
+  @override
+  String briefAccessed(String date) {
+    return 'erişim $date';
+  }
+
+  @override
+  String briefDirection(String direction) {
+    String _temp0 = intl.Intl.selectLogic(direction, {
+      'up': 'yükseliyor',
+      'flat': 'yatay',
+      'down': 'düşüyor',
+      'unknown': 'bilinmiyor',
+      'other': '',
+    });
+    return 'Yön: $_temp0';
+  }
 }

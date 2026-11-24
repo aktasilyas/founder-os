@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/brief/brief_providers.dart';
@@ -8,13 +9,15 @@ import 'package:founder_os/presentation/brief/brief_status_text.dart';
 import 'package:founder_os/presentation/brief/import_flow.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/common/importance_dots.dart';
+import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
 /// Araştırmadaki fikrin odak kartı (A1): etiket, önem, başlık, dosya durumu
-/// satırı; solda "Ajana ver" (dosya gelmiş ya da kabul edilmişse "İncele"),
+/// satırı; solda "Ajana ver" (dosya gelmiş ya da kabul edilmişse, ya da
+/// dosya durumu henüz bilinmiyorsa "İncele"),
 /// sağda "Karar ver".
 class FocusCard extends ConsumerStatefulWidget {
   const FocusCard({
@@ -53,8 +56,13 @@ class _FocusCardState extends ConsumerState<FocusCard> {
     final l = AppLocalizations.of(context);
     final idea = widget.idea;
     final radius = BorderRadius.circular(AppRadius.card);
-    // Okuma hatasında da kart çalışır: dosya yok sayılır, detay hatayı gösterir.
-    final phase = briefPhase(ref.watch(currentBriefProvider(idea.id)).value);
+    // Dosya durumu yalnız değer gelince yazılır: yüklenirken ya da hatada
+    // "bekleniyor" ve "Ajana ver" gösterilmez (yanlış eylem önermesin); hata
+    // kartta görünür, birincil eylem "İncele" olur.
+    final async = ref.watch(currentBriefProvider(idea.id));
+    final failure = async is AsyncError<BriefRecord?> ? async.error : null;
+    final known = failure == null && async.hasValue;
+    final phase = known ? briefPhase(async.value) : null;
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
@@ -88,33 +96,43 @@ class _FocusCardState extends ConsumerState<FocusCard> {
                     color: c.textPrimary,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.s),
-                Row(
-                  children: [
-                    Icon(
-                      LucideIcons.file_text,
-                      size: AppIconSize.s,
-                      color: c.textSecondary,
-                    ),
-                    const SizedBox(width: AppSpacing.s),
-                    Expanded(
-                      child: Text(
-                        briefStatusLine(l, phase),
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: c.textSecondary,
+                if (failure != null) ...[
+                  const SizedBox(height: AppSpacing.s),
+                  LoadFailure(
+                    error: failure,
+                    code: 'brief-load',
+                    onRefresh: () =>
+                        ref.invalidate(currentBriefProvider(idea.id)),
+                  ),
+                ] else if (phase != null) ...[
+                  const SizedBox(height: AppSpacing.s),
+                  Row(
+                    children: [
+                      Icon(
+                        LucideIcons.file_text,
+                        size: AppIconSize.s,
+                        color: c.textSecondary,
+                      ),
+                      const SizedBox(width: AppSpacing.s),
+                      Expanded(
+                        child: Text(
+                          briefStatusLine(l, phase),
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: c.textSecondary,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.m),
                 Row(
                   children: [
                     Expanded(
-                      child: phase.needsAgent
+                      child: phase != null && phase.needsAgent
                           ? PrimaryButton(
                               label: l.handToAgent,
-                              icon: LucideIcons.sparkles,
+                              icon: LucideIcons.sparkle,
                               onPressed: _busy ? null : _handToAgent,
                             )
                           : PrimaryButton(
