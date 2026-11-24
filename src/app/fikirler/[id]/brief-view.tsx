@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { ResearchBrief } from '@/domain/brief';
-import { t } from '@/ui/messages.tr';
+import { sourceLabel, t } from '@/ui/messages.tr';
 
 const SAFE_URL = /^https?:\/\//i;
 
@@ -11,8 +11,14 @@ function Source({ url, accessedAt }: { url: string; accessedAt: string }) {
   return (
     <span className="flex flex-col gap-0.5">
       {SAFE_URL.test(url) ? (
-        <a href={url} target="_blank" rel="noopener noreferrer" className="break-all text-primary underline underline-offset-2 hover:no-underline">
-          {t.briefSourceLink}
+        <a
+          href={url}
+          title={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="break-all text-primary underline underline-offset-2 hover:no-underline"
+        >
+          {sourceLabel(url)}
         </a>
       ) : (
         <span className="break-all">{url}</span>

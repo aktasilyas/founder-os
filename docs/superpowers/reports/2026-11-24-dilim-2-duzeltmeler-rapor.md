@@ -4,12 +4,12 @@ Plan: `docs/superpowers/plans/2026-11-24-dilim-2-duzeltmeler.md`
 
 ## Durum
 
-Sürüyor. Görev 1 bitti; Görev 2 sırada.
+Bitti. A1 ve A2 kapatılabilir.
 
 | Görev | Durum | Doğrulama |
 |---|---|---|
-| 1. Kaynak linki tam bir adres olmalı (A1) | Bitti | `npm run typecheck && npm test`: 102/102; `skill iskeleti şemayla uyumlu` geçti |
-| 2. Kaynak linkinde alan adı görünsün (A2) | Sırada | — |
+| 1. Kaynak linki tam bir adres olmalı (A1) | Bitti (`fc6ef39`) | `npm run typecheck && npm test`: 102/102; `skill iskeleti şemayla uyumlu` geçti |
+| 2. Kaynak linkinde alan adı görünsün (A2) | Bitti | `npm run typecheck && npm test && npm run build`: 103/103, derleme temiz. Tarayıcıda geçici veritabanıyla bakıldı: link metinleri `reddit.com` ve `news.ycombinator.com`, tam adres `title` içinde, `rel="noopener noreferrer"` değişmedi. Geçici veritabanı silindi |
 
 ## Plandan sapmalar
 

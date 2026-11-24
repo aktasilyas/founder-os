@@ -149,6 +149,16 @@ export const t = {
   decideAfterAccept: 'Kararını kendi gerekçenle yaz. Öneriden kopyalanmaz.',
 } as const;
 
+/** Kaynak linkinin görünen metni: alan adı (baştaki "www." atılır); ayrıştırılamazsa "kaynak". */
+export function sourceLabel(url: string): string {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./i, '');
+    return host || t.briefSourceLink;
+  } catch {
+    return t.briefSourceLink;
+  }
+}
+
 export const researchHandoffPrompt = (ideaId: string) =>
   `idea-research skill'ini kullanarak ${ideaId} kimlikli fikri araştır ve dosyayı gönder.`;
 
