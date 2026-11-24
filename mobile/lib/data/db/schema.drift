@@ -1,0 +1,80 @@
+import 'converters.dart';
+
+CREATE TABLE users (
+  id TEXT NOT NULL PRIMARY KEY,
+  name TEXT NOT NULL,
+  created_at INTEGER NOT NULL MAPPED BY `const UtcMillisConverter()`
+) AS UserRow;
+
+CREATE TABLE ideas (
+  id TEXT NOT NULL PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  pitch TEXT NOT NULL DEFAULT '',
+  importance INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pool',
+  revisit_at INTEGER MAPPED BY `const UtcMillisConverter()`,
+  project_id TEXT,
+  created_at INTEGER NOT NULL MAPPED BY `const UtcMillisConverter()`,
+  pooled_at INTEGER NOT NULL MAPPED BY `const UtcMillisConverter()`,
+  research_started_at INTEGER MAPPED BY `const UtcMillisConverter()`,
+  decided_at INTEGER MAPPED BY `const UtcMillisConverter()`,
+  FOREIGN KEY (owner_id) REFERENCES users (id),
+  CONSTRAINT ideas_title_len CHECK (length(trim(title)) BETWEEN 1 AND 120),
+  CONSTRAINT ideas_importance CHECK (importance BETWEEN 1 AND 3),
+  CONSTRAINT ideas_status CHECK (status IN ('pool', 'researching', 'go', 'no_go', 'parked')),
+  CONSTRAINT ideas_decided_at CHECK ((status IN ('go', 'no_go', 'parked')) = (decided_at IS NOT NULL)),
+  CONSTRAINT ideas_research_started CHECK (status <> 'researching' OR research_started_at IS NOT NULL)
+) AS IdeaRow;
+
+CREATE INDEX ideas_owner_status_idx ON ideas (owner_id, status);
+
+CREATE TABLE decisions (
+  id TEXT NOT NULL PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  idea_id TEXT,
+  project_id TEXT,
+  category TEXT NOT NULL,
+  question TEXT NOT NULL,
+  choice TEXT NOT NULL,
+  rationale TEXT NOT NULL,
+  alternatives TEXT NOT NULL DEFAULT '[]',
+  status TEXT NOT NULL DEFAULT 'accepted',
+  superseded_by TEXT,
+  decided_at INTEGER NOT NULL MAPPED BY `const UtcMillisConverter()`,
+  FOREIGN KEY (owner_id) REFERENCES users (id),
+  FOREIGN KEY (idea_id) REFERENCES ideas (id),
+  FOREIGN KEY (superseded_by) REFERENCES decisions (id),
+  CONSTRAINT decisions_category CHECK (category IN ('idea', 'product', 'scope', 'tech', 'tool', 'pricing', 'other')),
+  CONSTRAINT decisions_status CHECK (status IN ('accepted', 'superseded')),
+  CONSTRAINT decisions_rationale CHECK (length(trim(rationale)) > 0),
+  CONSTRAINT decisions_superseded CHECK ((status = 'superseded') = (superseded_by IS NOT NULL)),
+  CONSTRAINT decisions_target CHECK (idea_id IS NOT NULL OR project_id IS NOT NULL)
+) AS DecisionRow;
+
+CREATE INDEX decisions_owner_idea_idx ON decisions (owner_id, idea_id);
+
+CREATE TABLE events (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  owner_id TEXT NOT NULL,
+  idea_id TEXT,
+  project_id TEXT,
+  actor TEXT NOT NULL,
+  type TEXT NOT NULL,
+  payload TEXT NOT NULL DEFAULT '{}',
+  created_at INTEGER NOT NULL MAPPED BY `const UtcMillisConverter()`,
+  FOREIGN KEY (owner_id) REFERENCES users (id),
+  CONSTRAINT events_actor CHECK (actor IN ('user', 'system', 'agent'))
+) AS EventRow;
+
+CREATE INDEX events_owner_created_idx ON events (owner_id, created_at);
+
+CREATE TRIGGER events_no_update BEFORE UPDATE ON events
+BEGIN
+  SELECT RAISE(ABORT, 'events are append-only');
+END;
+
+CREATE TRIGGER events_no_delete BEFORE DELETE ON events
+BEGIN
+  SELECT RAISE(ABORT, 'events are append-only');
+END;

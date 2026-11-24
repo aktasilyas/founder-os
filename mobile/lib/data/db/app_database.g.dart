@@ -1,0 +1,3355 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'app_database.dart';
+
+// ignore_for_file: type=lint
+class Users extends Table with TableInfo<Users, UserRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  Users(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+        $customConstraints: 'NOT NULL',
+      ).withConverter<DateTime>(Users.$convertercreatedAt);
+  @override
+  List<GeneratedColumn> get $columns => [id, name, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'users';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UserRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  UserRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UserRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      createdAt: Users.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  Users createAlias(String alias) {
+    return Users(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const UtcMillisConverter();
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class UserRow extends DataClass implements Insertable<UserRow> {
+  final String id;
+  final String name;
+  final DateTime createdAt;
+  const UserRow({
+    required this.id,
+    required this.name,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    {
+      map['created_at'] = Variable<int>(
+        Users.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    return map;
+  }
+
+  UsersCompanion toCompanion(bool nullToAbsent) {
+    return UsersCompanion(
+      id: Value(id),
+      name: Value(name),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory UserRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UserRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      createdAt: serializer.fromJson<DateTime>(json['created_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'created_at': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  UserRow copyWith({String? id, String? name, DateTime? createdAt}) => UserRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  UserRow copyWithCompanion(UsersCompanion data) {
+    return UserRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.createdAt == this.createdAt);
+}
+
+class UsersCompanion extends UpdateCompanion<UserRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const UsersCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UsersCompanion.insert({
+    required String id,
+    required String name,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAt = Value(createdAt);
+  static Insertable<UserRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UsersCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return UsersCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        Users.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UsersCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class Ideas extends Table with TableInfo<Ideas, IdeaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  Ideas(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _ownerIdMeta = const VerificationMeta(
+    'ownerId',
+  );
+  late final GeneratedColumn<String> ownerId = GeneratedColumn<String>(
+    'owner_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _pitchMeta = const VerificationMeta('pitch');
+  late final GeneratedColumn<String> pitch = GeneratedColumn<String>(
+    'pitch',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT \'\'',
+    defaultValue: const CustomExpression('\'\''),
+  );
+  static const VerificationMeta _importanceMeta = const VerificationMeta(
+    'importance',
+  );
+  late final GeneratedColumn<int> importance = GeneratedColumn<int>(
+    'importance',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT \'pool\'',
+    defaultValue: const CustomExpression('\'pool\''),
+  );
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> revisitAt =
+      GeneratedColumn<int>(
+        'revisit_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        $customConstraints: '',
+      ).withConverter<DateTime?>(Ideas.$converterrevisitAtn);
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
+    'project_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+        $customConstraints: 'NOT NULL',
+      ).withConverter<DateTime>(Ideas.$convertercreatedAt);
+  late final GeneratedColumnWithTypeConverter<DateTime, int> pooledAt =
+      GeneratedColumn<int>(
+        'pooled_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+        $customConstraints: 'NOT NULL',
+      ).withConverter<DateTime>(Ideas.$converterpooledAt);
+  late final GeneratedColumnWithTypeConverter<DateTime?, int>
+  researchStartedAt = GeneratedColumn<int>(
+    'research_started_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  ).withConverter<DateTime?>(Ideas.$converterresearchStartedAtn);
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> decidedAt =
+      GeneratedColumn<int>(
+        'decided_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        $customConstraints: '',
+      ).withConverter<DateTime?>(Ideas.$converterdecidedAtn);
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    ownerId,
+    title,
+    pitch,
+    importance,
+    status,
+    revisitAt,
+    projectId,
+    createdAt,
+    pooledAt,
+    researchStartedAt,
+    decidedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ideas';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<IdeaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('owner_id')) {
+      context.handle(
+        _ownerIdMeta,
+        ownerId.isAcceptableOrUnknown(data['owner_id']!, _ownerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('pitch')) {
+      context.handle(
+        _pitchMeta,
+        pitch.isAcceptableOrUnknown(data['pitch']!, _pitchMeta),
+      );
+    }
+    if (data.containsKey('importance')) {
+      context.handle(
+        _importanceMeta,
+        importance.isAcceptableOrUnknown(data['importance']!, _importanceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_importanceMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  IdeaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return IdeaRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      ownerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      pitch: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pitch'],
+      )!,
+      importance: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}importance'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      revisitAt: Ideas.$converterrevisitAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}revisit_at'],
+        ),
+      ),
+      projectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}project_id'],
+      ),
+      createdAt: Ideas.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      pooledAt: Ideas.$converterpooledAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}pooled_at'],
+        )!,
+      ),
+      researchStartedAt: Ideas.$converterresearchStartedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}research_started_at'],
+        ),
+      ),
+      decidedAt: Ideas.$converterdecidedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}decided_at'],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Ideas createAlias(String alias) {
+    return Ideas(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterrevisitAt =
+      const UtcMillisConverter();
+  static TypeConverter<DateTime?, int?> $converterrevisitAtn =
+      NullAwareTypeConverter.wrap($converterrevisitAt);
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const UtcMillisConverter();
+  static TypeConverter<DateTime, int> $converterpooledAt =
+      const UtcMillisConverter();
+  static TypeConverter<DateTime, int> $converterresearchStartedAt =
+      const UtcMillisConverter();
+  static TypeConverter<DateTime?, int?> $converterresearchStartedAtn =
+      NullAwareTypeConverter.wrap($converterresearchStartedAt);
+  static TypeConverter<DateTime, int> $converterdecidedAt =
+      const UtcMillisConverter();
+  static TypeConverter<DateTime?, int?> $converterdecidedAtn =
+      NullAwareTypeConverter.wrap($converterdecidedAt);
+  @override
+  List<String> get customConstraints => const [
+    'FOREIGN KEY(owner_id)REFERENCES users(id)',
+    'CONSTRAINT ideas_title_len CHECK(length(trim(title)) BETWEEN 1 AND 120)',
+    'CONSTRAINT ideas_importance CHECK(importance BETWEEN 1 AND 3)',
+    'CONSTRAINT ideas_status CHECK(status IN (\'pool\', \'researching\', \'go\', \'no_go\', \'parked\'))',
+    'CONSTRAINT ideas_decided_at CHECK((status IN (\'go\', \'no_go\', \'parked\'))=(decided_at IS NOT NULL))',
+    'CONSTRAINT ideas_research_started CHECK(status <> \'researching\' OR research_started_at IS NOT NULL)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class IdeaRow extends DataClass implements Insertable<IdeaRow> {
+  final String id;
+  final String ownerId;
+  final String title;
+  final String pitch;
+  final int importance;
+  final String status;
+  final DateTime? revisitAt;
+  final String? projectId;
+  final DateTime createdAt;
+  final DateTime pooledAt;
+  final DateTime? researchStartedAt;
+  final DateTime? decidedAt;
+  const IdeaRow({
+    required this.id,
+    required this.ownerId,
+    required this.title,
+    required this.pitch,
+    required this.importance,
+    required this.status,
+    this.revisitAt,
+    this.projectId,
+    required this.createdAt,
+    required this.pooledAt,
+    this.researchStartedAt,
+    this.decidedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['owner_id'] = Variable<String>(ownerId);
+    map['title'] = Variable<String>(title);
+    map['pitch'] = Variable<String>(pitch);
+    map['importance'] = Variable<int>(importance);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || revisitAt != null) {
+      map['revisit_at'] = Variable<int>(
+        Ideas.$converterrevisitAtn.toSql(revisitAt),
+      );
+    }
+    if (!nullToAbsent || projectId != null) {
+      map['project_id'] = Variable<String>(projectId);
+    }
+    {
+      map['created_at'] = Variable<int>(
+        Ideas.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['pooled_at'] = Variable<int>(
+        Ideas.$converterpooledAt.toSql(pooledAt),
+      );
+    }
+    if (!nullToAbsent || researchStartedAt != null) {
+      map['research_started_at'] = Variable<int>(
+        Ideas.$converterresearchStartedAtn.toSql(researchStartedAt),
+      );
+    }
+    if (!nullToAbsent || decidedAt != null) {
+      map['decided_at'] = Variable<int>(
+        Ideas.$converterdecidedAtn.toSql(decidedAt),
+      );
+    }
+    return map;
+  }
+
+  IdeasCompanion toCompanion(bool nullToAbsent) {
+    return IdeasCompanion(
+      id: Value(id),
+      ownerId: Value(ownerId),
+      title: Value(title),
+      pitch: Value(pitch),
+      importance: Value(importance),
+      status: Value(status),
+      revisitAt: revisitAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(revisitAt),
+      projectId: projectId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(projectId),
+      createdAt: Value(createdAt),
+      pooledAt: Value(pooledAt),
+      researchStartedAt: researchStartedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(researchStartedAt),
+      decidedAt: decidedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(decidedAt),
+    );
+  }
+
+  factory IdeaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return IdeaRow(
+      id: serializer.fromJson<String>(json['id']),
+      ownerId: serializer.fromJson<String>(json['owner_id']),
+      title: serializer.fromJson<String>(json['title']),
+      pitch: serializer.fromJson<String>(json['pitch']),
+      importance: serializer.fromJson<int>(json['importance']),
+      status: serializer.fromJson<String>(json['status']),
+      revisitAt: serializer.fromJson<DateTime?>(json['revisit_at']),
+      projectId: serializer.fromJson<String?>(json['project_id']),
+      createdAt: serializer.fromJson<DateTime>(json['created_at']),
+      pooledAt: serializer.fromJson<DateTime>(json['pooled_at']),
+      researchStartedAt: serializer.fromJson<DateTime?>(
+        json['research_started_at'],
+      ),
+      decidedAt: serializer.fromJson<DateTime?>(json['decided_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'owner_id': serializer.toJson<String>(ownerId),
+      'title': serializer.toJson<String>(title),
+      'pitch': serializer.toJson<String>(pitch),
+      'importance': serializer.toJson<int>(importance),
+      'status': serializer.toJson<String>(status),
+      'revisit_at': serializer.toJson<DateTime?>(revisitAt),
+      'project_id': serializer.toJson<String?>(projectId),
+      'created_at': serializer.toJson<DateTime>(createdAt),
+      'pooled_at': serializer.toJson<DateTime>(pooledAt),
+      'research_started_at': serializer.toJson<DateTime?>(researchStartedAt),
+      'decided_at': serializer.toJson<DateTime?>(decidedAt),
+    };
+  }
+
+  IdeaRow copyWith({
+    String? id,
+    String? ownerId,
+    String? title,
+    String? pitch,
+    int? importance,
+    String? status,
+    Value<DateTime?> revisitAt = const Value.absent(),
+    Value<String?> projectId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? pooledAt,
+    Value<DateTime?> researchStartedAt = const Value.absent(),
+    Value<DateTime?> decidedAt = const Value.absent(),
+  }) => IdeaRow(
+    id: id ?? this.id,
+    ownerId: ownerId ?? this.ownerId,
+    title: title ?? this.title,
+    pitch: pitch ?? this.pitch,
+    importance: importance ?? this.importance,
+    status: status ?? this.status,
+    revisitAt: revisitAt.present ? revisitAt.value : this.revisitAt,
+    projectId: projectId.present ? projectId.value : this.projectId,
+    createdAt: createdAt ?? this.createdAt,
+    pooledAt: pooledAt ?? this.pooledAt,
+    researchStartedAt: researchStartedAt.present
+        ? researchStartedAt.value
+        : this.researchStartedAt,
+    decidedAt: decidedAt.present ? decidedAt.value : this.decidedAt,
+  );
+  IdeaRow copyWithCompanion(IdeasCompanion data) {
+    return IdeaRow(
+      id: data.id.present ? data.id.value : this.id,
+      ownerId: data.ownerId.present ? data.ownerId.value : this.ownerId,
+      title: data.title.present ? data.title.value : this.title,
+      pitch: data.pitch.present ? data.pitch.value : this.pitch,
+      importance: data.importance.present
+          ? data.importance.value
+          : this.importance,
+      status: data.status.present ? data.status.value : this.status,
+      revisitAt: data.revisitAt.present ? data.revisitAt.value : this.revisitAt,
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      pooledAt: data.pooledAt.present ? data.pooledAt.value : this.pooledAt,
+      researchStartedAt: data.researchStartedAt.present
+          ? data.researchStartedAt.value
+          : this.researchStartedAt,
+      decidedAt: data.decidedAt.present ? data.decidedAt.value : this.decidedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('IdeaRow(')
+          ..write('id: $id, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('title: $title, ')
+          ..write('pitch: $pitch, ')
+          ..write('importance: $importance, ')
+          ..write('status: $status, ')
+          ..write('revisitAt: $revisitAt, ')
+          ..write('projectId: $projectId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('pooledAt: $pooledAt, ')
+          ..write('researchStartedAt: $researchStartedAt, ')
+          ..write('decidedAt: $decidedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    ownerId,
+    title,
+    pitch,
+    importance,
+    status,
+    revisitAt,
+    projectId,
+    createdAt,
+    pooledAt,
+    researchStartedAt,
+    decidedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is IdeaRow &&
+          other.id == this.id &&
+          other.ownerId == this.ownerId &&
+          other.title == this.title &&
+          other.pitch == this.pitch &&
+          other.importance == this.importance &&
+          other.status == this.status &&
+          other.revisitAt == this.revisitAt &&
+          other.projectId == this.projectId &&
+          other.createdAt == this.createdAt &&
+          other.pooledAt == this.pooledAt &&
+          other.researchStartedAt == this.researchStartedAt &&
+          other.decidedAt == this.decidedAt);
+}
+
+class IdeasCompanion extends UpdateCompanion<IdeaRow> {
+  final Value<String> id;
+  final Value<String> ownerId;
+  final Value<String> title;
+  final Value<String> pitch;
+  final Value<int> importance;
+  final Value<String> status;
+  final Value<DateTime?> revisitAt;
+  final Value<String?> projectId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> pooledAt;
+  final Value<DateTime?> researchStartedAt;
+  final Value<DateTime?> decidedAt;
+  final Value<int> rowid;
+  const IdeasCompanion({
+    this.id = const Value.absent(),
+    this.ownerId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.pitch = const Value.absent(),
+    this.importance = const Value.absent(),
+    this.status = const Value.absent(),
+    this.revisitAt = const Value.absent(),
+    this.projectId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.pooledAt = const Value.absent(),
+    this.researchStartedAt = const Value.absent(),
+    this.decidedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  IdeasCompanion.insert({
+    required String id,
+    required String ownerId,
+    required String title,
+    this.pitch = const Value.absent(),
+    required int importance,
+    this.status = const Value.absent(),
+    this.revisitAt = const Value.absent(),
+    this.projectId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime pooledAt,
+    this.researchStartedAt = const Value.absent(),
+    this.decidedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       ownerId = Value(ownerId),
+       title = Value(title),
+       importance = Value(importance),
+       createdAt = Value(createdAt),
+       pooledAt = Value(pooledAt);
+  static Insertable<IdeaRow> custom({
+    Expression<String>? id,
+    Expression<String>? ownerId,
+    Expression<String>? title,
+    Expression<String>? pitch,
+    Expression<int>? importance,
+    Expression<String>? status,
+    Expression<int>? revisitAt,
+    Expression<String>? projectId,
+    Expression<int>? createdAt,
+    Expression<int>? pooledAt,
+    Expression<int>? researchStartedAt,
+    Expression<int>? decidedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ownerId != null) 'owner_id': ownerId,
+      if (title != null) 'title': title,
+      if (pitch != null) 'pitch': pitch,
+      if (importance != null) 'importance': importance,
+      if (status != null) 'status': status,
+      if (revisitAt != null) 'revisit_at': revisitAt,
+      if (projectId != null) 'project_id': projectId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (pooledAt != null) 'pooled_at': pooledAt,
+      if (researchStartedAt != null) 'research_started_at': researchStartedAt,
+      if (decidedAt != null) 'decided_at': decidedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  IdeasCompanion copyWith({
+    Value<String>? id,
+    Value<String>? ownerId,
+    Value<String>? title,
+    Value<String>? pitch,
+    Value<int>? importance,
+    Value<String>? status,
+    Value<DateTime?>? revisitAt,
+    Value<String?>? projectId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? pooledAt,
+    Value<DateTime?>? researchStartedAt,
+    Value<DateTime?>? decidedAt,
+    Value<int>? rowid,
+  }) {
+    return IdeasCompanion(
+      id: id ?? this.id,
+      ownerId: ownerId ?? this.ownerId,
+      title: title ?? this.title,
+      pitch: pitch ?? this.pitch,
+      importance: importance ?? this.importance,
+      status: status ?? this.status,
+      revisitAt: revisitAt ?? this.revisitAt,
+      projectId: projectId ?? this.projectId,
+      createdAt: createdAt ?? this.createdAt,
+      pooledAt: pooledAt ?? this.pooledAt,
+      researchStartedAt: researchStartedAt ?? this.researchStartedAt,
+      decidedAt: decidedAt ?? this.decidedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (ownerId.present) {
+      map['owner_id'] = Variable<String>(ownerId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (pitch.present) {
+      map['pitch'] = Variable<String>(pitch.value);
+    }
+    if (importance.present) {
+      map['importance'] = Variable<int>(importance.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (revisitAt.present) {
+      map['revisit_at'] = Variable<int>(
+        Ideas.$converterrevisitAtn.toSql(revisitAt.value),
+      );
+    }
+    if (projectId.present) {
+      map['project_id'] = Variable<String>(projectId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        Ideas.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (pooledAt.present) {
+      map['pooled_at'] = Variable<int>(
+        Ideas.$converterpooledAt.toSql(pooledAt.value),
+      );
+    }
+    if (researchStartedAt.present) {
+      map['research_started_at'] = Variable<int>(
+        Ideas.$converterresearchStartedAtn.toSql(researchStartedAt.value),
+      );
+    }
+    if (decidedAt.present) {
+      map['decided_at'] = Variable<int>(
+        Ideas.$converterdecidedAtn.toSql(decidedAt.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('IdeasCompanion(')
+          ..write('id: $id, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('title: $title, ')
+          ..write('pitch: $pitch, ')
+          ..write('importance: $importance, ')
+          ..write('status: $status, ')
+          ..write('revisitAt: $revisitAt, ')
+          ..write('projectId: $projectId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('pooledAt: $pooledAt, ')
+          ..write('researchStartedAt: $researchStartedAt, ')
+          ..write('decidedAt: $decidedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class Decisions extends Table with TableInfo<Decisions, DecisionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  Decisions(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _ownerIdMeta = const VerificationMeta(
+    'ownerId',
+  );
+  late final GeneratedColumn<String> ownerId = GeneratedColumn<String>(
+    'owner_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _ideaIdMeta = const VerificationMeta('ideaId');
+  late final GeneratedColumn<String> ideaId = GeneratedColumn<String>(
+    'idea_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
+    'project_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _questionMeta = const VerificationMeta(
+    'question',
+  );
+  late final GeneratedColumn<String> question = GeneratedColumn<String>(
+    'question',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _choiceMeta = const VerificationMeta('choice');
+  late final GeneratedColumn<String> choice = GeneratedColumn<String>(
+    'choice',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _rationaleMeta = const VerificationMeta(
+    'rationale',
+  );
+  late final GeneratedColumn<String> rationale = GeneratedColumn<String>(
+    'rationale',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _alternativesMeta = const VerificationMeta(
+    'alternatives',
+  );
+  late final GeneratedColumn<String> alternatives = GeneratedColumn<String>(
+    'alternatives',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT \'[]\'',
+    defaultValue: const CustomExpression('\'[]\''),
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT \'accepted\'',
+    defaultValue: const CustomExpression('\'accepted\''),
+  );
+  static const VerificationMeta _supersededByMeta = const VerificationMeta(
+    'supersededBy',
+  );
+  late final GeneratedColumn<String> supersededBy = GeneratedColumn<String>(
+    'superseded_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  late final GeneratedColumnWithTypeConverter<DateTime, int> decidedAt =
+      GeneratedColumn<int>(
+        'decided_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+        $customConstraints: 'NOT NULL',
+      ).withConverter<DateTime>(Decisions.$converterdecidedAt);
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    ownerId,
+    ideaId,
+    projectId,
+    category,
+    question,
+    choice,
+    rationale,
+    alternatives,
+    status,
+    supersededBy,
+    decidedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'decisions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DecisionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('owner_id')) {
+      context.handle(
+        _ownerIdMeta,
+        ownerId.isAcceptableOrUnknown(data['owner_id']!, _ownerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerIdMeta);
+    }
+    if (data.containsKey('idea_id')) {
+      context.handle(
+        _ideaIdMeta,
+        ideaId.isAcceptableOrUnknown(data['idea_id']!, _ideaIdMeta),
+      );
+    }
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryMeta);
+    }
+    if (data.containsKey('question')) {
+      context.handle(
+        _questionMeta,
+        question.isAcceptableOrUnknown(data['question']!, _questionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_questionMeta);
+    }
+    if (data.containsKey('choice')) {
+      context.handle(
+        _choiceMeta,
+        choice.isAcceptableOrUnknown(data['choice']!, _choiceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_choiceMeta);
+    }
+    if (data.containsKey('rationale')) {
+      context.handle(
+        _rationaleMeta,
+        rationale.isAcceptableOrUnknown(data['rationale']!, _rationaleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rationaleMeta);
+    }
+    if (data.containsKey('alternatives')) {
+      context.handle(
+        _alternativesMeta,
+        alternatives.isAcceptableOrUnknown(
+          data['alternatives']!,
+          _alternativesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('superseded_by')) {
+      context.handle(
+        _supersededByMeta,
+        supersededBy.isAcceptableOrUnknown(
+          data['superseded_by']!,
+          _supersededByMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DecisionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DecisionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      ownerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_id'],
+      )!,
+      ideaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}idea_id'],
+      ),
+      projectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}project_id'],
+      ),
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      question: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}question'],
+      )!,
+      choice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}choice'],
+      )!,
+      rationale: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rationale'],
+      )!,
+      alternatives: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}alternatives'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      supersededBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}superseded_by'],
+      ),
+      decidedAt: Decisions.$converterdecidedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}decided_at'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  Decisions createAlias(String alias) {
+    return Decisions(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterdecidedAt =
+      const UtcMillisConverter();
+  @override
+  List<String> get customConstraints => const [
+    'FOREIGN KEY(owner_id)REFERENCES users(id)',
+    'FOREIGN KEY(idea_id)REFERENCES ideas(id)',
+    'FOREIGN KEY(superseded_by)REFERENCES decisions(id)',
+    'CONSTRAINT decisions_category CHECK(category IN (\'idea\', \'product\', \'scope\', \'tech\', \'tool\', \'pricing\', \'other\'))',
+    'CONSTRAINT decisions_status CHECK(status IN (\'accepted\', \'superseded\'))',
+    'CONSTRAINT decisions_rationale CHECK(length(trim(rationale)) > 0)',
+    'CONSTRAINT decisions_superseded CHECK((status = \'superseded\')=(superseded_by IS NOT NULL))',
+    'CONSTRAINT decisions_target CHECK(idea_id IS NOT NULL OR project_id IS NOT NULL)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class DecisionRow extends DataClass implements Insertable<DecisionRow> {
+  final String id;
+  final String ownerId;
+  final String? ideaId;
+  final String? projectId;
+  final String category;
+  final String question;
+  final String choice;
+  final String rationale;
+  final String alternatives;
+  final String status;
+  final String? supersededBy;
+  final DateTime decidedAt;
+  const DecisionRow({
+    required this.id,
+    required this.ownerId,
+    this.ideaId,
+    this.projectId,
+    required this.category,
+    required this.question,
+    required this.choice,
+    required this.rationale,
+    required this.alternatives,
+    required this.status,
+    this.supersededBy,
+    required this.decidedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['owner_id'] = Variable<String>(ownerId);
+    if (!nullToAbsent || ideaId != null) {
+      map['idea_id'] = Variable<String>(ideaId);
+    }
+    if (!nullToAbsent || projectId != null) {
+      map['project_id'] = Variable<String>(projectId);
+    }
+    map['category'] = Variable<String>(category);
+    map['question'] = Variable<String>(question);
+    map['choice'] = Variable<String>(choice);
+    map['rationale'] = Variable<String>(rationale);
+    map['alternatives'] = Variable<String>(alternatives);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || supersededBy != null) {
+      map['superseded_by'] = Variable<String>(supersededBy);
+    }
+    {
+      map['decided_at'] = Variable<int>(
+        Decisions.$converterdecidedAt.toSql(decidedAt),
+      );
+    }
+    return map;
+  }
+
+  DecisionsCompanion toCompanion(bool nullToAbsent) {
+    return DecisionsCompanion(
+      id: Value(id),
+      ownerId: Value(ownerId),
+      ideaId: ideaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ideaId),
+      projectId: projectId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(projectId),
+      category: Value(category),
+      question: Value(question),
+      choice: Value(choice),
+      rationale: Value(rationale),
+      alternatives: Value(alternatives),
+      status: Value(status),
+      supersededBy: supersededBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(supersededBy),
+      decidedAt: Value(decidedAt),
+    );
+  }
+
+  factory DecisionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DecisionRow(
+      id: serializer.fromJson<String>(json['id']),
+      ownerId: serializer.fromJson<String>(json['owner_id']),
+      ideaId: serializer.fromJson<String?>(json['idea_id']),
+      projectId: serializer.fromJson<String?>(json['project_id']),
+      category: serializer.fromJson<String>(json['category']),
+      question: serializer.fromJson<String>(json['question']),
+      choice: serializer.fromJson<String>(json['choice']),
+      rationale: serializer.fromJson<String>(json['rationale']),
+      alternatives: serializer.fromJson<String>(json['alternatives']),
+      status: serializer.fromJson<String>(json['status']),
+      supersededBy: serializer.fromJson<String?>(json['superseded_by']),
+      decidedAt: serializer.fromJson<DateTime>(json['decided_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'owner_id': serializer.toJson<String>(ownerId),
+      'idea_id': serializer.toJson<String?>(ideaId),
+      'project_id': serializer.toJson<String?>(projectId),
+      'category': serializer.toJson<String>(category),
+      'question': serializer.toJson<String>(question),
+      'choice': serializer.toJson<String>(choice),
+      'rationale': serializer.toJson<String>(rationale),
+      'alternatives': serializer.toJson<String>(alternatives),
+      'status': serializer.toJson<String>(status),
+      'superseded_by': serializer.toJson<String?>(supersededBy),
+      'decided_at': serializer.toJson<DateTime>(decidedAt),
+    };
+  }
+
+  DecisionRow copyWith({
+    String? id,
+    String? ownerId,
+    Value<String?> ideaId = const Value.absent(),
+    Value<String?> projectId = const Value.absent(),
+    String? category,
+    String? question,
+    String? choice,
+    String? rationale,
+    String? alternatives,
+    String? status,
+    Value<String?> supersededBy = const Value.absent(),
+    DateTime? decidedAt,
+  }) => DecisionRow(
+    id: id ?? this.id,
+    ownerId: ownerId ?? this.ownerId,
+    ideaId: ideaId.present ? ideaId.value : this.ideaId,
+    projectId: projectId.present ? projectId.value : this.projectId,
+    category: category ?? this.category,
+    question: question ?? this.question,
+    choice: choice ?? this.choice,
+    rationale: rationale ?? this.rationale,
+    alternatives: alternatives ?? this.alternatives,
+    status: status ?? this.status,
+    supersededBy: supersededBy.present ? supersededBy.value : this.supersededBy,
+    decidedAt: decidedAt ?? this.decidedAt,
+  );
+  DecisionRow copyWithCompanion(DecisionsCompanion data) {
+    return DecisionRow(
+      id: data.id.present ? data.id.value : this.id,
+      ownerId: data.ownerId.present ? data.ownerId.value : this.ownerId,
+      ideaId: data.ideaId.present ? data.ideaId.value : this.ideaId,
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      category: data.category.present ? data.category.value : this.category,
+      question: data.question.present ? data.question.value : this.question,
+      choice: data.choice.present ? data.choice.value : this.choice,
+      rationale: data.rationale.present ? data.rationale.value : this.rationale,
+      alternatives: data.alternatives.present
+          ? data.alternatives.value
+          : this.alternatives,
+      status: data.status.present ? data.status.value : this.status,
+      supersededBy: data.supersededBy.present
+          ? data.supersededBy.value
+          : this.supersededBy,
+      decidedAt: data.decidedAt.present ? data.decidedAt.value : this.decidedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DecisionRow(')
+          ..write('id: $id, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('ideaId: $ideaId, ')
+          ..write('projectId: $projectId, ')
+          ..write('category: $category, ')
+          ..write('question: $question, ')
+          ..write('choice: $choice, ')
+          ..write('rationale: $rationale, ')
+          ..write('alternatives: $alternatives, ')
+          ..write('status: $status, ')
+          ..write('supersededBy: $supersededBy, ')
+          ..write('decidedAt: $decidedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    ownerId,
+    ideaId,
+    projectId,
+    category,
+    question,
+    choice,
+    rationale,
+    alternatives,
+    status,
+    supersededBy,
+    decidedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DecisionRow &&
+          other.id == this.id &&
+          other.ownerId == this.ownerId &&
+          other.ideaId == this.ideaId &&
+          other.projectId == this.projectId &&
+          other.category == this.category &&
+          other.question == this.question &&
+          other.choice == this.choice &&
+          other.rationale == this.rationale &&
+          other.alternatives == this.alternatives &&
+          other.status == this.status &&
+          other.supersededBy == this.supersededBy &&
+          other.decidedAt == this.decidedAt);
+}
+
+class DecisionsCompanion extends UpdateCompanion<DecisionRow> {
+  final Value<String> id;
+  final Value<String> ownerId;
+  final Value<String?> ideaId;
+  final Value<String?> projectId;
+  final Value<String> category;
+  final Value<String> question;
+  final Value<String> choice;
+  final Value<String> rationale;
+  final Value<String> alternatives;
+  final Value<String> status;
+  final Value<String?> supersededBy;
+  final Value<DateTime> decidedAt;
+  final Value<int> rowid;
+  const DecisionsCompanion({
+    this.id = const Value.absent(),
+    this.ownerId = const Value.absent(),
+    this.ideaId = const Value.absent(),
+    this.projectId = const Value.absent(),
+    this.category = const Value.absent(),
+    this.question = const Value.absent(),
+    this.choice = const Value.absent(),
+    this.rationale = const Value.absent(),
+    this.alternatives = const Value.absent(),
+    this.status = const Value.absent(),
+    this.supersededBy = const Value.absent(),
+    this.decidedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DecisionsCompanion.insert({
+    required String id,
+    required String ownerId,
+    this.ideaId = const Value.absent(),
+    this.projectId = const Value.absent(),
+    required String category,
+    required String question,
+    required String choice,
+    required String rationale,
+    this.alternatives = const Value.absent(),
+    this.status = const Value.absent(),
+    this.supersededBy = const Value.absent(),
+    required DateTime decidedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       ownerId = Value(ownerId),
+       category = Value(category),
+       question = Value(question),
+       choice = Value(choice),
+       rationale = Value(rationale),
+       decidedAt = Value(decidedAt);
+  static Insertable<DecisionRow> custom({
+    Expression<String>? id,
+    Expression<String>? ownerId,
+    Expression<String>? ideaId,
+    Expression<String>? projectId,
+    Expression<String>? category,
+    Expression<String>? question,
+    Expression<String>? choice,
+    Expression<String>? rationale,
+    Expression<String>? alternatives,
+    Expression<String>? status,
+    Expression<String>? supersededBy,
+    Expression<int>? decidedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ownerId != null) 'owner_id': ownerId,
+      if (ideaId != null) 'idea_id': ideaId,
+      if (projectId != null) 'project_id': projectId,
+      if (category != null) 'category': category,
+      if (question != null) 'question': question,
+      if (choice != null) 'choice': choice,
+      if (rationale != null) 'rationale': rationale,
+      if (alternatives != null) 'alternatives': alternatives,
+      if (status != null) 'status': status,
+      if (supersededBy != null) 'superseded_by': supersededBy,
+      if (decidedAt != null) 'decided_at': decidedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DecisionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? ownerId,
+    Value<String?>? ideaId,
+    Value<String?>? projectId,
+    Value<String>? category,
+    Value<String>? question,
+    Value<String>? choice,
+    Value<String>? rationale,
+    Value<String>? alternatives,
+    Value<String>? status,
+    Value<String?>? supersededBy,
+    Value<DateTime>? decidedAt,
+    Value<int>? rowid,
+  }) {
+    return DecisionsCompanion(
+      id: id ?? this.id,
+      ownerId: ownerId ?? this.ownerId,
+      ideaId: ideaId ?? this.ideaId,
+      projectId: projectId ?? this.projectId,
+      category: category ?? this.category,
+      question: question ?? this.question,
+      choice: choice ?? this.choice,
+      rationale: rationale ?? this.rationale,
+      alternatives: alternatives ?? this.alternatives,
+      status: status ?? this.status,
+      supersededBy: supersededBy ?? this.supersededBy,
+      decidedAt: decidedAt ?? this.decidedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (ownerId.present) {
+      map['owner_id'] = Variable<String>(ownerId.value);
+    }
+    if (ideaId.present) {
+      map['idea_id'] = Variable<String>(ideaId.value);
+    }
+    if (projectId.present) {
+      map['project_id'] = Variable<String>(projectId.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (question.present) {
+      map['question'] = Variable<String>(question.value);
+    }
+    if (choice.present) {
+      map['choice'] = Variable<String>(choice.value);
+    }
+    if (rationale.present) {
+      map['rationale'] = Variable<String>(rationale.value);
+    }
+    if (alternatives.present) {
+      map['alternatives'] = Variable<String>(alternatives.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (supersededBy.present) {
+      map['superseded_by'] = Variable<String>(supersededBy.value);
+    }
+    if (decidedAt.present) {
+      map['decided_at'] = Variable<int>(
+        Decisions.$converterdecidedAt.toSql(decidedAt.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DecisionsCompanion(')
+          ..write('id: $id, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('ideaId: $ideaId, ')
+          ..write('projectId: $projectId, ')
+          ..write('category: $category, ')
+          ..write('question: $question, ')
+          ..write('choice: $choice, ')
+          ..write('rationale: $rationale, ')
+          ..write('alternatives: $alternatives, ')
+          ..write('status: $status, ')
+          ..write('supersededBy: $supersededBy, ')
+          ..write('decidedAt: $decidedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class Events extends Table with TableInfo<Events, EventRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  Events(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL PRIMARY KEY AUTOINCREMENT',
+  );
+  static const VerificationMeta _ownerIdMeta = const VerificationMeta(
+    'ownerId',
+  );
+  late final GeneratedColumn<String> ownerId = GeneratedColumn<String>(
+    'owner_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _ideaIdMeta = const VerificationMeta('ideaId');
+  late final GeneratedColumn<String> ideaId = GeneratedColumn<String>(
+    'idea_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
+    'project_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _actorMeta = const VerificationMeta('actor');
+  late final GeneratedColumn<String> actor = GeneratedColumn<String>(
+    'actor',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT \'{}\'',
+    defaultValue: const CustomExpression('\'{}\''),
+  );
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+        $customConstraints: 'NOT NULL',
+      ).withConverter<DateTime>(Events.$convertercreatedAt);
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    ownerId,
+    ideaId,
+    projectId,
+    actor,
+    type,
+    payload,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EventRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('owner_id')) {
+      context.handle(
+        _ownerIdMeta,
+        ownerId.isAcceptableOrUnknown(data['owner_id']!, _ownerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerIdMeta);
+    }
+    if (data.containsKey('idea_id')) {
+      context.handle(
+        _ideaIdMeta,
+        ideaId.isAcceptableOrUnknown(data['idea_id']!, _ideaIdMeta),
+      );
+    }
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    }
+    if (data.containsKey('actor')) {
+      context.handle(
+        _actorMeta,
+        actor.isAcceptableOrUnknown(data['actor']!, _actorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actorMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EventRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EventRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      ownerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_id'],
+      )!,
+      ideaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}idea_id'],
+      ),
+      projectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}project_id'],
+      ),
+      actor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actor'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+      createdAt: Events.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  Events createAlias(String alias) {
+    return Events(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const UtcMillisConverter();
+  @override
+  List<String> get customConstraints => const [
+    'FOREIGN KEY(owner_id)REFERENCES users(id)',
+    'CONSTRAINT events_actor CHECK(actor IN (\'user\', \'system\', \'agent\'))',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class EventRow extends DataClass implements Insertable<EventRow> {
+  final int id;
+  final String ownerId;
+  final String? ideaId;
+  final String? projectId;
+  final String actor;
+  final String type;
+  final String payload;
+  final DateTime createdAt;
+  const EventRow({
+    required this.id,
+    required this.ownerId,
+    this.ideaId,
+    this.projectId,
+    required this.actor,
+    required this.type,
+    required this.payload,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['owner_id'] = Variable<String>(ownerId);
+    if (!nullToAbsent || ideaId != null) {
+      map['idea_id'] = Variable<String>(ideaId);
+    }
+    if (!nullToAbsent || projectId != null) {
+      map['project_id'] = Variable<String>(projectId);
+    }
+    map['actor'] = Variable<String>(actor);
+    map['type'] = Variable<String>(type);
+    map['payload'] = Variable<String>(payload);
+    {
+      map['created_at'] = Variable<int>(
+        Events.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    return map;
+  }
+
+  EventsCompanion toCompanion(bool nullToAbsent) {
+    return EventsCompanion(
+      id: Value(id),
+      ownerId: Value(ownerId),
+      ideaId: ideaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ideaId),
+      projectId: projectId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(projectId),
+      actor: Value(actor),
+      type: Value(type),
+      payload: Value(payload),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory EventRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EventRow(
+      id: serializer.fromJson<int>(json['id']),
+      ownerId: serializer.fromJson<String>(json['owner_id']),
+      ideaId: serializer.fromJson<String?>(json['idea_id']),
+      projectId: serializer.fromJson<String?>(json['project_id']),
+      actor: serializer.fromJson<String>(json['actor']),
+      type: serializer.fromJson<String>(json['type']),
+      payload: serializer.fromJson<String>(json['payload']),
+      createdAt: serializer.fromJson<DateTime>(json['created_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'owner_id': serializer.toJson<String>(ownerId),
+      'idea_id': serializer.toJson<String?>(ideaId),
+      'project_id': serializer.toJson<String?>(projectId),
+      'actor': serializer.toJson<String>(actor),
+      'type': serializer.toJson<String>(type),
+      'payload': serializer.toJson<String>(payload),
+      'created_at': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  EventRow copyWith({
+    int? id,
+    String? ownerId,
+    Value<String?> ideaId = const Value.absent(),
+    Value<String?> projectId = const Value.absent(),
+    String? actor,
+    String? type,
+    String? payload,
+    DateTime? createdAt,
+  }) => EventRow(
+    id: id ?? this.id,
+    ownerId: ownerId ?? this.ownerId,
+    ideaId: ideaId.present ? ideaId.value : this.ideaId,
+    projectId: projectId.present ? projectId.value : this.projectId,
+    actor: actor ?? this.actor,
+    type: type ?? this.type,
+    payload: payload ?? this.payload,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  EventRow copyWithCompanion(EventsCompanion data) {
+    return EventRow(
+      id: data.id.present ? data.id.value : this.id,
+      ownerId: data.ownerId.present ? data.ownerId.value : this.ownerId,
+      ideaId: data.ideaId.present ? data.ideaId.value : this.ideaId,
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      actor: data.actor.present ? data.actor.value : this.actor,
+      type: data.type.present ? data.type.value : this.type,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EventRow(')
+          ..write('id: $id, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('ideaId: $ideaId, ')
+          ..write('projectId: $projectId, ')
+          ..write('actor: $actor, ')
+          ..write('type: $type, ')
+          ..write('payload: $payload, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    ownerId,
+    ideaId,
+    projectId,
+    actor,
+    type,
+    payload,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EventRow &&
+          other.id == this.id &&
+          other.ownerId == this.ownerId &&
+          other.ideaId == this.ideaId &&
+          other.projectId == this.projectId &&
+          other.actor == this.actor &&
+          other.type == this.type &&
+          other.payload == this.payload &&
+          other.createdAt == this.createdAt);
+}
+
+class EventsCompanion extends UpdateCompanion<EventRow> {
+  final Value<int> id;
+  final Value<String> ownerId;
+  final Value<String?> ideaId;
+  final Value<String?> projectId;
+  final Value<String> actor;
+  final Value<String> type;
+  final Value<String> payload;
+  final Value<DateTime> createdAt;
+  const EventsCompanion({
+    this.id = const Value.absent(),
+    this.ownerId = const Value.absent(),
+    this.ideaId = const Value.absent(),
+    this.projectId = const Value.absent(),
+    this.actor = const Value.absent(),
+    this.type = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  EventsCompanion.insert({
+    this.id = const Value.absent(),
+    required String ownerId,
+    this.ideaId = const Value.absent(),
+    this.projectId = const Value.absent(),
+    required String actor,
+    required String type,
+    this.payload = const Value.absent(),
+    required DateTime createdAt,
+  }) : ownerId = Value(ownerId),
+       actor = Value(actor),
+       type = Value(type),
+       createdAt = Value(createdAt);
+  static Insertable<EventRow> custom({
+    Expression<int>? id,
+    Expression<String>? ownerId,
+    Expression<String>? ideaId,
+    Expression<String>? projectId,
+    Expression<String>? actor,
+    Expression<String>? type,
+    Expression<String>? payload,
+    Expression<int>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ownerId != null) 'owner_id': ownerId,
+      if (ideaId != null) 'idea_id': ideaId,
+      if (projectId != null) 'project_id': projectId,
+      if (actor != null) 'actor': actor,
+      if (type != null) 'type': type,
+      if (payload != null) 'payload': payload,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  EventsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? ownerId,
+    Value<String?>? ideaId,
+    Value<String?>? projectId,
+    Value<String>? actor,
+    Value<String>? type,
+    Value<String>? payload,
+    Value<DateTime>? createdAt,
+  }) {
+    return EventsCompanion(
+      id: id ?? this.id,
+      ownerId: ownerId ?? this.ownerId,
+      ideaId: ideaId ?? this.ideaId,
+      projectId: projectId ?? this.projectId,
+      actor: actor ?? this.actor,
+      type: type ?? this.type,
+      payload: payload ?? this.payload,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (ownerId.present) {
+      map['owner_id'] = Variable<String>(ownerId.value);
+    }
+    if (ideaId.present) {
+      map['idea_id'] = Variable<String>(ideaId.value);
+    }
+    if (projectId.present) {
+      map['project_id'] = Variable<String>(projectId.value);
+    }
+    if (actor.present) {
+      map['actor'] = Variable<String>(actor.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        Events.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EventsCompanion(')
+          ..write('id: $id, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('ideaId: $ideaId, ')
+          ..write('projectId: $projectId, ')
+          ..write('actor: $actor, ')
+          ..write('type: $type, ')
+          ..write('payload: $payload, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+abstract class _$AppDatabase extends GeneratedDatabase {
+  _$AppDatabase(QueryExecutor e) : super(e);
+  $AppDatabaseManager get managers => $AppDatabaseManager(this);
+  late final Users users = Users(this);
+  late final Ideas ideas = Ideas(this);
+  late final Index ideasOwnerStatusIdx = Index(
+    'ideas_owner_status_idx',
+    'CREATE INDEX ideas_owner_status_idx ON ideas (owner_id, status)',
+  );
+  late final Decisions decisions = Decisions(this);
+  late final Index decisionsOwnerIdeaIdx = Index(
+    'decisions_owner_idea_idx',
+    'CREATE INDEX decisions_owner_idea_idx ON decisions (owner_id, idea_id)',
+  );
+  late final Events events = Events(this);
+  late final Index eventsOwnerCreatedIdx = Index(
+    'events_owner_created_idx',
+    'CREATE INDEX events_owner_created_idx ON events (owner_id, created_at)',
+  );
+  late final Trigger eventsNoUpdate = Trigger(
+    'CREATE TRIGGER events_no_update BEFORE UPDATE ON events BEGIN SELECT RAISE (ABORT, \'events are append-only\');END',
+    'events_no_update',
+  );
+  late final Trigger eventsNoDelete = Trigger(
+    'CREATE TRIGGER events_no_delete BEFORE DELETE ON events BEGIN SELECT RAISE (ABORT, \'events are append-only\');END',
+    'events_no_delete',
+  );
+  @override
+  Iterable<TableInfo<Table, Object?>> get allTables =>
+      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  @override
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    users,
+    ideas,
+    ideasOwnerStatusIdx,
+    decisions,
+    decisionsOwnerIdeaIdx,
+    events,
+    eventsOwnerCreatedIdx,
+    eventsNoUpdate,
+    eventsNoDelete,
+  ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'events',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'events',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [],
+    ),
+  ]);
+}
+
+typedef $UsersCreateCompanionBuilder = UsersCompanion Function({
+  required String id,
+  required String name,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $UsersUpdateCompanionBuilder = UsersCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+class $UsersFilterComposer extends Composer<_$AppDatabase, Users> {
+  $UsersFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get createdAt =>
+      $composableBuilder(
+        column: $table.createdAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+}
+
+class $UsersOrderingComposer extends Composer<_$AppDatabase, Users> {
+  $UsersOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $UsersAnnotationComposer extends Composer<_$AppDatabase, Users> {
+  $UsersAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $UsersTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          Users,
+          UserRow,
+          $UsersFilterComposer,
+          $UsersOrderingComposer,
+          $UsersAnnotationComposer,
+          $UsersCreateCompanionBuilder,
+          $UsersUpdateCompanionBuilder,
+          (UserRow, BaseReferences<_$AppDatabase, Users, UserRow>),
+          UserRow,
+          PrefetchHooks Function()
+        > {
+  $UsersTableManager(_$AppDatabase db, Users table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $UsersFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $UsersOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $UsersAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UsersCompanion(
+                id: id,
+                name: name,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => UsersCompanion.insert(
+                id: id,
+                name: name,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<Users, UserRow>(table),
+                  BaseReferences<_$AppDatabase, Users, UserRow>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $UsersProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      Users,
+      UserRow,
+      $UsersFilterComposer,
+      $UsersOrderingComposer,
+      $UsersAnnotationComposer,
+      $UsersCreateCompanionBuilder,
+      $UsersUpdateCompanionBuilder,
+      (UserRow, BaseReferences<_$AppDatabase, Users, UserRow>),
+      UserRow,
+      PrefetchHooks Function()
+    >;
+typedef $IdeasCreateCompanionBuilder = IdeasCompanion Function({
+  required String id,
+  required String ownerId,
+  required String title,
+  Value<String> pitch,
+  required int importance,
+  Value<String> status,
+  Value<DateTime?> revisitAt,
+  Value<String?> projectId,
+  required DateTime createdAt,
+  required DateTime pooledAt,
+  Value<DateTime?> researchStartedAt,
+  Value<DateTime?> decidedAt,
+  Value<int> rowid,
+});
+typedef $IdeasUpdateCompanionBuilder = IdeasCompanion Function({
+  Value<String> id,
+  Value<String> ownerId,
+  Value<String> title,
+  Value<String> pitch,
+  Value<int> importance,
+  Value<String> status,
+  Value<DateTime?> revisitAt,
+  Value<String?> projectId,
+  Value<DateTime> createdAt,
+  Value<DateTime> pooledAt,
+  Value<DateTime?> researchStartedAt,
+  Value<DateTime?> decidedAt,
+  Value<int> rowid,
+});
+
+class $IdeasFilterComposer extends Composer<_$AppDatabase, Ideas> {
+  $IdeasFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pitch => $composableBuilder(
+    column: $table.pitch,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get importance => $composableBuilder(
+    column: $table.importance,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get revisitAt =>
+      $composableBuilder(
+        column: $table.revisitAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get createdAt =>
+      $composableBuilder(
+        column: $table.createdAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get pooledAt =>
+      $composableBuilder(
+        column: $table.pooledAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int>
+  get researchStartedAt => $composableBuilder(
+    column: $table.researchStartedAt,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get decidedAt =>
+      $composableBuilder(
+        column: $table.decidedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+}
+
+class $IdeasOrderingComposer extends Composer<_$AppDatabase, Ideas> {
+  $IdeasOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pitch => $composableBuilder(
+    column: $table.pitch,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get importance => $composableBuilder(
+    column: $table.importance,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get revisitAt => $composableBuilder(
+    column: $table.revisitAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pooledAt => $composableBuilder(
+    column: $table.pooledAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get researchStartedAt => $composableBuilder(
+    column: $table.researchStartedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get decidedAt => $composableBuilder(
+    column: $table.decidedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $IdeasAnnotationComposer extends Composer<_$AppDatabase, Ideas> {
+  $IdeasAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerId =>
+      $composableBuilder(column: $table.ownerId, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get pitch =>
+      $composableBuilder(column: $table.pitch, builder: (column) => column);
+
+  GeneratedColumn<int> get importance => $composableBuilder(
+    column: $table.importance,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime?, int> get revisitAt =>
+      $composableBuilder(column: $table.revisitAt, builder: (column) => column);
+
+  GeneratedColumn<String> get projectId =>
+      $composableBuilder(column: $table.projectId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get pooledAt =>
+      $composableBuilder(column: $table.pooledAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime?, int> get researchStartedAt =>
+      $composableBuilder(
+        column: $table.researchStartedAt,
+        builder: (column) => column,
+      );
+
+  GeneratedColumnWithTypeConverter<DateTime?, int> get decidedAt =>
+      $composableBuilder(column: $table.decidedAt, builder: (column) => column);
+}
+
+class $IdeasTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          Ideas,
+          IdeaRow,
+          $IdeasFilterComposer,
+          $IdeasOrderingComposer,
+          $IdeasAnnotationComposer,
+          $IdeasCreateCompanionBuilder,
+          $IdeasUpdateCompanionBuilder,
+          (IdeaRow, BaseReferences<_$AppDatabase, Ideas, IdeaRow>),
+          IdeaRow,
+          PrefetchHooks Function()
+        > {
+  $IdeasTableManager(_$AppDatabase db, Ideas table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $IdeasFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $IdeasOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $IdeasAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> ownerId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> pitch = const Value.absent(),
+                Value<int> importance = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime?> revisitAt = const Value.absent(),
+                Value<String?> projectId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> pooledAt = const Value.absent(),
+                Value<DateTime?> researchStartedAt = const Value.absent(),
+                Value<DateTime?> decidedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => IdeasCompanion(
+                id: id,
+                ownerId: ownerId,
+                title: title,
+                pitch: pitch,
+                importance: importance,
+                status: status,
+                revisitAt: revisitAt,
+                projectId: projectId,
+                createdAt: createdAt,
+                pooledAt: pooledAt,
+                researchStartedAt: researchStartedAt,
+                decidedAt: decidedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String ownerId,
+                required String title,
+                Value<String> pitch = const Value.absent(),
+                required int importance,
+                Value<String> status = const Value.absent(),
+                Value<DateTime?> revisitAt = const Value.absent(),
+                Value<String?> projectId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime pooledAt,
+                Value<DateTime?> researchStartedAt = const Value.absent(),
+                Value<DateTime?> decidedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => IdeasCompanion.insert(
+                id: id,
+                ownerId: ownerId,
+                title: title,
+                pitch: pitch,
+                importance: importance,
+                status: status,
+                revisitAt: revisitAt,
+                projectId: projectId,
+                createdAt: createdAt,
+                pooledAt: pooledAt,
+                researchStartedAt: researchStartedAt,
+                decidedAt: decidedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<Ideas, IdeaRow>(table),
+                  BaseReferences<_$AppDatabase, Ideas, IdeaRow>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $IdeasProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      Ideas,
+      IdeaRow,
+      $IdeasFilterComposer,
+      $IdeasOrderingComposer,
+      $IdeasAnnotationComposer,
+      $IdeasCreateCompanionBuilder,
+      $IdeasUpdateCompanionBuilder,
+      (IdeaRow, BaseReferences<_$AppDatabase, Ideas, IdeaRow>),
+      IdeaRow,
+      PrefetchHooks Function()
+    >;
+typedef $DecisionsCreateCompanionBuilder = DecisionsCompanion Function({
+  required String id,
+  required String ownerId,
+  Value<String?> ideaId,
+  Value<String?> projectId,
+  required String category,
+  required String question,
+  required String choice,
+  required String rationale,
+  Value<String> alternatives,
+  Value<String> status,
+  Value<String?> supersededBy,
+  required DateTime decidedAt,
+  Value<int> rowid,
+});
+typedef $DecisionsUpdateCompanionBuilder = DecisionsCompanion Function({
+  Value<String> id,
+  Value<String> ownerId,
+  Value<String?> ideaId,
+  Value<String?> projectId,
+  Value<String> category,
+  Value<String> question,
+  Value<String> choice,
+  Value<String> rationale,
+  Value<String> alternatives,
+  Value<String> status,
+  Value<String?> supersededBy,
+  Value<DateTime> decidedAt,
+  Value<int> rowid,
+});
+
+class $DecisionsFilterComposer extends Composer<_$AppDatabase, Decisions> {
+  $DecisionsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ideaId => $composableBuilder(
+    column: $table.ideaId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get question => $composableBuilder(
+    column: $table.question,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get choice => $composableBuilder(
+    column: $table.choice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rationale => $composableBuilder(
+    column: $table.rationale,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get alternatives => $composableBuilder(
+    column: $table.alternatives,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get supersededBy => $composableBuilder(
+    column: $table.supersededBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get decidedAt =>
+      $composableBuilder(
+        column: $table.decidedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+}
+
+class $DecisionsOrderingComposer extends Composer<_$AppDatabase, Decisions> {
+  $DecisionsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ideaId => $composableBuilder(
+    column: $table.ideaId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get question => $composableBuilder(
+    column: $table.question,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get choice => $composableBuilder(
+    column: $table.choice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rationale => $composableBuilder(
+    column: $table.rationale,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get alternatives => $composableBuilder(
+    column: $table.alternatives,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get supersededBy => $composableBuilder(
+    column: $table.supersededBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get decidedAt => $composableBuilder(
+    column: $table.decidedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $DecisionsAnnotationComposer extends Composer<_$AppDatabase, Decisions> {
+  $DecisionsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerId =>
+      $composableBuilder(column: $table.ownerId, builder: (column) => column);
+
+  GeneratedColumn<String> get ideaId =>
+      $composableBuilder(column: $table.ideaId, builder: (column) => column);
+
+  GeneratedColumn<String> get projectId =>
+      $composableBuilder(column: $table.projectId, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get question =>
+      $composableBuilder(column: $table.question, builder: (column) => column);
+
+  GeneratedColumn<String> get choice =>
+      $composableBuilder(column: $table.choice, builder: (column) => column);
+
+  GeneratedColumn<String> get rationale =>
+      $composableBuilder(column: $table.rationale, builder: (column) => column);
+
+  GeneratedColumn<String> get alternatives => $composableBuilder(
+    column: $table.alternatives,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get supersededBy => $composableBuilder(
+    column: $table.supersededBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get decidedAt =>
+      $composableBuilder(column: $table.decidedAt, builder: (column) => column);
+}
+
+class $DecisionsTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          Decisions,
+          DecisionRow,
+          $DecisionsFilterComposer,
+          $DecisionsOrderingComposer,
+          $DecisionsAnnotationComposer,
+          $DecisionsCreateCompanionBuilder,
+          $DecisionsUpdateCompanionBuilder,
+          (DecisionRow, BaseReferences<_$AppDatabase, Decisions, DecisionRow>),
+          DecisionRow,
+          PrefetchHooks Function()
+        > {
+  $DecisionsTableManager(_$AppDatabase db, Decisions table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $DecisionsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $DecisionsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $DecisionsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> ownerId = const Value.absent(),
+                Value<String?> ideaId = const Value.absent(),
+                Value<String?> projectId = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> question = const Value.absent(),
+                Value<String> choice = const Value.absent(),
+                Value<String> rationale = const Value.absent(),
+                Value<String> alternatives = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> supersededBy = const Value.absent(),
+                Value<DateTime> decidedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DecisionsCompanion(
+                id: id,
+                ownerId: ownerId,
+                ideaId: ideaId,
+                projectId: projectId,
+                category: category,
+                question: question,
+                choice: choice,
+                rationale: rationale,
+                alternatives: alternatives,
+                status: status,
+                supersededBy: supersededBy,
+                decidedAt: decidedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String ownerId,
+                Value<String?> ideaId = const Value.absent(),
+                Value<String?> projectId = const Value.absent(),
+                required String category,
+                required String question,
+                required String choice,
+                required String rationale,
+                Value<String> alternatives = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> supersededBy = const Value.absent(),
+                required DateTime decidedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => DecisionsCompanion.insert(
+                id: id,
+                ownerId: ownerId,
+                ideaId: ideaId,
+                projectId: projectId,
+                category: category,
+                question: question,
+                choice: choice,
+                rationale: rationale,
+                alternatives: alternatives,
+                status: status,
+                supersededBy: supersededBy,
+                decidedAt: decidedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<Decisions, DecisionRow>(table),
+                  BaseReferences<_$AppDatabase, Decisions, DecisionRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $DecisionsProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      Decisions,
+      DecisionRow,
+      $DecisionsFilterComposer,
+      $DecisionsOrderingComposer,
+      $DecisionsAnnotationComposer,
+      $DecisionsCreateCompanionBuilder,
+      $DecisionsUpdateCompanionBuilder,
+      (DecisionRow, BaseReferences<_$AppDatabase, Decisions, DecisionRow>),
+      DecisionRow,
+      PrefetchHooks Function()
+    >;
+typedef $EventsCreateCompanionBuilder = EventsCompanion Function({
+  Value<int> id,
+  required String ownerId,
+  Value<String?> ideaId,
+  Value<String?> projectId,
+  required String actor,
+  required String type,
+  Value<String> payload,
+  required DateTime createdAt,
+});
+typedef $EventsUpdateCompanionBuilder = EventsCompanion Function({
+  Value<int> id,
+  Value<String> ownerId,
+  Value<String?> ideaId,
+  Value<String?> projectId,
+  Value<String> actor,
+  Value<String> type,
+  Value<String> payload,
+  Value<DateTime> createdAt,
+});
+
+class $EventsFilterComposer extends Composer<_$AppDatabase, Events> {
+  $EventsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ideaId => $composableBuilder(
+    column: $table.ideaId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actor => $composableBuilder(
+    column: $table.actor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get createdAt =>
+      $composableBuilder(
+        column: $table.createdAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+}
+
+class $EventsOrderingComposer extends Composer<_$AppDatabase, Events> {
+  $EventsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ideaId => $composableBuilder(
+    column: $table.ideaId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actor => $composableBuilder(
+    column: $table.actor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $EventsAnnotationComposer extends Composer<_$AppDatabase, Events> {
+  $EventsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerId =>
+      $composableBuilder(column: $table.ownerId, builder: (column) => column);
+
+  GeneratedColumn<String> get ideaId =>
+      $composableBuilder(column: $table.ideaId, builder: (column) => column);
+
+  GeneratedColumn<String> get projectId =>
+      $composableBuilder(column: $table.projectId, builder: (column) => column);
+
+  GeneratedColumn<String> get actor =>
+      $composableBuilder(column: $table.actor, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $EventsTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          Events,
+          EventRow,
+          $EventsFilterComposer,
+          $EventsOrderingComposer,
+          $EventsAnnotationComposer,
+          $EventsCreateCompanionBuilder,
+          $EventsUpdateCompanionBuilder,
+          (EventRow, BaseReferences<_$AppDatabase, Events, EventRow>),
+          EventRow,
+          PrefetchHooks Function()
+        > {
+  $EventsTableManager(_$AppDatabase db, Events table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $EventsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $EventsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $EventsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> ownerId = const Value.absent(),
+                Value<String?> ideaId = const Value.absent(),
+                Value<String?> projectId = const Value.absent(),
+                Value<String> actor = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => EventsCompanion(
+                id: id,
+                ownerId: ownerId,
+                ideaId: ideaId,
+                projectId: projectId,
+                actor: actor,
+                type: type,
+                payload: payload,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String ownerId,
+                Value<String?> ideaId = const Value.absent(),
+                Value<String?> projectId = const Value.absent(),
+                required String actor,
+                required String type,
+                Value<String> payload = const Value.absent(),
+                required DateTime createdAt,
+              }) => EventsCompanion.insert(
+                id: id,
+                ownerId: ownerId,
+                ideaId: ideaId,
+                projectId: projectId,
+                actor: actor,
+                type: type,
+                payload: payload,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<Events, EventRow>(table),
+                  BaseReferences<_$AppDatabase, Events, EventRow>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $EventsProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      Events,
+      EventRow,
+      $EventsFilterComposer,
+      $EventsOrderingComposer,
+      $EventsAnnotationComposer,
+      $EventsCreateCompanionBuilder,
+      $EventsUpdateCompanionBuilder,
+      (EventRow, BaseReferences<_$AppDatabase, Events, EventRow>),
+      EventRow,
+      PrefetchHooks Function()
+    >;
+
+class $AppDatabaseManager {
+  final _$AppDatabase _db;
+  $AppDatabaseManager(this._db);
+  $UsersTableManager get users => $UsersTableManager(_db, _db.users);
+  $IdeasTableManager get ideas => $IdeasTableManager(_db, _db.ideas);
+  $DecisionsTableManager get decisions =>
+      $DecisionsTableManager(_db, _db.decisions);
+  $EventsTableManager get events => $EventsTableManager(_db, _db.events);
+}

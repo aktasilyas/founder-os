@@ -4,7 +4,9 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 2 bitti (feat(mobile-domain): port idea gate rules from web), sıradaki Görev 3. Yarım kalan iş yok.
+Görev 3 bitti (feat(mobile-data): drift schema with checks and append-only events), sıradaki Görev 4. Yarım kalan iş yok.
+
+Görev 3 çıktıları: `mobile/lib/data/db/` (converters, schema.drift, app_database + üretilen .g.dart, open_database), `mobile/test/support/` (fixed_clock, test_database), `mobile/test/data/db/schema_test.dart` (11 durum). Çözülen sürümler: `drift 2.35.4`, `drift_flutter 0.3.1`, `sqlite3 3.9.2` (geçişli), `sqlite3_flutter_libs 0.6.0+eol` (geçişli), dev: `drift_dev 2.35.3`, `build_runner 2.17.1`. Windows testinde sqlite ek DLL gerektirmedi.
 
 Görev 2 çıktıları: `mobile/lib/domain/common/clock.dart`, `mobile/lib/domain/ideas/` (limits, idea_status, violation, gate, idea_rules) ve `mobile/test/domain/ideas/idea_rules_test.dart` (30 durum). Yeni paket yok.
 
@@ -31,11 +33,14 @@ Yazı tipi: Plus Jakarta Sans statik TTF, kaynak `https://github.com/tokotype/Pl
 - Ana manifestte `INTERNET` yok; `debug` ve `profile` manifestlerinde Flutter'ın eklediği izin duruyor (KURALLAR §14.1 ile uyumlu).
 
 - `tool/audit.sh` §3.1: `grep -rn "DateTime.now()"` regex olduğu için `Clock.now()` arayüzündeki `DateTime now();` satırını yanlış yakaladı (`.` herhangi bir karakter). `grep -rnF` (sabit metin) yapıldı; gerçek `DateTime.now()` çağrıları yine yakalanır.
+- `AppDatabase` saati `clock` adlı açık alan olarak tutar (özel `_clock` yerine; `prefer_initializing_formals` lint kuralı için).
+- `build_runner` `--delete-conflicting-outputs` bayrağını artık yok sayıyor (uyarı verir, sorun değil).
 - `lib/domain` içi içe aktarmalar `package:founder_os/...` biçiminde (`always_use_package_imports` lint kuralı).
 
 ## Sorunlar
 - Çözüldü: `audit.sh` ilk yazımda bulguyu yazdırıyor ama 0 ile çıkıyordu (boru hattı alt kabuğunda `found` kayboluyordu). `shopt -s lastpipe` ile düzeltildi; kırmızı/yeşil yeniden doğrulandı (geçici `lib/domain/_deneme.dart` ile 1, silince 0).
 - Önlem: `mobile/.gitattributes` ile `*.sh` LF'e sabitlendi (Windows autocrlf `audit.sh`'yi bozmasın).
+- Köke ait `.gitignore` `data/` kuralı `mobile/lib/data` ve `mobile/test/data` klasörlerini yok sayıyordu; `/data/` (yalnız kök) yapıldı.
 - Açık sorun yok.
 
 ## Ertelenen bulgular
