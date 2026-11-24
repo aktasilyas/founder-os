@@ -42,6 +42,12 @@ Tek kullanıcılı, yerel çalışan bir odak aracı: her fikir aynı kapıdan g
 - Her görev `npm run typecheck && npm test` yeşilken commit ile biter.
 - Ajan yalnızca öneri ve kanıt yazar; karar vermez, adım kapatmaz, kural aşmaz (K7).
 
+## Arayüz işleri
+- Görsel yön: `frontend-design`. Her arayüz değişikliğinde kısıtlar: `baseline-ui`. Bileşen eklerken: `shadcn`.
+- Sayfa ve durum geçişleri: `vercel-react-view-transitions` (React `<ViewTransition>`; ek paket gerekmez). Tekil hareket: `animate`.
+- Hareket için sıra: CSS geçişi, sonra `<ViewTransition>`. `motion` ya da başka bir animasyon paketi plan onayı olmadan eklenmez. `prefers-reduced-motion` her harekette karşılanır.
+- Teslim öncesi `web-design-guidelines` ile denetim; `webapp-testing` ile masaüstü (1280 px) ve mobil (390 px) ekran görüntüsüne bakılır.
+
 ## Kapsam dışı (v1)
 Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API çağrısı, araç kataloğu, serbest sohbet, görev yönetimi, şablon editörü, mobil uygulama, MCP sunucusu, ajanı uygulamanın başlatması.
 
