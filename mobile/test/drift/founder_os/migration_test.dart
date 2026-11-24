@@ -306,6 +306,29 @@ void main() {
       expect((await db.select(db.suggestions).getSingle()).status, 'pending');
     });
 
+    test(
+      'yarıda kalmış geçiş: tablo ve indeks var, sürüm 1 iken açılır',
+      () async {
+        await writeV1File();
+        // from1To2 DDL'i yazıldı ama user_version yazılmadan süreç öldü.
+        final half = v1.DatabaseAtV1(NativeDatabase(file));
+        await half.createMigrator().createTable(v2.Suggestions(half));
+        await half.customStatement(
+          'CREATE INDEX suggestions_owner_idea_status_idx '
+          'ON suggestions (owner_id, idea_id, status)',
+        );
+        expect(await userVersion(half), 1);
+        final rawBefore = await rawRows(half);
+        await half.close();
+
+        final db = openApp(NativeDatabase(file));
+        addTearDown(db.close);
+        expect(await userVersion(db), 2);
+        expect(await rawRows(db), rawBefore);
+        expect(await db.select(db.suggestions).get(), isEmpty);
+      },
+    );
+
     test('v2 açılışı ikinci kez geçiş çalıştırmaz', () async {
       await writeV1File();
       final first = openApp(NativeDatabase(file));

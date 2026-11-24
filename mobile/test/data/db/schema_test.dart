@@ -139,19 +139,38 @@ void main() {
       String? ideaId = 'i1',
       String? projectId,
       DateTime? resolvedAt,
+      String kind = 'research_brief',
+      String? status,
+      String source = 'agent:x',
     }) => SuggestionsCompanion.insert(
       id: 's-${n++}',
       ownerId: AppDatabase.localUserId,
       ideaId: Value(ideaId),
       projectId: Value(projectId),
-      kind: 'research_brief',
+      kind: kind,
       payload: '{}',
-      source: 'agent:x',
+      source: source,
       createdAt: t0,
       resolvedAt: Value(resolvedAt),
+      status: status == null ? const Value.absent() : Value(status),
     );
 
     setUp(() => db.into(db.ideas).insert(idea()));
+
+    final rejectedSuggestions = <(String, SuggestionsCompanion Function())>[
+      ('bilinmeyen tür', () => s(kind: 'note')),
+      ('bilinmeyen durum', () => s(status: 'done', resolvedAt: t0)),
+      ('yalnız boşluk kaynak', () => s(source: '   ')),
+    ];
+    for (final (name, row) in rejectedSuggestions) {
+      test('suggestions reddeder: $name', () async {
+        await expectLater(
+          db.into(db.suggestions).insert(row()),
+          throwsContaining('CHECK'),
+        );
+        expect(await db.select(db.suggestions).get(), isEmpty);
+      });
+    }
 
     test(
       'suggestions: hedefsiz ve "pending" iken çözülmüş kayıt reddedilir',

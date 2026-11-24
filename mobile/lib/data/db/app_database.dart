@@ -20,12 +20,17 @@ class AppDatabase extends _$AppDatabase {
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
-    // Telefondaki veri v1'de; her adım yalnızca bir kez, sürüm artarken çalışır.
+    // Telefondaki veri v1'de. drift user_version'ı geçişten ve beforeOpen'dan
+    // sonra, işlem dışında yazar; adımlar yarıda kalırsa yeniden çalışabilmeli.
+    // createTable zaten IF NOT EXISTS; indeks de öyle yazılır.
     onUpgrade: stepByStep(
-      from1To2: (m, schema) async {
+      from1To2: (m, schema) => transaction(() async {
         await m.createTable(schema.suggestions);
-        await m.createIndex(schema.suggestionsOwnerIdeaStatusIdx);
-      },
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS suggestions_owner_idea_status_idx '
+          'ON suggestions (owner_id, idea_id, status)',
+        );
+      }),
     ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
