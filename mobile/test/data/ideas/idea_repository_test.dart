@@ -2,8 +2,10 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/data/brief/drift_brief_repository.dart';
 import 'package:founder_os/data/db/app_database.dart';
 import 'package:founder_os/data/ideas/drift_idea_repository.dart';
+import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/ideas/idea_errors.dart';
 import 'package:founder_os/domain/ideas/idea_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
@@ -210,6 +212,29 @@ void main() {
     },
   );
 
+  test('kabul edilmiş dosya varken go istisnasız geçer', () async {
+    final a = await repo.capture(title: 'a', importance: Importance.medium);
+    clock.advance(day);
+    await repo.startResearch(a.id);
+    clock.advance(const Duration(hours: 1));
+    final briefs = DriftBriefRepository(
+      db,
+      userId: AppDatabase.localUserId,
+      clock: clock,
+    );
+    final s = await briefs.submit(_brief(a.id), via: ImportVia.clipboard);
+    await briefs.accept((s as Submitted).suggestionId);
+    final r = await repo.decide(
+      a.id,
+      verdict: Verdict.go,
+      rationale: 'Üç rakip de mobil değil',
+      rejectedAlternative: 'Önce web sürümü',
+    );
+    expect((r as Applied).overridden, isEmpty);
+    expect((await types()).last, 'idea.decided');
+    expect(await payloads('limit.overridden'), isEmpty);
+  });
+
   test('park, yeniden aç: bekleme süresi yeniden başlar; yeni karar eskisinin yerini alır', () async {
     final a = await repo.capture(title: 'a', importance: Importance.medium);
     final revisitAt = DateTime.utc(2027, 1, 12);
@@ -302,4 +327,33 @@ void main() {
     expect(events.map((e) => e.actor).toSet(), {'user'});
     expect(events.map((e) => e.ideaId).toSet(), {a.id});
   });
+}
+
+Map<String, Object?> _brief(String ideaId) {
+  const src = {
+    'sourceUrl': 'https://example.com/a',
+    'accessedAt': '2026-12-01',
+  };
+  return {
+    'ideaId': ideaId,
+    'summary': 'Özet',
+    'problem': {'who': 'w', 'pain': 'p', 'currentAlternatives': <Object>[]},
+    'demandSignals': <Object>[],
+    'trends': <Object>[],
+    'competitors': [
+      {'name': 'A', 'gaps': <Object>[], ...src},
+      {'name': 'B', 'gaps': <Object>[], ...src},
+    ],
+    'complaints': <Object>[],
+    'regulatory': <Object>[],
+    'platformOptions': <Object>[],
+    'risks': <Object>[],
+    'openQuestions': <Object>[],
+    'recommendation': {
+      'verdict': 'go',
+      'rationale': 'r',
+      'confidence': 'medium',
+    },
+    'searchLog': <Object>[],
+  };
 }

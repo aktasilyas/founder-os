@@ -1,3 +1,4 @@
+import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 
 /// Fikir yok ya da başka kullanıcıya ait.
@@ -44,4 +45,16 @@ final class ValidationError implements Exception {
 
   @override
   String toString() => 'ValidationError: invalid field: ${field.name}';
+}
+
+/// Dosya artık `pending` değil (süresi dolmuş, kabul ya da reddedilmiş).
+final class BriefStateError implements Exception {
+  const BriefStateError(this.suggestionId, this.status);
+
+  final String suggestionId;
+  final BriefStatus status;
+
+  @override
+  String toString() =>
+      'BriefStateError: brief $suggestionId is ${status.dbValue}, not pending';
 }

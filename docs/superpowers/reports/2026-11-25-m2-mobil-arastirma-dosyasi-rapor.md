@@ -4,7 +4,20 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 3 bitti (fix(mobile-domain): source url host spoofing and whatwg parity), sıradaki Görev 4.
+Görev 4 bitti (feat(mobile-data): brief repository, real K3 and brief expiry on decision), sıradaki Görev 5.
+
+Görev 4 çıktıları:
+- `domain/brief/brief_repository.dart`: `BriefStatus` (`dbValue`, `fromDb`), `ImportVia` (`source` = `agent:unknown via <yol>`, `fromSource`), `BriefRecord` (`via` kaynak metninden, `rejectReason` `brief.rejected` olayından), `sealed SubmitResult` (`Submitted(suggestionId, ideaId)`, `SubmitRejected(issues)`), `BriefRepository` arayüzü.
+- `domain/ideas/idea_errors.dart`: `BriefStateError(suggestionId, BriefStatus status)`.
+- `data/brief/drift_brief_repository.dart`: `DriftBriefRepository`. `submit`: `parseBrief` → (transaction içinde) sahibin araştırmadaki fikirleri → `validateBrief` → aynı fikrin bekleyenleri `expired`, `pending` satır (`payload` = `jsonEncode(brief.toJson())`), `brief.submitted {suggestionId, source}` `actor 'agent'`. `accept`/`reject`: `UPDATE ... WHERE status = 'pending'` (0 satır → `BriefStateError` okunan durumla), olay `actor 'user'`; `reject` kırpılmış gerekçe ister (`ValidationError(IdeaField.reason)`). `current`/`watchCurrent`: `ideas` ile birleştirilmiş tek sorgu, `created_at >= research_started_at` (null ise hepsi), `created_at DESC, rowid DESC`; akış `suggestions` ve `ideas` değişince yeniden yayar. Ortak `expirePendingBriefs(db, userId, ideaId, at)` çağıranın transaction'ında çalışır.
+- `data/ideas/drift_idea_repository.dart`: `decide` Go için `canDecideGo(await _hasAcceptedBrief(idea), …)` (bu turda `accepted` dosya; web `hasAcceptedBrief` ile aynı); her kararda aynı transaction'da `expirePendingBriefs`. M1'deki iki "M2" yorumu silindi.
+- Testler: `test/data/brief/brief_repository_test.dart` (web `briefs.test.ts`'in dokuz durumu aynı adlarla + dört ek durum), `idea_repository_test.dart`'a `kabul edilmiş dosya varken go istisnasız geçer`. `decide go: dosya yoksa K3…` değişmedi.
+- RED: `flutter test test/data` iki test dosyası yüklenemedi (`drift_brief_repository.dart`, `brief_repository.dart` yok). GREEN: `flutter test test/data` 42 test geçti.
+- Doğrulama (`mobile/`): `dart format --set-exit-if-changed lib test` 0 değişiklik; `flutter analyze` sorun yok; `flutter test` 242 test geçti; `bash tool/audit.sh` "Denetim: temiz"; `flutter build apk --debug` başarılı.
+- `web-farklari.md`'ye iki satır: dosya kaynağı (`agent:unknown via …`), güncel dosyada tur kuralı ve kayıtla gelen ret gerekçesi.
+- Yeni paket yok.
+
+Görev 3 bitti (fix(mobile-domain): source url host spoofing and whatwg parity).
 
 Görev 3 inceleme düzeltmesi 1:
 - `source_url.dart`: `\` geçen link reddedilir; `sourceHost` yetki kısmını `/ ? # \` ile bitirir (`https://evil.com\@good.com` → etiket `evil.com`, tarayıcının açtığı site). `isFullHttpUrl` ayrıca WHATWG yasak alan adı karakterlerini (`%` dahil) ve 65535'ten büyük ya da rakam olmayan portu reddeder; köşeli parantezli (IPv6) adres reddedilir.
@@ -60,6 +73,7 @@ Görev 1 çıktıları:
 - Yeni paket yok (drift 2.35.4, drift_dev 2.35.3, sqlite3 3.9.2 aynı).
 
 ## Plandan sapmalar
+- Görev 4: Web `briefs.test.ts`'teki `yeni araştırma turunda…` durumu tur kuralına uyarlandı: "araştırmada değil" iken (yeniden açılmış, havuzda) `current` son turun kabul edilmiş dosyasını verir; yeni tur başlayınca null. Web'in `since` vermeden yaptığı denetim mobilde yok (arayüzde `since` parametresi yok). `submit` araştırmadaki fikirleri transaction içinde okur (web dışarıda okur); doğrulama ile yazma arasında fikir karara bağlanamaz.
 - Görev 3: `pricing` anahtarı var ve `null` ise `Metin olmalı` hatası verilir (zod `optional` `null`'ı kabul etmez; web ile aynı). Enum alanında metin olmayan değer de `Şunlardan biri olmalı: …` verir (ayrı tür mesajı yok).
 - Görev 3: İstemde ret gerekçesi yalnız boşluksa yok sayılır (satır silinir); gerekçe kırpılarak yazılır. Açıklama boşluktan ibaretse `-`.
 - Görev 3: İçe almada blok başlığı ```` ```json ```` ile satır sonu arasında başka metin taşıyabilir; `jsonc` gibi etiketler blok sayılmaz; dil etiketsiz ```` ``` ```` bloğu `NoJsonBlock` verir. Bayt sınırı BOM atıldıktan sonra sayılır (web `fos` BOM'u da sayar; 3 baytlık fark `web-farklari.md`'de).
@@ -71,6 +85,7 @@ Görev 1 çıktıları:
 - Görev 1: Üretilen geçiş testi `AppDatabase(schema.newConnection())` çağırıyor; `AppDatabase` zorunlu `clock` aldığı için testte `AppDatabase(e, clock: FixedClock(t0))` sarmalayıcısı kullanıldı. Üretim kodu değişmedi.
 
 ## Sorunlar
+- Görev 4: Yok.
 - Görev 3: Yok.
 - Görev 2: Yok. (RED notu için bkz. Kaldığı yer.)
 - Görev 2 (inceleme düzeltmesi 1): `audit.sh` yeniden yazılırken §7.6 U+200C komutundaki `printf 'â'` kaçışı bozuk baytlara (mojibake) dönüşmüş, kural sessizce devre dışı kalmıştı; `printf '[%s] %s
@@ -80,16 +95,19 @@ Görev 1 çıktıları:
 - Görev 1 (inceleme düzeltmesi): drift 2.35.4 `_runMigrations` önce `onUpgrade`, sonra uygulamanın `beforeOpen`'ını çalıştırır, `PRAGMA user_version`'ı en son ve işlem dışında yazar. `createTable` `IF NOT EXISTS` olduğu için güvenliydi; üretilen `CREATE INDEX` değildi. İndeks yazıldıktan sonra `user_version` yazılana kadar (beforeOpen dahil) bir çökme/hata, her sonraki açılışta `SqliteException(1): ... index suggestions_owner_idea_status_idx already exists` ile veritabanını açılmaz bırakırdı. Düzeltildi; test bu durumu gerçek v1 dosyasıyla kurar.
 
 ## Ertelenen bulgular
+- Görev 4: Saklanan `payload` artık ayrışmazsa (`parseBrief` başarısız) `current` `StateError` atar; yalnız uygulamanın kendi yazdığı JSON saklandığı için beklenmiyor, arayüzde `LoadFailure` olarak görünür.
 - Görev 3: Kapanmamış ```` ```json ```` bloğu (ajan yanıtı yarıda kesilmiş) `NoJsonBlock` verir; arayüz metni bunu "blok bulunamadı" diye söyleyecekse kesik yanıt için yanıltıcı olabilir (Görev 7 metni).
 - Görev 2: Karar ve yakalama ekranlarında `NotFoundIssue` → `/fikirler` yolu için widget testi yok (`context.go` için yönlendirici gerekir); eşleme `action_error_test.dart` ile, yönlendirme kodu elle incelemeyle doğrulandı.
 - Görev 1: Yok. (İlk raporda yazılan yarıda kalan geçiş riski yanlış yeri gösteriyordu ve ertelenmedi; düzeltildi, bkz. Sorunlar.)
 
 ## İlyas'tan beklenen
+- Görev 4: Yok.
 - Görev 3: Yok.
 - Görev 2: Yok. (Telefona güncelleme yalnızca `adb install -r` ile.)
 - Görev 1: Yok. (Telefona güncelleme yalnızca `adb install -r` ile yapılır; v1 veriler korunur.)
 
 ## Mimara sorular
+- Görev 4: Yok.
 - Görev 3: Yok.
 - Görev 2: K2 kural sayfası gövdesi Figma C2'den farklı (plan metni uygulandı, yukarıdaki tabloda). Figma metni "Go kararı kaydedilir, fikir sırada bekler. Yer açmak için bir projeyi duraklat." K2 yalnız Go kararında çıkar ve Figma metni o akışı anlatıyor; Figma metnine geçilsin mi (`ruleK2Body`)?
 - Görev 1: Yok.

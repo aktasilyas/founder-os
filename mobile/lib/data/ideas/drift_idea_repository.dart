@@ -6,7 +6,10 @@ import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import 'package:founder_os/data/brief/drift_brief_repository.dart';
 import 'package:founder_os/data/db/app_database.dart';
+import 'package:founder_os/data/db/converters.dart';
+import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/common/clock.dart';
 import 'package:founder_os/domain/ideas/gate.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
@@ -190,9 +193,10 @@ final class DriftIdeaRepository implements IdeaRepository {
 
     var overridden = const <Violation>[];
     if (verdict == Verdict.go) {
-      // K3: M1'de kabul edilmiş araştırma dosyası yoktur; `suggestions` M2'de
-      // gelince bu araştırma turunda kabul edilmiş dosya aranır.
-      final gate = canDecideGo(false, overrideReason: overrideReason);
+      final gate = canDecideGo(
+        await _hasAcceptedBrief(idea),
+        overrideReason: overrideReason,
+      );
       switch (gate) {
         case GateBlocked(:final violations):
           return Blocked(violations);
@@ -245,9 +249,6 @@ final class DriftIdeaRepository implements IdeaRepository {
         ),
       );
     }
-    // M2: web'deki decide (`src/services/ideas.ts`, suggestions süre sonu
-    // bloğu) bu fikrin bekleyen (`pending`) `research_brief` önerilerini de
-    // `expired` yapar; `suggestions` gelince buraya eklenecek.
     final row = await _guardedUpdate(
       idea,
       IdeasCompanion(
@@ -256,6 +257,8 @@ final class DriftIdeaRepository implements IdeaRepository {
         revisitAt: Value(verdict == Verdict.parked ? revisitAt : null),
       ),
     );
+    // Karar verilince bekleyen araştırma dosyası artık kabul edilemez.
+    await expirePendingBriefs(_db, _userId, ideaId, at);
     await _log(ideaId, 'idea.decided', {
       'verdict': verdict.dbValue,
       'decisionId': decisionId,
@@ -289,6 +292,28 @@ final class DriftIdeaRepository implements IdeaRepository {
   });
 
   // --- Yardımcılar -----------------------------------------------------------
+
+  /// K3: bu araştırma turunda (research_started_at sonrası) kabul edilmiş bir
+  /// araştırma dosyası var mı. Önceki turun kabulü sayılmaz.
+  Future<bool> _hasAcceptedBrief(IdeaRow idea) async {
+    final since = idea.researchStartedAt;
+    if (since == null) return false;
+    final row =
+        await (_db.select(_db.suggestions)
+              ..where(
+                (s) =>
+                    s.ownerId.equals(_userId) &
+                    s.ideaId.equals(idea.id) &
+                    s.kind.equals(researchBriefKind) &
+                    s.status.equals(BriefStatus.accepted.dbValue) &
+                    s.createdAt.isBiggerOrEqualValue(
+                      const UtcMillisConverter().toSql(since),
+                    ),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    return row != null;
+  }
 
   /// expectedStatus farklıysa geçiş geçerli olsa bile bayat sayılır.
   IdeaStatus _transitionOrThrow(
