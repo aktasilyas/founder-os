@@ -78,3 +78,25 @@ CREATE TRIGGER events_no_delete BEFORE DELETE ON events
 BEGIN
   SELECT RAISE(ABORT, 'events are append-only');
 END;
+
+CREATE TABLE suggestions (
+  id TEXT NOT NULL PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  idea_id TEXT,
+  project_id TEXT,
+  kind TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  source TEXT NOT NULL,
+  created_at INTEGER NOT NULL MAPPED BY `const UtcMillisConverter()`,
+  resolved_at INTEGER MAPPED BY `const UtcMillisConverter()`,
+  FOREIGN KEY (owner_id) REFERENCES users (id),
+  FOREIGN KEY (idea_id) REFERENCES ideas (id),
+  CONSTRAINT suggestions_kind CHECK (kind IN ('research_brief', 'decision_draft', 'plan_patch')),
+  CONSTRAINT suggestions_status CHECK (status IN ('pending', 'accepted', 'rejected', 'expired')),
+  CONSTRAINT suggestions_source CHECK (length(trim(source)) > 0),
+  CONSTRAINT suggestions_resolved CHECK ((status = 'pending') = (resolved_at IS NULL)),
+  CONSTRAINT suggestions_target CHECK ((idea_id IS NOT NULL) + (project_id IS NOT NULL) = 1)
+) AS SuggestionRow;
+
+CREATE INDEX suggestions_owner_idea_status_idx ON suggestions (owner_id, idea_id, status);

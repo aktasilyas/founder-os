@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:founder_os/data/db/app_database.steps.dart';
 import 'package:founder_os/data/db/converters.dart';
 import 'package:founder_os/domain/common/clock.dart';
 
@@ -14,11 +15,18 @@ class AppDatabase extends _$AppDatabase {
   final Clock clock;
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
+    // Telefondaki veri v1'de; her adım yalnızca bir kez, sürüm artarken çalışır.
+    onUpgrade: stepByStep(
+      from1To2: (m, schema) async {
+        await m.createTable(schema.suggestions);
+        await m.createIndex(schema.suggestionsOwnerIdeaStatusIdx);
+      },
+    ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
       await customStatement(

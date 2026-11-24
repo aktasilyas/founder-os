@@ -133,6 +133,54 @@ void main() {
     expect(await db.select(db.decisions).get(), hasLength(1));
   });
 
+  group('suggestions', () {
+    var n = 0;
+    SuggestionsCompanion s({
+      String? ideaId = 'i1',
+      String? projectId,
+      DateTime? resolvedAt,
+    }) => SuggestionsCompanion.insert(
+      id: 's-${n++}',
+      ownerId: AppDatabase.localUserId,
+      ideaId: Value(ideaId),
+      projectId: Value(projectId),
+      kind: 'research_brief',
+      payload: '{}',
+      source: 'agent:x',
+      createdAt: t0,
+      resolvedAt: Value(resolvedAt),
+    );
+
+    setUp(() => db.into(db.ideas).insert(idea()));
+
+    test(
+      'suggestions: hedefsiz ve "pending" iken çözülmüş kayıt reddedilir',
+      () async {
+        await expectLater(
+          db.into(db.suggestions).insert(s(ideaId: null)),
+          throwsContaining('CHECK'),
+        );
+        await expectLater(
+          db.into(db.suggestions).insert(s(resolvedAt: t0)),
+          throwsContaining('CHECK'),
+        );
+        await db.into(db.suggestions).insert(s());
+        final row = await db.select(db.suggestions).getSingle();
+        expect(row.status, 'pending');
+        expect(row.resolvedAt, null);
+        expect(row.createdAt, t0);
+      },
+    );
+
+    test('suggestions: hem fikir hem proje hedefli kayıt reddedilir', () async {
+      await expectLater(
+        db.into(db.suggestions).insert(s(projectId: 'p1')),
+        throwsContaining('CHECK'),
+      );
+      expect(await db.select(db.suggestions).get(), isEmpty);
+    });
+  });
+
   test('events yalnız eklenir', () async {
     await db
         .into(db.events)
