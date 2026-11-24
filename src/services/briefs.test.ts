@@ -60,6 +60,7 @@ test('ret gerekçe ister ve K3\'ü karşılamaz', () => {
   expect(() => briefs.reject(s.suggestionId, '  ')).toThrow(ValidationError);
   expect(briefs.reject(s.suggestionId, 'Rakipler eksik')).toMatchObject({ status: 'rejected' });
   expect(JSON.parse(lastEvent().payload)).toMatchObject({ reason: 'Rakipler eksik' });
+  expect(briefs.rejectReason(s.suggestionId)).toBe('Rakipler eksik');
   expect(ideas.decide(ideaId, go)).toEqual({ ok: false, violations: [{ rule: 'K3' }] });
 });
 

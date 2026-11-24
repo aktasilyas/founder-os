@@ -111,6 +111,20 @@ export function briefService(db: Db, userId: string, now: () => Date = () => new
       return row ? toRow(row) : null;
     },
 
+    /** Reddedilmiş dosyanın gerekçesi (olay kaydından); reddedilmemişse null. */
+    rejectReason(suggestionId: string): string | null {
+      const row = find(suggestionId);
+      if (row.status !== 'rejected') return null;
+      const rejected = db
+        .select({ payload: events.payload })
+        .from(events)
+        .where(and(eq(events.ownerId, userId), eq(events.ideaId, row.ideaId as string), eq(events.type, 'brief.rejected')))
+        .all()
+        .map((e) => JSON.parse(e.payload) as { suggestionId?: string; reason?: string })
+        .find((p) => p.suggestionId === suggestionId);
+      return rejected?.reason ?? null;
+    },
+
     accept(suggestionId: string): BriefRow {
       const row = find(suggestionId);
       pendingOrThrow(row);

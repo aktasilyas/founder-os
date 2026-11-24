@@ -86,3 +86,23 @@ export const t = {
   queued: 'sırada',
   loading: 'Fikirler yükleniyor…',
 } as const;
+
+/** Komut satırı aracının (fos) metinleri. */
+export const cli = {
+  unknownCommand: 'Bilinmeyen komut',
+  usage: [
+    'Kullanım:',
+    '  npm run fos -- idea list',
+    '  npm run fos -- idea show <id> --md',
+    '  npm run fos -- research submit <dosya.json> [--source agent:<ad>]',
+  ],
+  ideaNotFound: 'Fikir bulunamadı',
+  fileUnreadable: (path: string) => `Dosya okunamadı: ${path}`,
+  fileTooLarge: 'Dosya çok büyük (en fazla 1 MB)',
+  invalidJson: 'Geçersiz JSON',
+  submitted: (id: string) => `Kaydedildi: ${id}. İlyas'ın onayını bekliyor.`,
+  status: (s: string) => `Durum: ${s}`,
+  importance: (n: number) => `Önem: ${n}`,
+  latestBrief: (s: string) => `Son araştırma dosyası: ${s}`,
+  rejectReason: (r: string) => `Ret gerekçesi: ${r}`,
+};
