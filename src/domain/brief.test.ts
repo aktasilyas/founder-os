@@ -55,3 +55,21 @@ test('skill iskeleti şemayla uyumlu', () => {
   const filled = { ...skeleton, summary: 'x', recommendation: { ...skeleton.recommendation, rationale: 'x' } };
   expect(parseBrief(filled).ok).toBe(true);
 });
+
+test.each([
+  ['yalnız şema', 'https://'],
+  ['noktasız alan adı', 'https://ornek'],
+  ['boşluklu adres', 'https://ornek .com/a'],
+  ['şemasız', 'ornek.com/a'],
+])('kaynak linki tam adres olmalı: %s', (_n, url) => {
+  const one = [{ name: 'A', gaps: [], sourceUrl: url, accessedAt: '2026-12-01' }];
+  expect(paths(valid({ competitors: one }))).toContain('competitors.0.sourceUrl');
+});
+
+test('tam adres kabul edilir', () => {
+  const ok = [
+    { name: 'A', gaps: [], sourceUrl: 'http://sub.ornek.com.tr/yol?x=1#b', accessedAt: '2026-12-01' },
+    { name: 'B', gaps: [], sourceUrl: 'https://news.ycombinator.com/item?id=1', accessedAt: '2026-12-01' },
+  ];
+  expect(parseBrief(valid({ competitors: ok })).ok).toBe(true);
+});

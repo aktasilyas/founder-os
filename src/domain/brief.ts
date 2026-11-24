@@ -3,8 +3,21 @@ import { z } from 'zod';
 
 const nonBlank = (message: string) => z.string().refine((s) => s.trim().length > 0, { message });
 
-/** Kaynak linki yalnızca http(s); javascript:, data: vb. reddedilir. */
-const SourceUrl = z.string().regex(/^https?:\/\//i, { message: 'Kaynak linki http:// ya da https:// ile başlamalı' });
+/**
+ * Kaynak linki: http(s) şeması, ayrıştırılabilir adres, içinde nokta olan alan adı.
+ * javascript:, data:, "https://" ve "https://ornek" reddedilir. new URL saf bir ayrıştırıcıdır.
+ */
+function isFullHttpUrl(value: string): boolean {
+  if (/\s/.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return (url.protocol === 'http:' || url.protocol === 'https:') && url.hostname.includes('.');
+  } catch {
+    return false;
+  }
+}
+
+const SourceUrl = z.string().refine(isFullHttpUrl, { message: 'Kaynak linki http(s) ile başlayan tam bir adres olmalı' });
 const AccessedAt = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Erişim tarihi YYYY-AA-GG biçiminde olmalı' });
 
 const Sourced = z.object({ sourceUrl: SourceUrl, accessedAt: AccessedAt });
