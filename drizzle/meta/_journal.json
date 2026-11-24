@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1795533929644,
+      "tag": "0000_steady_captain_america",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1795533940525,
+      "tag": "0001_events_append_only",
+      "breakpoints": true
+    }
+  ]
+}
