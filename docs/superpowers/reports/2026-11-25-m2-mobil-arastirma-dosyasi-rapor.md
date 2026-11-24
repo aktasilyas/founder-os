@@ -4,7 +4,15 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 6 bitti (fix(mobile): native in-memory share target, size caps and safe external links), sıradaki Görev 7.
+Görev 6 bitti (fix(mobile): accept only foreign content uris in share target), sıradaki Görev 7.
+
+Görev 6 inceleme düzeltmesi 2:
+- `MainActivity.isForeignContentUri`: `EXTRA_STREAM` yalnız şeması `content` olan ve yetkisi (`<kullanıcı>@` öneki atılmış, küçük harf) bu paket adına eşit olmayan, `<paket>.` ile başlamayan adresse açılır. `file://`, `android.resource://` ve uygulamanın kendi sağlayıcıları (`….flutter.share_provider`, `….androidx-startup`) akış açılmadan `unreadable` olur. Neden: `openInputStream` bunları uygulamanın kendi kimliğiyle açar; gönderen özel dosyaları (veritabanı dahil) paylaşım diye okutabilirdi. Dart eşlemesi değişmedi (`unreadable` → `SharedUnreadable`, mevcut testlerde); `shareFromMessage` belgesine not eklendi.
+- Dart dinlemeden gelen sıcak paylaşım kuyruğu en fazla 3 (`MAX_QUEUED_SHARES`); fazlasında en eski düşer.
+- Yerel kod için birim test altyapısı yok; RED/GREEN yok, davranış Görev 9'da cihazda (kendi `file://` ve `content://<paket>.flutter.share_provider/…` paylaşımı → okunamaz).
+- Doğrulama (`mobile/`): `dart format --set-exit-if-changed lib test` 0 değişiklik; `flutter analyze` sorun yok; `flutter test` 280 test geçti; `bash tool/audit.sh` "Denetim: temiz"; `flutter build apk --debug` ve `--release` başarılı; release birleşik manifestte `INTERNET`/`STORAGE`/`MEDIA` yok.
+
+Görev 6 inceleme düzeltmesi 1 commit: fix(mobile): native in-memory share target, size caps and safe external links.
 
 Görev 6 inceleme düzeltmesi 1:
 - **Kritik (veri kaybı):** `receive_sharing_intent` 1.9.0 `FileDirectory.getDataColumn` her `content://` `EXTRA_STREAM`'i Dart çalışmadan `File(cacheDir, <gönderenin _display_name'i>)` yoluna temizlemeden kopyalıyordu; `../app_flutter/founder_os.sqlite` adı veren bir gönderen veritabanının üzerine yazabilirdi. Paket çıkarıldı; paylaşım hedefi `MainActivity.kt` içinde yerel kod: `SEND` + `text/plain`/`application/json` için `EXTRA_TEXT` (CharSequence da) ya da `contentResolver.openInputStream(EXTRA_STREAM)` arka plan iş parçacığında en fazla `MAX_SHARE_BYTES + 1` bayt belleğe okunur (`MAX_SHARE_BYTES` = 1 MB + 3 bayt BOM payı = Dart `maxImportReadBytes`); aşılırsa `tooLarge`, fazlası tamponlanmaz. Hiçbir dosya yazılmaz; görünen ad yalnız etiket (`/` sonrası). Kanallar: `founder_os/share` (`getInitialShare`, `reset`; okuma sürerken gelen `getInitialShare` sonucu bekletilir) ve `founder_os/share/events` (Dart dinlemeden gelen sıcak paylaşım kuyrukta bekler).

@@ -23,6 +23,7 @@ import java.util.concurrent.Executors
  *   `EXTRA_STREAM` `contentResolver` ile en fazla [MAX_SHARE_BYTES] + 1 bayt
  *   belleğe okunur. Sınır aşılırsa `tooLarge`; fazlası hiç tamponlanmaz.
  * - Hiçbir dosya yazılmaz (gönderenin verdiği ad yalnız etikettir).
+ * - Yalnız başka uygulamanın `content://` adresi açılır ([isForeignContentUri]).
  * - Son kullanılanlardan açılış (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`) ve süreç
  *   ölümü sonrası geri yükleme (`savedInstanceState != null`) yok sayılır; okunan
  *   niyet `MAIN` ile değiştirilir, aynı dosya ikinci kez önerilmez.
@@ -36,6 +37,9 @@ class MainActivity : FlutterActivity() {
         private const val TAG = "FounderOsShare"
         private const val METHOD_CHANNEL = "founder_os/share"
         private const val EVENT_CHANNEL = "founder_os/share/events"
+
+        /** Dart dinlemeden gelen sıcak paylaşımlardan en fazla bu kadarı tutulur. */
+        private const val MAX_QUEUED_SHARES = 3
 
         /** Dart `maxImportReadBytes` ile aynı: 1 MB + 3 bayt BOM payı. */
         const val MAX_SHARE_BYTES = 1024 * 1024 + 3
@@ -112,7 +116,13 @@ class MainActivity : FlutterActivity() {
 
     private fun deliver(share: Map<String, Any?>) {
         val sink = eventSink
-        if (sink != null) sink.success(share) else queued.add(share)
+        if (sink != null) {
+            sink.success(share)
+            return
+        }
+        // Her biri ~1 MB olabilir: yalnız en yeni birkaçı tutulur, eskisi düşer.
+        queued.add(share)
+        while (queued.size > MAX_QUEUED_SHARES) queued.removeAt(0)
     }
 
     private fun isFreshShare(intent: Intent?): Boolean {
@@ -156,11 +166,29 @@ class MainActivity : FlutterActivity() {
     private fun readShare(type: String?, text: String?, stream: Uri?): Map<String, Any?> {
         if (type != "text/plain" && type != "application/json") return unreadable()
         if (stream != null) {
+            if (!isForeignContentUri(stream)) return unreadable()
             val bytes = readCapped(stream) ?: return mapOf("kind" to "tooLarge")
             return mapOf("kind" to "file", "name" to displayName(stream), "bytes" to bytes)
         }
         if (text != null) return mapOf("kind" to "text", "text" to text)
         return unreadable()
+    }
+
+    /**
+     * Yalnız başka bir uygulamanın `content://` sağlayıcısı okunur.
+     * `openInputStream` `file://` ve `android.resource://` adreslerini ve bu
+     * uygulamanın kendi (dışa açık olmayan) sağlayıcılarını uygulamanın kendi
+     * kimliğiyle açar; gönderen böylece Founder OS'un özel dosyalarını (veritabanı
+     * dahil) "paylaşılan dosya" olarak okutabilirdi. Bu yüzden: şema `content`
+     * değilse ya da yetki (`<kullanıcı>@` öneki atılmış) bu paket adına eşit ya
+     * da `<paket>.` ile başlıyorsa akış hiç açılmaz, paylaşım okunamaz sayılır.
+     */
+    private fun isForeignContentUri(uri: Uri): Boolean {
+        if (!"content".equals(uri.scheme, ignoreCase = true)) return false
+        val authority = uri.authority?.substringAfterLast('@')?.lowercase() ?: return false
+        if (authority.isEmpty()) return false
+        val own = packageName.lowercase()
+        return authority != own && !authority.startsWith("$own.")
     }
 
     /** En fazla [MAX_SHARE_BYTES] bayt; aşılırsa `null` ve okuma durur. */

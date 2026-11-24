@@ -112,6 +112,9 @@ bool isSafeExternalLink(Uri uri) => isFullHttpUrl(uri.toString());
 /// `null` → paylaşım yok. Mesaj biçimi: `{kind: text, text}`,
 /// `{kind: file, name, bytes}`, `{kind: tooLarge}`, `{kind: unreadable}`.
 /// Beklenmeyen her biçim [SharedUnreadable] olur; hata atılmaz.
+/// Yerel taraf yalnız başka uygulamanın `content://` adresini okur; `file://`,
+/// `android.resource://` ya da bu uygulamanın kendi sağlayıcısı `unreadable`
+/// gelir (özel dosyalar paylaşım diye okunmaz).
 @visibleForTesting
 IncomingShare? shareFromMessage(Object? message) {
   if (message == null) return null;
