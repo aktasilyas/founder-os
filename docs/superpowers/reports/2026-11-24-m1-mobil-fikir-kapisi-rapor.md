@@ -4,7 +4,7 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 6 bitti (feat(mobile-ui): app shell, ideas list, capture sheet and first run), sıradaki Görev 7. Yarım kalan iş yok.
+Görev 6 bitti (fix(mobile-ui): capture scrim, golden diff table and error refresh), sıradaki Görev 7. Yarım kalan iş yok.
 
 Görev 6 çıktıları: `mobile/lib/app/` (system_clock, bootstrap, router, app), `mobile/lib/presentation/common/` (clock_provider, app_bottom_nav), `mobile/lib/presentation/ideas/` (idea_providers, ideas_screen + C1 ilk açılış, capture_sheet, geçici idea_detail_screen, widgets: focus_card, idea_card, counters_row), `mobile/lib/presentation/shell/` (home_shell, not_ready_screen), testler (`ideas_screen_test`, `capture_sheet_test`, `home_shell_test`, `support/app_harness.dart`) ve golden'lar `mobile/test/goldens/A1.png`, `A2.png`, `C1.png` (390 × 844, piksel oranı 2). Yeni paket yok.
 
@@ -14,10 +14,11 @@ Görev 6 tasarım farkları (golden ↔ `docs/flutter/ekranlar/`):
 |---|---|---|
 | A1 | Avatar yok, selam "Merhaba" | M1'de ad boş (global kısıt) |
 | A1 | Odak kartında "Araştırma dosyası bekleniyor" satırı, "Ajana ver" ve "Karar ver" yok; kart daha kısa | Dosya satırı ve "Ajana ver" M2; "Karar ver" Görev 7 |
-| A1 | Havuz kartı başlıkları iki satır | Brifteki örnek başlıklar Figma'dakinden uzun ("… (ücretli paket)", "… (gizlilik beyanı, rıza, hesap silme)"); başlık kısaltılmaz |
+| A1 | İlk havuz kartı başlığı ("Microsoft Fabric kapasite ve maliyet bekçisi") iki satıra kırılıyor | Metin Figma'dakiyle aynı ve Figma'da tek satıra sığıyor; Flutter aynı yazı tipini yaklaşık %2 daha geniş çiziyor, satır sınırda kırılıyor. Yazı boyutu Figma değerinde bırakıldı |
+| A1 | İkinci havuz kartı ve odak kartı başlıkları Figma'dakinden uzun | Brifteki örnek başlıklar "(gizlilik beyanı, rıza, hesap silme)" ve "(ücretli paket)" eklerini taşıyor; başlık kısaltılmaz |
 | A1, A2, C1 | Durum çubuğu (9:41) çizilmez; yerine 44 birim üst boşluk verildi | Sistem çizer; golden'da `FakeViewPadding` ile taklit |
 | A2 | Alt sayfa yaklaşık 40 birim daha uzun (üst kenar ~381, Figma ~423) | Bilgi satırı (Görev 5 `InfoRow`, 13/19) 350 birimde iki satıra kırılıyor; "Açıklama ekle" 48 birim dokunma yüksekliğinde |
-| A2 | Arka perde `zemin/sayfa` %70 | Figma'daki açık perdenin karşılığı; ayrı renk değişkeni yok |
+| A2 | Önem seçenekleri 48 birim yüksek (Figma ~41) | AGENTS §8.1: her dokunulabilir öğe en az 48×48 |
 | C1 | Figma metinleri kullanıldı (ARB değişti, aşağıda) | Global kısıt: Figma geçerli |
 
 Görev 5 çıktıları: `mobile/lib/presentation/theme/` (renk, yazı, ölçü, hareket, tema), `mobile/lib/presentation/common/` (durum etiketi, düğmeler, önem noktaları ve seçici, bilgi satırı, ihlal metinleri, kural ve gerekçe sayfası, tarih biçimi), 101 anahtarlı `app_tr.arb`, `test/flutter_test_config.dart` (tarih verisi ve gömülü yazı aileleri), `test/support/pump_app.dart`. Çözülen sürüm: `flutter_lucide 1.78.0` (MIT, yazı tipi olarak gömülü).
@@ -64,6 +65,8 @@ Yazı tipi: Plus Jakarta Sans statik TTF, kaynak `https://github.com/tokotype/Pl
 - Görev 6: Başlık üst sınırı 120 domain'e taşındı (`ideaTitleMaxLength`, `domain/ideas/idea.dart`); depo ve yakalama sayfası aynı sabiti kullanır (sayfada `maxLength: ideaTitleMaxLength`). `Limits` gate sınırları içindir, başlık uzunluğu oraya konmadı.
 - Görev 6: Görev 5'teki `ImportanceSelector` seçeneklerine önem noktaları eklendi (A2 ve A3'te seçeneklerde noktalar var); noktalar seçenek içinde ekran okuyucudan gizli.
 - Görev 6: A2'de "Tek satır yeter…" metni yer tutucu değil, başlık alanının altında aynı kutuda yardım satırı (Figma'da yazılmış başlıkla birlikte görünüyor). "Vazgeç" Figma'daki gibi başlık satırının sağında. Doğrulama ya da beklenmeyen hata bu satırda ret renginde gösterilir.
+- Görev 6 düzeltme: Alt sayfa perdesi `AppColors.scrim` = `metin/ana` %45 (`0x731E2340`); Figma'da değişken yok, A2 ve A4 PNG'lerinden örneklendi (sayfa `F3F5FC` → `9397A7`, beyaz → `9A9CA9`). Tema `bottomSheetTheme.modalBarrierColor` ve yakalama, kural ve gerekçe sayfaları bunu kullanır (golden A2 sayfa örneği RGB 147,150,167; Figma 147,151,167).
+- Görev 6 düzeltme: A1'de sayaçlar → "Şu an araştırmada" ve odak kartı → "Havuz" arası `AppSpacing.section` (Figma 25 ve 26). Önem seçeneği etiketleri `AppTextStyles.label` (Figma). Fikir listesi yüklenemezse tek satırlık uyarının yanında "Yenile" (`ideaListsProvider` yeniden okunur); ayrıntı hata başına bir kez debug günlüğüne yazılır. Yakalama sayfası `_busy` bayrağını `finally` içinde bırakır.
 - Görev 6: `AppSpacing`'e `tileGap` (10), `emptyIcon` (88), `emptyTop` (70), `emptyInset` (28) eklendi (A1 sayaçları, C1 düzeni).
 - Görev 6: Golden testleri `debugDisableShadows = false` ve `EditableText.debugDeterministicCursor = true` ile çizilir (test ortamı gölgeleri keskin çizer); bayraklar test gövdesi içinde geri alınır. `AppHarness` (test/support) uygulamanın tamamını bellek içi veritabanıyla açar ve sonunda ağacı söküp veritabanını kapatır.
 - Görev 6: `/fikir/:id` kabuğun dışında (A3'te alt gezinme yok); yakalama sayfası kök navigator'da açılır, alt gezinmenin de üstünü örter. Odak kartına dokunmak da detayı açar.

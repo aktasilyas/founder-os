@@ -84,7 +84,7 @@ class _Option extends StatelessWidget {
                     child: Text(
                       label,
                       textAlign: TextAlign.center,
-                      style: AppTextStyles.button.copyWith(
+                      style: AppTextStyles.label.copyWith(
                         color: selected ? c.statusResearchFg : c.textPrimary,
                       ),
                     ),

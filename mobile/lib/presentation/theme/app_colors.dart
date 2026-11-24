@@ -22,6 +22,8 @@ import 'package:flutter/material.dart';
 //   durum/ret-metin          -> statusNoGoFg
 //   durum/bekleme-zemin      -> statusHoldBg
 //   durum/bekleme-metin      -> statusHoldFg
+// Figma'da değişken yok, A2/A4 ekranlarından örneklendi:
+//   alt sayfa perdesi        -> scrim (metin/ana %45; sayfa F3F5FC -> 9397A7)
 
 /// Uygulama renkleri. `AppColors.of(context)` ile okunur.
 @immutable
@@ -47,6 +49,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.statusNoGoFg,
     required this.statusHoldBg,
     required this.statusHoldFg,
+    required this.scrim,
   });
 
   final Color bgPage;
@@ -70,6 +73,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color statusHoldBg;
   final Color statusHoldFg;
 
+  /// Alt sayfa ve kural sayfası açıkken arkadaki içeriği karartan perde.
+  final Color scrim;
+
   static const light = AppColors(
     bgPage: Color(0xFFF3F5FC),
     bgCard: Color(0xFFFFFFFF),
@@ -91,6 +97,7 @@ class AppColors extends ThemeExtension<AppColors> {
     statusNoGoFg: Color(0xFFA8443A),
     statusHoldBg: Color(0xFFFFF0D6),
     statusHoldFg: Color(0xFF8A590B),
+    scrim: Color(0x731E2340),
   );
 
   static AppColors of(BuildContext context) =>
@@ -118,6 +125,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? statusNoGoFg,
     Color? statusHoldBg,
     Color? statusHoldFg,
+    Color? scrim,
   }) {
     return AppColors(
       bgPage: bgPage ?? this.bgPage,
@@ -140,6 +148,7 @@ class AppColors extends ThemeExtension<AppColors> {
       statusNoGoFg: statusNoGoFg ?? this.statusNoGoFg,
       statusHoldBg: statusHoldBg ?? this.statusHoldBg,
       statusHoldFg: statusHoldFg ?? this.statusHoldFg,
+      scrim: scrim ?? this.scrim,
     );
   }
 
@@ -175,6 +184,7 @@ class AppColors extends ThemeExtension<AppColors> {
       statusNoGoFg: Color.lerp(statusNoGoFg, other.statusNoGoFg, t)!,
       statusHoldBg: Color.lerp(statusHoldBg, other.statusHoldBg, t)!,
       statusHoldFg: Color.lerp(statusHoldFg, other.statusHoldFg, t)!,
+      scrim: Color.lerp(scrim, other.scrim, t)!,
     );
   }
 }

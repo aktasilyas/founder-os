@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
+import 'package:founder_os/presentation/theme/app_theme.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
 void main() {
@@ -33,6 +34,12 @@ void main() {
     expected.forEach((name, pair) {
       expect(pair.$1, pair.$2, reason: name);
     });
+  });
+
+  test('alt sayfa perdesi metin/ana %45 (Figma A2 ve A4 örneklemesi)', () {
+    const c = AppColors.light;
+    expect(c.scrim, const Color(0x731E2340));
+    expect(buildAppTheme().bottomSheetTheme.modalBarrierColor, c.scrim);
   });
 
   test('her yazı stili Plus Jakarta Sans ve bitişik harf kapalı', () {

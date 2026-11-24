@@ -107,6 +107,7 @@ Future<String?> _showSheet(BuildContext context, WidgetBuilder builder) {
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: false,
+    barrierColor: AppColors.of(context).scrim,
     builder: (sheetContext) => Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,

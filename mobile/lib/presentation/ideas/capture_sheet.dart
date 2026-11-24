@@ -18,13 +18,12 @@ import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
 /// A2 · Fikir yakala. Her sekmeden açılır; alt gezinmenin de üstünü örter.
 Future<void> showCaptureSheet(BuildContext context) {
-  final c = AppColors.of(context);
   return showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
-    barrierColor: c.bgPage.withValues(alpha: 0.7),
+    barrierColor: AppColors.of(context).scrim,
     builder: (sheetContext) => Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
@@ -69,7 +68,11 @@ class _CaptureSheetState extends ConsumerState<CaptureSheet> {
   Future<void> _submit() async {
     if (!_canSubmit) return;
     final l = AppLocalizations.of(context);
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    var closed = false;
     try {
       await ref
           .read(ideaRepositoryProvider)
@@ -78,22 +81,18 @@ class _CaptureSheetState extends ConsumerState<CaptureSheet> {
             pitch: _pitch.text.trim(),
             importance: _importance,
           );
-      if (mounted) Navigator.of(context).pop();
-    } on ValidationError {
       if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = l.fieldErrorTitle;
-        });
+        closed = true;
+        Navigator.of(context).pop();
       }
+    } on ValidationError {
+      _error = l.fieldErrorTitle;
     } on Exception catch (e) {
       if (kDebugMode) debugPrint('CaptureSheet: $e');
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = l.unexpectedError('capture');
-        });
-      }
+      _error = l.unexpectedError('capture');
+    } finally {
+      // Sayfa açık kalıyorsa düğme her durumda yeniden etkin olur.
+      if (mounted && !closed) setState(() => _busy = false);
     }
   }
 

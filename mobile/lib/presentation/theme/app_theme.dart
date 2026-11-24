@@ -34,6 +34,7 @@ ThemeData buildAppTheme() {
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: c.bgCard,
       surfaceTintColor: Colors.transparent,
+      modalBarrierColor: c.scrim,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppRadius.sheetTop),
