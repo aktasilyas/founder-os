@@ -385,5 +385,23 @@ class AppLocalizationsTr extends AppLocalizations {
   String get fieldErrorReason => 'Gerekçe boş olamaz.';
 
   @override
+  String get ideaDetailTitle => 'Fikir';
+
+  @override
+  String whenDate(String date, String time) {
+    return '$date $time';
+  }
+
+  @override
+  String historyToday(String time) {
+    return 'Bugün $time';
+  }
+
+  @override
+  String historyYesterday(String time) {
+    return 'Dün $time';
+  }
+
+  @override
   String get back => 'Geri';
 }

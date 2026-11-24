@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/app/app.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
+import 'package:founder_os/domain/ideas/violation.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/rule_sheet.dart';
+import 'package:founder_os/presentation/theme/app_theme.dart';
 
 import '../support/app_harness.dart';
 
@@ -82,6 +85,45 @@ Future<AppHarness> _decidedSample() async {
   return h;
 }
 
+/// A4 örnek verisi: yalnızca 1 saatlik havuz fikri (K4 tek başına).
+Future<AppHarness> _coolingSample() async {
+  final h = AppHarness(_now.subtract(const Duration(hours: 1)));
+  await h.repo.capture(
+    title: 'Microsoft Fabric kapasite ve maliyet bekçisi',
+    pitch:
+        'Fabric kapasitesi beklenmedik biçimde doluyor ya da boşa ödeniyor; '
+        'ekipler faturayı ve kısıtlamayı olaydan sonra fark ediyor.',
+    importance: Importance.medium,
+  );
+  h.clock.advance(const Duration(hours: 1));
+  return h;
+}
+
+/// C2-K1 örnek verisi: araştırmadaki fikir ve bekleme süresi dolmuş havuz fikri
+/// (K1 tek başına).
+Future<AppHarness> _k1Sample() async {
+  final h = AppHarness(_now.subtract(const Duration(hours: 30)));
+  final research = await h.repo.capture(
+    title: "Flutter için kalem ve PDF işaretleme SDK'sı",
+    importance: Importance.high,
+  );
+  await h.repo.capture(
+    title: 'Microsoft Fabric kapasite ve maliyet bekçisi',
+    importance: Importance.medium,
+  );
+  h.clock.advance(const Duration(hours: 25));
+  await h.repo.startResearch(research.id);
+  h.clock.advance(const Duration(hours: 5));
+  return h;
+}
+
+Future<void> _tapText(WidgetTester tester, String text) async {
+  final f = find.text(text).last;
+  await tester.ensureVisible(f);
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
+
 /// Golden'da imleç yanıp sönmesin; gölgeler Figma'daki gibi bulanık çizilsin
 /// (test ortamı gölgeleri varsayılan olarak keskin çizer). Bayraklar test
 /// gövdesi bitmeden geri alınır; çerçeve bunu denetler.
@@ -157,6 +199,122 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('counter-decided')));
     await tester.pumpAndSettle();
     await expectLater(find.byType(FounderOsApp), matchesGoldenFile('A10.png'));
+    await h.dispose(tester);
+  });
+
+  _golden('A3 · Fikir detayı (havuzda)', (tester) async {
+    final h = await _figmaSample();
+    await h.pump(tester, topInset: _statusBar);
+    await _tapText(tester, 'Microsoft Fabric kapasite ve maliyet bekçisi');
+    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('A3.png'));
+    await h.dispose(tester);
+  });
+
+  _golden('A4 · Kural anı (24 saat)', (tester) async {
+    final h = await _coolingSample();
+    await h.pump(tester, topInset: _statusBar);
+    await _tapText(tester, 'Microsoft Fabric kapasite ve maliyet bekçisi');
+    await _tapText(tester, l.startResearch);
+    await _tapText(tester, l.ruleOverride);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('A4.png'));
+    await h.dispose(tester);
+  });
+
+  _golden('C2 · K1', (tester) async {
+    final h = await _k1Sample();
+    await h.pump(tester, topInset: _statusBar);
+    await _tapText(tester, 'Microsoft Fabric kapasite ve maliyet bekçisi');
+    await _tapText(tester, l.startResearch);
+    await expectLater(
+      find.byType(FounderOsApp),
+      matchesGoldenFile('C2-K1.png'),
+    );
+    await h.dispose(tester);
+  });
+
+  _golden('C2 · K3', (tester) async {
+    final h = await _figmaSample();
+    await h.pump(tester, topInset: _statusBar);
+    await _tapText(tester, l.decide);
+    await tester.tap(find.byKey(const ValueKey('verdict-go')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('decision-rationale')),
+      'Orta kesim boş, çizim motoru hazır.',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('decision-rejected')),
+      'Önce Fabric bekçisini araştırmak',
+    );
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await _tapText(tester, l.decisionSubmit);
+    await expectLater(
+      find.byType(FounderOsApp),
+      matchesGoldenFile('C2-K3.png'),
+    );
+    await h.dispose(tester);
+  });
+
+  _golden('C2 · K5 (bileşen)', (tester) async {
+    tester.view.physicalSize = const Size(780, 1688);
+    tester.view.devicePixelRatio = 2;
+    tester.view.padding = const FakeViewPadding(top: _statusBar * 2);
+    tester.view.viewPadding = const FakeViewPadding(top: _statusBar * 2);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        locale: const Locale('tr'),
+        supportedLocales: const [Locale('tr')],
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: buildAppTheme(),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => showRuleSheet(
+                  context,
+                  violations: const [K5Violation('p1', 8)],
+                ),
+                child: const Text('K5'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('K5'));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('C2-K5.png'));
+  });
+
+  _golden('A3 · Fikir detayı (araştırmada)', (tester) async {
+    final h = await _figmaSample();
+    await h.pump(tester, topInset: _statusBar);
+    await _tapText(
+      tester,
+      "Flutter için kalem ve PDF işaretleme SDK'sı (ücretli paket)",
+    );
+    await expectLater(
+      find.byType(FounderOsApp),
+      matchesGoldenFile('A3-arastirmada.png'),
+    );
+    await h.dispose(tester);
+  });
+
+  _golden('A3 · Fikir detayı (karara bağlanan)', (tester) async {
+    final h = await _decidedSample();
+    await h.pump(tester, topInset: _statusBar);
+    await tester.tap(find.byKey(const ValueKey('counter-decided')));
+    await tester.pumpAndSettle();
+    await _tapText(tester, 'Pazaryeri soru asistanı');
+    await expectLater(
+      find.byType(FounderOsApp),
+      matchesGoldenFile('A3-karar.png'),
+    );
     await h.dispose(tester);
   });
 }

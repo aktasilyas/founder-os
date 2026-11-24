@@ -74,3 +74,15 @@ abstract final class AppShadows {
     ),
   ];
 }
+
+/// Simge boyutları.
+abstract final class AppIconSize {
+  static const double s = 14;
+  static const double m = 18;
+  static const double l = 20;
+}
+
+/// Küçük göstergeler (geçmiş satırı noktası).
+abstract final class AppDot {
+  static const double bullet = 5;
+}

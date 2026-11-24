@@ -519,6 +519,40 @@
   "@fieldErrorReason": {
     "description": "Neden doğrulama hatası."
   },
+  "ideaDetailTitle": "Fikir",
+  "@ideaDetailTitle": {
+    "description": "Fikir detayı ekranının başlığı."
+  },
+  "whenDate": "{date} {time}",
+  "@whenDate": {
+    "description": "Bugün ya da dün olmayan zaman ifadesi (ör. \"20 Kasım 2026 20:05\").",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "historyToday": "Bugün {time}",
+  "@historyToday": {
+    "description": "Geçmiş satırının zamanı: bugün.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "historyYesterday": "Dün {time}",
+  "@historyYesterday": {
+    "description": "Geçmiş satırının zamanı: dün.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "back": "Geri",
   "@back": {
     "description": "Geri düğmesinin etiketi."

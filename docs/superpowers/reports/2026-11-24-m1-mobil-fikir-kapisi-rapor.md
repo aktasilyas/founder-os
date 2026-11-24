@@ -4,7 +4,35 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 7 bitti (fix(mobile-ui): surface load errors on decision screens), sıradaki Görev 8. Yarım kalan iş yok.
+Görev 8 bitti (feat(mobile-ui): idea detail, rule sheets and reopen flow), sıradaki Görev 9. Yarım kalan iş yok.
+
+Görev 8 çıktıları: `mobile/lib/presentation/ideas/idea_detail_screen.dart` (A3; geçici ekranın yerine: havuzda, araştırmada, karara bağlanan), `idea_actions.dart` (`startResearchFlow`, `reopenFlow`, `setImportanceFlow`, `ideaActionIssueProvider`), `event_text.dart` (`eventText`, `whenText`, `historyTime`), `widgets/cooldown_box.dart`, `widgets/history_list.dart`, `widgets/decision_card.dart`; `theme/app_metrics.dart`'a `AppIconSize` ve `AppDot`. Testler `test/presentation/ideas/idea_detail_screen_test.dart` (7), `event_text_test.dart` (1, 11 satırlık tablo); golden `A3.png`, `A4.png`, `C2-K1.png`, `C2-K3.png`, `C2-K5.png`, `A3-arastirmada.png`, `A3-karar.png` eklendi, önceki golden'lar değişmedi. Yeni paket yok.
+
+Görev 8 tasarım farkları (golden ↔ `docs/flutter/ekranlar/`, 1× ölçü):
+
+| Ekran | Fark | Neden |
+|---|---|---|
+| A3 | Üst menü (⋯) yok | Brif: M1'de üst menü yok |
+| A3 | Geri düğmesi 48 birim (Figma 40); etiket, başlık ve açıklama 2-4 birim aşağıda | AGENTS §8.1 (A9 ile aynı `ScreenHeader`) |
+| A3 | Geçmiş tek satır "Havuza girdi" (Figma iki satır: "Fikir yakalandı", "Önem Orta olarak ayarlandı") | Yakalama tek `idea.captured` olayı yazar (önem payload'da); metinler ARB `evCaptured` / `evImportance` (brif testi "Önem değişti: yüksek") |
+| A3 | Bekleme kutusu 275-342 (Figma 273-338); iç boşluk 16 | En yakın aralık sabiti `AppSpacing.m`; Figma'nın 15'lik dikey boşluğu için sabit yok |
+| A3 | Bekleme kutusu alt satırı "Havuza girdi: bugün 14:00" | TASARIM "Metin farkları"; saat örnek veriden (öğle UTC, yerel saat) |
+| A3 | Önem seçenekleri 48 birim (Figma ~43); önem kartı 3 birim uzun | AGENTS §8.1 |
+| A3 | Eylem çubuğu üst kenarı 757 (Figma 752): üst boşluk 16 (Figma 14), alt 24 (Figma 30) | A9 eylem çubuğuyla aynı ölçü (`AppSpacing.m`, `AppSpacing.l`) |
+| A4 | Arkada A3 detay (Figma'da A1) | Akış detaydaki "Araştırmaya al" ile açılır; A1'de bu eylem yok. Örnek: yalnızca 1 saatlik havuz fikri (K4 tek başına) |
+| A4 | Sayfa üst kenarı ~381 (Figma ~430): sayfada K4 kod etiketi, başlık "24 saat bekleme" (Figma "Bu fikir havuzda yeni"), engel metni ve neden cümlesi ayrı satırlar (Figma tek paragraf) | Görev 5 kural sayfası bileşeni ve ARB metinleri (C2 kalıbı A4'te de); engel metni web ile birebir (`violationMessage`). Mimara soru aşağıda |
+| A4 | "Gerekçeyle aş" gerekçe boşken pasif (gri); Figma'da bekleme tonunda | AGENTS §4.5: gerekçe boşken pasif |
+| C2-K1 | Figma: ilgili öğe kutusu (chevron'lu) ve "Fikre git"; kodda bilgi satırı "Araştırmadaki fikir: …", tam genişlik "Araştırmadakine git", altında Bekle / Gerekçeyle aş | Görev 5 bileşeni; brif `ruleK1Researching`, `ruleGoToResearching` |
+| C2-K1, K3, K5 | Başlık ve gövde metinleri Figma'dan farklı ("Aynı anda tek araştırma" ↔ "Araştırmada zaten bir fikir var", "Go için araştırma dosyası" ↔ "Kabul edilmiş araştırma dosyası yok", "Kanıtsız proje" ↔ "Bir projede 8 gündür kanıt yok") | Görev 5 ARB; gövde web ile birebir engel metni + neden cümlesi. Mimara soru aşağıda |
+| C2-K1, K3, K5 | Golden'da telefon ekranında alt sayfa; Figma panoda tek tek kart | Brif: ekran golden'ı. K5 bileşen düzeyinde (`K5Violation('p1', 8)`), arka plan boş |
+| C2-K3 | "Araştırmaya dön" birincil düğmesi yok | Görev 5 bileşeni; M1'de K3'ten dönülecek dosya adımı yok (M2) |
+| C2-K5 | İlgili proje satırı ("Not Defteri · Geliştirme") ve "Projeye git" yok | Projeler M3 |
+| A3-arastirmada | "Karar ver" tam genişlik birincil (vurgu); A5'te gri ikincil ve üstünde dosya rehberi kartı | TASARIM "Çizilmedi": araştırmadaki fikirde birincil eylem "Karar ver"; dosya kartı M2 |
+| A3-arastirmada | Önem kartı görünür (A5'te yok) | Brif: "aynı düzen" (A3) |
+| A3-karar | Kalıptan türetildi: üstte karar kartı ("Karar" + karar etiketi + karar tarihi, gerekçe, varsa reddedilen alternatif, yeniden bakma satırı); önem seçici yok; "Havuza geri al" tam genişlik ikincil | TASARIM "Çizilmedi" tablosu; salt okunur |
+| A3-karar | Go kararında eylem çubuğu yok | Domain geçişi: geri alma yalnızca No-go ve Park'tan (`_transitions`) |
+| A3-karar | Geçmiş zamanı eski günlerde "19 Kasım 2026 15:00" | Bugün/dün dışı için `whenDate(shortDate, clockTime)` |
+| Hepsi | Durum çubuğu çizilmez, 44 birim üst boşluk | Görev 6 ile aynı |
 
 Görev 7 çıktıları: `mobile/lib/presentation/ideas/decision_screen.dart` (A9), `decided_ideas_screen.dart` (A10), `widgets/verdict_selector.dart`, `mobile/lib/presentation/common/stale_notice.dart`, `common/screen_header.dart` (A9/A10 ortak üst satır); router `/fikir/:id/karar` ve `/fikirler/karara-baglanan` (ikisi de kök navigator'da, alt gezinmesiz); odak kartında "Karar ver", A1 "Karar" sayacı A10'u açar. Testler `test/presentation/ideas/decision_screen_test.dart` (5), `decided_ideas_screen_test.dart` (4); golden `A9.png`, `A10.png` eklendi, `A1.png` ve `A2.png` yenilendi (odak kartında "Karar ver"; A2'de alt sayfanın arkasında A1 görünür). Yeni paket yok.
 
@@ -97,6 +125,13 @@ Yazı tipi: Plus Jakarta Sans statik TTF, kaynak `https://github.com/tokotype/Pl
 - Görev 7 düzeltme: A9 ve A10 yükleme hatasını gizlemiyor. `ideaProvider` / `ideaListsProvider` hata verirse başlığın altında "Bir şey ters gitti (decision-load / decided-load)" ve "Yenile" (sağlayıcı yeniden okunur); ayrıntı hata başına bir kez debug günlüğüne yazılır. A9'da fikir artık yoksa (`null`) `StaleNotice` görünür. Ortak `presentation/common/load_failure.dart` (`LoadFailure`) eklendi; Fikirler ekranının `_Failure`'ı da bunu kullanır. Testler: `test/presentation/ideas/decision_load_error_test.dart` (3).
 - Görev 7 düzeltme: İnceleme odak kartındaki "Karar ver" etiketinin normal ağırlıkta çizildiğini bildirdi. Ölçüldü: `SecondaryButton` metni `AppTextStyles.button` (SemiBold 600, 14), TASARIM "Gövde, düğme (SemiBold)" ile aynı; golden ile Figma A1 kırpıntıları yan yana aynı kalınlıkta (koyu piksel sayısı 1503 / 1576). Kod değişmedi; `ideas_screen_test` ağırlığı ve boyutu doğruluyor. Golden'lar değişmedi.
 - Görev 7: `ToneTile` isteğe bağlı `onTap` aldı (Material + InkWell); `FocusCard` zorunlu `onDecide` aldı.
+- Görev 8: ARB'ye yeni anahtarlar: `ideaDetailTitle` "Fikir" (A3 başlığı), `whenDate` "{date} {time}" (bugün/dün dışı zaman), `historyToday` "Bugün {time}", `historyYesterday` "Dün {time}" (Geçmiş zaman sütunu; Figma büyük harfle "Bugün 20:05").
+- Görev 8: `idea_actions.dart` brifteki iki akışa ek olarak `setImportanceFlow` içerir (aynı hata eşlemesi). Akışlar `Future<void>` döndüğü için bayat durum ve beklenmeyen hata `ideaActionIssueProvider` (fikir başına, autoDispose `Notifier`) ile ekrana taşınır; ekran bunu eylem çubuğunda `StaleNotice` ya da `LoadFailure` (kod `start-research`, `reopen`, `importance`) olarak gösterir. "Yenile" fikir, geçmiş ve karar sağlayıcılarını yeniden okur. `NotFoundError` → `/fikirler`.
+- Görev 8: Bir eylem sürerken detaydaki düğmeler pasif (çift dokunma ekranda da engellenir). `expectedStatus` = dokunuş anında çizili durum; kural sayfasından sonraki yeniden deneme de aynı durumu gönderir.
+- Görev 8: K1 sayfasındaki araştırmadaki fikrin adı `repo.lists()` ile okunur; "Araştırmadakine git" `context.push('/fikir/<id>')`.
+- Görev 8: Karara bağlanan fikirde önem seçici gösterilmez (salt okunur); Go kararında "Havuza geri al" yok (geçiş yok). Durum etiketi ve eylemler `AnimatedSwitcher`, bekleme kutusu / karar kartı `AnimatedSize` ile `AppMotion.of(context)` sürede geçer.
+- Görev 8: `eventText` bozuk payload'da (bilinmeyen önem ya da karar değeri) tipin kendisini döndürür. Geçmiş eskiden yeniye (olay kimliği artan) listelenir.
+- Görev 8: `AppIconSize` (14, 18, 20) ve `AppDot.bullet` (5) sabitleri eklendi; yeni dosyalarda simge ve nokta boyutu sayı olarak yazılmadı.
 - Görev 5: ARB `app_tr.arb` bir betikle üretildi (101 anahtar, her birine `@` açıklaması); `evImportance` ve `importanceSemantics` ICU `select` kullanır. `staleIdea` brif gereği web'deki "Sayfayı yenile" eki olmadan.
 
 ## Sorunlar
@@ -114,4 +149,5 @@ Yazı tipi: Plus Jakarta Sans statik TTF, kaynak `https://github.com/tokotype/Pl
 Yok.
 
 ## Mimara sorular
+- Kural sayfası metinleri Figma'dan farklı (A4, C2): Figma başlığı durumu söylüyor ("Bu fikir havuzda yeni", "Araştırmada zaten bir fikir var", "Bir projede 8 gündür kanıt yok") ve gövdeyi tek paragraf yazıyor; kod Görev 5'ten gelen kural adı başlığını ("24 saat bekleme" …), web ile birebir engel metnini ve ayrı neden cümlesini gösteriyor. Figma metinlerine geçilsin mi (engel metni web'den ayrışır, `web-farklari.md` gerekir)? A4'te kod etiketi (K4) de Figma'da yok. Görev 8'de bileşene dokunulmadı.
 - A10 Park etiketi brifteki biçimle ("Park · 12 Ocak 2027 tarihinde yeniden bak", `revisitOn(utcDate(revisitAt))`) 390 birim ekranda iki satıra kırılıyor; Figma kısa biçim kullanıyor ("Park · 12 Oca'da yeniden bak"). Kısa ay adı ve ekli biçim mi (TASARIM "Metin farkları" ek üretimini sakıncalı buluyor), yoksa tarih etiketin dışında ayrı satırda mı gösterilsin? Şimdilik brif uygulandı.

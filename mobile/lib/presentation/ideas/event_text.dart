@@ -1,0 +1,75 @@
+import 'package:collection/collection.dart';
+import 'package:founder_os/domain/ideas/idea.dart';
+import 'package:founder_os/domain/ideas/idea_status.dart';
+import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/format.dart';
+import 'package:founder_os/presentation/common/importance_dots.dart';
+import 'package:founder_os/presentation/ideas/widgets/verdict_selector.dart';
+
+String _text(Map<String, Object?> payload, String key) {
+  final v = payload[key];
+  return v is String ? v : '';
+}
+
+/// Olay kaydı satırının metni. Bilinmeyen tip ya da bozuk payload tipin
+/// kendisini döndürür.
+String eventText(AppLocalizations l, IdeaEvent e) {
+  final p = e.payload;
+  switch (e.type) {
+    case 'idea.captured':
+      return l.evCaptured;
+    case 'idea.importance_set':
+      final raw = p['importance'];
+      final importance = Importance.values.firstWhereOrNull(
+        (i) => i.value == raw,
+      );
+      if (importance == null) return e.type;
+      return l.evImportance(importanceKey(importance));
+    case 'research.started':
+      return l.evResearch;
+    case 'limit.overridden':
+      return l.evOverride(_text(p, 'rule'), _text(p, 'reason'));
+    case 'idea.decided':
+      final verdict = Verdict.values.firstWhereOrNull(
+        (v) => v.dbValue == p['verdict'],
+      );
+      if (verdict == null) return e.type;
+      return l.evDecided(verdictLabel(l, verdict));
+    case 'idea.reopened':
+      return l.evReopened(_text(p, 'reason'));
+    default:
+      return e.type;
+  }
+}
+
+bool _sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// Yerel gün farkı: 0 bugün, 1 dün, başka değerde null.
+int? _dayOffset(DateTime at, DateTime now) {
+  final a = at.toLocal();
+  final n = now.toLocal();
+  if (_sameDay(a, n)) return 0;
+  if (_sameDay(a, DateTime(n.year, n.month, n.day - 1))) return 1;
+  return null;
+}
+
+/// Cümle içi zaman: "bugün 20:05", "dün 20:05", "20 Kasım 2026 20:05".
+String whenText(AppLocalizations l, DateTime at, DateTime now) {
+  final time = clockTime(at);
+  return switch (_dayOffset(at, now)) {
+    0 => l.whenToday(time),
+    1 => l.whenYesterday(time),
+    _ => l.whenDate(shortDate(at), time),
+  };
+}
+
+/// Geçmiş satırının zaman sütunu: "Bugün 20:05", "Dün 20:05", tarih ve saat.
+String historyTime(AppLocalizations l, DateTime at, DateTime now) {
+  final time = clockTime(at);
+  return switch (_dayOffset(at, now)) {
+    0 => l.historyToday(time),
+    1 => l.historyYesterday(time),
+    _ => l.whenDate(shortDate(at), time),
+  };
+}

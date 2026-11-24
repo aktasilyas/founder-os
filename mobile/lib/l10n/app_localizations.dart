@@ -724,6 +724,30 @@ abstract class AppLocalizations {
   /// **'Gerekçe boş olamaz.'**
   String get fieldErrorReason;
 
+  /// Fikir detayı ekranının başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fikir'**
+  String get ideaDetailTitle;
+
+  /// Bugün ya da dün olmayan zaman ifadesi (ör. "20 Kasım 2026 20:05").
+  ///
+  /// In tr, this message translates to:
+  /// **'{date} {time}'**
+  String whenDate(String date, String time);
+
+  /// Geçmiş satırının zamanı: bugün.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugün {time}'**
+  String historyToday(String time);
+
+  /// Geçmiş satırının zamanı: dün.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dün {time}'**
+  String historyYesterday(String time);
+
   /// Geri düğmesinin etiketi.
   ///
   /// In tr, this message translates to:
