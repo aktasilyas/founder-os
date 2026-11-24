@@ -1,6 +1,6 @@
 # Mimar devir notu
 
-Yeni bir mimar oturumu (sohbet tarafındaki Claude) buradan başlar. Son güncelleme: 24 Kasım 2026, M1 planı yazıldı.
+Yeni bir mimar oturumu (sohbet tarafındaki Claude) buradan başlar. Son güncelleme: 24 Kasım 2026, M2 planı yazıldı.
 
 ## Rol
 
@@ -20,19 +20,20 @@ Yeni bir mimar oturumu (sohbet tarafındaki Claude) buradan başlar. Son güncel
 
 ## Figma
 
-Dosya "Founder OS — Mobil", fileKey `mKBkVjVj1L3Snc8WACw0YW`, sayfa `Mobil v1`. Renk değişkenleri koleksiyonu `Renk`. Çerçeveler: A1 3:82, A2 5:64, A3 9:236, A4 5:239, A5 9:309, A6 9:377, A7 5:158, A8 12:224, A9 12:424, A10 12:481; B1 13:250, B2 13:315, B3 13:427, B4 13:496, B5 15:445, B6 14:315, B7 14:451, B8 14:504; C1 14:546, C2 15:529, C3 14:612; Bileşenler 3:24, Temeller 15:612. İlyas'ın koltuğu Collab olduğu için bağlantı ayda 20 çağrıyla sınırlı (A17); PNG'ler `docs/flutter/ekranlar/` altına konursa onlardan çalışılır. Örnek metinlerde "fi" arasına U+200C konur (yalnız Figma'da).
+Dosya "Founder OS — Mobil", fileKey `mKBkVjVj1L3Snc8WACw0YW`, sayfa `Mobil v1`. Renk değişkenleri koleksiyonu `Renk`. Çerçeveler: A1 3:82, A2 5:64, A3 9:236, A4 5:239, A5 9:309, A6 9:377, A7 5:158, A8 12:224, A9 12:424, A10 12:481; B1 13:250, B2 13:315, B3 13:427, B4 13:496, B5 15:445, B6 14:315, B7 14:451, B8 14:504; C1 14:546, C2 15:529, C3 14:612; Bileşenler 3:24, Temeller 15:612. İlyas'ın koltuğu Collab olduğu için bağlantı ayda 20 çağrıyla sınırlı (A17); çerçevelerin PNG'leri `docs/flutter/ekranlar/` altında, önce onlara bak. Örnek metinlerde "fi" arasına U+200C konur (yalnız Figma'da).
 
 ## Durum (24 Kasım)
 
 - KAPSAM onaylandı, web'e ara verildi.
-- M1 bitti (`4c4f5f1`, 114 test, telefona kuruldu). Golden'lar Figma'ya çok yakın; farklar raporda. Mimar kararları A19, ertelenenler A20.
-- İlyas'ın telefon kabul listesi teyidi bekleniyor; M2 planı ondan sonra.
-- Açık: A12, A16 (iki şablon JSON'u M3 planından önce mimarda), A17 (Figma limiti), A18.
+- M1 bitti ve İlyas telefonda kabul etti (`4c4f5f1`).
+- M2 planı: `docs/superpowers/plans/2026-11-25-m2-mobil-arastirma-dosyasi.md` (9 görev; ilk görev şema v2 geçişi, telefondaki veri korunur).
+- Açık: A12, A16, A17, A18.
 
 ## Sıradaki
 
-1. M2 planı (araştırma dosyası; KAPSAM §5, §6). İlk görev: şema v2 geçişi + A19 + A20.
-3. M3'ten önce `web-saas.v1` ve `mobile-app.v1` şablon taslakları; her dilim planından önce `docs/rakip-ve-ayrisma.md` güncellemesi.
+1. M2 raporunu izle; golden'ları `docs/flutter/ekranlar/` PNG'leriyle karşılaştır. M2 telefonda gerçek bir fikirle uçtan uca geçmeden bitmez.
+2. M3 planından önce `web-saas.v1` ve `mobile-app.v1` şablon taslakları (A16).
+3. Her dilim planından önce `docs/rakip-ve-ayrisma.md` güncellemesi.
 
 ## Yeni oturum
 
