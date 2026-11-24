@@ -4,7 +4,7 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 4 bitti (fix(mobile-data): lenient decoding of stored briefs), sıradaki Görev 5.
+Görev 5 bitti (feat(mobile): research prompt asset; idea-research skill without fos), sıradaki Görev 6.
 
 Görev 4 inceleme düzeltmesi 1:
 - **Kural: saklanmış dosyalar gevşek okunur; saklanmış veri asla yeniden doğrulanmaz.** `parseBrief` + `validateBrief` yalnız içe almada (`submit`) çalışır. Yeni `domain/brief/brief_decoding.dart` `decodeStoredBrief(Object?)` hiçbir girdide hata atmaz: eksik/yanlış türde metin → `''` (`pricing` → null), liste değilse boş liste, listedeki yanlış türde öğe atlanır, bilinmeyen enum → en temkinli değer (`Strength.weak`, `TrendDirection.unknown`, `BriefVerdict.park`, `Confidence.low`). Bozuk JSON metni boş nesne sayılır. `DriftBriefRepository._toRecord` bunu kullanır; önceki sürümde güncel kuralların reddettiği saklı dosya (K3'ü karşılayan kabul edilmiş dosya dahil) `current`'ta `StateError`, `watchCurrent`'ta hata verirdi.
@@ -82,6 +82,8 @@ Görev 1 çıktıları:
 - Yeni paket yok (drift 2.35.4, drift_dev 2.35.3, sqlite3 3.9.2 aynı).
 
 ## Plandan sapmalar
+- Görev 5: Skill dosyaları CRLF satır sonlu olduğu için (web testi `?
+` okur) CRLF korundu; iki kopya bayt bayt aynı. İstem varlığı LF; testler karşılaştırmadan önce CRLF'yi LF'ye çevirir. Skill'in 1. ve 5. bölümü değişti, 6. bölüm ve iskelet değişmedi; web testi `skill iskeleti şemayla uyumlu` çalıştırılmadı (web donduruldu) ama aynı başlık ve iskelet korunduğu için kırılmaz. Skill giriş cümlesinde "yazıp göndermek" "yazıp vermek" oldu (`fos` yok).
 - Görev 4: Web `briefs.test.ts`'teki `yeni araştırma turunda…` durumu tur kuralına uyarlandı: "araştırmada değil" iken (yeniden açılmış, havuzda) `current` son turun kabul edilmiş dosyasını verir; yeni tur başlayınca null. Web'in `since` vermeden yaptığı denetim mobilde yok (arayüzde `since` parametresi yok). `submit` araştırmadaki fikirleri transaction içinde okur (web dışarıda okur); doğrulama ile yazma arasında fikir karara bağlanamaz.
 - Görev 3: `pricing` anahtarı var ve `null` ise `Metin olmalı` hatası verilir (zod `optional` `null`'ı kabul etmez; web ile aynı). Enum alanında metin olmayan değer de `Şunlardan biri olmalı: …` verir (ayrı tür mesajı yok).
 - Görev 3: İstemde ret gerekçesi yalnız boşluksa yok sayılır (satır silinir); gerekçe kırpılarak yazılır. Açıklama boşluktan ibaretse `-`.
@@ -94,6 +96,7 @@ Görev 1 çıktıları:
 - Görev 1: Üretilen geçiş testi `AppDatabase(schema.newConnection())` çağırıyor; `AppDatabase` zorunlu `clock` aldığı için testte `AppDatabase(e, clock: FixedClock(t0))` sarmalayıcısı kullanıldı. Üretim kodu değişmedi.
 
 ## Sorunlar
+- Görev 5: Yok. (RED: varlık yokken `flutter test test/assets` → `No file or variants found for asset: assets/agent/research_prompt_tr.txt`.)
 - Görev 4: Yok.
 - Görev 3: Yok.
 - Görev 2: Yok. (RED notu için bkz. Kaldığı yer.)
@@ -104,18 +107,21 @@ Görev 1 çıktıları:
 - Görev 1 (inceleme düzeltmesi): drift 2.35.4 `_runMigrations` önce `onUpgrade`, sonra uygulamanın `beforeOpen`'ını çalıştırır, `PRAGMA user_version`'ı en son ve işlem dışında yazar. `createTable` `IF NOT EXISTS` olduğu için güvenliydi; üretilen `CREATE INDEX` değildi. İndeks yazıldıktan sonra `user_version` yazılana kadar (beforeOpen dahil) bir çökme/hata, her sonraki açılışta `SqliteException(1): ... index suggestions_owner_idea_status_idx already exists` ile veritabanını açılmaz bırakırdı. Düzeltildi; test bu durumu gerçek v1 dosyasıyla kurar.
 
 ## Ertelenen bulgular
+- Görev 5: Yok.
 - Görev 4: Yok. (İlk rapordaki "saklı dosya ayrışmazsa `StateError`" bulgusu inceleme düzeltmesi 1'de kapatıldı: saklı dosya gevşek okunur.)
 - Görev 3: Kapanmamış ```` ```json ```` bloğu (ajan yanıtı yarıda kesilmiş) `NoJsonBlock` verir; arayüz metni bunu "blok bulunamadı" diye söyleyecekse kesik yanıt için yanıltıcı olabilir (Görev 7 metni).
 - Görev 2: Karar ve yakalama ekranlarında `NotFoundIssue` → `/fikirler` yolu için widget testi yok (`context.go` için yönlendirici gerekir); eşleme `action_error_test.dart` ile, yönlendirme kodu elle incelemeyle doğrulandı.
 - Görev 1: Yok. (İlk raporda yazılan yarıda kalan geçiş riski yanlış yeri gösteriyordu ve ertelenmedi; düzeltildi, bkz. Sorunlar.)
 
 ## İlyas'tan beklenen
+- Görev 5: Yok.
 - Görev 4: Yok.
 - Görev 3: Yok.
 - Görev 2: Yok. (Telefona güncelleme yalnızca `adb install -r` ile.)
 - Görev 1: Yok. (Telefona güncelleme yalnızca `adb install -r` ile yapılır; v1 veriler korunur.)
 
 ## Mimara sorular
+- Görev 5: Yok.
 - Görev 4: Yok.
 - Görev 3: Yok.
 - Görev 2: K2 kural sayfası gövdesi Figma C2'den farklı (plan metni uygulandı, yukarıdaki tabloda). Figma metni "Go kararı kaydedilir, fikir sırada bekler. Yer açmak için bir projeyi duraklat." K2 yalnız Go kararında çıkar ve Figma metni o akışı anlatıyor; Figma metnine geçilsin mi (`ruleK2Body`)?

@@ -32,6 +32,8 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  assets:
+    - assets/agent/research_prompt_tr.txt
   fonts:
     - family: PlusJakartaSans
       fonts:

@@ -5,15 +5,11 @@ description: Founder OS'ta araştırmaya alınmış bir fikir için kaynaklı ar
 
 # Fikir araştırması
 
-Görevin, Founder OS'ta **araştırmada** duran tek bir fikir için kaynaklı bir araştırma dosyası yazıp göndermek. Kararı sen vermezsin; dosya bir öneridir, kararı kullanıcı uygulamada verir.
+Görevin, Founder OS'ta **araştırmada** duran tek bir fikir için kaynaklı bir araştırma dosyası yazıp vermek. Kararı sen vermezsin; dosya bir öneridir, kararı kullanıcı uygulamada verir.
 
 ## 1. Fikri oku
 
-```bash
-npm run fos -- idea show <fikir-kimliği> --md
-```
-
-Çıktıda durum `researching` değilse dur ve kullanıcıya söyle. Fikri araştırmaya almak, karar vermek ve kural aşmak senin işin değil; bunların komutu da yok.
+Fikir bilgisi, kullanıcının yapıştırdığı "Founder OS araştırma istemi" metnindedir. Fikir kimliği, başlık, açıklama ve araştırmanın başladığı tarih oradan okunur. İstem yoksa kullanıcıdan istemi iste; bilgiyi tahmin etme. Fikri araştırmaya almak, karar vermek ve kural aşmak senin işin değil.
 
 ## 2. Değişmez kurallar
 
@@ -55,15 +51,13 @@ Her aramayı `searchLog`'a yaz. Sırayla:
 
 Öneri ölçütü: belirgin bir acı, ödeme işareti ve rakiplerde bir boşluk birlikte varsa `go`; güçlü rakipler boşluk bırakmıyorsa ya da talep işareti yoksa `no_go`; resim belirsizse `park`. `go` "kodla" demek değildir, "doğrulama fazına geç" demektir; `rationale` bunu söylesin.
 
-## 5. Yaz ve gönder
+## 5. Yaz ve teslim et
 
-Dosyayı `data/research/<fikir-kimliği>.json` olarak yaz ve gönder:
+Yanıtının sonunda, 6. bölümdeki iskeletle başlayan **tek bir** ```` ```json ```` bloğu ver; `ideaId` değişmez. Dosya sistemine erişimin varsa ek olarak aynı içeriği `research/<fikir-kimliği>.json` olarak yaz ve kullanıcıya dosyayı telefona taşıma yolunu söyle: dosyayı Paylaş → Founder OS ile gönder ya da telefona ilet ve uygulamada "Dosya seç" de.
 
-```bash
-npm run fos -- research submit data/research/<fikir-kimliği>.json --source agent:<ajan-adı>
-```
+Kullanıcı "Founder OS araştırma dosyası doğrulamadan geçmedi" ile başlayan bir metin yapıştırırsa yalnızca listelenen alanları düzelt ve JSON bloğunu yeniden ver; en fazla üç tur.
 
-Komut hata listesi döndürürse dosyayı düzeltip yeniden gönder; en fazla üç deneme. Başarılı olunca kullanıcıya beş satırı geçmeyen bir özet ver ve kararı Founder OS'ta kendisinin vereceğini hatırlat.
+Son olarak beş satırı geçmeyen bir özet yaz ve kararı Founder OS'ta kullanıcının vereceğini hatırlat.
 
 ## 6. Dosya iskeleti
 
