@@ -49,18 +49,20 @@ Tek kullanıcılı, yerel çalışan bir odak aracı: her fikir aynı kapıdan g
 - Teslim öncesi `web-design-guidelines` ile denetim; `webapp-testing` ile masaüstü (1280 px) ve mobil (390 px) ekran görüntüsüne bakılır.
 
 ## Kapsam dışı (v1)
-Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API çağrısı, araç kataloğu, serbest sohbet, görev yönetimi, şablon editörü, mobil uygulama, MCP sunucusu, ajanı uygulamanın başlatması.
+Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API çağrısı, araç kataloğu, serbest sohbet, görev yönetimi, şablon editörü, MCP sunucusu, ajanı uygulamanın başlatması. Mobil uygulamanın kapsamı: `docs/flutter/KAPSAM.md`.
 
 ## Çalışma protokolü
-- Plan uygulayan ajan her plan için `docs/superpowers/reports/<plan-dosya-adı>-rapor.md` tutar. Bölümler: **Durum** (sürüyor / bitti / takıldı), **Plandan sapmalar** (ne, neden), **Sorunlar** (çözülen ve açık kalan; hata metniyle), **Ertelenen bulgular**, **İlyas'tan beklenen**, **Mimara sorular**.
+- Plan uygulayan ajan her plan için `docs/superpowers/reports/<plan-dosya-adı>-rapor.md` tutar. Bölümler: **Durum** (sürüyor / bitti / takıldı), **Kaldığı yer** (son biten görev ve commit'i, sıradaki görev, yarım kalan iş), **Plandan sapmalar** (ne, neden), **Sorunlar** (çözülen ve açık kalan; hata metniyle), **Ertelenen bulgular**, **İlyas'tan beklenen**, **Mimara sorular**.
 - Her görevin sonunda rapor güncellenir, commit atılır ve push edilir; planın bitmesi beklenmez.
 - Takılınca (aynı hatada iki deneme, plan ile kodun çelişmesi, eksik izin ya da erişim) tahminle ilerleme: raporu "takıldı" durumuyla güncelle, push et ve dur.
+- Oturum ve bağlam: bağlam dolmaya yaklaşınca (oturumda otomatik özetleme olduysa ya da araç bağlamın dolduğunu bildirdiyse) yeni göreve başlanmaz. Rapor ve Kaldığı yer satırı güncellenir, commit ve push edilir, İlyas'a "Bağlam doldu, yeni oturum aç" denir ve durulur. Yeni oturum şu sırayla okur: bu dosya, sıradaki plan, raporun Kaldığı yer satırı; ilk işaretlenmemiş görevden devam eder. Plan alt ajanlarla uygulanıyorsa her görev zaten yeni bağlamda çalışır; kural ana oturum için de geçerlidir.
 - Mimar (sohbet tarafındaki Claude) raporu okur, `docs/superpowers/ACIK-KONULAR.md` dosyasını günceller ve sıradaki planı yazar. Uygulayan ajan `ACIK-KONULAR.md` dosyasını değiştirmez; yeni bulguyu kendi raporuna yazar.
 
 ## Dokümanlar
 - Açık konular: `docs/superpowers/ACIK-KONULAR.md`
 - Raporlar: `docs/superpowers/reports/`
-- Sıradaki plan: yok. Dilim 3 planı, İlyas gerçek bir fikri kapıdan geçirip ilk kullanım notlarını verdikten sonra yazılacak (`ACIK-KONULAR.md` A8, A9)
+- Sıradaki plan: `docs/superpowers/plans/2026-11-24-m1-mobil-fikir-kapisi.md` (Flutter M1: fikir kapısı). Rapor: `docs/superpowers/reports/2026-11-24-m1-mobil-fikir-kapisi-rapor.md`
+- Web uygulaması (`src/`, `drizzle/`, `fos`): şimdilik donduruldu (İlyas, 24 Kasım). Yalnızca okunur; kuralları ve testleri Dart taşımasının referansıdır
 - Dilim 2 düzeltme planı (bitti): `docs/superpowers/plans/2026-11-24-dilim-2-duzeltmeler.md`
 - Tasarım: `docs/superpowers/specs/2026-11-24-founder-os-design.md`
 - Dilim 1 planı (bitti): `docs/superpowers/plans/2026-11-24-dilim-1-fikir-kapisi.md`
@@ -68,5 +70,6 @@ Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API 
 - Araştırma skill'i: `.claude/skills/idea-research/SKILL.md` (Codex için aynısı `.agents/skills/idea-research/SKILL.md`); dosyalar `data/research/` altına yazılır
 - Rakip ve ayrışma: `docs/rakip-ve-ayrisma.md`
 - Fikir adayları (mimarın önerdiği, havuza aktarılacak fikirler): `docs/fikir-adaylari/`
-- Flutter uygulaması (mimar notu, kapsam, kurallar, tasarım devri): `docs/flutter/`. Sıradaki görev: yok. `docs/flutter/KAPSAM.md` İlyas'ın onayını bekliyor; onaydan sonra mimar M1 planını yazar. O zamana kadar Flutter kodu yazılmaz, `flutter create` çalıştırılmaz
+- Flutter uygulaması: kapsam (onaylı) `docs/flutter/KAPSAM.md`, kurallar `docs/flutter/KURALLAR.md`, tasarım devri `docs/flutter/TASARIM.md`, ekran görüntüleri `docs/flutter/ekranlar/`
+- Mimarın devir notu (yeni mimar oturumu buradan başlar): `docs/superpowers/MIMAR-DEVIR.md`
 - Referans: `docs/reference/` (Postgres şeması, inceleme PDF'i)

@@ -149,6 +149,13 @@ Bu durumlar için ayrı çerçeve yok; adı geçen kalıpla yazılır ve "çizil
 | Kanıtsız kapatma (K6) | Kural sayfası (C2 kalıbı) |
 | Yedekten geri yükleme onayı (C3) | Kural sayfası, ret tonu |
 | Bayat durum ve beklenmeyen hata | Tek satırlık uyarı ve yenileme eylemi |
+| Araştırmadaki fikrin detayı, M1 (dosya kartı M2'de gelir) | A3: bekleme kutusu yok, birincil eylem "Karar ver" |
+| Karara bağlanan fikrin detayı (A10'dan) | A3 düzeni, salt okunur; üstte karar kartı (karar etiketi, gerekçe, reddedilen alternatif, yeniden bakma tarihi); "Havuza geri al" |
+| Henüz hazır olmayan sekme (M1'de Bugün, Projeler, Ayarlar) | Bilgi satırı, tek cümle |
+
+## Metin farkları
+
+A3'teki "Havuza bugün 20:05'te girdi" kodda "Havuza girdi: bugün 20:05" olur. Saatten sonra gelen ek (-te, -de, -da) sayının okunuşuna göre değişir; ek hatasız üretilemiyorsa cümle eke ihtiyaç duymayacak biçimde yazılır.
 
 ## Figma'ya özgü
 

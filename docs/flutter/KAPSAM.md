@@ -1,6 +1,6 @@
 # Founder OS mobil (Flutter) — v1 kapsamı
 
-24 Kasım 2026 · Durum: **mimar inceledi (§0), İlyas'ın onayını bekliyor** · Yazan: kapsam ajanı (Claude Code) · Girdi: `docs/flutter/mimar-notu.md`
+24 Kasım 2026 · Durum: **onaylandı (İlyas, 24 Kasım)** · Yazan: kapsam ajanı (Claude Code) · Girdi: `docs/flutter/mimar-notu.md`
 
 İşaretler: **[M]** mimar notundaki sabit çerçeve. **[T]** tasarım dokümanı (`docs/superpowers/specs/2026-11-24-founder-os-design.md`). **[F]** Figma dosyası (`mKBkVjVj1L3Snc8WACw0YW`, "Mobil yön" sayfası, 24 Kasım 2026 durumu). **[Ö]** bu dokümanın önerisi; onaylanmadıkça bağlayıcı değil. Açık sorular rapordadır: `docs/superpowers/reports/2026-11-24-flutter-kapsam-rapor.md`.
 
@@ -27,7 +27,7 @@ Onaylanan öneriler **[Ö]**: şablonların gömülü varlık olması (`template
 
 Ekran listesindeki değişiklik: B bölümüne Projeler listesi eklendi. Güncel numaralar: B5 Projeler, B6 Plan, B7 Kararlar, B8 Ajana devir.
 
-İlyas'ın kararını bekleyen tek konu §8'dir (web uygulaması).
+§8: İlyas web uygulamasına şimdilik ara verdi (24 Kasım). Bu kapsamın **[Ö]** maddeleri §0'daki kararlarla birlikte onaylıdır.
 
 ## 1. Amaç ve kullanıcı
 
@@ -101,7 +101,7 @@ Temel: web şeması (`src/db/schema.ts`, Drizzle) ve tasarımın 6. bölümü. P
 
 Genel kurallar **[M][T]**:
 
-- Kimlikler UUID v4 metni. Zamanlar UTC milisaniye tamsayı (Drift `DateTime`, `storeDateTimeValuesAsText: false`).
+- Kimlikler UUID v4 metni. Zamanlar UTC milisaniye tamsayı: sütun `INTEGER`, Dart'ta UTC `DateTime`, dönüşüm `UtcMillisConverter` ile. Drift'in kendi `DateTime` sütun tipi kullanılmaz: varsayılanı saniye hassasiyetinde saklar ve değeri yerel saatle döndürür (mimar düzeltmesi, M1 planı).
 - JSON alanları metin olarak saklanır.
 - `owner_id` her kök tabloda durur ve tek yerel kullanıcıya (`local`) bağlanır.
 - CHECK kısıtları ve yabancı anahtarlar veritabanında tanımlıdır; `PRAGMA foreign_keys = ON` her bağlantıda açılır.
@@ -262,7 +262,7 @@ Bu öneri onaylanırsa sonuçları:
 - Web veritabanında bugün havuzda üç gerçek fikir var (24 Kasım'da eklendi). Bunların mobile taşınması için bir yol gerekir: yedek biçiminde (§4.4) tek seferlik bir dışa aktarma betiği ya da elle yeniden yakalama (rapor, S3).
 - Web'in ertelenen açık konuları (A4, A5, A7) kapatılmadan arşive gider.
 
-**Karar:** İlyas KAPSAM'ı onaylarken verir. ☐ Dondur ☐ Paralel sürdür
+**Karar (İlyas, 24 Kasım):** ☒ Ara ver (şimdilik dondur) ☐ Paralel sürdür. Web kodu yalnızca okunur; yeni özellik ve düzeltme yazılmaz. Mobilde değişen kural `docs/flutter/web-farklari.md` listesine yazılır (ilk fark çıktığında oluşturulur).
 
 ## 9. Riskler ve açık sorular
 

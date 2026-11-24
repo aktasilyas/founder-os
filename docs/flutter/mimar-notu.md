@@ -2,7 +2,7 @@
 
 Tarih: 24 Kasım 2026. Yazan: mimar (sohbet tarafındaki Claude). Okuyan: kapsam ve kuralları yazacak ajan (Claude Code).
 
-> Durum: görev tamamlandı (`0746193`). Mimarın yanıtları `KAPSAM.md` §0'da, tasarım devri `TASARIM.md` içinde. Sıradaki adım İlyas'ın KAPSAM onayıdır; ondan önce Flutter kodu yazılmaz.
+> Durum: görev tamamlandı (`0746193`). KAPSAM onaylandı (24 Kasım); web uygulamasına ara verildi. Sıradaki plan: `docs/superpowers/plans/2026-11-24-m1-mobil-fikir-kapisi.md`.
 
 ## Karar
 

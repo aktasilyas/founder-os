@@ -4,7 +4,7 @@ Bu dosya proje açılınca `mobile/AGENTS.md` olur. `mobile/` altında çalışa
 
 Her kural diff'ten ya da bir komutla denetlenebilir. "Denetim" sütunundaki komutlar `mobile/` klasöründe, Git Bash'te çalışır; çıktı boşsa kurala uyulmuştur.
 
-> Durum: mimar inceledi (24 Kasım). Açık maddelerin yanıtı `docs/flutter/KAPSAM.md` §0'dadır. İlyas KAPSAM'ı onaylayınca yürürlüğe girer.
+> Durum: yürürlükte (KAPSAM onaylandı, 24 Kasım). Açık maddelerin yanıtı `docs/flutter/KAPSAM.md` §0'dadır. M1'in ilk görevinde `mobile/AGENTS.md` olarak kopyalanır.
 
 ## 1. Komutlar
 
@@ -105,6 +105,10 @@ Onaylanan ilk liste:
 | `receive_sharing_intent` ya da eşdeğeri | Paylaşım hedefi |
 | `uuid` | Kimlikler |
 | `url_launcher` | Kaynak linkini dış tarayıcıda açmak; uygulama ağ isteği yapmaz |
+| `meta`, `collection` | Domain'in izinli içe aktarmaları (§3) |
+| `flutter_lucide` | Lucide simgeleri (Figma'daki simge seti; MIT, yalnızca Flutter'a bağımlı, yazı tipi olarak gömülü) |
+
+Her paket yalnızca onu kullanan dilimde eklenir; kullanılmayan paket `pubspec.yaml`'a girmez.
 
 Yasak paketler: Firebase ve Google Play Services istemcileri, analitik, hata raporlama, reklam, `google_fonts` (çalışma anında indirir), `http`/`dio` ve her türlü ağ istemcisi.
 
