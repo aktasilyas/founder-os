@@ -2,9 +2,11 @@
 
 Tarih: 24 Kasım 2026. Yazan: mimar (sohbet tarafındaki Claude). Okuyan: kapsam ve kuralları yazacak ajan (Claude Code).
 
+> Durum: görev tamamlandı (`0746193`). Mimarın yanıtları `KAPSAM.md` §0'da, tasarım devri `TASARIM.md` içinde. Sıradaki adım İlyas'ın KAPSAM onayıdır; ondan önce Flutter kodu yazılmaz.
+
 ## Karar
 
-İlyas uygulamayı telefonda kullanacak ve yerel bir Flutter uygulaması istiyor. Tasarım Figma'da: https://www.figma.com/design/mKBkVjVj1L3Snc8WACw0YW (mimar ekranları tamamlıyor; ekran listesi bu dosyanın sonunda).
+İlyas uygulamayı telefonda kullanacak ve yerel bir Flutter uygulaması istiyor. Tasarım Figma'da: https://www.figma.com/design/mKBkVjVj1L3Snc8WACw0YW (ekranların tamamı çizildi; ekran listesi bu dosyanın sonunda).
 
 ## Bu görevin çıktısı
 
@@ -75,7 +77,7 @@ Komutlar (analiz, test, derleme), klasör yapısı, katman kuralları (hangi kat
 
 **A · Fikir kapısı**: Fikirler · Fikir yakala · Fikir detayı (havuzda) · Kural anı (24 saat) · Fikir detayı (araştırmada, dosya bekleniyor) · Araştırma dosyasını içe aktar · Fikir detayı (dosya geldi) · Araştırma dosyası (tam görünüm) · Karar ver · Fikirler (karara bağlanan)
 
-**B · Proje ve Bugün**: Proje başlat (şablon seçimi) · Bugün · Adım detayı · Kanıt ekle · Plan · Kararlar · Ajana devir
+**B · Proje ve Bugün**: Proje başlat (şablon seçimi) · Bugün · Adım detayı · Kanıt ekle · Projeler · Plan · Kararlar · Ajana devir
 
 **C · Diğer**: İlk açılış (boş durum) · Kural sayfaları (K1, K2, K3, K5) · Ayarlar
 

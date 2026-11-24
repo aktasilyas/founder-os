@@ -1,8 +1,33 @@
 # Founder OS mobil (Flutter) — v1 kapsamı
 
-24 Kasım 2026 · Durum: **taslak, İlyas'ın onayını bekliyor** · Yazan: kapsam ajanı (Claude Code) · Girdi: `docs/flutter/mimar-notu.md`
+24 Kasım 2026 · Durum: **mimar inceledi (§0), İlyas'ın onayını bekliyor** · Yazan: kapsam ajanı (Claude Code) · Girdi: `docs/flutter/mimar-notu.md`
 
 İşaretler: **[M]** mimar notundaki sabit çerçeve. **[T]** tasarım dokümanı (`docs/superpowers/specs/2026-11-24-founder-os-design.md`). **[F]** Figma dosyası (`mKBkVjVj1L3Snc8WACw0YW`, "Mobil yön" sayfası, 24 Kasım 2026 durumu). **[Ö]** bu dokümanın önerisi; onaylanmadıkça bağlayıcı değil. Açık sorular rapordadır: `docs/superpowers/reports/2026-11-24-flutter-kapsam-rapor.md`.
+
+## 0. Mimar kararları (24 Kasım)
+
+Bu bölüm rapordaki sorulara (S1-S12) verilen yanıtlardır. Aşağıdaki metinle çelişirse bu bölüm geçerlidir.
+
+| # | Karar |
+|---|---|
+| S1 | Bütün ekranlar Figma'da çizildi (sayfa `Mobil v1`). Ad ve değerler `docs/flutter/TASARIM.md` içinde. "Çizilmemiş ekrana kod yazılmaz" kuralı kalır; TASARIM'daki "kalıptan türetilir" listesi çizilmiş sayılır |
+| S2 | Etiket her yerde "Ajan önerisi" |
+| S3 | Web'deki üç fikir için taşıma kodu yazılmaz. M1 telefonda çalışınca elle yeniden yakalanır; metinleri `docs/fikir-adaylari/2026-11-24-ilk-uc-fikir.json` içinde. Bekleme süresinin yeniden başlaması kabul |
+| S4 | Geri yükleme yalnızca boş veritabanına yapılır; açık onay ekranı ister; veritabanı dosyası baştan oluşturulur |
+| S5 | Ad, Ayarlar'da isteğe bağlı bir alandır; ilk açılışta sorulmaz. Boşsa selam "Merhaba". `app_settings` `owner_id` taşımaz |
+| S6 | Kaynak linki dış tarayıcıda açılır: `url_launcher` onaylandı. Uygulamanın kendisi ağ isteği yapmaz, `INTERNET` izni eklenmez. Uzun basınca adres kopyalanır |
+| S7 | İki şablonu (`web-saas.v1`, `mobile-app.v1`) mimar M3 planından önce JSON olarak yazar; mobil şablonu İlyas düzeltir |
+| S8 | Koyu tema v1 dışında |
+| S9 | Kanal değiştirilmez. `pubspec.yaml` alt sınırı makinedeki sürüme göre yazılır (Flutter 3.47, Dart 3.13) |
+| S10 | Paket listesi onaylandı, `url_launcher` eklendi. Riverpod için kod üretimi yok. `*.g.dart` commit edilir. Paylaşım hedefi paketi M2 planında seçilir |
+| S11 | Kabul. Ajanın önerisi A7 ve A8'de nötr renkte ve dosyanın sonunda gösterilir; Figma güncellendi |
+| S12 | Kabul. Ayarlar'daki not: "Veriler yalnızca bu cihazda durur. Yedeği nereye gönderdiğin senin seçimin." |
+
+Onaylanan öneriler **[Ö]**: şablonların gömülü varlık olması (`template_key`, `template_version`), `evidence.actor` ve `evidence.source`, `app_settings`, kendi başına yeterli istem metni, panodaki ilk `json` kod bloğunun alınması, `source` değerinin içe aktarma yoluyla yazılması, bekleyen dosya için kısmi tekil indeks, kanıt linkine kaynak linki kuralı, web referansının donması ve farkların ayrı listede tutulması.
+
+Ekran listesindeki değişiklik: B bölümüne Projeler listesi eklendi. Güncel numaralar: B5 Projeler, B6 Plan, B7 Kararlar, B8 Ajana devir.
+
+İlyas'ın kararını bekleyen tek konu §8'dir (web uygulaması).
 
 ## 1. Amaç ve kullanıcı
 
@@ -24,20 +49,20 @@ Kural kodları: K1 bir araştırma · K2 iki aktif proje · K3 kabul edilmiş do
 
 | # | Ekran | Figma'da | Ne gösterir | Eylemler | Kural |
 |---|---|---|---|---|---|
-| A1 | Fikirler | Var (`1 · Fikirler`) | Tarih ve selam; üç sayaç (Araştırmada `n/1`, Havuzda, Karar); "Şu an araştırmada" odak kartı (durum etiketi, önem, başlık, dosya durumu satırı); havuz kartları (önem, başlık, açıklamanın ilk satırı, bekleme çipi "23 sa sonra") | Odak kartında birincil eylem dosya durumuna göre değişir (A5, A7); ikincil "Karar ver". Havuz kartı → A3 | K1 sayacı; K4 çipi |
-| A2 | Fikir yakala | Var (`2 · Fikir yakala`) | Alt sayfa: başlık alanı (odakta), önem seçimi (Düşük/Orta/Yüksek, varsayılan Orta), "Açıklama ekle", "Havuzda 24 saat bekler" bilgisi | "Ekle" (birincil), "Vazgeç" | Hiçbir kural yakalamayı engellemez **[T hedef 1]**. Başlık kırpılmış 1-120 karakter |
+| A1 | Fikirler | Var (`A1 · Fikirler`) | Tarih ve selam; üç sayaç (Araştırmada `n/1`, Havuzda, Karar); "Şu an araştırmada" odak kartı (durum etiketi, önem, başlık, dosya durumu satırı); havuz kartları (önem, başlık, açıklamanın ilk satırı, bekleme çipi "23 sa sonra") | Odak kartında birincil eylem dosya durumuna göre değişir (A5, A7); ikincil "Karar ver". Havuz kartı → A3 | K1 sayacı; K4 çipi |
+| A2 | Fikir yakala | Var (`A2 · Fikir yakala`) | Alt sayfa: başlık alanı (odakta), önem seçimi (Düşük/Orta/Yüksek, varsayılan Orta), "Açıklama ekle", "Havuzda 24 saat bekler" bilgisi | "Havuza at" (birincil), "Vazgeç" | Hiçbir kural yakalamayı engellemez **[T hedef 1]**. Başlık kırpılmış 1-120 karakter |
 | A3 | Fikir detayı (havuzda) | Var (`A3 · Fikir detayı (havuzda)`) | Durum etiketi, önem, başlık, açıklama; bekleme kutusu ("23 saat sonra araştırmaya alınabilir", "Havuza bugün 20:05'te girdi"); önem seçimi; Geçmiş (bu fikrin olayları, zaman sırasıyla) | "Araştırmaya al" (birincil), "Karar ver" (ikincil: yalnızca no-go ve park), üst menü (⋯) | K1, K4, K5 → A4 |
-| A4 | Kural anı (24 saat) | Var (`4 · Kural anı (24 saat)`) | Alt sayfa: kuralın adı, kalan süre, kuralın nedeni (tek cümle), "İstisna gerekçesi" alanı, "İstisna olay kaydına yazılır" notu | "Bekle", "Gerekçeyle aş" (gerekçe kırpıldıktan sonra boşsa pasif) | K4. Aynı anda birden çok kural ihlal edilirse hepsi aynı sayfada listelenir (K1, K4, K5 sırasıyla) |
+| A4 | Kural anı (24 saat) | Var (`A4 · Kural anı (24 saat)`) | Alt sayfa: kuralın adı, kalan süre, kuralın nedeni (tek cümle), "İstisna gerekçesi" alanı, "İstisna olay kaydına yazılır" notu | "Bekle", "Gerekçeyle aş" (gerekçe kırpıldıktan sonra boşsa pasif) | K4. Aynı anda birden çok kural ihlal edilirse hepsi aynı sayfada listelenir (K1, K4, K5 sırasıyla) |
 | A5 | Fikir detayı (araştırmada, dosya bekleniyor) | Var (`A5 · Fikir detayı (araştırmada)`) | "Bekleniyor" etiketli araştırma dosyası kartı, üç numaralı adım: 1 İstemi ajana ver, 2 Ajan araştırsın, 3 Dosyayı içe aktar; "Ajan yalnızca öneri yazar; karar sende" notu | "Ajana ver" (birincil; §5.1 metnini paylaşım sayfasına verir), "İçe aktar" → A6, alt çubukta "Karar ver" | K3 (go yalnızca kabul edilmiş dosyayla; no-go ve park serbest). Önceki dosya reddedildiyse ret gerekçesi kartta görünür |
 | A6 | Araştırma dosyasını içe aktar | Var (`A6 · Araştırma dosyasını içe aktar`) | Alt sayfa: "Panodan yapıştır" ve "Dosya seç" kaynakları; doğrulama başarısızsa hata kutusu ("Dosya N yerde şemaya uymuyor", her satırda alan yolu ve mesaj) | "Yeniden dene" (birincil), "Hataları kopyala" (§5.3 metni), kapat | Şema + `validateBrief` (§5.3). Paylaşım hedefinden gelen dosya bu sayfayı doğrudan açar |
-| A7 | Fikir detayı (dosya geldi) | Var (`3 · Fikir detayı`) | "Ajan önerisi" etiketli dosya kartı: öneri özeti ("Öneri: Go · 3 rakip · 5 şikâyet · 14 kaynak"), özet, rakipler (ad, fiyat, kaynak alan adı çipi), "Şikâyetler · n" ve "Arama kaydı · n" satırları | "Kabul et" (birincil), "Reddet" (gerekçe ister), satırlar → A8 | K7: kabul ve ret yalnızca kullanıcı eylemi |
-| A8 | Araştırma dosyası (tam görünüm) | **Yok** | Dosyanın bütün bölümleri, web inceleme sayfasıyla aynı sırada **[T §7]**: özet, problem, talep işaretleri, rakipler, şikâyetler, regülasyon ("hukuki görüş değildir"), trendler ("zayıf sinyal"), platform seçenekleri, riskler, açık sorular, arama kaydı; her kaynaklı satırda alan adı ve erişim tarihi | Kaynak satırına dokunmak tam adresi gösterir ve tarayıcıda açar **[Ö]** (bkz. rapor, soru S6) | Kaynak linki kuralı (§7, `isFullHttpUrl`) |
-| A9 | Karar ver | **Yok** | Tek ekran **[T hedef 7]**: karar (Go / No-go / Park), gerekçe (boş başlar, ajanın gerekçesi kopyalanmaz **[T §7]**), go için reddedilen alternatif, park için yeniden bakma tarihi | "Kararı kaydet"; K3 engelinde kural sayfası (C2) | K3; go yalnızca araştırmadaki fikre; K2 Dilim M3'te go anında devreye girer |
-| A10 | Fikirler (karara bağlanan) | **Yok** | Karara bağlanan fikirler: karar etiketi, karar tarihi, park için yeniden bakma tarihi, go için "sırada" ya da proje adı | Kart → fikir detayı (salt okunur + "Havuza geri al", gerekçe ister) | Geri alınan fikirde K4 süresi yeniden başlar |
+| A7 | Fikir detayı (dosya geldi) | Var (`A7 · Fikir detayı (dosya geldi)`) | "Ajan önerisi" etiketli dosya kartı: özet, rakipler (ad, fiyat, kaynak alan adı çipi), "Şikâyetler · n" ve "Arama kaydı · n" satırları; kartın sonunda nötr renkte ajanın önerisi ("Ajanın önerisi: Go", "3 rakip · 5 şikâyet · 14 kaynak"; §0, S11) | "Kabul et" (birincil), "Reddet" (gerekçe ister), satırlar → A8 | K7: kabul ve ret yalnızca kullanıcı eylemi |
+| A8 | Araştırma dosyası (tam görünüm) | Var | Dosyanın bütün bölümleri, web inceleme sayfasıyla aynı sırada **[T §7]**: özet, problem, talep işaretleri, rakipler, şikâyetler, regülasyon ("hukuki görüş değildir"), trendler ("zayıf sinyal"), platform seçenekleri, riskler, açık sorular, ajanın önerisi (nötr renkte; §0, S11), arama kaydı; her kaynaklı satırda alan adı ve erişim tarihi | Kaynak satırına dokunmak tam adresi gösterir ve tarayıcıda açar **[Ö]** (bkz. rapor, soru S6) | Kaynak linki kuralı (§7, `isFullHttpUrl`) |
+| A9 | Karar ver | Var | Tek ekran **[T hedef 7]**: karar (Go / No-go / Park), gerekçe (boş başlar, ajanın gerekçesi kopyalanmaz **[T §7]**), go için reddedilen alternatif, park için yeniden bakma tarihi | "Kararı kaydet"; K3 engelinde kural sayfası (C2) | K3; go yalnızca araştırmadaki fikre; K2 Dilim M3'te go anında devreye girer |
+| A10 | Fikirler (karara bağlanan) | Var | Karara bağlanan fikirler: karar etiketi, karar tarihi, park için yeniden bakma tarihi, go için "sırada" ya da proje adı | Kart → fikir detayı (salt okunur + "Havuza geri al", gerekçe ister) | Geri alınan fikirde K4 süresi yeniden başlar |
 
 ### B · Proje ve Bugün (M3, M4)
 
-Figma'da bu bölümün hiçbir ekranı henüz yok. Açıklamalar tasarım dokümanının 2, 4, 6, 8 ve 9. bölümlerinden ve web planındaki `nextAction`/`canComplete` kurallarından türetildi.
+Figma'da bu bölümün ekranları çizildi (B1-B8; bkz. §0 ve `TASARIM.md`). Açıklamalar tasarım dokümanının 2, 4, 6, 8 ve 9. bölümlerinden ve web planındaki `nextAction`/`canComplete` kurallarından türetildi.
 
 | # | Ekran | Ne gösterir | Eylemler | Kural |
 |---|---|---|---|---|
@@ -45,17 +70,18 @@ Figma'da bu bölümün hiçbir ekranı henüz yok. Açıklamalar tasarım doküm
 | B2 | Bugün | Dönüş özeti (son açılıştan bu yana süre, son kapanan adım, son karar); aktif projeler (`n/2`), her biri için sıradaki iş, "neden şimdi" gerekçesi; fikir kapısı özeti; son 30 günün istisna sayısı **[T §9]** | Projede "Kanıt ekle ve kapat", "Ajana ver", "Atla…" (gerekçe) | `nextAction`; K5 uyarısı ("8 gündür kanıt yok") |
 | B3 | Adım detayı | Faz, hedef, çıktı, bitiş kriterleri (her biri kanıtlı/kanıtsız), bağımlılıklar, görevler (kontrol listesi), adımın olayları | "Kanıt ekle", "Kapat" (kanıt tamamsa birincil), "Başla", "Blokla…", "Atla…", "Ajana ver" | K6 (`canComplete`): kanıtsız kapatma gerekçeyle aşılır ve kayda geçer |
 | B4 | Kanıt ekle | Kriter seçimi, kanıt türü (link, commit, metrik, not), adres ya da metin | "Kanıtı kaydet" | Kanıt linki de §7'deki link kuralına uyar **[Ö]** |
-| B5 | Plan | Fazlara göre adımlar, durumları, "hazır" ve "gözden geçir" işaretleri | Adım → B3; "Bu adımı sabitle" (odak) | `nextAction` sıralaması; "gözden geçir" yayılımı **[T hedef 5]** |
-| B6 | Kararlar | Projenin karar günlüğü: soru, seçim, gerekçe, alternatifler, geçerli/yerini aldı; kararın bağlı adımları | "Kararı değiştir" (yeni karar eskisinin yerini alır; bağlı adımlar "gözden geçir" olur) | Karar günlüğü yalnızca eklenir; eski karar silinmez |
-| B7 | Ajana devir | Devir paketi önizlemesi (§5.4): proje özeti, geçerli kararlar, mevcut adım, bitiş kriterleri, kanıtın nasıl geri yazılacağı | "Paylaş", "Kopyala" | K7: devirden dönen kanıt öneri olarak gelir; adımı kullanıcı kapatır |
+| B5 | Projeler | Aktif projeler (`n/2`), her biri için faz, ilerleme ve son kanıt zamanı; duraklatılan projeler | Proje → B6; "Mevcut projeyi içeri al"; duraklat ve devam ettir (gerekçe ister) | K2; K5 uyarısı |
+| B6 | Plan | Fazlara göre adımlar, durumları, "hazır" ve "gözden geçir" işaretleri | Adım → B3; "Bu adımı sabitle" (odak) | `nextAction` sıralaması; "gözden geçir" yayılımı **[T hedef 5]** |
+| B7 | Kararlar | Projenin karar günlüğü: soru, seçim, gerekçe, alternatifler, geçerli/yerini aldı; kararın bağlı adımları | "Kararı değiştir" (yeni karar eskisinin yerini alır; bağlı adımlar "gözden geçir" olur) | Karar günlüğü yalnızca eklenir; eski karar silinmez |
+| B8 | Ajana devir | Devir paketi önizlemesi (§5.4): proje özeti, geçerli kararlar, mevcut adım, bitiş kriterleri, kanıtın nasıl geri yazılacağı | "Paylaş", "Kopyala" | K7: devirden dönen kanıt öneri olarak gelir; adımı kullanıcı kapatır |
 
 ### C · Diğer
 
 | # | Ekran | Figma'da | Ne gösterir | Eylemler | Kural |
 |---|---|---|---|---|---|
-| C1 | İlk açılış (boş durum) | Yok | Tek cümlelik açıklama ve tek eylem: ilk fikri yakala; yedekten geri yükleme bağlantısı | "İlk fikrini yaz" → A2; "Yedekten yükle" → C3 | Veritabanı ve yerel kullanıcı ilk açılışta oluşturulur; ikinci açılışta kopya oluşmaz |
-| C2 | Kural sayfaları (K1, K2, K3, K5) | Yok (K4 için A4 var) | A4 ile aynı kalıp: kural adı, durumu anlatan sayılar (ör. "Araştırmada zaten bir fikir var: <başlık>"), kuralın nedeni, istisna gerekçesi | "Bekle" / ilgili ekrana git (ör. K1'de araştırmadaki fikre), "Gerekçeyle aş" | K1, K2, K3, K5; K7 için sayfa yok, aşılamaz |
-| C3 | Ayarlar | Yok | Yedek (dışa aktar, içe aktar), son yedek tarihi, uygulama sürümü, veri konumu açıklaması ("veriler yalnızca bu telefonda") | "Yedeği dışa aktar" (paylaşım sayfası), "Yedekten geri yükle" (bkz. §4.4) | Geri yükleme onay ister |
+| C1 | İlk açılış (boş durum) | Var | Tek cümlelik açıklama ve tek eylem: ilk fikri yakala; yedekten geri yükleme bağlantısı | "İlk fikrini yaz" → A2; "Yedekten yükle" → C3 | Veritabanı ve yerel kullanıcı ilk açılışta oluşturulur; ikinci açılışta kopya oluşmaz |
+| C2 | Kural sayfaları (K1, K2, K3, K5) | Var | A4 ile aynı kalıp: kural adı, durumu anlatan sayılar (ör. "Araştırmada zaten bir fikir var: <başlık>"), kuralın nedeni, istisna gerekçesi | "Bekle" / ilgili ekrana git (ör. K1'de araştırmadaki fikre), "Gerekçeyle aş" | K1, K2, K3, K5; K7 için sayfa yok, aşılamaz |
+| C3 | Ayarlar | Var | Yedek (dışa aktar, içe aktar), son yedek tarihi, uygulama sürümü, veri konumu açıklaması ("veriler yalnızca bu telefonda") | "Yedeği dışa aktar" (paylaşım sayfası), "Yedekten geri yükle" (bkz. §4.4) | Geri yükleme onay ister |
 
 ## 3. Kapsam dışı (v1)
 
@@ -206,8 +232,8 @@ Her dilim ayrı bir plandır; her planın sonunda `flutter analyze` ve `flutter 
 |---|---|---|
 | **M1 · Fikir kapısı** | Proje iskeleti (`mobile/`), tema ve yazı tipi, l10n, Drift şeması (§4.1, `suggestions` hariç), domain taşıması (`ideas.ts`), fikir servisi, A1, A2, A3, A4, A9 (go yalnızca K3 istisnasıyla), A10, C1, C2 (K1, K3) | İlyas telefonda fikir yakalar (10 saniyeden kısa); K1 ve K4 engeli kural sayfasıyla görünür ve gerekçeyle aşılır; karar verilir; uygulama kapatılıp açılınca durum korunur. Domain testleri web'deki `ideas.test.ts` durumlarının hepsini kapsar |
 | **M2 · Araştırma dosyası** | `brief.ts` taşıması, `suggestions` tablosu, istem metni (§5.1), A5, A6, A7, A8, üç içe aktarma yolu, ret ve kabul, K3'ün gerçek olması, skill değişikliği (§5.5) | Gerçek bir fikir uçtan uca geçer: "Ajana ver" → ajan → içe aktar → kabul → kendi gerekçesiyle karar. Bu bir kez telefonda yapılmadıysa dilim bitmemiştir (web Dilim 2 ile aynı ölçüt) |
-| **M3 · Proje ve Bugün** | §4.2 tabloları, şablonlar, `instantiate`, `transition`, `nextAction`, `canComplete`, B1, B2, B3, B4, B5, C2 (K2, K5) | Go kararından proje açılır; Bugün ekranı sıradaki işi ve nedenini gösterir; adım kanıtla kapanınca sıradaki iş değişir; K2 ve K5 engelleri görünür |
-| **M4 · Kararlar, devir, dönüş özeti, yedek** | B6, B7, "gözden geçir" yayılımı, dönüş özeti, C3, yedek dışa/içe aktarma | Karar değişince bağlı adımlar "gözden geçir" olur; devir paketi paylaşılır; yedek dışa aktarılıp temiz kurulumda geri yüklenince bütün fikirler, kararlar ve olaylar aynen gelir |
+| **M3 · Proje ve Bugün** | §4.2 tabloları, şablonlar, `instantiate`, `transition`, `nextAction`, `canComplete`, B1, B2, B3, B4, B5, B6, C2 (K2, K5) | Go kararından proje açılır; Bugün ekranı sıradaki işi ve nedenini gösterir; adım kanıtla kapanınca sıradaki iş değişir; K2 ve K5 engelleri görünür |
+| **M4 · Kararlar, devir, dönüş özeti, yedek** | B7, B8, "gözden geçir" yayılımı, dönüş özeti, C3, yedek dışa/içe aktarma | Karar değişince bağlı adımlar "gözden geçir" olur; devir paketi paylaşılır; yedek dışa aktarılıp temiz kurulumda geri yüklenince bütün fikirler, kararlar ve olaylar aynen gelir |
 
 ## 7. Taşıma eşlemesi
 

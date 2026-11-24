@@ -68,5 +68,5 @@ Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API 
 - Araştırma skill'i: `.claude/skills/idea-research/SKILL.md` (Codex için aynısı `.agents/skills/idea-research/SKILL.md`); dosyalar `data/research/` altına yazılır
 - Rakip ve ayrışma: `docs/rakip-ve-ayrisma.md`
 - Fikir adayları (mimarın önerdiği, havuza aktarılacak fikirler): `docs/fikir-adaylari/`
-- Flutter uygulaması (mimar notu, kapsam, kurallar): `docs/flutter/`. Sıradaki görev: `docs/flutter/mimar-notu.md`
+- Flutter uygulaması (mimar notu, kapsam, kurallar, tasarım devri): `docs/flutter/`. Sıradaki görev: yok. `docs/flutter/KAPSAM.md` İlyas'ın onayını bekliyor; onaydan sonra mimar M1 planını yazar. O zamana kadar Flutter kodu yazılmaz, `flutter create` çalıştırılmaz
 - Referans: `docs/reference/` (Postgres şeması, inceleme PDF'i)

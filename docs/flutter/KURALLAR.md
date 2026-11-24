@@ -4,7 +4,7 @@ Bu dosya proje açılınca `mobile/AGENTS.md` olur. `mobile/` altında çalışa
 
 Her kural diff'ten ya da bir komutla denetlenebilir. "Denetim" sütunundaki komutlar `mobile/` klasöründe, Git Bash'te çalışır; çıktı boşsa kurala uyulmuştur.
 
-> Durum: taslak. `[?]` işaretli maddeler mimarın yanıtını bekliyor (`docs/superpowers/reports/2026-11-24-flutter-kapsam-rapor.md`, "Mimara sorular").
+> Durum: mimar inceledi (24 Kasım). Açık maddelerin yanıtı `docs/flutter/KAPSAM.md` §0'dadır. İlyas KAPSAM'ı onaylayınca yürürlüğe girer.
 
 ## 1. Komutlar
 
@@ -18,9 +18,9 @@ Her kural diff'ten ya da bir komutla denetlenebilir. "Denetim" sütunundaki komu
 | Derleme | `flutter build apk --debug` |
 | Telefona kur | `flutter install` (cihaz bağlıyken) |
 
-Bir görev şu dördü yeşilken biter: biçim, analiz, test, derleme. Üretilen dosyalar (`*.g.dart`) commit edilir **[?]**, böylece `build_runner` çalıştırmadan analiz geçer.
+Bir görev şu dördü yeşilken biter: biçim, analiz, test, derleme. Üretilen dosyalar (`*.g.dart`) commit edilir, böylece `build_runner` çalıştırmadan analiz geçer.
 
-Flutter sürümü `[?]` sabitlenecek (makinede 3.47.7 / Dart 3.13.5, kanal `user-branch`). `pubspec.yaml` içindeki `environment.sdk` ve `flutter` alt sınırları bu sürüme göre yazılır.
+Flutter kanalı değiştirilmez (makinede 3.47.7 / Dart 3.13.5). `pubspec.yaml` içindeki `environment.sdk` ve `flutter` alt sınırları bu sürüme göre yazılır.
 
 ## 2. Klasör yapısı
 
@@ -91,7 +91,7 @@ Ek kurallar:
 
 Yeni paket ekleme kuralı: paket adı, sürüm aralığı, neden gerektiği, yerleşik alternatifin neden yetmediği, lisansı ve ağ erişimi yapıp yapmadığı rapora yazılır; mimar onaylamadan `pubspec.yaml`'a girmez. Denetim: diff'te `pubspec.yaml` değiştiyse raporda onay satırı var.
 
-Onay bekleyen ilk liste **[?]**:
+Onaylanan ilk liste:
 
 | Paket | Neden |
 |---|---|
@@ -104,6 +104,7 @@ Onay bekleyen ilk liste **[?]**:
 | `file_picker` | "Dosya seç" ile içe aktarma |
 | `receive_sharing_intent` ya da eşdeğeri | Paylaşım hedefi |
 | `uuid` | Kimlikler |
+| `url_launcher` | Kaynak linkini dış tarayıcıda açmak; uygulama ağ isteği yapmaz |
 
 Yasak paketler: Firebase ve Google Play Services istemcileri, analitik, hata raporlama, reklam, `google_fonts` (çalışma anında indirir), `http`/`dio` ve her türlü ağ istemcisi.
 
@@ -131,7 +132,7 @@ Yasak paketler: Firebase ve Google Play Services istemcileri, analitik, hata rap
 2. Kodda elle renk yok. Denetim: `grep -rnE "Color\(0x\|Colors\.\|Color\.fromARGB\|Color\.fromRGBO" lib --include=*.dart | grep -v "presentation/theme/"` boş.
 3. Plus Jakarta Sans `assets/fonts/` altına gömülür ve `pubspec.yaml`'da tanımlanır; çalışma anında indirme yok.
 4. Bitişik harfler kapalı: tema yazı stilleri `fontFeatures: [FontFeature.disable('liga')]` taşır (Türkçede "fi" i'nin noktasını yutuyor). Denetim: `presentation/theme/` içindeki her `TextStyle` bu özelliği taşır.
-5. Aralıklar, köşe yarıçapları ve gölgeler `presentation/theme/` içindeki sabitlerden gelir; ekranlarda sayı olarak yazılmaz **[?]** (Figma'da aralık değişkenleri tanımlı değil).
+5. Aralıklar, köşe yarıçapları ve gölgeler `presentation/theme/` içindeki sabitlerden gelir; ekranlarda sayı olarak yazılmaz. Değerler `docs/flutter/TASARIM.md` içindedir.
 
 ## 10. Hareket
 
@@ -170,7 +171,7 @@ Kök `AGENTS.md` içindeki protokol geçerlidir:
 3. Hesap, giriş, senkron, bulut yedeği yok.
 4. Ajan için köprü yok: yerel sunucu, soket, ADB, ortak klasör izleme, MCP.
 5. Kural aşmayı, kararı ya da adım kapatmayı otomatik yapan kod yok; bunlar yalnızca kullanıcı dokunuşuyla tetiklenir.
-6. Figma'da çizilmemiş ekrana kod yazılmaz (§13.3).
+6. Figma'da çizilmemiş ekrana kod yazılmaz (§13.3). `docs/flutter/TASARIM.md` içindeki "kalıptan türetilir" listesi çizilmiş sayılır.
 7. iOS, tablet düzeni ve koyu tema için kod yazılmaz.
 8. Web uygulamasının (`src/`) koduna dokunulmaz; yalnızca okunur.
 9. `ACIK-KONULAR.md` ve mimarın plan dosyaları değiştirilmez.
