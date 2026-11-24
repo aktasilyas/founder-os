@@ -4,7 +4,11 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 1 bitti (commit: "chore(mobile): scaffold flutter app with fonts, l10n and rules audit"), sıradaki Görev 2. Yarım kalan iş yok.
+Görev 2 bitti (feat(mobile-domain): port idea gate rules from web), sıradaki Görev 3. Yarım kalan iş yok.
+
+Görev 2 çıktıları: `mobile/lib/domain/common/clock.dart`, `mobile/lib/domain/ideas/` (limits, idea_status, violation, gate, idea_rules) ve `mobile/test/domain/ideas/idea_rules_test.dart` (30 durum). Yeni paket yok.
+
+Görev 1: "chore(mobile): scaffold flutter app with fonts, l10n and rules audit".
 
 Görev 1 çıktıları: `mobile/` iskeleti (paket `founder_os`, kimlik `com.aktasilyas.founder_os`), gömülü Plus Jakarta Sans, l10n (`lib/l10n/` altında üretilen dosyalar commit edildi), `mobile/AGENTS.md` (KURALLAR.md kopyası), `mobile/tool/audit.sh`, duman testi.
 
@@ -25,6 +29,9 @@ Yazı tipi: Plus Jakarta Sans statik TTF, kaynak `https://github.com/tokotype/Pl
 - l10n çıktısı `lib/l10n/` altına yazılıyor (`l10n.yaml` içinde `output-dir` verilmediği için `arb-dir` kullanılıyor); `synthetic-package` yok, içe aktarma `package:founder_os/l10n/app_localizations.dart`.
 - `tool/audit.sh`: henüz var olmayan katman klasörleri (`lib/domain` vb.) atlanır, hata vermez. Kural adı `[§…]` önekiyle yazılır.
 - Ana manifestte `INTERNET` yok; `debug` ve `profile` manifestlerinde Flutter'ın eklediği izin duruyor (KURALLAR §14.1 ile uyumlu).
+
+- `tool/audit.sh` §3.1: `grep -rn "DateTime.now()"` regex olduğu için `Clock.now()` arayüzündeki `DateTime now();` satırını yanlış yakaladı (`.` herhangi bir karakter). `grep -rnF` (sabit metin) yapıldı; gerçek `DateTime.now()` çağrıları yine yakalanır.
+- `lib/domain` içi içe aktarmalar `package:founder_os/...` biçiminde (`always_use_package_imports` lint kuralı).
 
 ## Sorunlar
 - Çözüldü: `audit.sh` ilk yazımda bulguyu yazdırıyor ama 0 ile çıkıyordu (boru hattı alt kabuğunda `found` kayboluyordu). `shopt -s lastpipe` ile düzeltildi; kırmızı/yeşil yeniden doğrulandı (geçici `lib/domain/_deneme.dart` ile 1, silince 0).

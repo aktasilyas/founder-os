@@ -39,7 +39,7 @@ dirs lib/presentation
 
 # §3 ek kural 1: Saat (lib/app içinde DateTime.now() serbest)
 dirs lib/domain lib/data
-[ ${#_d[@]} -gt 0 ] && grep -rn "DateTime.now()" "${_d[@]}" | report "§3.1 saat: DateTime.now() yalnızca app/ içinde"
+[ ${#_d[@]} -gt 0 ] && grep -rnF "DateTime.now()" "${_d[@]}" | report "§3.1 saat: DateTime.now() yalnızca app/ içinde"
 
 # §3 ek kural 5: olay kaydı değiştirilemez
 grep -rnE "update\(.*events|delete\(.*events" lib | report "§3.5 olay kaydı: events üzerinde update/delete"
