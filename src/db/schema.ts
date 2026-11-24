@@ -8,6 +8,8 @@ export const IDEA_STATUSES = ['pool', 'researching', 'go', 'no_go', 'parked'] as
 export const DECISION_CATEGORIES = ['idea', 'product', 'scope', 'tech', 'tool', 'pricing', 'other'] as const;
 export const DECISION_STATUSES = ['accepted', 'superseded'] as const;
 export const EVENT_ACTORS = ['user', 'system', 'agent'] as const;
+export const SUGGESTION_KINDS = ['research_brief', 'decision_draft', 'plan_patch'] as const;
+export const SUGGESTION_STATUSES = ['pending', 'accepted', 'rejected', 'expired'] as const;
 
 const inList = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(', '));
 
@@ -84,5 +86,30 @@ export const events = sqliteTable(
   (t) => [
     check('events_actor', sql`${t.actor} in (${inList(EVENT_ACTORS)})`),
     index('events_owner_created_idx').on(t.ownerId, t.createdAt),
+  ],
+);
+
+/** Ajan ve AI çıktısının tek kapısı (tasarım 14. bölüm). Kabul edilene kadar hiçbir duruma dokunmaz. */
+export const suggestions = sqliteTable(
+  'suggestions',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id').notNull().references(() => users.id),
+    ideaId: text('idea_id').references(() => ideas.id),
+    projectId: text('project_id'),
+    kind: text('kind', { enum: SUGGESTION_KINDS }).notNull(),
+    payload: text('payload').notNull(),
+    status: text('status', { enum: SUGGESTION_STATUSES }).notNull().default('pending'),
+    source: text('source').notNull(),
+    createdAt: timestamp('created_at').notNull(),
+    resolvedAt: timestamp('resolved_at'),
+  },
+  (t) => [
+    check('suggestions_kind', sql`${t.kind} in (${inList(SUGGESTION_KINDS)})`),
+    check('suggestions_status', sql`${t.status} in (${inList(SUGGESTION_STATUSES)})`),
+    check('suggestions_source', sql`length(trim(${t.source})) > 0`),
+    check('suggestions_resolved', sql`(${t.status} = 'pending') = (${t.resolvedAt} is null)`),
+    check('suggestions_target', sql`(${t.ideaId} is not null) + (${t.projectId} is not null) = 1`),
+    index('suggestions_owner_idea_status_idx').on(t.ownerId, t.ideaId, t.status),
   ],
 );

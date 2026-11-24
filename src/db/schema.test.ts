@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { LOCAL_USER_ID, openDb } from './client';
-import { decisions, events, ideas, users } from './schema';
+import { decisions, events, ideas, suggestions, users } from './schema';
 
 const t0 = new Date('2026-12-01T12:00:00Z');
 const idea = (over: Partial<typeof ideas.$inferInsert> = {}) =>
@@ -44,4 +44,13 @@ test('events yalnız eklenir', () => {
   // db.run(sql) hatayı DrizzleError ile sarar; sorgu oluşturucu SQLite hatasını olduğu gibi iletir.
   expect(() => db.update(events).set({ type: 'x' }).run()).toThrow(/append-only/);
   expect(() => db.delete(events).run()).toThrow(/append-only/);
+});
+
+test('suggestions: hedefsiz ve "pending" iken çözülmüş kayıt reddedilir', () => {
+  const db = openDb(':memory:');
+  const i = idea(); db.insert(ideas).values(i).run();
+  const s = (over: Partial<typeof suggestions.$inferInsert> = {}): typeof suggestions.$inferInsert => ({ id: crypto.randomUUID(), ownerId: LOCAL_USER_ID, ideaId: i.id, kind: 'research_brief', payload: '{}', source: 'agent:x', createdAt: t0, ...over });
+  expect(() => db.insert(suggestions).values(s({ ideaId: null })).run()).toThrow(/CHECK/);
+  expect(() => db.insert(suggestions).values(s({ resolvedAt: t0 })).run()).toThrow(/CHECK/);
+  db.insert(suggestions).values(s()).run();
 });

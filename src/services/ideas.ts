@@ -1,8 +1,8 @@
 // Fikir servisi: kuralları domain'den alır, durumu ve olay kaydını tek transaction'da yazar.
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray } from 'drizzle-orm';
 import type { Db } from '@/db/client';
-import { decisions, events, ideas } from '@/db/schema';
+import { decisions, events, ideas, suggestions } from '@/db/schema';
 import {
   canDecideGo,
   canStartResearch,
@@ -71,8 +71,24 @@ export function ideaService(db: Db, userId: string, now: () => Date = () => new 
 
   // Projeler Dilim 3'te gelir; o zamana kadar aktif proje yoktur.
   const activeProjectFacts = (): ActiveProjectFact[] => [];
-  // Araştırma dosyası kabulü Dilim 2'de gelir.
-  const hasAcceptedBrief = (): boolean => false;
+  /** K3: bu araştırma turunda (research_started_at sonrası) kabul edilmiş bir araştırma dosyası var mı. */
+  const hasAcceptedBrief = (idea: IdeaRow): boolean => {
+    if (!idea.researchStartedAt) return false;
+    const row = db
+      .select({ id: suggestions.id })
+      .from(suggestions)
+      .where(
+        and(
+          eq(suggestions.ownerId, userId),
+          eq(suggestions.ideaId, idea.id),
+          eq(suggestions.kind, 'research_brief'),
+          eq(suggestions.status, 'accepted'),
+          gte(suggestions.createdAt, idea.researchStartedAt),
+        ),
+      )
+      .get();
+    return row !== undefined;
+  };
 
   return {
     capture(input: { title: string; pitch?: string; importance: 1 | 2 | 3 }): IdeaRow {
@@ -137,7 +153,7 @@ export function ideaService(db: Db, userId: string, now: () => Date = () => new 
 
       let overridden: Violation[] = [];
       if (input.verdict === 'go') {
-        const gate = canDecideGo(hasAcceptedBrief(), input.overrideReason);
+        const gate = canDecideGo(hasAcceptedBrief(idea), input.overrideReason);
         if (!gate.ok) return gate;
         overridden = gate.overridden;
       }
@@ -174,6 +190,11 @@ export function ideaService(db: Db, userId: string, now: () => Date = () => new 
           .where(eq(ideas.id, ideaId))
           .returning()
           .get();
+        // Karar verilince bekleyen araştırma dosyası artık kabul edilemez.
+        tx.update(suggestions)
+          .set({ status: 'expired', resolvedAt: at })
+          .where(and(eq(suggestions.ownerId, userId), eq(suggestions.ideaId, ideaId), eq(suggestions.kind, 'research_brief'), eq(suggestions.status, 'pending')))
+          .run();
         logEvent(tx, ideaId, 'idea.decided', { verdict: input.verdict, decisionId }, at);
         logOverrides(tx, ideaId, overridden, input.overrideReason, at);
         return { ok: true as const, idea: row, overridden };
