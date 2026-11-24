@@ -4,7 +4,16 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 4 bitti (feat(mobile-data): brief repository, real K3 and brief expiry on decision), sıradaki Görev 5.
+Görev 4 bitti (fix(mobile-data): lenient decoding of stored briefs), sıradaki Görev 5.
+
+Görev 4 inceleme düzeltmesi 1:
+- **Kural: saklanmış dosyalar gevşek okunur; saklanmış veri asla yeniden doğrulanmaz.** `parseBrief` + `validateBrief` yalnız içe almada (`submit`) çalışır. Yeni `domain/brief/brief_decoding.dart` `decodeStoredBrief(Object?)` hiçbir girdide hata atmaz: eksik/yanlış türde metin → `''` (`pricing` → null), liste değilse boş liste, listedeki yanlış türde öğe atlanır, bilinmeyen enum → en temkinli değer (`Strength.weak`, `TrendDirection.unknown`, `BriefVerdict.park`, `Confidence.low`). Bozuk JSON metni boş nesne sayılır. `DriftBriefRepository._toRecord` bunu kullanır; önceki sürümde güncel kuralların reddettiği saklı dosya (K3'ü karşılayan kabul edilmiş dosya dahil) `current`'ta `StateError`, `watchCurrent`'ta hata verirdi.
+- Testler: `saklanmış dosya yeniden doğrulanmaz: güncel kuralların reddettiği kayıt da açılır` (`https://ornek`, boş özet, bilinmeyen `strength`/`verdict`; `current`, `watchCurrent` ve K3 çalışır), `karardan sonra bekleyen dosya kabul edilemez` (`BriefStateError`, `expired`), `watchCurrent: ret akışa gerekçeyle düşer`; `test/domain/brief/brief_decoding_test.dart` (3 test: geçerli dosyada `parseBrief` ile aynı model, kural dışı değerler ve yedekler, yanlış türler).
+- `watchCurrent` ret sonrası yeniden yayıyor (ret `suggestions` satırını aynı transaction'da güncellediği için; `events`'i `readsFrom`'a eklemek gerekmedi). Test ilk çalıştırmada geçti.
+- RED: `saklanmış dosya…` testi `Bad state: stored brief eski does not parse: BriefInvalid([...])` ile düştü. GREEN: `flutter test test/data test/domain/brief` 142 test geçti.
+- Doğrulama (`mobile/`): `dart format --set-exit-if-changed lib test` 0 değişiklik; `flutter analyze` sorun yok; `flutter test` 248 test geçti; `bash tool/audit.sh` "Denetim: temiz"; `flutter build apk --debug` başarılı.
+
+Görev 4 ilk commit: feat(mobile-data): brief repository, real K3 and brief expiry on decision.
 
 Görev 4 çıktıları:
 - `domain/brief/brief_repository.dart`: `BriefStatus` (`dbValue`, `fromDb`), `ImportVia` (`source` = `agent:unknown via <yol>`, `fromSource`), `BriefRecord` (`via` kaynak metninden, `rejectReason` `brief.rejected` olayından), `sealed SubmitResult` (`Submitted(suggestionId, ideaId)`, `SubmitRejected(issues)`), `BriefRepository` arayüzü.
@@ -95,7 +104,7 @@ Görev 1 çıktıları:
 - Görev 1 (inceleme düzeltmesi): drift 2.35.4 `_runMigrations` önce `onUpgrade`, sonra uygulamanın `beforeOpen`'ını çalıştırır, `PRAGMA user_version`'ı en son ve işlem dışında yazar. `createTable` `IF NOT EXISTS` olduğu için güvenliydi; üretilen `CREATE INDEX` değildi. İndeks yazıldıktan sonra `user_version` yazılana kadar (beforeOpen dahil) bir çökme/hata, her sonraki açılışta `SqliteException(1): ... index suggestions_owner_idea_status_idx already exists` ile veritabanını açılmaz bırakırdı. Düzeltildi; test bu durumu gerçek v1 dosyasıyla kurar.
 
 ## Ertelenen bulgular
-- Görev 4: Saklanan `payload` artık ayrışmazsa (`parseBrief` başarısız) `current` `StateError` atar; yalnız uygulamanın kendi yazdığı JSON saklandığı için beklenmiyor, arayüzde `LoadFailure` olarak görünür.
+- Görev 4: Yok. (İlk rapordaki "saklı dosya ayrışmazsa `StateError`" bulgusu inceleme düzeltmesi 1'de kapatıldı: saklı dosya gevşek okunur.)
 - Görev 3: Kapanmamış ```` ```json ```` bloğu (ajan yanıtı yarıda kesilmiş) `NoJsonBlock` verir; arayüz metni bunu "blok bulunamadı" diye söyleyecekse kesik yanıt için yanıltıcı olabilir (Görev 7 metni).
 - Görev 2: Karar ve yakalama ekranlarında `NotFoundIssue` → `/fikirler` yolu için widget testi yok (`context.go` için yönlendirici gerekir); eşleme `action_error_test.dart` ile, yönlendirme kodu elle incelemeyle doğrulandı.
 - Görev 1: Yok. (İlk raporda yazılan yarıda kalan geçiş riski yanlış yeri gösteriyordu ve ertelenmedi; düzeltildi, bkz. Sorunlar.)

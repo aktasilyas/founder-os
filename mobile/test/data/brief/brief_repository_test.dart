@@ -1,11 +1,13 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/data/brief/drift_brief_repository.dart';
 import 'package:founder_os/data/db/app_database.dart';
 import 'package:founder_os/data/ideas/drift_idea_repository.dart';
 import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/brief/brief_validation.dart';
+import 'package:founder_os/domain/brief/research_brief.dart';
 import 'package:founder_os/domain/ideas/idea_errors.dart';
 import 'package:founder_os/domain/ideas/idea_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
@@ -304,5 +306,82 @@ void main() {
     );
     await briefs.submit(brief(), via: ImportVia.clipboard);
     await pending;
+  });
+
+  test('saklanmış dosya yeniden doğrulanmaz: güncel kuralların reddettiği kayıt da açılır', () async {
+    final stored = brief(
+      over: {
+        'summary': '  ',
+        'demandSignals': [
+          {
+            'sourceUrl': 'https://ornek',
+            'accessedAt': 'dün',
+            'claim': 'c',
+            'strength': 'çok',
+          },
+        ],
+        'recommendation': {'verdict': 'belki', 'rationale': ''},
+      },
+    );
+    await db
+        .into(db.suggestions)
+        .insert(
+          SuggestionsCompanion.insert(
+            id: 'eski',
+            ownerId: AppDatabase.localUserId,
+            ideaId: Value(ideaId),
+            kind: 'research_brief',
+            payload: jsonEncode(stored),
+            status: const Value('accepted'),
+            source: 'agent:unknown via file',
+            createdAt: clock.now(),
+            resolvedAt: Value(clock.now()),
+          ),
+        );
+    final c = (await briefs.current(ideaId))!;
+    expect(c.id, 'eski');
+    expect(c.status, BriefStatus.accepted);
+    expect(c.brief.summary, '  ');
+    expect(c.brief.demandSignals.single.sourceUrl, 'https://ornek');
+    expect(c.brief.demandSignals.single.strength, Strength.weak);
+    expect(c.brief.recommendation.verdict, BriefVerdict.park);
+    expect(c.brief.recommendation.confidence, Confidence.low);
+    expect(
+      await briefs.watchCurrent(ideaId).first,
+      isA<BriefRecord>().having((r) => r.id, 'id', 'eski'),
+    );
+    // K3'ü hâlâ karşılar.
+    expect((await go() as Applied).overridden, isEmpty);
+  });
+
+  test('karardan sonra bekleyen dosya kabul edilemez', () async {
+    final s = await submitted(brief());
+    await ideas.decide(ideaId, verdict: Verdict.noGo, rationale: 'Pazar küçük');
+    await expectLater(
+      briefs.accept(s),
+      throwsA(
+        isA<BriefStateError>().having(
+          (e) => e.status,
+          'status',
+          BriefStatus.expired,
+        ),
+      ),
+    );
+  });
+
+  test('watchCurrent: ret akışa gerekçeyle düşer', () async {
+    final s = await submitted(brief());
+    final rejected = expectLater(
+      briefs.watchCurrent(ideaId),
+      emitsThrough(
+        predicate<BriefRecord?>(
+          (r) =>
+              r?.status == BriefStatus.rejected &&
+              r?.rejectReason == 'Rakipler eksik',
+        ),
+      ),
+    );
+    await briefs.reject(s, reason: 'Rakipler eksik');
+    await rejected;
   });
 }

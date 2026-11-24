@@ -7,6 +7,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:founder_os/data/db/app_database.dart';
+import 'package:founder_os/domain/brief/brief_decoding.dart';
 import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/brief/brief_validation.dart';
 import 'package:founder_os/domain/brief/research_brief.dart';
@@ -216,22 +217,29 @@ final class DriftBriefRepository implements BriefRepository {
         ),
       );
 
+  /// Saklanmış dosya yeniden doğrulanmaz (`parseBrief` yalnız içe almada):
+  /// kurallar sürümle sıkılaşsa da telefondaki dosya her zaman açılır.
   Future<BriefRecord> _toRecord(SuggestionRow r) async {
-    final parsed = parseBrief(jsonDecode(r.payload));
-    if (parsed is! BriefParsed) {
-      throw StateError('stored brief ${r.id} does not parse: $parsed');
-    }
     return BriefRecord(
       id: r.id,
       ideaId: r.ideaId!,
       status: BriefStatus.fromDb(r.status),
       source: r.source,
       via: ImportVia.fromSource(r.source),
-      brief: parsed.brief,
+      brief: decodeStoredBrief(_decodePayload(r.payload)),
       createdAt: r.createdAt,
       resolvedAt: r.resolvedAt,
       rejectReason: await _rejectReason(r),
     );
+  }
+}
+
+/// Bozuk JSON metni boş nesne sayılır; `decodeStoredBrief` boş alanlarla döner.
+Object? _decodePayload(String payload) {
+  try {
+    return jsonDecode(payload);
+  } on FormatException {
+    return null;
   }
 }
 
