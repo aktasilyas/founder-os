@@ -54,7 +54,8 @@ Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API 
 ## Dokümanlar
 - Açık konular: `docs/superpowers/ACIK-KONULAR.md`
 - Raporlar: `docs/superpowers/reports/`
-- Sıradaki plan: `docs/superpowers/plans/2026-11-24-dilim-2-duzeltmeler.md`
+- Sıradaki plan: yok. Dilim 3 planı, İlyas gerçek bir fikri kapıdan geçirip ilk kullanım notlarını verdikten sonra yazılacak (`ACIK-KONULAR.md` A8, A9)
+- Dilim 2 düzeltme planı (bitti): `docs/superpowers/plans/2026-11-24-dilim-2-duzeltmeler.md`
 - Tasarım: `docs/superpowers/specs/2026-11-24-founder-os-design.md`
 - Dilim 1 planı (bitti): `docs/superpowers/plans/2026-11-24-dilim-1-fikir-kapisi.md`
 - Dilim 2 planı (uygulandı; gerçek bir fikirle uçtan uca kullanım bekliyor): `docs/superpowers/plans/2026-11-24-dilim-2-arastirma-kapisi.md`
