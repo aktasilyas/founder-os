@@ -4,7 +4,9 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 3 bitti (feat(mobile-data): drift schema with checks and append-only events), sıradaki Görev 4. Yarım kalan iş yok.
+Görev 4 bitti (feat(mobile-data): idea repository with gates, events and stale guard), sıradaki Görev 5. Yarım kalan iş yok.
+
+Görev 4 çıktıları: `mobile/lib/domain/ideas/` (idea, idea_errors, idea_repository), `mobile/lib/data/ideas/drift_idea_repository.dart`, `mobile/test/data/ideas/idea_repository_test.dart` (web'in dokuz durumu aynı adlarla + çift dokunma, watchLists, olay payload'ları = 12 durum). Çözülen sürüm: `uuid 4.6.0` (önceden geçişliydi, doğrudan bağımlılık oldu).
 
 Görev 3 çıktıları: `mobile/lib/data/db/` (converters, schema.drift, app_database + üretilen .g.dart, open_database), `mobile/test/support/` (fixed_clock, test_database), `mobile/test/data/db/schema_test.dart` (11 durum). Çözülen sürümler: `drift 2.35.4`, `drift_flutter 0.3.1`, `sqlite3 3.9.2` (geçişli), `sqlite3_flutter_libs 0.6.0+eol` (geçişli), dev: `drift_dev 2.35.3`, `build_runner 2.17.1`. Windows testinde sqlite ek DLL gerektirmedi.
 
@@ -36,6 +38,10 @@ Yazı tipi: Plus Jakarta Sans statik TTF, kaynak `https://github.com/tokotype/Pl
 - `AppDatabase` saati `clock` adlı açık alan olarak tutar (özel `_clock` yerine; `prefer_initializing_formals` lint kuralı için).
 - `build_runner` `--delete-conflicting-outputs` bayrağını artık yok sayıyor (uyarı verir, sorun değil).
 - `lib/domain` içi içe aktarmalar `package:founder_os/...` biçiminde (`always_use_package_imports` lint kuralı).
+- Görev 4: `DriftIdeaRepository` `userId` ve `clock` adlı parametreleri özel alanlara doğrudan bağlar (`required this._userId`, Dart'ın özel adlı parametre özelliği; çağıran yine `userId:` yazar). `prefer_initializing_formals` lint kuralı için.
+- Görev 4: Listeler (`lists`, `watchLists`) sahibin bütün fikirlerini tek sorguyla okur, bölümlere ayırma ve sıralama Dart'ta kararlı sıralamayla (`mergeSort`) yapılır; tek akış izlenebilsin diye. Sıra kuralları brif ile aynı.
+- Görev 4: Web'de `find` ve kural denetimi transaction dışındaydı; mobilde okuma dahil her şey tek `db.transaction` içinde (brif gereği). Drift transaction'ları sıraya koyduğu için çift dokunmada ikinci çağrı güncel durumu (`researching`) okur ve `InvalidTransitionError` alır; `StaleStateError` yalnızca okuma ile yazma arasında durum yine de değişirse atılır (testte tetiklenmiyor).
+- Görev 4: `setImportance` da tek transaction'da ve aynı durum korumalı UPDATE ile yazar (durum değiştirmez; korumanın zararı yok).
 
 ## Sorunlar
 - Çözüldü: `audit.sh` ilk yazımda bulguyu yazdırıyor ama 0 ile çıkıyordu (boru hattı alt kabuğunda `found` kayboluyordu). `shopt -s lastpipe` ile düzeltildi; kırmızı/yeşil yeniden doğrulandı (geçici `lib/domain/_deneme.dart` ile 1, silince 0).

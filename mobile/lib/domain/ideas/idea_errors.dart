@@ -1,0 +1,47 @@
+import 'package:founder_os/domain/ideas/idea_status.dart';
+
+/// Fikir yok ya da başka kullanıcıya ait.
+final class NotFoundError implements Exception {
+  const NotFoundError(this.ideaId);
+
+  final String ideaId;
+
+  @override
+  String toString() => 'NotFoundError: idea not found: $ideaId';
+}
+
+/// Geçiş geçersiz ya da arayüzün gördüğü durum (`expectedStatus`) artık geçerli değil.
+final class InvalidTransitionError implements Exception {
+  const InvalidTransitionError(this.ideaId, this.status, this.action);
+
+  final String ideaId;
+  final IdeaStatus status;
+  final IdeaAction action;
+
+  @override
+  String toString() =>
+      'InvalidTransitionError: invalid transition: '
+      '${status.dbValue} + ${action.name} ($ideaId)';
+}
+
+/// Okunan durum yazma anında değişmiş (UPDATE 0 satır etkiledi).
+final class StaleStateError implements Exception {
+  const StaleStateError(this.ideaId);
+
+  final String ideaId;
+
+  @override
+  String toString() => 'StaleStateError: idea changed elsewhere: $ideaId';
+}
+
+enum IdeaField { title, rationale, rejectedAlternative, reason }
+
+/// Alan doğrulama hatası.
+final class ValidationError implements Exception {
+  const ValidationError(this.field);
+
+  final IdeaField field;
+
+  @override
+  String toString() => 'ValidationError: invalid field: ${field.name}';
+}
