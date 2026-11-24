@@ -64,7 +64,23 @@ Her dilim planından önce bu doküman gözden geçirilir ve ilgili rakibin yön
 
 Sürekli izlenenler: Buildpad, Preuve AI, Gaplyze, Solo Founder OS, Spec Kit, Claude Code'un proje ve bellek özellikleri.
 
-## 6. Kaynaklar
+## 6. Güncelleme günlüğü
+
+**24 Kasım 2026, Dilim 2 planından önce.** Yeni tarama yapılmadı; ilk taramadaki bulgular araştırma skill'ine ve plana taşındı.
+
+| Taşınan | Kaynağı | Nereye |
+|---|---|---|
+| Şikâyet ve sinyal kaynakları: Reddit, Hacker News, G2, Capterra, Trustpilot, Product Hunt, mağaza yorumları | Gaplyze, PainMap | `idea-research` skill'i, arama planı |
+| Türkiye kaynakları: Şikayetvar, Ekşi Sözlük, Technopat, DonanımHaber | Rakiplerde yok; bizim ekimiz | Aynı |
+| Her iddiaya kaynak; fiyat yalnızca rakibin kendi sayfasından | Preuve AI | Skill kuralları ve şema |
+| Yeniden gönderim bekleyen dosyanın yerini alır | Preuve AI'nin bölümü yeniden çalıştırması, sadeleştirilmiş | Dosya servisi |
+| Gerçek kullanıcı teması masa başı araştırmanın yerini tutmaz | Buildpad | `openQuestions` alanı; go kararı doğrulama fazını başlatır |
+
+Bilinçli olarak alınmayan: skor (Verdikt, Gaplyze). Kapıyı sayı değil, kullanıcının kayıtlı kararı açar.
+
+Dilim 2'nin ilk gerçek kullanımından sonra bakılacak: araştırma süresi ve dosya kalitesi Preuve AI'nin 59 dolarlık raporuyla karşılaştırılabilir mi.
+
+## 7. Kaynaklar
 
 - Preuve AI karşılaştırması (satıcı taraflı): https://preuve.ai/compare.md
 - Buildpad: https://www.producthunt.com/p/buildpad/buildpad-2 · https://www.producthunt.com/posts/1051618

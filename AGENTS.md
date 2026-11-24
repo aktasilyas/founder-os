@@ -45,6 +45,7 @@ Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API 
 
 ## Dokümanlar
 - Tasarım: `docs/superpowers/specs/2026-11-24-founder-os-design.md`
-- Dilim 1 planı: `docs/superpowers/plans/2026-11-24-dilim-1-fikir-kapisi.md`
+- Dilim 1 planı (bitti): `docs/superpowers/plans/2026-11-24-dilim-1-fikir-kapisi.md`
+- Dilim 2 planı (sırada): `docs/superpowers/plans/2026-11-24-dilim-2-arastirma-kapisi.md`
 - Rakip ve ayrışma: `docs/rakip-ve-ayrisma.md`
 - Referans: `docs/reference/` (Postgres şeması, inceleme PDF'i)
