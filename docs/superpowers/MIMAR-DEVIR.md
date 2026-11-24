@@ -25,13 +25,13 @@ Dosya "Founder OS — Mobil", fileKey `mKBkVjVj1L3Snc8WACw0YW`, sayfa `Mobil v1`
 ## Durum (24 Kasım)
 
 - KAPSAM onaylandı, web'e ara verildi.
-- M1 planı: `docs/superpowers/plans/2026-11-24-m1-mobil-fikir-kapisi.md`. Code'a verildi ya da verilmek üzere.
+- M1 bitti (`4c4f5f1`, 114 test, telefona kuruldu). Golden'lar Figma'ya çok yakın; farklar raporda. Mimar kararları A19, ertelenenler A20.
+- İlyas'ın telefon kabul listesi teyidi bekleniyor; M2 planı ondan sonra.
 - Açık: A12, A16 (iki şablon JSON'u M3 planından önce mimarda), A17 (Figma limiti), A18.
 
 ## Sıradaki
 
-1. M1 raporunu izle; golden görüntüleri (`mobile/test/goldens/`) Figma ile karşılaştır.
-2. İlyas telefonda kabul listesini bitirince M2 planı (araştırma dosyası; KAPSAM §5, §6).
+1. M2 planı (araştırma dosyası; KAPSAM §5, §6). İlk görev: şema v2 geçişi + A19 + A20.
 3. M3'ten önce `web-saas.v1` ve `mobile-app.v1` şablon taslakları; her dilim planından önce `docs/rakip-ve-ayrisma.md` güncellemesi.
 
 ## Yeni oturum

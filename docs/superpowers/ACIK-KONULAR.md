@@ -2,7 +2,7 @@
 
 Bu dosyayı mimar (sohbet tarafındaki Claude) tutar. Uygulayan ajan değiştirmez; yeni bulguyu kendi raporuna yazar, mimar buraya taşır.
 
-Son güncelleme: 24 Kasım 2026 (KAPSAM onaylandı, web uygulamasına ara verildi, M1 planı yazıldı)
+Son güncelleme: 24 Kasım 2026 (M1 bitti: 15 commit, `4c4f5f1`; telefona kuruldu; mimar golden'ları Figma ile karşılaştırdı)
 
 ## Açık
 
@@ -11,6 +11,8 @@ Son güncelleme: 24 Kasım 2026 (KAPSAM onaylandı, web uygulamasına ara verild
 | A12 | Fikir yakalamada kaynak alanı ve ajan komutu yok. İlk üç fikir İlyas'ın isteğiyle tek seferlik betikle eklenir ve açıklama önekiyle ("[Mimar önerisi, …]") işaretlenir | İlyas'ın isteği, 24 Kasım | Ertelendi: fikir öneren ajan bir ürün özelliği olacaksa `ideas` tablosuna kaynak alanı ve yalnızca öneri yazan bir komut tasarıma girer. Karar ilk kullanımdan sonra |
 | A16 | Proje şablonlarının içeriği repoda yok (`web-saas.v1`, `mobile-app.v1`): fazlar, adımlar, bitiş kriterleri | Flutter kapsam raporu, S7 | Mimar iki şablonu M3 planından önce JSON olarak yazar; mobil şablonu İlyas kendi deneyimiyle düzeltir |
 | A17 | Figma bağlantısı ayda 20 çağrıyla sınırlı: plan Professional, ama İlyas'ın koltuğu Collab. Mimar ekranları okuyamıyor; A8'e eklenen son iki parça ("Hukuki görüş değildir" notu, Trendler bölümü) ekran görüntüsüyle doğrulanmadı. Uygulayan ajan da aynı hesapla bağlanıyorsa aynı sınıra takılır | Mimar, 24 Kasım | Ücretsiz yol: İlyas 21 ekran çerçevesini Figma'dan 2x PNG olarak dışa aktarır, `docs/flutter/ekranlar/` altına `A1.png`, `A2.png` … adlarıyla konur ve push edilir; M1'in ekran görevleri bu dosyalarla da yürür. Kalıcı yol: Admin > Members'tan koltuğu Dev ya da Full yapmak (Professional'da günde 200 çağrı) |
+| A19 | M1 raporundaki mimar soruları | M1 raporu | **Kural sayfası (A4, C2):** Figma'ya geçilir: başlık durumu söyler ("Bu fikir havuzda yeni", "Araştırmada zaten bir fikir var", "Kabul edilmiş araştırma dosyası yok", "Bir projede {gün} gündür kanıt yok"), gövde tek paragraf (kalan süre + kuralın nedeni), K kod etiketi gösterilmez. Fark `docs/flutter/web-farklari.md` dosyasına yazılır. Gerekçe alanı açık gelir; "Gerekçeyle aş" boşken pasif kalır. **A10 Park etiketi:** etiket yalnız "Park"; tarih altında ayrı satırda "Yeniden bak: 12 Ocak 2027" (ek üretilmez). **Şema:** M2 ilk görevi `schemaVersion` 2, `onUpgrade` ve `drift_schema_v1.json`'dan geçiş testi; telefondaki veri korunur. **Denetim komutları:** önerilen desenler KURALLAR §3.1 ve §9.2'ye işlendi. Hepsi M2'nin ilk görevine girer |
+| A20 | M1 son incelemesinden ertelenenler: bulunamadı eşlemesi tutarsız, eylem hatası gösterimi farklı, akışlar yalnız `Exception` yakalıyor, `nowProvider` ön plana dönüşte yenilenmiyor, bekleme çipi periyodik tik testi yok, `audit.sh` grep'in 2 çıkışını algılamıyor | M1 raporu | M2'nin ilk görevinde ortak hata eşlemesi ve `AppLifecycleState.resumed` ile `nowProvider` yenilemesi; geri kalanı aynı görevde küçük düzeltme |
 | A18 | Domain taşımasında saat hassasiyeti: Drift'in `DateTime` sütunu saniye hassasiyetinde ve yerel saatle çalışıyor, web milisaniye UTC saklıyor | M1 planı yazılırken | M1'de `INTEGER` sütun + `UtcMillisConverter`; şema testi ham değeri denetler. KAPSAM §4 düzeltildi |
 
 ## Web dondurulduğu için bekleyen (24 Kasım)

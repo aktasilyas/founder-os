@@ -60,7 +60,7 @@ mobile/
 
 Ek kurallar:
 
-1. **Saat.** Domain `DateTime.now()` çağırmaz; zaman parametre olarak gelir. Kullanım durumları `Clock` arayüzünü (domain) alır; gerçeklemesi `app/`'tadır. Denetim: `grep -rn "DateTime.now()" lib/domain lib/data` boş.
+1. **Saat.** Domain `DateTime.now()` çağırmaz; zaman parametre olarak gelir. Kullanım durumları `Clock` arayüzünü (domain) alır; gerçeklemesi `app/`'tadır. Denetim: `grep -rnF "DateTime.now()" lib/domain lib/data` boş.
 2. **Tek yazma yolu.** Veritabanına yalnızca `lib/data/**` yazar. Ekran ve notifier depo arayüzünü çağırır.
 3. **Transaction.** Her durum değiştiren depo metodu tek `transaction` içinde hem durumu hem olayı yazar. Olay olmadan durum değişmez. Denetim: diff'teki her `update(`/`insert(` çağrısı aynı transaction'da bir `events` eklemesiyle eşleşir.
 4. **Bayat durum.** Durum değiştiren yazma, okuduğu durumu transaction içinde yeniden denetler (`WHERE status = <beklenen>`); etkilenen satır 0 ise `StaleStateError` atılır ve arayüz "Bu fikir başka yerde değişti, yenile" gösterir. Async kod okuma ile yazma arasında başka bir dokunuşa izin verir; bu kural çift dokunmayı da kapsar.
@@ -133,7 +133,7 @@ Yasak paketler: Firebase ve Google Play Services istemcileri, analitik, hata rap
 ## 9. Tema, renk ve yazı
 
 1. Renkler Figma'daki `Renk` koleksiyonundan bir `ThemeExtension` sınıfına (`AppColors`) taşınır; alan adları değişken adlarının karşılığıdır (`metin/ana` → `textPrimary`, `durum/arastirma-zemin` → `statusResearchBg` …). Eşleme tablosu `presentation/theme/app_colors.dart` başında yorum olarak durur.
-2. Kodda elle renk yok. Denetim: `grep -rnE "Color\(0x\|Colors\.\|Color\.fromARGB\|Color\.fromRGBO" lib --include=*.dart | grep -v "presentation/theme/"` boş.
+2. Kodda elle renk yok. Denetim: `grep -rnE "Color\(0x\|(^\|[^A-Za-z_])Colors\.\|CupertinoColors\.\|Color\.fromARGB\|Color\.fromRGBO" lib --include=*.dart | grep -v "presentation/theme/"` boş. `audit.sh` aynı deseni kullanır.
 3. Plus Jakarta Sans `assets/fonts/` altına gömülür ve `pubspec.yaml`'da tanımlanır; çalışma anında indirme yok.
 4. Bitişik harfler kapalı: tema yazı stilleri `fontFeatures: [FontFeature.disable('liga')]` taşır (Türkçede "fi" i'nin noktasını yutuyor). Denetim: `presentation/theme/` içindeki her `TextStyle` bu özelliği taşır.
 5. Aralıklar, köşe yarıçapları ve gölgeler `presentation/theme/` içindeki sabitlerden gelir; ekranlarda sayı olarak yazılmaz. Değerler `docs/flutter/TASARIM.md` içindedir.
