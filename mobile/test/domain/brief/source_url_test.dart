@@ -12,6 +12,8 @@ void main() {
       ('HTTPS://WWW.Ornek.COM?x=1', 'ornek.com'),
       ('https://', 'kaynak'),
       ('javascript:alert(1)', 'kaynak'),
+      (r'https://evil.com\@good.com', 'evil.com'),
+      (r'https://good.com\@evil.com', 'good.com'),
     ]) {
       test('$url → $label', () {
         expect(sourceLabel(url, fallback: 'kaynak'), label);
@@ -25,6 +27,9 @@ void main() {
       ('https://u:p@ornek.com:80', 'ornek.com'),
       ('https:///yol', null),
       ('ornek.com/a', null),
+      // Yetki kısmı '\' ile de biter (WHATWG özel şemalar).
+      (r'https://evil.com\@good.com', 'evil.com'),
+      (r'https://good.com\@evil.com', 'good.com'),
     ]) {
       test('$url → $host', () => expect(sourceHost(url), host));
     }
@@ -47,6 +52,29 @@ void main() {
       ('HTTPS://ornek.com', true),
       // A10: web davranışı korunur (alan adında nokta yeter).
       ('https://a.', true),
+      // Ters bölü: tarayıcı '\'yi '/' sayar; etiket başka siteyi göstermesin.
+      (r'https://evil.com\@good.com', false),
+      (r'https://good.com\@evil.com', false),
+      (r'https://good.com\yol', false),
+      // WHATWG yasak alan adı karakterleri (web reddeder).
+      ('https://a<b.com', false),
+      ('https://a>b.com', false),
+      ('https://a|b.com', false),
+      ('https://a^b.com', false),
+      ('https://a%41b.com', false),
+      ('https://a"b.com', true),
+      // Port 0-65535, yalnız rakam.
+      ('https://a.com:99999', false),
+      ('https://a.com:65536', false),
+      ('https://a.com:8a', false),
+      ('https://a.com:65535/x', true),
+      ('https://a.com:/x', true),
+      ('https://kullanici:sifre@a.com:0', true),
+      // Web kabul eder, mobil daha sıkı (web-farklari.md).
+      ('https:///ornek.com/a', false),
+      ('https:ornek.com', false),
+      ('https:/ornek.com', false),
+      ('https://[::ffff:1.2.3.4]/', false),
     ]) {
       test('$url → $ok', () => expect(isFullHttpUrl(url), ok));
     }

@@ -4,7 +4,13 @@
 sürüyor
 
 ## Kaldığı yer
-Görev 3 bitti (feat(mobile-domain): research brief model, validation, extraction and prompt), sıradaki Görev 4.
+Görev 3 bitti (fix(mobile-domain): source url host spoofing and whatwg parity), sıradaki Görev 4.
+
+Görev 3 inceleme düzeltmesi 1:
+- `source_url.dart`: `\` geçen link reddedilir; `sourceHost` yetki kısmını `/ ? # \` ile bitirir (`https://evil.com\@good.com` → etiket `evil.com`, tarayıcının açtığı site). `isFullHttpUrl` ayrıca WHATWG yasak alan adı karakterlerini (`%` dahil) ve 65535'ten büyük ya da rakam olmayan portu reddeder; köşeli parantezli (IPv6) adres reddedilir.
+- Karşılaştırma: inceleyicinin 25 durumu + 20 ek durum Node `new URL` + web `isFullHttpUrl` ile yan yana çalıştırıldı; mobilin kabul edip web'in reddettiği durum yok. Kalan farklar yalnız mobilin daha sıkı olduğu durumlar (`web-farklari.md` satırı güncellendi).
+- RED: `flutter test test/domain/brief/source_url_test.dart` 15 test düştü (ör. `sourceLabel https://evil.com\@good.com → evil.com`, `isFullHttpUrl https://a.com:99999 → false`). GREEN: `flutter test test/domain/brief` 94 test geçti.
+- Doğrulama (`mobile/`): `dart format --set-exit-if-changed lib test` 0 değişiklik; `flutter analyze` sorun yok; `flutter test` 228 test geçti; `bash tool/audit.sh` "Denetim: temiz"; `flutter build apk --debug` başarılı.
 
 Görev 3 çıktıları (`mobile/lib/domain/brief/`, saf Dart):
 - `research_brief.dart`: `ResearchBrief` ve alt değer sınıfları (değer eşitliği, `toJson`; `pricing` yoksa anahtar yazılmaz), `Strength`, `TrendDirection`, `BriefVerdict` (`no_go`), `Confidence` (her birinde `json` değeri).
