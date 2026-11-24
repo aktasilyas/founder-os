@@ -72,12 +72,12 @@ Komut hata listesi döndürürse dosyayı düzeltip yeniden gönder; en fazla ü
   "ideaId": "<fikir-kimliği>",
   "summary": "",
   "problem": { "who": "", "pain": "", "currentAlternatives": [] },
-  "demandSignals": [{ "claim": "", "strength": "weak", "sourceUrl": "https://", "accessedAt": "2026-12-01" }],
-  "trends": [{ "term": "", "direction": "unknown", "sourceUrl": "https://", "accessedAt": "2026-12-01" }],
-  "competitors": [{ "name": "", "pricing": "", "gaps": [], "sourceUrl": "https://", "accessedAt": "2026-12-01" }],
-  "complaints": [{ "theme": "", "paraphrase": "", "sourceUrl": "https://", "accessedAt": "2026-12-01" }],
-  "regulatory": [{ "topic": "KVKK", "risk": "", "mitigation": "", "sourceUrl": "https://", "accessedAt": "2026-12-01" }],
-  "platformOptions": [{ "platform": "", "why": "", "tradeoff": "" }],
+  "demandSignals": [],
+  "trends": [],
+  "competitors": [],
+  "complaints": [],
+  "regulatory": [],
+  "platformOptions": [],
   "risks": [],
   "openQuestions": [],
   "recommendation": { "verdict": "park", "rationale": "", "confidence": "low" },
@@ -85,4 +85,23 @@ Komut hata listesi döndürürse dosyayı düzeltip yeniden gönder; en fazla ü
 }
 ```
 
-Boş bırakacağın dizi alanını `[]` yap; içi boş örnek kayıt gönderme.
+## 7. Kayıt biçimleri
+
+Her dizinin bir kaydı şu biçimdedir. `sourceUrl` okuduğun sayfanın tam adresidir; yalnızca `https://` yazmak ya da örnek adres bırakmak geçersizdir.
+
+```jsonc
+// demandSignals
+{ "claim": "...", "strength": "weak | medium | strong", "sourceUrl": "https://alan-adi/yol", "accessedAt": "YYYY-AA-GG" }
+// trends
+{ "term": "...", "direction": "up | flat | down | unknown", "sourceUrl": "https://alan-adi/yol", "accessedAt": "YYYY-AA-GG" }
+// competitors ("pricing" isteğe bağlı)
+{ "name": "...", "pricing": "...", "gaps": ["..."], "sourceUrl": "https://alan-adi/yol", "accessedAt": "YYYY-AA-GG" }
+// complaints
+{ "theme": "...", "paraphrase": "...", "sourceUrl": "https://alan-adi/yol", "accessedAt": "YYYY-AA-GG" }
+// regulatory
+{ "topic": "KVKK", "risk": "...", "mitigation": "...", "sourceUrl": "https://alan-adi/yol", "accessedAt": "YYYY-AA-GG" }
+// platformOptions (kaynak istemez)
+{ "platform": "...", "why": "...", "tradeoff": "..." }
+```
+
+Kayıt bulamadığın diziyi `[]` bırak; içi boş ya da uydurma kayıt gönderme.

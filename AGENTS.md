@@ -45,7 +45,16 @@ Tek kullanıcılı, yerel çalışan bir odak aracı: her fikir aynı kapıdan g
 ## Kapsam dışı (v1)
 Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API çağrısı, araç kataloğu, serbest sohbet, görev yönetimi, şablon editörü, mobil uygulama, MCP sunucusu, ajanı uygulamanın başlatması.
 
+## Çalışma protokolü
+- Plan uygulayan ajan her plan için `docs/superpowers/reports/<plan-dosya-adı>-rapor.md` tutar. Bölümler: **Durum** (sürüyor / bitti / takıldı), **Plandan sapmalar** (ne, neden), **Sorunlar** (çözülen ve açık kalan; hata metniyle), **Ertelenen bulgular**, **İlyas'tan beklenen**, **Mimara sorular**.
+- Her görevin sonunda rapor güncellenir, commit atılır ve push edilir; planın bitmesi beklenmez.
+- Takılınca (aynı hatada iki deneme, plan ile kodun çelişmesi, eksik izin ya da erişim) tahminle ilerleme: raporu "takıldı" durumuyla güncelle, push et ve dur.
+- Mimar (sohbet tarafındaki Claude) raporu okur, `docs/superpowers/ACIK-KONULAR.md` dosyasını günceller ve sıradaki planı yazar. Uygulayan ajan `ACIK-KONULAR.md` dosyasını değiştirmez; yeni bulguyu kendi raporuna yazar.
+
 ## Dokümanlar
+- Açık konular: `docs/superpowers/ACIK-KONULAR.md`
+- Raporlar: `docs/superpowers/reports/`
+- Sıradaki plan: `docs/superpowers/plans/2026-11-24-dilim-2-duzeltmeler.md`
 - Tasarım: `docs/superpowers/specs/2026-11-24-founder-os-design.md`
 - Dilim 1 planı (bitti): `docs/superpowers/plans/2026-11-24-dilim-1-fikir-kapisi.md`
 - Dilim 2 planı (uygulandı; gerçek bir fikirle uçtan uca kullanım bekliyor): `docs/superpowers/plans/2026-11-24-dilim-2-arastirma-kapisi.md`
