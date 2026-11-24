@@ -1,6 +1,6 @@
 ---
 name: idea-research
-description: Founder OS'ta araştırmaya alınmış bir fikir için kaynaklı araştırma dosyası hazırlar ve uygulamaya gönderir. Kullanıcı bir fikir kimliği verip araştırma istediğinde kullan.
+description: Founder OS'ta araştırmaya alınmış bir fikir için kaynaklı araştırma dosyası hazırlar. Kullanıcı uygulamadan kopyaladığı "Founder OS araştırma istemi" metnini yapıştırıp araştırma istediğinde kullan; yanıtın sonunda tek bir JSON bloğu verir.
 ---
 
 # Fikir araştırması

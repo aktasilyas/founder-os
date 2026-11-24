@@ -82,8 +82,7 @@ Görev 1 çıktıları:
 - Yeni paket yok (drift 2.35.4, drift_dev 2.35.3, sqlite3 3.9.2 aynı).
 
 ## Plandan sapmalar
-- Görev 5: Skill dosyaları CRLF satır sonlu olduğu için (web testi `?
-` okur) CRLF korundu; iki kopya bayt bayt aynı. İstem varlığı LF; testler karşılaştırmadan önce CRLF'yi LF'ye çevirir. Skill'in 1. ve 5. bölümü değişti, 6. bölüm ve iskelet değişmedi; web testi `skill iskeleti şemayla uyumlu` çalıştırılmadı (web donduruldu) ama aynı başlık ve iskelet korunduğu için kırılmaz. Skill giriş cümlesinde "yazıp göndermek" "yazıp vermek" oldu (`fos` yok).
+- Görev 5: Skill dosyaları CRLF satır sonlu olduğu için (web testi `\r?\n` okur) CRLF korundu; iki kopya bayt bayt aynı. İstem varlığı LF; testler karşılaştırmadan önce CRLF'yi LF'ye çevirir. Skill'in 1. ve 5. bölümü değişti, 6. bölüm ve iskelet değişmedi; web testi `skill iskeleti şemayla uyumlu` çalıştırılmadı (web donduruldu) ama aynı başlık ve iskelet korunduğu için kırılmaz. Skill giriş cümlesinde "yazıp göndermek" "yazıp vermek" oldu (`fos` yok).
 - Görev 4: Web `briefs.test.ts`'teki `yeni araştırma turunda…` durumu tur kuralına uyarlandı: "araştırmada değil" iken (yeniden açılmış, havuzda) `current` son turun kabul edilmiş dosyasını verir; yeni tur başlayınca null. Web'in `since` vermeden yaptığı denetim mobilde yok (arayüzde `since` parametresi yok). `submit` araştırmadaki fikirleri transaction içinde okur (web dışarıda okur); doğrulama ile yazma arasında fikir karara bağlanamaz.
 - Görev 3: `pricing` anahtarı var ve `null` ise `Metin olmalı` hatası verilir (zod `optional` `null`'ı kabul etmez; web ile aynı). Enum alanında metin olmayan değer de `Şunlardan biri olmalı: …` verir (ayrı tür mesajı yok).
 - Görev 3: İstemde ret gerekçesi yalnız boşluksa yok sayılır (satır silinir); gerekçe kırpılarak yazılır. Açıklama boşluktan ibaretse `-`.
@@ -96,6 +95,7 @@ Görev 1 çıktıları:
 - Görev 1: Üretilen geçiş testi `AppDatabase(schema.newConnection())` çağırıyor; `AppDatabase` zorunlu `clock` aldığı için testte `AppDatabase(e, clock: FixedClock(t0))` sarmalayıcısı kullanıldı. Üretim kodu değişmedi.
 
 ## Sorunlar
+- Görev 5 (inceleme düzeltmesi 1): İstem iskeleti `"ideaId": "<fikir-kimliği>"` taşıyordu; sohbet ajanı bırakırsa içe alma yanıltıcı "Bu fikir araştırmada değil" derdi. `buildResearchPrompt` iskeletteki bu belirteci tek geçişte gerçek kimlikle değiştirir; varlık skill bölümleriyle bayt bayt aynı kaldı. Kapanış cümlesi "ideaId yukarıdaki Fikir kimliği ile aynı olmalı" dedi (yalnız varlıkta). Skill `description` yeni akışa göre güncellendi. Rapor satır sonları CRLF'ye normalleştirildi, Görev 5 sapma satırındaki bozuk kod parçası düzeltildi.
 - Görev 5: Yok. (RED: varlık yokken `flutter test test/assets` → `No file or variants found for asset: assets/agent/research_prompt_tr.txt`.)
 - Görev 4: Yok.
 - Görev 3: Yok.

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:meta/meta.dart';
 
 /// Ajana verilecek araştırma isteminin fikir bilgileri.
@@ -25,10 +27,18 @@ final class ResearchPromptInput {
 const _previousBrief = '{{previousBrief}}';
 final _placeholder = RegExp(r'\{\{(\w+)\}\}');
 
+/// Skill iskeletindeki yer tutucu kimlik; ajan olduğu gibi bırakırsa içe
+/// alma yanıltıcı biçimde "fikir araştırmada değil" der.
+const _skeletonId = '"ideaId": "<fikir-kimliği>"';
+final _fillable = RegExp(
+  '${_placeholder.pattern}|${RegExp.escape(_skeletonId)}',
+);
+
 /// Şablondaki yer tutucuları doldurur. Değerler tek geçişte yazılır; bir
 /// değerin içindeki `{{…}}` yeniden doldurulmaz. Ret gerekçesi yoksa (ya da
 /// yalnız boşluksa) `{{previousBrief}}` satırı tamamen silinir. Bilinmeyen
-/// yer tutucular olduğu gibi kalır.
+/// yer tutucular olduğu gibi kalır. İskeletteki `"ideaId": "<fikir-kimliği>"`
+/// gerçek kimlikle değişir.
 String buildResearchPrompt(String template, ResearchPromptInput input) {
   final reason = input.previousRejectReason?.trim();
   final hasReason = reason != null && reason.isNotEmpty;
@@ -51,10 +61,11 @@ String buildResearchPrompt(String template, ResearchPromptInput input) {
     if (hasReason)
       'previousBrief': 'Önceki dosya: reddedildi, gerekçe: "$reason"',
   };
-  return text.replaceAllMapped(
-    _placeholder,
-    (m) => values[m.group(1)!] ?? m.group(0)!,
-  );
+  return text.replaceAllMapped(_fillable, (m) {
+    final key = m.group(1);
+    if (key == null) return '"ideaId": ${jsonEncode(input.ideaId)}';
+    return values[key] ?? m.group(0)!;
+  });
 }
 
 /// UTC takvim günü, `YYYY-AA-GG`.

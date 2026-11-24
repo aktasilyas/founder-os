@@ -63,21 +63,40 @@ void main() {
     expect(parseBrief(filled), isA<BriefParsed>());
   });
 
+  ResearchPromptInput input({String? reason}) => ResearchPromptInput(
+    ideaId: 'fikir-123',
+    title: 'Fatura hatırlatıcı',
+    importance: 3,
+    pitch: 'Ajanslar için fatura takibi',
+    researchStartedAt: DateTime.utc(2026, 11, 25),
+    previousRejectReason: reason,
+  );
+
   test('istem fikirle doldurulur', () {
-    final text = buildResearchPrompt(
-      _read(_asset),
-      ResearchPromptInput(
-        ideaId: 'fikir-123',
-        title: 'Fatura hatırlatıcı',
-        importance: 3,
-        pitch: 'Ajanslar için fatura takibi',
-        researchStartedAt: DateTime.utc(2026, 11, 25),
-      ),
-    );
+    final text = buildResearchPrompt(_read(_asset), input());
     expect(text, isNot(contains('{{')));
     expect(text, contains('Fikir kimliği: fikir-123'));
     expect(text, contains('Başlık: Fatura hatırlatıcı'));
+    expect(text, contains('Önem: 3/3'));
+    expect(text, contains('Açıklama: Ajanslar için fatura takibi'));
     expect(text, contains('Araştırma başladı: 2026-11-25'));
+    expect(text, isNot(contains('Önceki dosya')));
+  });
+
+  test('istem ret gerekçesini yazar', () {
+    final text = buildResearchPrompt(_read(_asset), input(reason: 'zayıf'));
+    expect(text, contains('Önceki dosya: reddedildi, gerekçe: "zayıf"'));
+    expect(text, isNot(contains('{{')));
+  });
+
+  test('iskeletteki ideaId gerçek kimlikle dolar', () {
+    final text = buildResearchPrompt(_read(_asset), input());
+    expect(text, contains('"ideaId": "fikir-123"'));
+    expect(text, isNot(contains('<fikir-kimliği>')));
+  });
+
+  test('pubspec istem varlığını kaydeder', () {
+    expect(_read('pubspec.yaml'), contains('- $_asset'));
   });
 
   test('skill fos komutu içermez', () {

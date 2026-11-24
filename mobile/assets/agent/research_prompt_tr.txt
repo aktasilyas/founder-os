@@ -90,4 +90,4 @@ Her dizinin bir kaydı şu biçimdedir. `sourceUrl` okuduğun sayfanın tam adre
 
 Kayıt bulamadığın diziyi `[]` bırak; içi boş ya da uydurma kayıt gönderme.
 
-Yanıtın son bölümü 6. bölümdeki iskeletle başlayan tek bir ```json bloğu olsun; ideaId'yi değiştirme.
+Yanıtın son bölümü 6. bölümdeki iskeletle başlayan tek bir ```json bloğu olsun; `ideaId` yukarıdaki "Fikir kimliği" ile aynı olmalı; ideaId'yi değiştirme.
