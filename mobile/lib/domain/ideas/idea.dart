@@ -2,6 +2,9 @@ import 'package:meta/meta.dart';
 
 import 'package:founder_os/domain/ideas/idea_status.dart';
 
+/// Kırpılmış başlığın en çok uzunluğu (web: başlık 1-120 karakter).
+const int ideaTitleMaxLength = 120;
+
 /// Fikir (web: `ideas` satırı).
 @immutable
 final class Idea {

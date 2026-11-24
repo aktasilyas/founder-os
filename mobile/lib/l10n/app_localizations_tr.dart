@@ -127,14 +127,23 @@ class AppLocalizationsTr extends AppLocalizations {
   String get cancel => 'Vazgeç';
 
   @override
-  String get firstRunTitle => 'Her fikir aynı kapıdan geçer';
+  String get firstRunTitle => 'İlk fikrini yaz';
 
   @override
   String get firstRunBody =>
-      'Aklındaki fikri yaz. 24 saat havuzda bekler, sonra araştırır ve karar verirsin.';
+      'Fikir önce havuza girer, 24 saat bekler, sonra araştırılır. Karar hep sende.';
 
   @override
-  String get firstRunAction => 'İlk fikrini yaz';
+  String get firstRunAction => 'Fikir yakala';
+
+  @override
+  String get firstRunStepCapture => 'Yakala';
+
+  @override
+  String get firstRunStepResearch => 'Araştır';
+
+  @override
+  String get firstRunStepDecide => 'Karar ver';
 
   @override
   String get startResearch => 'Araştırmaya al';

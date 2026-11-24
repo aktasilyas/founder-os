@@ -159,17 +159,29 @@
   "@cancel": {
     "description": "Vazgeçme düğmesi."
   },
-  "firstRunTitle": "Her fikir aynı kapıdan geçer",
+  "firstRunTitle": "İlk fikrini yaz",
   "@firstRunTitle": {
     "description": "İlk açılış başlığı."
   },
-  "firstRunBody": "Aklındaki fikri yaz. 24 saat havuzda bekler, sonra araştırır ve karar verirsin.",
+  "firstRunBody": "Fikir önce havuza girer, 24 saat bekler, sonra araştırılır. Karar hep sende.",
   "@firstRunBody": {
     "description": "İlk açılış açıklaması."
   },
-  "firstRunAction": "İlk fikrini yaz",
+  "firstRunAction": "Fikir yakala",
   "@firstRunAction": {
     "description": "İlk açılış eylemi."
+  },
+  "firstRunStepCapture": "Yakala",
+  "@firstRunStepCapture": {
+    "description": "İlk açılış: birinci adım."
+  },
+  "firstRunStepResearch": "Araştır",
+  "@firstRunStepResearch": {
+    "description": "İlk açılış: ikinci adım."
+  },
+  "firstRunStepDecide": "Karar ver",
+  "@firstRunStepDecide": {
+    "description": "İlk açılış: üçüncü adım."
   },
   "startResearch": "Araştırmaya al",
   "@startResearch": {

@@ -16,7 +16,6 @@ import 'package:founder_os/domain/ideas/idea_rules.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/domain/ideas/violation.dart';
 
-const _titleMax = 120;
 const _actor = 'user';
 const _decisionCategory = 'idea';
 const _decisionQuestion = 'Bu fikir yapılmalı mı?';
@@ -91,7 +90,7 @@ final class DriftIdeaRepository implements IdeaRepository {
     required Importance importance,
   }) async {
     final trimmed = title.trim();
-    if (trimmed.isEmpty || trimmed.length > _titleMax) {
+    if (trimmed.isEmpty || trimmed.length > ideaTitleMaxLength) {
       throw const ValidationError(IdeaField.title);
     }
     return _db.transaction(() async {

@@ -22,6 +22,14 @@ abstract final class AppSpacing {
   static const double navInset = 16;
   static const double navBottom = 18;
   static const double captureButton = 50;
+
+  /// Sayaç ve adım kutuları arası (A1, C1).
+  static const double tileGap = 10;
+
+  /// İlk açılış (C1): simge kutusu, üst boşluk, yatay kenar.
+  static const double emptyIcon = 88;
+  static const double emptyTop = 70;
+  static const double emptyInset = 28;
 }
 
 /// Köşe yarıçapları.

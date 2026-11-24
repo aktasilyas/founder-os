@@ -301,20 +301,38 @@ abstract class AppLocalizations {
   /// İlk açılış başlığı.
   ///
   /// In tr, this message translates to:
-  /// **'Her fikir aynı kapıdan geçer'**
+  /// **'İlk fikrini yaz'**
   String get firstRunTitle;
 
   /// İlk açılış açıklaması.
   ///
   /// In tr, this message translates to:
-  /// **'Aklındaki fikri yaz. 24 saat havuzda bekler, sonra araştırır ve karar verirsin.'**
+  /// **'Fikir önce havuza girer, 24 saat bekler, sonra araştırılır. Karar hep sende.'**
   String get firstRunBody;
 
   /// İlk açılış eylemi.
   ///
   /// In tr, this message translates to:
-  /// **'İlk fikrini yaz'**
+  /// **'Fikir yakala'**
   String get firstRunAction;
+
+  /// İlk açılış: birinci adım.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yakala'**
+  String get firstRunStepCapture;
+
+  /// İlk açılış: ikinci adım.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştır'**
+  String get firstRunStepResearch;
+
+  /// İlk açılış: üçüncü adım.
+  ///
+  /// In tr, this message translates to:
+  /// **'Karar ver'**
+  String get firstRunStepDecide;
 
   /// Fikri araştırmaya alma eylemi.
   ///

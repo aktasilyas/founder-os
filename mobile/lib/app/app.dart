@@ -1,30 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/app/router.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/theme/app_theme.dart';
 
-/// Uygulama kökü. Görev 6'da router'a geçer.
-class FounderOsApp extends StatelessWidget {
+/// Uygulama kökü: tema, Türkçe yerel ayar ve router.
+class FounderOsApp extends ConsumerWidget {
   const FounderOsApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
+      onGenerateTitle: (context) => AppLocalizations.of(context).appName,
       locale: const Locale('tr'),
       supportedLocales: const [Locale('tr')],
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: buildAppTheme(),
-      home: const _HomePage(),
-    );
-  }
-}
-
-class _HomePage extends StatelessWidget {
-  const _HomePage();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(child: Text(AppLocalizations.of(context).appName)),
+      routerConfig: ref.watch(routerProvider),
     );
   }
 }

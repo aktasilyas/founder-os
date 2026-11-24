@@ -1,6 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:founder_os/app/app.dart';
+import 'package:flutter/widgets.dart';
+import 'package:founder_os/app/bootstrap.dart';
 
-void main() {
-  runApp(const FounderOsApp());
-}
+Future<void> main() async => runApp(await bootstrap());
