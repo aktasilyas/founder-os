@@ -77,6 +77,7 @@ function PoolActions({ idea }: { idea: IdeaView }) {
       )}
       <form id={formId} onSubmit={onSubmit} className="contents">
         <input type="hidden" name="ideaId" value={idea.id} />
+        <input type="hidden" name="expectedStatus" value={idea.status} />
         {blocked && (
           <div className="flex flex-col gap-3 border-l-2 border-primary pl-4">
             <ViolationList violations={blocked} />
@@ -102,7 +103,7 @@ function DecideButton({ idea, verdicts, primary }: { idea: IdeaView; verdicts: V
           <DialogTitle>{t.decisionTitle}</DialogTitle>
           <DialogDescription>{idea.title}</DialogDescription>
         </DialogHeader>
-        <DecisionForm ideaId={idea.id} verdicts={verdicts} onDone={() => setOpen(false)} />
+        <DecisionForm ideaId={idea.id} status={idea.status} verdicts={verdicts} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -139,6 +140,7 @@ function DecidedActions({ idea }: { idea: IdeaView }) {
       {open && (
         <form onSubmit={onSubmit} className="flex flex-col gap-3 border-l-2 border-border pl-4">
           <input type="hidden" name="ideaId" value={idea.id} />
+        <input type="hidden" name="expectedStatus" value={idea.status} />
           <Field data-invalid={reasonError || undefined}>
             <FieldLabel htmlFor={`reopen-${idea.id}`}>{t.reopenReasonLabel}</FieldLabel>
             <Textarea id={`reopen-${idea.id}`} name="reason" rows={2} required aria-invalid={reasonError || undefined} />

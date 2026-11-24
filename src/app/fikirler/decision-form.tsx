@@ -7,13 +7,13 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegen
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import type { Verdict } from '@/domain/ideas';
+import type { IdeaStatus, Verdict } from '@/domain/ideas';
 import { t, verdictLabel } from '@/ui/messages.tr';
 import { decideIdeaAction, type ActionState } from './actions';
 import { OverrideField, ViolationList } from './violations';
 
 /** Tek ekranlık karar formu. Gerekçe boş başlar (tasarım 7. bölüm). */
-export function DecisionForm({ ideaId, verdicts, onDone }: { ideaId: string; verdicts: Verdict[]; onDone: () => void }) {
+export function DecisionForm({ ideaId, status, verdicts, onDone }: { ideaId: string; status: IdeaStatus; verdicts: Verdict[]; onDone: () => void }) {
   const [verdict, setVerdict] = useState<Verdict>(verdicts[0]);
   const [state, action, pending] = useActionState(async (prev: ActionState | null, form: FormData) => {
     const result = await decideIdeaAction(prev, form);
@@ -36,6 +36,7 @@ export function DecisionForm({ ideaId, verdicts, onDone }: { ideaId: string; ver
     >
       <input type="hidden" name="ideaId" value={ideaId} />
       <input type="hidden" name="verdict" value={verdict} />
+      <input type="hidden" name="expectedStatus" value={status} />
       <FieldGroup>
         <FieldSet>
           <FieldLegend variant="label">{t.decisionVerdictLegend}</FieldLegend>

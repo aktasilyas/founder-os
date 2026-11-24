@@ -54,6 +54,18 @@ test('bayat sekme: zaten araştırmadaki fikir yeniden başlatılamaz', () => {
   expect(() => svc.startResearch(a.id)).toThrow(InvalidTransitionError);
 });
 
+test('bayat sekme: görülen durum değişmişse geçerli geçiş de reddedilir', () => {
+  const a = svc.capture({ title: 'a', importance: 2 }); advance(24 * H);
+  svc.startResearch(a.id, undefined, 'pool'); // B sekmesi araştırmaya aldı
+  // A sekmesi fikri hâlâ havuzda görüyor ve No-go veriyor: researching + no_go geçerli ama bayat.
+  expect(() => svc.decide(a.id, { verdict: 'no_go', rationale: 'r', expectedStatus: 'pool' })).toThrow(InvalidTransitionError);
+  svc.decide(a.id, { verdict: 'parked', rationale: 'r', expectedStatus: 'researching' });
+  expect(() => svc.reopen(a.id, 'neden', 'researching')).toThrow(InvalidTransitionError);
+  svc.reopen(a.id, 'neden', 'parked');
+  expect(() => svc.startResearch(a.id, 'acele', 'parked')).toThrow(InvalidTransitionError);
+  expect(db.select().from(decisions).all()).toHaveLength(1);
+});
+
 test('decide go: dosya yoksa K3; gerekçeyle geçer; karar ve olay yazılır', () => {
   const a = svc.capture({ title: 'a', importance: 2 }); advance(24 * H); svc.startResearch(a.id);
   const input = { verdict: 'go' as const, rationale: 'Üç rakip de mobil değil', rejectedAlternative: 'Önce web sürümü' };

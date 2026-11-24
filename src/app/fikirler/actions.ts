@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { getDb, LOCAL_USER_ID } from '@/db/client';
-import type { Verdict, Violation } from '@/domain/ideas';
+import type { IdeaStatus, Verdict, Violation } from '@/domain/ideas';
 import { ideaService, InvalidTransitionError, NotFoundError, ValidationError, type GateResult } from '@/services/ideas';
 
 export type ActionState =
@@ -23,6 +23,13 @@ const importance = (form: FormData): 1 | 2 | 3 => {
 };
 
 const VERDICTS: readonly Verdict[] = ['go', 'no_go', 'parked'];
+const STATUSES: readonly IdeaStatus[] = ['pool', 'researching', 'go', 'no_go', 'parked'];
+
+/** Formun gösterildiği andaki durum; bayat sekme tespiti için servise gider. */
+const expected = (form: FormData): IdeaStatus | undefined => {
+  const v = str(form, 'expectedStatus') as IdeaStatus;
+  return STATUSES.includes(v) ? v : undefined;
+};
 
 /** Servis sonucunu ve hatalarını arayüz durumuna çevirir. */
 function run(fn: () => GateResult | unknown): ActionState {
@@ -45,7 +52,7 @@ export async function captureIdeaAction(_prev: ActionState | null, form: FormDat
 }
 
 export async function startResearchAction(_prev: ActionState | null, form: FormData): Promise<ActionState> {
-  return run(() => service().startResearch(str(form, 'ideaId'), optional(form, 'overrideReason')));
+  return run(() => service().startResearch(str(form, 'ideaId'), optional(form, 'overrideReason'), expected(form)));
 }
 
 export async function decideIdeaAction(_prev: ActionState | null, form: FormData): Promise<ActionState> {
@@ -59,10 +66,11 @@ export async function decideIdeaAction(_prev: ActionState | null, form: FormData
       rejectedAlternative: optional(form, 'rejectedAlternative'),
       revisitAt: revisit ? new Date(`${revisit}T00:00:00Z`) : undefined,
       overrideReason: optional(form, 'overrideReason'),
+      expectedStatus: expected(form),
     }),
   );
 }
 
 export async function reopenIdeaAction(_prev: ActionState | null, form: FormData): Promise<ActionState> {
-  return run(() => service().reopen(str(form, 'ideaId'), str(form, 'reason')));
+  return run(() => service().reopen(str(form, 'ideaId'), str(form, 'reason'), expected(form)));
 }

@@ -54,7 +54,9 @@ export function ideaService(db: Db, userId: string, now: () => Date = () => new 
     return row;
   };
 
-  const transitionOrThrow = (idea: IdeaRow, action: IdeaAction): IdeaStatus => {
+  /** expectedStatus: arayüzün gördüğü durum. Farklıysa geçiş geçerli olsa bile bayat sayılır. */
+  const transitionOrThrow = (idea: IdeaRow, action: IdeaAction, expectedStatus?: IdeaStatus): IdeaStatus => {
+    if (expectedStatus !== undefined && idea.status !== expectedStatus) throw new InvalidTransitionError(idea.id, idea.status, action);
     const next = nextIdeaStatus(idea.status, action);
     if (next === null) throw new InvalidTransitionError(idea.id, idea.status, action);
     return next;
@@ -107,9 +109,9 @@ export function ideaService(db: Db, userId: string, now: () => Date = () => new 
       });
     },
 
-    startResearch(ideaId: string, overrideReason?: string): GateResult {
+    startResearch(ideaId: string, overrideReason?: string, expectedStatus?: IdeaStatus): GateResult {
       const idea = find(ideaId);
-      const status = transitionOrThrow(idea, 'start_research');
+      const status = transitionOrThrow(idea, 'start_research', expectedStatus);
       const all = db.select().from(ideas).where(eq(ideas.ownerId, userId)).all().map(fact);
       const at = now();
       const gate = canStartResearch(fact(idea), all, activeProjectFacts(), at, overrideReason);
@@ -124,14 +126,14 @@ export function ideaService(db: Db, userId: string, now: () => Date = () => new 
 
     decide(
       ideaId: string,
-      input: { verdict: Verdict; rationale: string; rejectedAlternative?: string; revisitAt?: Date; overrideReason?: string },
+      input: { verdict: Verdict; rationale: string; rejectedAlternative?: string; revisitAt?: Date; overrideReason?: string; expectedStatus?: IdeaStatus },
     ): GateResult {
       const idea = find(ideaId);
       const rationale = input.rationale.trim();
       if (!rationale) throw new ValidationError('rationale');
       const rejectedAlternative = input.rejectedAlternative?.trim();
       if (input.verdict === 'go' && !rejectedAlternative) throw new ValidationError('rejectedAlternative');
-      const status = transitionOrThrow(idea, VERDICT_ACTION[input.verdict]);
+      const status = transitionOrThrow(idea, VERDICT_ACTION[input.verdict], input.expectedStatus);
 
       let overridden: Violation[] = [];
       if (input.verdict === 'go') {
@@ -178,11 +180,11 @@ export function ideaService(db: Db, userId: string, now: () => Date = () => new 
       });
     },
 
-    reopen(ideaId: string, reason: string): IdeaRow {
+    reopen(ideaId: string, reason: string, expectedStatus?: IdeaStatus): IdeaRow {
       const idea = find(ideaId);
       const trimmed = reason.trim();
       if (!trimmed) throw new ValidationError('reason');
-      const status = transitionOrThrow(idea, 'reopen');
+      const status = transitionOrThrow(idea, 'reopen', expectedStatus);
       const at = now();
       return db.transaction((tx) => {
         const row = tx
