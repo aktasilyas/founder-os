@@ -1,6 +1,6 @@
 # Founder OS köprü — ajan kuralları
 
-`bridge/` altında çalışan her ajan bu kurallara uyar; kök `AGENTS.md` içindeki çalışma protokolü (rapor, takılınca dur, bağlam kuralı) de geçerlidir. Tasarım: `docs/superpowers/specs/2026-11-25-ajan-takimi-ilk-dilim-design.md`.
+`bridge/` altında çalışan her ajan bu kurallara uyar; kök `AGENTS.md` içindeki çalışma protokolü (rapor, takılınca dur, bağlam kuralı) de geçerlidir. Tasarım: `docs/superpowers/specs/2026-11-25-ajan-takimi-ilk-dilim-design.md` ve onun üstüne kurulan `docs/superpowers/specs/2026-11-25-sirket-sureci-design.md` (K5'ten itibaren).
 
 ## Komutlar (`bridge/` içinde)
 
@@ -24,11 +24,12 @@ Bir görev bu üçü (biçim, derleme, test) yeşilken commit ile biter. Commit:
 
 1. Her durum değişikliği ile olay kaydı aynı transaction'dadır. `events` güncellenmez, silinmez.
 2. Durum yazması okuduğu durumu yeniden denetler (`WHERE status = @from`); 0 satır etkilenirse çakışma döner, üzerine yazılmaz.
-3. Karar (onay, ret) yalnız `POST /api/jobs/{id}/decision` isteğinden gelir. Ajan çıktısı durumu kapıdan öteye taşımaz.
+3. Kapıdaki karar (onay, düzelt, ret) yalnız `POST /api/jobs/{id}/decision` isteğinden gelir. Ajan çıktısı durumu kapıdan öteye taşımaz. Kapı olmayan geçişleri köprünün kuralları yapar (`Pipeline`, `QualityGate`, `FixBudget`); ajan çıktısı tek başına bir geçişi tetiklemez: kendiliğinden birleştirme için doğrulamanın geçmesi ve köprünün kendi denetimleri de gerekir, ve yalnız proje deposunun `main` dalına yapılır.
 4. Çocuk sürece `ANTHROPIC_API_KEY` geçirilmez; koşular abonelik girişiyle çalışır. `--bare` ve `bypassPermissions` kullanılmaz.
 5. Belirteç, anahtar ve parola repoya, olay kaydına ve günlüklere yazılmaz.
 6. `projectId` dosya yoluna girmeden önce doğrulanır; çalışma klasörü `ProjectsRoot` dışına çıkamaz.
 7. Süreç girdi ve çıktısı UTF-8'dir (BOM'suz).
 8. Yeni NuGet paketi: ad, sürüm, neden, lisans rapora yazılır. Onaylı: `Microsoft.Data.Sqlite`, `xunit`, `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio`.
-9. `bridge/roles/` ve `bridge/templates/` dosyalarını yalnız mimar değiştirir.
+9. `bridge/roles/`, `bridge/templates/` ve `bridge/sonraki/` dosyalarını yalnız mimar değiştirir. Uygulayan ajan bir planın açıkça istediği taşımayı yapar, içeriğe dokunmaz.
 10. Koşular yalıtılmıştır: `--safe-mode --restricted --setting-sources "" --strict-mcp-config --disable-slash-commands` (gerekçeler `bridge/spike/K2.md`); bu bayraklardan biri çıkarılmaz. Her aşamanın araç kümesi `--tools` ile sabitlenir; izin kuralları (`--allowedTools`) yalnız izin isteyen çağrıları açar. Commit, dal ve birleştirme işlemlerini ajan değil köprü yapar; proje depolarına uzak depo eklenmez.
+11. Her ajan koşusu modelini `--model` ile alır; takma ad koda yazılmaz, `BridgeOptions.Models` içinden gelir. Düzeltme turlarının sınırı tek yerdedir (`FixBudget`); sınırı aşan döngü yazılmaz.

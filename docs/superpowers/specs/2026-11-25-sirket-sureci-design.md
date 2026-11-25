@@ -24,7 +24,7 @@ Mağazaya yükleme, sosyal medya ve video bu tanımın dışında, sonraki adım
 |---|---|---|---|
 | Araştırmacı | pazar araştırması | `cikti/arastirma.md` | okuma, web |
 | Şef | ürün yöneticisi | `cikti/kapsam.md`: ne yapılacak, ne yapılmayacak, kime | okuma, web |
-| Mimar (yeni) | teknik lider | `cikti/mimari.md` (teknik kararlar), `cikti/yol-haritasi.md` (sıralı özellik listesi), her özellik için `cikti/ozellikler/<n>-<ad>.md` (görev tanımı, kabul ölçütleri, dokunulacak yerler) | okuma |
+| Mimar (yeni) | teknik lider | `cikti/mimari.md` (teknik kararlar), `cikti/yol-haritasi.md` (sıralı özellik listesi), her iş için `cikti/ozellikler/<no>-<ad>/gorev.md` (görev tanımı, kabul ölçütleri, dokunulacak yerler); işin geliştirme özeti, doğrulama ve inceleme raporu da aynı klasörde durur | okuma |
 | Tasarımcı (yeni, K6) | ürün tasarımcısı | `cikti/tasarim.md` (yön: renk, yazı, bileşenler), özellik başına ekran tarifi; denenirse Figma çerçeveleri | okuma, web; Figma yalnız bu rolde ve denendikten sonra |
 | Geliştirici | yazılımcı | kod ve testler, `cikti/gelistirme.md` | okuma, yazma, `flutter`/`dart` |
 | İnceleyici | kod inceleme | `cikti/inceleme.md` | okuma |
@@ -45,7 +45,7 @@ Mağazaya yükleme, sosyal medya ve video bu tanımın dışında, sonraki adım
 2. Arayüzü olan özellikte tasarımcı ekran tarifini yazar (K6).
 3. Geliştirici yazar.
 4. Köprü doğrular (analiz, test). Kırmızıysa geliştirici hata çıktısıyla bir kez daha çalışır; yine kırmızıysa iş takılır ve İlyas'a gelir.
-5. İnceleyici inceler. "Düzeltme gerekli" derse geliştirici bulgularla bir kez daha çalışır, köprü yeniden doğrular, inceleyici yeniden bakar; ikinci kez "düzeltme gerekli" çıkarsa olduğu gibi İlyas'a gelir.
+5. İnceleyici inceler. Kalite eşiği geçilemezse geliştirici bulgularla yeniden çalışır, köprü yeniden doğrular, inceleyici yeniden bakar; en çok iki düzeltme turu yapılır (ikincisi güçlü modelle), ondan sonra da geçilemezse iş olduğu gibi İlyas'a gelir.
 6. Kalite eşiği geçildiyse köprü özelliği kendiliğinden ana dala birleştirir ve akışa "<Özellik> birleştirildi" olayını yazar. Geçilemediyse **kapı: birleştirme (birleştir / düzelt / durdur)** İlyas'a gelir.
 7. Birleşince mimar yol haritasını günceller ve sıradaki özelliğe geçer.
 
@@ -115,8 +115,9 @@ Beş özellikli bir uygulamada sorunsuz akışta İlyas üç karar verir: kapsam
 
 | Dilim | İçerik | Bitince |
 |---|---|---|
-| K4 (sürüyor) | yeniden tasarım, ofis | ekranlar ve ofis telefonda |
-| K5 | mimar rolü, yol haritası, özellik döngüsü, düzeltme turları, "düzelt" kapı seçeneği, rol başına model, token ölçümü | çok özellikli bir uygulama baştan sona yürür |
+| K4 (bitti, 25 Kasım) | yeniden tasarım, ofis | ekranlar ve ofis telefonda |
+| K5 (köprü) | mimar rolü, yol haritası, özellik döngüsü, düzeltme turları, kendiliğinden birleştirme, "düzelt" kapı seçeneği, istek ve düzeltme ekleme, rol başına model, token ölçümü. Plan: `docs/superpowers/plans/2026-11-26-k5-sirket-sureci-kopru.md` | çok özellikli bir uygulama köprüde baştan sona yürür |
+| K5b (telefon) | plan kapısı ve yol haritası ekranı, "düzelt", düzeltme iste, kalite eşiği nedenleri, harcama görünümü, K4 cihaz kusurları; önce Figma | aynı akış telefondan yönetilir |
 | K6 | proje açarken tasarım yönü ve örnek görsel, tasarımcı rolü, ekran tarifleri, Figma denemesi | tasarım İlyas'ın yönüyle çıkar |
 | K7 | sürüm aşaması, fikir havuzunun projelere bağlanması, eski akışın kaldırılması, köprünün Windows servisi olması | "bitti" denemesi yapılır |
 | sonra | mağaza yükleme, sosyal medya, video, bulut | — |
@@ -125,7 +126,8 @@ Her dilim kendi kısa planıyla, önce uçtan uca ince hâliyle yazılır. "Bitt
 
 ## Açık
 
-- Model takma adlarının ve rol başına model seçmenin abonelikle çalıştığı denenmedi.
+- Model takma adları belgeden doğrulandı (`--model sonnet|opus|haiku|fable`; Max'te varsayılan Opus, yani bugün her rol Opus'la koşuyor). Abonelikle makinede K5 Görev 1 dener.
+- K5'te bilerek olmayanlar: mimar ajanın onaylı yol haritasını değiştirme önerisi ve kapısı, "önce şunu yap" (yeniden sıralama), süre sınırına takılan işin kendiliğinden bölünmesi, yeni paketin geliştirmeden önce sorulması (birleştirme kapısında sorulur). Şefin kapsam belgesinden "İlk özellik" bölümü kalktı; ilk işi mimar tanımlar.
 - Figma'nın ekransız koşuda, yalnız tasarımcı rolüne açılarak çalışıp çalışmadığı denenmedi; çalışmazsa tasarımcı yalnız yazılı ekran tarifi üretir.
 - Mimar ajanın yazdığı görev tanımlarının kalitesi ilk gerçek projede görülecek; zayıfsa rol dosyası düzeltilir.
 - Uzun süren projede abonelik sınırı davranışı (günde kaç özellik) ölçülmedi.

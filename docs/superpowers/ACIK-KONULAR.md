@@ -2,13 +2,25 @@
 
 Bu dosyayı mimar (sohbet tarafındaki Claude) tutar. Uygulayan ajan değiştirmez; yeni bulguyu kendi raporuna yazar, mimar buraya taşır.
 
-Son güncelleme: 25 Kasım 2026, 21:40 (K2b ve K3 bitti; K4 planı yazıldı)
+Son güncelleme: 26 Kasım 2026, 00:30 (K4 bitti, İlyas'ın kabulünü bekliyor; K5 köprü planı yazıldı)
 
 ## Açık
 
 | # | Konu | Kaynak | Karar |
 |---|---|---|---|
 | A12 | Fikir yakalamada kaynak alanı ve ajan komutu yok. İlk üç fikir İlyas'ın isteğiyle tek seferlik betikle eklenir ve açıklama önekiyle ("[Mimar önerisi, …]") işaretlenir | İlyas'ın isteği, 24 Kasım | Ertelendi: fikir öneren ajan bir ürün özelliği olacaksa `ideas` tablosuna kaynak alanı ve yalnızca öneri yazan bir komut tasarıma girer. Karar ilk kullanımdan sonra |
+| A35 | Akıştaki cümleler ve karar özetleri telefonda, köprü metninden ve belge başlıklarından türetiliyor; rol dosyası biçimi değişirse özet sessizce kaybolur | Mimar, K4 planı | K4 cihaz koşusunda çıkmayan özet olmadı. K5 belge biçimlerini değiştiriyor (şefte "İlk özellik" kalkıyor, mimar ve özellik belgeleri geliyor); telefondaki özetler K5b'de yeni başlıklara göre yeniden yazılır. Kalite eşiği nedenleri köprüden yapılandırılmış alan olarak gelir (`quality`), metinden türetilmez |
+| A36 | Rapor dosyalarında İlyas'ın Tailscale adresi ve kullanıcı klasörü yolu açık yazıyor (K3 raporu) | Genel kontrol, 25 Kasım | Depo özel kaldıkça risk düşük (adres yalnız tailnet içinde geçerli). Depo açılırsa geçmişten temizlenmeli. K4 raporunda adres yok (tarandı); kural K5 planının Global Constraints bölümüne yazıldı |
+| A37 | Fikirler sekmesi hâlâ eski akışta ("Ajana ver", içe aktarma); fikir havuzu projelere bağlı değil | K3 kararı | K7 (şirket süreci tasarımı, dilim tablosu): fikirden "Ekibe ver", eski akışın kaldırılması |
+| A38 | K4 cihaz koşusunda telefonda görülen kusurlar: (1) D3 ilk açılışta ~20 sn "Henüz olay yok" ve etkinliksiz "Şu an" kartı; (2) D3'te uzun etkinlik süreyi (" · 4 dk") kesiyor, süre yalnız yeni olayda güncelleniyor; (3) D1'de doğrulama sürerken alt yazıda etkinlik yok; (4) D1 "…öneriyor. az önce" (noktadan sonra küçük harf); (5) Projeler ekranı ve onaydan sonraki liste kendiliğinden yenilenmiyor; (6) D5 özet satırlarında Markdown ters tırnakları ham görünüyor | K4 raporu, "Cihazda gözlenenler" ve "Ertelenen bulgular" | K5b (telefon planı) ilk görevi: (1) nedeni bulunup düzeltilir; (2) süre ayrı metin, dakikalık yenileme; (3) etkinlik yoksa aşama adı; köprü de doğrulama adımlarını bittikçe yayınlar (K5 Görev 6); (4) göreli zaman ayrı satır; (5) Projeler görünürken 15 sn'de bir okunur; (6) özet satırından satır içi Markdown temizlenir |
+| A39 | K4 "Mimara sorular": (a) D9'da eşleşmiş ama denenmemiş durum; (b) D1 birleştirme kapısı cümlesi; (c) belgeler kartının sırası; (d) D5'te doğrulama kaldıysa etiket; (e) D10 üç nokta menüsü | K4 raporu | (a) Ayarlar açılınca bağlantı bir kez kendiliğinden denenir; "Bağlantı henüz denenmedi" yalnız deneme sürerken görünür. (b) K5'te birleştirme kapısı yalnız kalite eşiği geçilemeyince gelir; cümle K5b'de "<Özellik> kalite eşiğini geçemedi: <ilk neden>" olur, o zamana dek kalsın. (c) Yeni → eski doğru; D4 çerçevesi Figma'da düzeltilir. (d) "Testler başarısız" (`noGo`) uygun. (e) Menü eklenmez; Figma'dan kaldırılır. Hepsi K5b |
+| A40 | Şirket süreci tasarımında düzeltme turu sayısı çelişiyordu: süreç adımı "ikinci kez düzeltme gerekli çıkarsa İlyas'a", kalite eşiği ve kapı tablosu "iki düzeltme turundan sonra" | Mimar, K5 planı yazılırken | Karar: inceleme düzeltmesi en çok 2 tur (ikincisi güçlü modelle), doğrulama düzeltmesi art arda en çok 1. Tasarımdaki adım 5 buna göre düzeltildi |
+| A41 | Onaylanmış yol haritasını mimar ajan sonradan değiştiremiyor (özellik ekleme, çıkarma, yeniden sıralama önerisi ve onun kapısı yok); İlyas'ın "önce şunu yap" isteği de yok; süre sınırına takılan iş kendiliğinden bölünmüyor (takılır, İlyas'a gelir) | Mimar, K5 kapsam kararı | K5'te bilerek yok: İlyas istek ve düzeltme ekleyebilir, bekleyen maddeyi çıkarabilir; mimar itirazını görev tanımına yazar. İlk gerçek projede ihtiyaç görülürse ayrı plan |
+| A42 | Yeni bağımlılık (mimaride onaylı olmayan paket) kararı İlyas'a geliştirme bittikten sonra, birleştirme kapısında geliyor | Mimar, K5 planı | Kabul (ince dilim). Sık oluyorsa görev tanımı aşamasına kapı eklenir |
+| A43 | K5 köprüsü bitince telefondaki K4 uygulaması yeni aşamaları (`plan`, `spec`) ve `plan` kapısını tanımaz: aşama çubuğu ilk parçada kalır, plan kapısı kapsam kartıyla görünür, "düzelt" seçeneği ve yol haritası yoktur | Mimar, K5 planı | K5 köprü sözleşmesi geriye uyumlu (eski alanlar aynı anlamda). Ekranlar K5b'de; önce Figma'da çizilir, İlyas onaylar |
+| A44 | "Alışveriş Listesi" deneme projesi birleştirme kapısında bekliyor (şefin kapsam önerisi no-go idi, deneme için onaylandı) | K4 raporu | İlyas'ın kararı: birleştir, reddet ya da projeyi kaldır. Aktif proje sınırında 1 yer tutuyor |
+| A45 | Geliştiricinin `bitti` pozu (eller başta) takıldı gibi okunuyor; `bekliyor` pozundaki endişeli yüz | K4 raporu, İlyas (25 Kasım) | İlyas telefonda görünce karar verecek; yeniden çizim istenirse Figma |
+| A46 | Köprü, Code oturumundan arka planda başlatıldı; oturum kapanınca durabilir | K4 raporu | Windows servisi K7'de. O zamana dek İlyas köprüyü kendi penceresinde başlatır (`bridge/README.md`) |
 
 ## Web dondurulduğu için bekleyen (24 Kasım)
 
@@ -26,15 +38,11 @@ Web uygulamasına ara verildi. Bu konular web kodunda düzeltilmez; mobilde kar�
 | A13 | Arayüz varsayılan bileşen görünümünde kaldı: renk ve durum işareti yok, açıklama metni kısaltılmadan gri bir duvar gibi duruyor, mobilde (390 px) başlık sütunu sağdaki bilgi yüzünden daralıyor, uygulama kodunda hiç geçiş ya da hareket yok. Neden: planlar davranışı tarif etti, görünümü etmedi; tasarım skill'leri kuruluydu ama planlar çağırmadı; görsel doğrulama yapılmadı | İlyas'ın geri bildirimi ve mimarın ekran görüntüsü incelemesi, 24 Kasım | Mobil arayüz Figma'dan yazılır (A15, `TASARIM.md`) |
 | A14 | Fikir detay sayfasının yükleme metni liste sayfasınınki: "Fikirler yükleniyor…" | Ekran görüntüsü, 24 Kasım | Yok |
 
-| A34 | K3 ekranları önceki tasarım diline benzemiyor, akış ham araç adlarını gösteriyor | İlyas, 25 Kasım (telefonda kronometre koşusundan sonra) | Figma'da D bölümü çizildi ve onaylandı; K4 planı ekranları yeniden yazar |
-| A35 | Akıştaki cümleler ve karar özetleri telefonda, köprü metninden ve belge başlıklarından türetiliyor; rol dosyası biçimi değişirse özet sessizce kaybolur | Mimar, K4 planı | Kabul: özet çıkmazsa kart özetsiz çalışır. K4 Görev 7 çıkmayan belgeleri raporlar; sık oluyorsa özet köprüye (yapılandırılmış alan) taşınır |
-| A36 | Rapor dosyalarında İlyas'ın Tailscale adresi ve kullanıcı klasörü yolu açık yazıyor (K3 raporu) | Genel kontrol, 25 Kasım | Depo özel kaldıkça risk düşük (adres yalnız tailnet içinde geçerli). Depo açılırsa geçmişten temizlenmeli; Code'a raporlara adres ve kişisel yol yazmaması söylenecek |
-| A37 | Fikirler sekmesi hâlâ eski akışta ("Ajana ver", içe aktarma); fikir havuzu projelere bağlı değil | K3 kararı | K4'ten sonraki plan: fikirden "Ekibe ver", eski akışın kaldırılması |
-
 ## Kapatılan
 
 | # | Konu | Neden kapandı |
 |---|---|---|
+| A34 | K3 ekranları önceki tasarım diline benzemiyordu, akış ham araç adlarını gösteriyordu | K4 bitti (25 Kasım 23:42): D1-D10 yazıldı, 879 test, "Alışveriş Listesi" telefondan uçtan uca koştu, ham görünen olay metni çıkmadı. İlyas'ın telefonda kabulü bekleniyor; kalan kusurlar A38 |
 | A17 | Figma bağlantısı ayda 20 çağrıyla sınırlıydı (Collab koltuğu) | 25 Kasım: `whoami` koltuğu Full (pro) gösteriyor; sınır geçerli değil |
 | A29-A33 | K2 bulguları (test doğrulaması, ret olayları, commit kimliği, retry denetimi, arşivleme) | K2b'de yapıldı (rapor: bitti); gerçek koşuda `verify` aşaması çalıştı |
 | A28 | Eski sert sınırlar köprü akışında yoktu | İlyas'ın kararı (25 Kasım): köprü üçüncü aktif projeyi reddeder, gerekçeyle aşılır. K3 Görev 1. "Tek araştırma" kuralı kalktı (kuyruk aynı anda tek koşu sağlıyor). "Ret = proje durur, yeniden yazdırma yok" şimdilik böyle kalıyor |
