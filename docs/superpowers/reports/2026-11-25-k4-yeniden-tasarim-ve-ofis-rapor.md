@@ -30,7 +30,7 @@ Yok.
 Yok.
 
 ## Ertelenen bulgular
-Yok.
+- Görev 1: düşen `develop` dalında `.gitignore` ile yok sayılan dosyalar (ör. `build/`) retry `main`'e geçince izlenmeyen dosya olarak kalır; yeni geliştirme dalı bunları devralır ve `CommitAllAsync` eski çıktıyı commit'leyebilir. Çözüm: retry öncesi `git clean -fdX` ya da belirli temizlik.
 
 ## İlyas'tan beklenen
 - Telefonda yeni görünümü denemek; ofis ve ekranların beğenilip beğenilmediği.
