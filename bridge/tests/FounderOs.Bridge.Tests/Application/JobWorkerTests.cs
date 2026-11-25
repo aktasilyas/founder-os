@@ -41,7 +41,7 @@ public sealed class JobWorkerTests : IDisposable
     }
 
     private JobWorker CreateWorker(IGitClient? git = null) =>
-        new(_store, new EventHub(_store), _queue, _runner, git ?? _git, _pipeline, new Verifier(_commands), _options, NullLogger<JobWorker>.Instance);
+        new(_store, new EventHub(_store), _queue, _runner, git ?? _git, _pipeline, new Verifier(_commands), new ModelPolicy(_options), _options, NullLogger<JobWorker>.Instance);
 
     private string Dir(string projectId) => Path.Combine(_root, projectId);
 
@@ -963,5 +963,60 @@ public sealed class JobWorkerTests : IDisposable
             Assert.True(DateTime.UtcNow < deadline, "Koşul zamanında sağlanmadı.");
             await Task.Delay(20);
         }
+    }
+
+    [Fact]
+    public async Task Research_run_gets_sonnet_and_done_job_keeps_usage()
+    {
+        _runner.Lines = Samples.Lines("basit");
+
+        var job = await RunToEnd();
+
+        Assert.Equal("sonnet", _runner.Specs[0].Model);
+        Assert.Equal(new RunUsage("claude-opus-5-5", 2, 410, 17425, 20627, 0.176709m, 5036, 1), job.Usage);
+    }
+
+    [Fact]
+    public async Task Job_model_overrides_the_role_default()
+    {
+        _runner.Lines = Samples.Lines("basit");
+        var developModels = new System.Collections.Concurrent.ConcurrentBag<string?>();
+        _runner.Script = spec =>
+        {
+            if (FakeAgentRunner.RoleOf(spec) == "gelistirici.md")
+            {
+                developModels.Add(spec.Model);
+            }
+            return WriteFileInDevelop(spec);
+        };
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await NewProject("opus-is", "fikir");
+            var scope = await WaitForLatest("opus-is", Is(Stage.Scope, JobStatus.WaitingGate));
+            await Approve(scope);
+            var develop = await _store.CreateNextAsync(scope.Id, new NextJob(Stage.Develop, "fikir", Model: "opus"), Ct);
+            _queue.Enqueue(develop!.Id);
+            await WaitForStatus(develop.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+
+            Assert.Equal("opus", Assert.Single(developModels));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Failed_run_with_error_result_line_still_stores_usage()
+    {
+        _runner.Lines = Samples.Lines("giris-yok");
+        _runner.ExitCode = 0;
+
+        var job = await RunToEnd();
+
+        Assert.Equal(JobStatus.Failed, job.Status);
+        Assert.NotNull(job.Usage);
     }
 }

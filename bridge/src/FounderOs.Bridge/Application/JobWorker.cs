@@ -17,6 +17,7 @@ public sealed class JobWorker(
     IGitClient git,
     PipelineService pipeline,
     Verifier verifier,
+    ModelPolicy models,
     BridgeOptions options,
     ILogger<JobWorker> logger) : BackgroundService
 {
@@ -174,6 +175,7 @@ public sealed class JobWorker(
         var profile = StageProfiles.Of(job.Stage);
         string? branch = null; // Geliştirmede: açılmış dal; hata/iptalde yarım iş buraya saklanır.
         string? sessionId = null;
+        RunUsage? usage = null;
         try
         {
             if (!await git.IsCleanAsync(workDir, None))
@@ -212,13 +214,14 @@ public sealed class JobWorker(
 
             var outcome = await RunAgentAsync(job, profile, workDir, runToken, stoppingToken);
             sessionId = outcome.SessionId;
+            usage = outcome.Usage;
             if (outcome.Cancelled)
             {
                 if (branch is not null)
                 {
                     await TrySaveWipAsync(job, workDir, branch);
                 }
-                await MoveAsync(job.Id, JobStatus.Running, JobStatus.Cancelled, new JobPatch(SessionId: sessionId), EventType.Status, "Koşu iptal edildi.");
+                await MoveAsync(job.Id, JobStatus.Running, JobStatus.Cancelled, new JobPatch(SessionId: sessionId, Usage: usage), EventType.Status, "Koşu iptal edildi.");
                 return;
             }
             if (outcome.Error is { } error)
@@ -227,11 +230,11 @@ public sealed class JobWorker(
                 {
                     error += "\n" + gitError;
                 }
-                await FailAsync(job.Id, sessionId, error);
+                await FailAsync(job.Id, sessionId, error, usage);
                 return;
             }
 
-            await CompleteAsync(job, profile, workDir, outcome.SessionId, outcome.Result!);
+            await CompleteAsync(job, profile, workDir, outcome.SessionId, outcome.Result!, usage);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -244,14 +247,14 @@ public sealed class JobWorker(
             {
                 message += "\n" + gitError;
             }
-            await FailAsync(job.Id, sessionId, message);
+            await FailAsync(job.Id, sessionId, message, usage);
         }
     }
 
     /// <summary>Koşu başarılı: çıktıyı yazar, aşamanın commit'lerini atar, kapıya ya da Done'a taşır.</summary>
-    private async Task CompleteAsync(Job job, StageProfile profile, string workDir, string? sessionId, string result)
+    private async Task CompleteAsync(Job job, StageProfile profile, string workDir, string? sessionId, string result, RunUsage? usage)
     {
-        var patch = new JobPatch(SessionId: sessionId, Result: result);
+        var patch = new JobPatch(SessionId: sessionId, Result: result, Usage: usage);
         switch (job.Stage)
         {
             case Stage.Develop:
@@ -260,7 +263,7 @@ public sealed class JobWorker(
                 if (!await git.CommitAllAsync(workDir, FeatureCommitMessage, None))
                 {
                     await git.CheckoutAsync(workDir, MainBranch, None);
-                    await FailAsync(job.Id, sessionId, FailureMessages.NoChanges);
+                    await FailAsync(job.Id, sessionId, FailureMessages.NoChanges, usage);
                     return;
                 }
                 var diff = await git.DiffAsync(workDir, MainBranch, branch, None);
@@ -370,7 +373,7 @@ public sealed class JobWorker(
     private async Task PublishAsync(Guid jobId, EventType type, string text) =>
         hub.Publish(await store.AppendEventAsync(jobId, BridgeAgent, type, text, None));
 
-    private sealed record AgentOutcome(bool Cancelled, string? SessionId, string? Result, string? Error);
+    private sealed record AgentOutcome(bool Cancelled, string? SessionId, string? Result, string? Error, RunUsage? Usage = null);
 
     private async Task<AgentOutcome> RunAgentAsync(Job job, StageProfile profile, string workDir,
         CancellationToken runToken, CancellationToken stoppingToken)
@@ -378,6 +381,7 @@ public sealed class JobWorker(
         var parser = new StreamJsonParser(profile.Agent);
         string? sessionId = null;
         ParsedLine? final = null;
+        RunUsage? usage = null;
         int exitCode = -1;
         string? failure = null;
         var idea = (await store.GetProjectAsync(job.ProjectId, None))?.Idea ?? job.Input;
@@ -385,7 +389,7 @@ public sealed class JobWorker(
         try
         {
             var spec = new AgentRunSpec(workDir, idea + "\n\n" + StageDirective, profile.Tools, profile.AllowedTools,
-                profile.DisallowedTools, systemFile, profile.Timeout);
+                profile.DisallowedTools, systemFile, profile.Timeout, job.Model ?? models.For(profile.Agent));
             exitCode = await runner.RunAsync(spec, async line =>
             {
                 foreach (var parsed in parser.Parse(line))
@@ -394,6 +398,7 @@ public sealed class JobWorker(
                     if (parsed.IsFinal)
                     {
                         final = parsed;
+                        usage = parsed.Usage;
                     }
                     hub.Publish(await store.AppendEventAsync(job.Id, parsed.Agent, parsed.Type, parsed.Text, None));
                 }
@@ -405,7 +410,7 @@ public sealed class JobWorker(
         }
         catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested)
         {
-            return new AgentOutcome(true, sessionId, null, null);
+            return new AgentOutcome(true, sessionId, null, null, usage);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -423,7 +428,7 @@ public sealed class JobWorker(
 
         if (failure is null && exitCode == 0 && final is { IsError: false })
         {
-            return new AgentOutcome(false, sessionId, final.FullResult ?? final.Text, null);
+            return new AgentOutcome(false, sessionId, final.FullResult ?? final.Text, null, usage);
         }
 
         failure ??= final switch
@@ -437,7 +442,7 @@ public sealed class JobWorker(
         {
             failure += "\n" + (stderr.Length > MaxStderr ? stderr[..MaxStderr] : stderr);
         }
-        return new AgentOutcome(false, sessionId, null, failure);
+        return new AgentOutcome(false, sessionId, null, failure, usage);
     }
 
     /// <summary>Yarım değişiklikleri dalda commit eder ve dalda kalır; git hatasında iletiyi döner.</summary>
@@ -491,10 +496,10 @@ public sealed class JobWorker(
         await File.WriteAllTextAsync(path, text, Utf8NoBom, None);
     }
 
-    private Task<BridgeEvent?> FailAsync(Guid id, string? sessionId, string rawError)
+    private Task<BridgeEvent?> FailAsync(Guid id, string? sessionId, string rawError, RunUsage? usage = null)
     {
         var error = FailureMessages.Describe(rawError);
-        return MoveAsync(id, JobStatus.Running, JobStatus.Failed, new JobPatch(SessionId: sessionId, Error: error), EventType.Error,
+        return MoveAsync(id, JobStatus.Running, JobStatus.Failed, new JobPatch(SessionId: sessionId, Error: error, Usage: usage), EventType.Error,
             error.Length > MaxEventText ? string.Concat(error.AsSpan(0, MaxEventText - 1), "…") : error);
     }
 

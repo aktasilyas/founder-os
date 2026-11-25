@@ -59,6 +59,41 @@ public sealed class BridgeOptionsTests : IDisposable
         Assert.Contains(missing, error);
     }
 
+    [Theory]
+    [InlineData("sonnet; rm")]
+    [InlineData("")]
+    [InlineData("a b")]
+    public void Invalid_model_value_is_reported(string model)
+    {
+        var options = Valid();
+        options.Models["gelistirici"] = model;
+
+        var error = Assert.Single(options.Validate());
+
+        Assert.Equal("Bridge__Models__gelistirici geçersiz.", error);
+    }
+
+    [Theory]
+    [InlineData("sonnet")]
+    [InlineData("claude-opus-4-5")]
+    [InlineData("opus[1m]")]
+    public void Valid_model_values_pass(string model)
+    {
+        var options = Valid();
+        options.Models["mimar"] = model;
+
+        Assert.Empty(options.Validate());
+    }
+
+    [Fact]
+    public void Invalid_escalation_model_is_reported()
+    {
+        var options = Valid();
+        options.EscalationModel = "opus$";
+
+        Assert.Equal("Bridge__EscalationModel geçersiz.", Assert.Single(options.Validate()));
+    }
+
     [Fact]
     public void Missing_template_folder_is_reported()
     {

@@ -195,4 +195,47 @@ public class StreamJsonParserTests
         Assert.Equal("arastirmaci", mapped.Agent);
         Assert.Equal("alt-ajan", unknown.Agent);
     }
+
+    [Fact]
+    public void Result_line_carries_usage_model_and_cost()
+    {
+        var events = ParseAll("basit", out _);
+
+        var usage = events[^1].Usage;
+        Assert.NotNull(usage);
+        Assert.Equal(new RunUsage("claude-opus-5-5", 2, 410, 17425, 20627, 0.176709m, 5036, 1), usage);
+        Assert.All(events.Take(events.Count - 1), e => Assert.Null(e.Usage));
+    }
+
+    [Fact]
+    public void Result_line_without_usage_fields_gives_zeros_and_no_exception()
+    {
+        var parser = new StreamJsonParser();
+
+        var line = Assert.Single(parser.Parse("{\"type\":\"result\",\"is_error\":false,\"result\":\"tamam\",\"session_id\":\"s\"}"));
+
+        Assert.Equal(new RunUsage(null, 0, 0, 0, 0, 0m, 0, 0), line.Usage);
+    }
+
+    [Fact]
+    public void Result_line_with_odd_usage_types_does_not_throw()
+    {
+        var parser = new StreamJsonParser();
+
+        var line = Assert.Single(parser.Parse(
+            "{\"type\":\"result\",\"result\":\"x\",\"usage\":\"yok\",\"modelUsage\":[1],\"total_cost_usd\":\"?\",\"num_turns\":null}"));
+
+        Assert.Equal(new RunUsage(null, 0, 0, 0, 0, 0m, 0, 0), line.Usage);
+    }
+
+    [Fact]
+    public void Model_is_the_model_usage_key_with_the_largest_cost()
+    {
+        var parser = new StreamJsonParser();
+
+        var line = Assert.Single(parser.Parse(
+            "{\"type\":\"result\",\"result\":\"x\",\"modelUsage\":{\"claude-haiku\":{\"costUSD\":0.01},\"claude-opus-5-5\":{\"costUSD\":0.5}}}"));
+
+        Assert.Equal("claude-opus-5-5", line.Usage!.Model);
+    }
 }

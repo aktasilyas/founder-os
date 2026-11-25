@@ -34,6 +34,7 @@ builder.Services.AddSingleton<ProjectScaffolder>();
 builder.Services.AddSingleton<ICommandRunner, ProcessCommandRunner>();
 builder.Services.AddSingleton<Verifier>();
 builder.Services.AddSingleton<PipelineService>();
+builder.Services.AddSingleton<ModelPolicy>();
 builder.Services.AddHostedService<JobWorker>();
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));

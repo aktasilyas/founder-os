@@ -10,7 +10,8 @@ public sealed record ParsedLine(
     string? SessionId = null,
     bool IsFinal = false,
     bool IsError = false,
-    string? FullResult = null);
+    string? FullResult = null,
+    RunUsage? Usage = null);
 
 /// <summary>
 /// `claude -p --output-format stream-json` satırlarını olaylara çevirir. Koşu başına bir örnek;
@@ -164,9 +165,42 @@ public sealed class StreamJsonParser(string chiefAgent = StreamJsonParser.ChiefA
         return
         [
             new ParsedLine(Agent, isError ? EventType.Error : EventType.Result, text,
-                SessionId: GetString(root, "session_id"), IsFinal: true, IsError: isError, FullResult: full),
+                SessionId: GetString(root, "session_id"), IsFinal: true, IsError: isError, FullResult: full,
+                Usage: ReadUsage(root)),
         ];
     }
+
+    /// <summary>Sonuç satırındaki ölçümler; eksik alan 0, `modelUsage` yoksa model null.</summary>
+    private static RunUsage ReadUsage(JsonElement root)
+    {
+        var usage = root.TryGetProperty("usage", out var u) && u.ValueKind == JsonValueKind.Object ? u : default;
+        string? model = null;
+        var best = decimal.MinValue;
+        if (root.TryGetProperty("modelUsage", out var mu) && mu.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var entry in mu.EnumerateObject())
+            {
+                var cost = GetDecimal(entry.Value, "costUSD");
+                if (model is null || cost > best)
+                {
+                    model = entry.Name;
+                    best = cost;
+                }
+            }
+        }
+        return new RunUsage(model, GetLong(usage, "input_tokens"), GetLong(usage, "output_tokens"),
+            GetLong(usage, "cache_read_input_tokens"), GetLong(usage, "cache_creation_input_tokens"),
+            GetDecimal(root, "total_cost_usd"), GetLong(root, "duration_ms"),
+            (int)Math.Clamp(GetLong(root, "num_turns"), 0, int.MaxValue));
+    }
+
+    private static long GetLong(JsonElement obj, string name) =>
+        obj.ValueKind == JsonValueKind.Object && obj.TryGetProperty(name, out var v)
+            && v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out var n) ? n : 0;
+
+    private static decimal GetDecimal(JsonElement obj, string name) =>
+        obj.ValueKind == JsonValueKind.Object && obj.TryGetProperty(name, out var v)
+            && v.ValueKind == JsonValueKind.Number && v.TryGetDecimal(out var n) ? n : 0m;
 
     private string ResolveAgent(JsonElement root)
     {

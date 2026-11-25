@@ -108,6 +108,11 @@ public sealed class ClaudeCliRunner(BridgeOptions options, ILogger<ClaudeCliRunn
         }
         args.Add("--append-system-prompt-file");
         args.Add(spec.SystemPromptFile);
+        if (!string.IsNullOrWhiteSpace(spec.Model))
+        {
+            args.Add("--model");
+            args.Add(spec.Model);
+        }
         return args;
     }
 

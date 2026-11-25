@@ -103,4 +103,27 @@ public sealed class ClaudeCliRunnerTests : IDisposable
         File.WriteAllText(path, "");
         return path;
     }
+
+    [Fact]
+    public void Model_flag_is_absent_when_model_is_null()
+    {
+        var spec = new AgentRunSpec("C:\\p", "istem", ["Read"], ["Read"], [], "C:\\t\\s.md", TimeSpan.FromMinutes(30));
+
+        Assert.DoesNotContain("--model", ClaudeCliRunner.BuildArguments(spec));
+    }
+
+    [Fact]
+    public void Model_flag_follows_the_isolation_flags()
+    {
+        var spec = new AgentRunSpec("C:\\p", "istem", ["Read"], ["Read"], [], "C:\\t\\s.md", TimeSpan.FromMinutes(30), "sonnet");
+
+        var args = ClaudeCliRunner.BuildArguments(spec).ToList();
+
+        Assert.Equal("sonnet", args[args.IndexOf("--model") + 1]);
+        Assert.True(args.IndexOf("--model") > args.IndexOf("--disable-slash-commands"));
+        foreach (var flag in ClaudeCliRunner.IsolationFlags.Where(f => f.StartsWith("--")))
+        {
+            Assert.Contains(flag, args);
+        }
+    }
 }

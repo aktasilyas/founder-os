@@ -10,6 +10,9 @@ public sealed class BridgeOptions
     public static readonly IReadOnlyList<string> RoleFiles =
         ["degismez-kurallar.md", "arastirmaci.md", "sef.md", "gelistirici.md", "inceleyici.md"];
 
+    private static readonly System.Text.RegularExpressions.Regex ModelPattern =
+        new(@"^[A-Za-z0-9.\-\[\]]{1,60}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     private const string TemplateMarker = "AGENTS.md";
 
     public string Token { get; set; } = "";
@@ -27,6 +30,19 @@ public sealed class BridgeOptions
 
     /// <summary>Yeni projelerin kopyalandığı şablon klasörü (repo içindeki `bridge/templates/proje`).</summary>
     public string TemplatesDir { get; set; } = DefaultTemplatesDir();
+
+    /// <summary>Ajan başına model takma adı (`Bridge__Models__<ajan>`); sözlükte olmayan ajan için `--model` yazılmaz.</summary>
+    public Dictionary<string, string> Models { get; set; } = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["arastirmaci"] = "sonnet",
+        ["sef"] = "sonnet",
+        ["mimar"] = "opus",
+        ["gelistirici"] = "sonnet",
+        ["inceleyici"] = "opus",
+    };
+
+    /// <summary>İkinci inceleme düzeltmesinde geliştiricinin kullanacağı model (`Bridge__EscalationModel`).</summary>
+    public string EscalationModel { get; set; } = "opus";
 
     public string TempDir { get; set; } = Path.Combine(Path.GetTempPath(), "founder-os-bridge");
 
@@ -50,6 +66,17 @@ public sealed class BridgeOptions
         if (!File.Exists(Path.Combine(TemplatesDir, TemplateMarker)))
         {
             errors.Add($"Proje şablonu bulunamadı: {TemplatesDir}");
+        }
+        foreach (var (agent, model) in Models)
+        {
+            if (!ModelPattern.IsMatch(model ?? ""))
+            {
+                errors.Add($"Bridge__Models__{agent} geçersiz.");
+            }
+        }
+        if (!ModelPattern.IsMatch(EscalationModel ?? ""))
+        {
+            errors.Add("Bridge__EscalationModel geçersiz.");
         }
         return errors;
     }
