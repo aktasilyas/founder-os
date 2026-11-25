@@ -4,19 +4,20 @@ Plan: `docs/superpowers/plans/2026-11-25-k1-kopru-cekirdegi.md`
 
 ## Durum
 
-**Sürüyor** — Görev 1 bitti.
+**Sürüyor** — Görev 1–2 bitti.
 
 ## Kaldığı yer
 
-- Son biten: Görev 1 (deneme). Commit: `chore(bridge): spike findings and stream samples`.
-- Sıradaki: Görev 2 (iskelet ve iş durum makinesi).
+- Son biten: Görev 2 (iskelet ve iş durum makinesi). Commit: `feat(bridge): project skeleton and job state machine`. Önceki: Görev 1 `ee14f95`.
+- Sıradaki: Görev 3 (stream-json ayrıştırıcı).
 - Yarım kalan: yok.
 
 ## Plandan sapmalar
 
 - Görev 1: deneme koşuları ortamdan yalnız iki `ANTHROPIC_*` değişkeni değil, bütün `ANTHROPIC_*` ve `CLAUDE*` değişkenleri çıkarılarak yapıldı. Neden: ajan masaüstü uygulamasının içinde çalışıyor; ortamda ana oturuma ait `ANTHROPIC_BASE_URL`, `CLAUDE_CODE_*` değişkenleri vardı. Köprünün başlatacağı süreci temsil etmek için temiz ortam gerekiyordu. Köprünün kendisi (Görev 5) de aynı nedenle `CLAUDE_CODE_*`/`CLAUDECODE` değişkenlerini çıkaracak; böylece köprü bir Claude oturumunun içinden başlatılsa bile çocuk süreç kendi girişini kullanır.
 - Görev 1: `alt-ajan.jsonl` ve `hata.jsonl` rol dosyalarıyla değil nötr bir sistem istemiyle alındı; rol dosyalarıyla araştırmacı isteği kendisi reddetti ve gerçek alt ajan/izin reddi satırı oluşmadı. Ek örnek `giris-yok.jsonl` (düşmüş giriş).
-- `net10.0` SDK'sı yok; `net8.0` hedeflenecek (plan bunu öngörüyor).
+- `net10.0` SDK'sı yok; `net8.0` hedeflendi (plan bunu öngörüyor).
+- Görev 2: `dotnet new xunit` şablonunun eklediği `coverlet.collector` onaylı paket listesinde olmadığı için kaldırıldı. Test paketleri şablonun sürümleri: `Microsoft.NET.Test.Sdk` 17.8.0, `xunit` 2.5.3, `xunit.runner.visualstudio` 2.5.3 (onaylı listede). `SystemClock` (`IClock` gerçeklemesi) `Application/IClock.cs` içinde. `ProjectId` deseni `$` yerine `\z` ile bitiyor (sondaki `\n` kabul edilmesin diye; teste `"a\n"` eklendi).
 
 ## Sorunlar
 

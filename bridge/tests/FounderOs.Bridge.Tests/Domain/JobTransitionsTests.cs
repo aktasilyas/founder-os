@@ -1,0 +1,35 @@
+using FounderOs.Bridge.Domain;
+
+namespace FounderOs.Bridge.Tests.Domain;
+
+public class JobTransitionsTests
+{
+    private static readonly HashSet<(JobStatus, JobStatus)> Allowed =
+    [
+        (JobStatus.Queued, JobStatus.Running),
+        (JobStatus.Queued, JobStatus.Cancelled),
+        (JobStatus.Running, JobStatus.WaitingGate),
+        (JobStatus.Running, JobStatus.Failed),
+        (JobStatus.Running, JobStatus.Cancelled),
+        (JobStatus.WaitingGate, JobStatus.Approved),
+        (JobStatus.WaitingGate, JobStatus.Rejected),
+    ];
+
+    public static IEnumerable<object[]> AllPairs() =>
+        from f in Enum.GetValues<JobStatus>()
+        from t in Enum.GetValues<JobStatus>()
+        select new object[] { f, t };
+
+    [Fact]
+    public void Covers_all_49_pairs()
+    {
+        Assert.Equal(49, AllPairs().Count());
+    }
+
+    [Theory]
+    [MemberData(nameof(AllPairs))]
+    public void Only_listed_transitions_are_allowed(JobStatus from, JobStatus to)
+    {
+        Assert.Equal(Allowed.Contains((from, to)), JobTransitions.CanMove(from, to));
+    }
+}
