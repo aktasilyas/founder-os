@@ -1,22 +1,25 @@
 # Founder OS köprüsü
 
-Windows bilgisayarda çalışan küçük bir .NET servisi. Bir fikir metni alır, kuyruğa koyar, `claude -p` ile araştırma koşusunu başlatır, olayları canlı akıtır (SSE), sonucu dosyaya yazar ve senin kararını bekler. Ajan kuralları: `AGENTS.md`. Tasarım: `../docs/superpowers/specs/2026-11-25-ajan-takimi-ilk-dilim-design.md`.
+Windows bilgisayarda çalışan küçük bir .NET servisi. Bir fikirden proje açar ve onu beş aşamalı bir hattan geçirir: araştırma → kapsam → geliştirme → inceleme → birleştirme. Her ajan aşaması `claude -p` ile koşar; olaylar canlı akar (SSE), çıktılar proje klasörüne yazılır ve git'e commit edilir. İki kapıda senin kararın beklenir: kapsam onayı ve birleştirme onayı. Ajan kuralları: `AGENTS.md`. Tasarım: `../docs/superpowers/specs/2026-11-25-ajan-takimi-ilk-dilim-design.md`. Plan: `../docs/superpowers/plans/2026-11-25-k2-takim-ve-asamalar.md`.
 
 ## Gerekenler
 
 - .NET 8 çalışma zamanı ve bir .NET SDK (8 ya da 9).
-- Claude Code CLI kurulu ve **abonelikle giriş yapılmış**: bir PowerShell penceresinde `claude auth login`, ardından `claude auth status` → `"loggedIn": true`. Köprü API anahtarı kullanmaz; çocuk süreçten `ANTHROPIC_*` değişkenleri çıkarılır.
+- `git` PATH'te (proje klasörleri git deposudur; köprü commit, dal ve birleştirmeyi kendisi yapar, uzak depo eklemez).
+- Flutter SDK PATH'te (geliştirici aşaması `flutter`/`dart` komutlarını çalıştırır).
+- Claude Code CLI kurulu ve **abonelikle giriş yapılmış**: bir PowerShell penceresinde `claude auth login`, ardından `claude auth status` → `"loggedIn": true`. Köprü API anahtarı kullanmaz; çocuk süreçten `ANTHROPIC_*`, `CLAUDE_CODE_*` ve `CLAUDECODE` değişkenleri çıkarılır.
 
 ## Ortam değişkenleri
 
 | Değişken | Zorunlu | Varsayılan | Not |
 |---|---|---|---|
 | `Bridge__Token` | evet | — | En az 32 karakter. İstekler `Authorization: Bearer <değer>` taşır. Repoya ve günlüklere yazılmaz. |
-| `Bridge__ProjectsRoot` | evet | — | Proje klasörlerinin kökü, ör. `C:\FounderOS\projeler`. Her iş `<kök>\<projectId>` içinde koşar. |
-| `Bridge__DbPath` | hayır | `%LOCALAPPDATA%\FounderOS\bridge.db` | SQLite dosyası. |
+| `Bridge__ProjectsRoot` | evet | — | Proje klasörlerinin kökü, ör. `C:\FounderOS\projeler`. Her proje `<kök>\<projectId>` içinde bir git deposudur. |
+| `Bridge__DbPath` | hayır | `%LOCALAPPDATA%\FounderOS\bridge.db` | SQLite dosyası. K1'in (v1) dosyası ilk açılışta v2'ye geçer; eski işler ve olaylar korunur. |
 | `Bridge__ClaudePath` | hayır | `claude` | PATH'te `claude.exe`, sonra `claude.cmd` aranır; npm sarmalayıcısıysa yanındaki `claude.exe` kullanılır. |
 | `Bridge__Urls` | hayır | `http://127.0.0.1:5080` | Birden çok adres `;` ile. |
-| `Bridge__RolesDir` | hayır | repo içindeki `bridge/roles` | `degismez-kurallar.md` ve `arastirmaci.md` buradan okunur. |
+| `Bridge__RolesDir` | hayır | repo içindeki `bridge/roles` | Beş rol dosyası (`degismez-kurallar.md`, `arastirmaci.md`, `sef.md`, `gelistirici.md`, `inceleyici.md`) buradan okunur. |
+| `Bridge__TemplatesDir` | hayır | repo içindeki `bridge/templates/proje` | Yeni proje klasörünün şablonu. |
 
 Belirteci bir kez üretip kullanıcı ortamına yazmak (değeri ekrana basmadan):
 
@@ -40,75 +43,124 @@ dotnet run --project src/FounderOs.Bridge
 
 Geliştirme komutları: `dotnet format --verify-no-changes`, `dotnet build -warnaserror`, `dotnet test`.
 
-## curl ile kullanım
+## Aşamalar ve kapılar
 
-PowerShell'de belirteci bir değişkene al (`curl.exe` yaz; `curl` PowerShell'de başka bir komuttur):
+| Aşama | Ajan (olaylarda) | Araçlar | Çıktı (proje klasöründe) | Commit | Sonra |
+|---|---|---|---|---|---|
+| `research` | `arastirmaci` | `Read,Glob,Grep,WebSearch,WebFetch` | `cikti/arastirma.md` | `docs: arastirma` | kendiliğinden `scope` |
+| `scope` | `sef` | `Read,Glob,Grep,WebSearch,WebFetch` | `cikti/kapsam.md` | `docs: kapsam` | **kapı `kapsam`** |
+| `develop` | `gelistirici` | `Read,Glob,Grep,Edit,Write,Bash` (Bash yalnız `flutter`, `dart`; `pub publish` reddedilir) | kod + `cikti/gelistirme.md`, `cikti/degisiklik.patch` | `feat: ilk özellik`, `docs: degisiklik` (dal `ozellik/<işin ilk 8 hanesi>`) | kendiliğinden `review` |
+| `review` | `inceleyici` | `Read,Glob,Grep` | `cikti/inceleme.md` | `docs: inceleme` (aynı dalda) | **kapı `birlestirme`** |
+| `merge` | `kopru` (ajan yok) | — | — | `merge: ilk özellik` (`--no-ff`, `main`'e) | biter |
 
-```powershell
-$T = [Environment]::GetEnvironmentVariable('Bridge__Token','User'); $B = 'http://127.0.0.1:5080/api/jobs'
-```
+Süre sınırı: `develop` 45 dakika, diğerleri 30. Aynı anda tek koşu çalışır. Her aşama başında proje klasörünün ağacı temiz olmalıdır; değilse iş "Proje klasöründe commit edilmemiş değişiklik var; aşama başlatılmadı." ile düşer.
 
-Sağlık (belirteçsiz):
+Proje evresi (`phase`): `working` (bir aşama sırada ya da koşuyor), `awaitingDecision` (kapıda; `gate` alanı hangi kapı), `stopped` (bir kapı reddedildi), `failed` (son iş hata verdi ya da iptal edildi; `retry` ile sürer), `merged` (birleştirme bitti).
 
-```powershell
-curl.exe http://127.0.0.1:5080/api/health
-```
-
-İş gönder (gövdeyi UTF-8 dosyadan vermek Türkçe karakterleri korur):
-
-```powershell
-'{"projectId":"deneme","stage":"research","input":"Serbest çalışanlar için fatura ve tahsilat takibi yapan mobil uygulama"}' | Out-File -Encoding utf8 is.json; curl.exe -X POST $B -H "Authorization: Bearer $T" -H "Content-Type: application/json; charset=utf-8" --data-binary "@is.json"
-```
-
-Canlı akışı izle (`<id>` yukarıdaki yanıttaki `id`):
-
-```powershell
-curl.exe -N "$B/<id>/events" -H "Authorization: Bearer $T"
-```
-
-Kopan bağlantıyı kaldığı yerden sürdür (son görülen `id: n` değeriyle):
-
-```powershell
-curl.exe -N "$B/<id>/events" -H "Authorization: Bearer $T" -H "Last-Event-ID: 10"
-```
-
-İşi ve listeyi oku:
-
-```powershell
-curl.exe "$B/<id>" -H "Authorization: Bearer $T"
-```
-
-```powershell
-curl.exe "$B`?projectId=deneme" -H "Authorization: Bearer $T"
-```
-
-Karar ver (ret için `note` zorunlu):
-
-```powershell
-curl.exe -X POST "$B/<id>/decision" -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d '{\"approve\":true,\"note\":\"devam\"}'
-```
-
-İptal (`queued` ya da `running` iş):
-
-```powershell
-curl.exe -X POST "$B/<id>/cancel" -H "Authorization: Bearer $T"
-```
+İş durumları: `queued` → `running` → `done` (kapısız aşama) ya da `waitingGate` → `approved`/`rejected`; ayrıca `failed`, `cancelled`. Olay türleri: `status`, `message`, `tool`, `gate`, `result`, `error`. Ajan adları: `arastirmaci`, `sef`, `gelistirici`, `inceleyici`, `kopru` (köprü), `kullanici` (karar ve iptal); alt ajan çıkarsa kendi adıyla görünür.
 
 ## Uçlar
 
 | Uç | Ne yapar |
 |---|---|
 | `GET /api/health` | belirteçsiz; `{"status":"ok"}` |
-| `POST /api/jobs` | `{"projectId","stage":"research","input"}` → `201` + iş; hatalarda `400 {"error":"…"}` |
+| `POST /api/projects` | `{"id","name","idea"}` → `201`, `Location: /api/projects/{id}`; klasörü şablondan kurar, ilk commit'i atar, `research` işini sıraya koyar. `id`: küçük harf, rakam ve `-`, en çok 40 karakter, harf ya da rakamla başlar. `name` en çok 80, `idea` en çok 8000 karakter. Hatalar: `400 {"error":"…"}`; aynı kimlik ya da dolu klasör `409` |
+| `GET /api/projects` | projeler, yeni → eski: `id, name, idea, createdAt, phase, stage, gate, branch` |
+| `GET /api/projects/{id}` | aynı alanlar + `jobs` (eski → yeni); bilinmeyen proje `404` |
+| `GET /api/projects/{id}/events` | SSE, projenin bütün işleri (sonradan açılanlar dahil): `id: <globalId>`, `event: <tür>`, `data: {"jobId","seq","ts","agent","type","text","stage","globalId"}`; `Last-Event-ID` = son görülen `globalId`; 15 sn'de bir `: ping` |
 | `GET /api/jobs?projectId=` | iş listesi, yeni → eski |
 | `GET /api/jobs/{id}` | iş (`result`, `error`, `decisionNote` dahil) |
-| `GET /api/jobs/{id}/events` | SSE: `id: <seq>`, `event: <tür>`, `data: {"jobId","seq","ts","agent","type","text"}`; `Last-Event-ID`; 15 sn'de bir `: ping` |
-| `POST /api/jobs/{id}/decision` | `{"approve":true|false,"note":"…"}`; iş `waitingGate` değilse `409` |
+| `GET /api/jobs/{id}/events` | SSE, yalnız o iş: `id: <seq>`, `Last-Event-ID` = `seq` |
+| `POST /api/jobs/{id}/decision` | `{"approve":true|false,"note":"…"}` (ret için `note` zorunlu); iş `waitingGate` değilse `409`. Onay hattı ilerletir (kapsam → geliştirme, inceleme → birleştirme); ret durdurur |
 | `POST /api/jobs/{id}/cancel` | `queued`/`running` → `cancelled`; değilse `409` |
+| `POST /api/jobs/{id}/retry` | projenin son işi `failed`/`cancelled` ise aynı aşamayı yeni bir işle sıraya koyar → `201` + yeni iş; değilse `409 "Bu iş yeniden denenemez."` |
+| `POST /api/jobs` | kalktı: `404 "İş doğrudan açılamaz; proje oluşturun (POST /api/projects)."` |
 
-İş durumları: `queued` → `running` → `waitingGate` → `approved`/`rejected`; ayrıca `failed`, `cancelled`. Olay türleri: `status`, `message`, `tool`, `gate`, `result`, `error`. Ajan adları: `kopru` (köprü), `sef` (ana koşu), alt ajan adı (ör. `web-fetch`), `kullanici` (karar ve iptal).
+## curl ile kullanım
 
-Araştırma sonucu `<ProjectsRoot>\<projectId>\cikti\arastirma-<id>.md` dosyasına yazılır. Aynı anda tek koşu çalışır; bir koşu en çok 30 dakika sürer. Köprü koşu sırasında kapanırsa, yeniden açılışta o iş "Köprü yeniden başladı, koşu yarıda kaldı." hatasıyla `failed` olur ve sıradaki işler kuyruğa geri girer.
+PowerShell'de belirteci bir değişkene al (`curl.exe` yaz; `curl` PowerShell'de başka bir komuttur):
+
+```powershell
+$T = [Environment]::GetEnvironmentVariable('Bridge__Token','User'); $B = 'http://127.0.0.1:5080/api'
+```
+
+Sağlık (belirteçsiz):
+
+```powershell
+curl.exe "$B/health"
+```
+
+Proje aç (gövdeyi BOM'suz UTF-8 bir dosyadan vermek Türkçe karakterleri korur; `[IO.File]::WriteAllText` BOM yazmaz):
+
+```powershell
+[IO.File]::WriteAllText("$PWD\proje.json", '{"id":"not-defteri","name":"Not Defteri","idea":"Tek ekranlı basit bir not defteri: not ekle, listele, sil; veriler cihazda kalsın."}'); curl.exe -X POST "$B/projects" -H "Authorization: Bearer $T" -H "Content-Type: application/json; charset=utf-8" --data-binary "@proje.json"
+```
+
+Projenin canlı akışını izle (bütün aşamalar tek akışta):
+
+```powershell
+curl.exe -N "$B/projects/not-defteri/events" -H "Authorization: Bearer $T"
+```
+
+Kopan bağlantıyı kaldığı yerden sürdür (son görülen `id:` değeriyle):
+
+```powershell
+curl.exe -N "$B/projects/not-defteri/events" -H "Authorization: Bearer $T" -H "Last-Event-ID: 79"
+```
+
+Projenin evresini ve işlerini oku (`phase`, `stage`, `gate`, `branch`; kapıdaki işin kimliği `jobs` listesinin sonundadır):
+
+```powershell
+curl.exe "$B/projects/not-defteri" -H "Authorization: Bearer $T"
+```
+
+```powershell
+curl.exe "$B/projects" -H "Authorization: Bearer $T"
+```
+
+Kapıda karar ver (`<id>` kapıdaki işin kimliği; kararı vermeden önce proje klasöründeki `cikti/kapsam.md` ya da `cikti/inceleme.md` ve `cikti/degisiklik.patch` dosyalarını oku):
+
+```powershell
+[IO.File]::WriteAllText("$PWD\karar.json", '{"approve":true,"note":"kapsam uygun"}'); curl.exe -X POST "$B/jobs/<id>/decision" -H "Authorization: Bearer $T" -H "Content-Type: application/json; charset=utf-8" --data-binary "@karar.json"
+```
+
+Ret (`note` zorunlu; hat durur, proje `stopped` olur):
+
+```powershell
+[IO.File]::WriteAllText("$PWD\karar.json", '{"approve":false,"note":"önce kapsam daralsın"}'); curl.exe -X POST "$B/jobs/<id>/decision" -H "Authorization: Bearer $T" -H "Content-Type: application/json; charset=utf-8" --data-binary "@karar.json"
+```
+
+İptal (`queued` ya da `running` iş):
+
+```powershell
+curl.exe -X POST "$B/jobs/<id>/cancel" -H "Authorization: Bearer $T"
+```
+
+Yeniden dene (başarısız ya da iptal edilmiş son iş):
+
+```powershell
+curl.exe -X POST "$B/jobs/<id>/retry" -H "Authorization: Bearer $T"
+```
+
+Birleştirme kapısında karar vermeden önce testleri kendin de çalıştırabilirsin; klasör o an geliştirme dalındadır ve ağacı değiştirmemek gerekir (Flutter'ın `build/` ve `.dart_tool/` gibi çıktıları `.gitignore`'da değilse ağaç kirlenir ve birleştirme "commit edilmemiş değişiklik" ile düşer):
+
+```powershell
+cd C:\FounderOS\projeler\not-defteri; git status --short; flutter analyze; flutter test; git status --short
+```
+
+## Giriş düşerse
+
+Abonelik girişi süresi dolarsa ya da çıkış yapılırsa koşan aşama `failed` olur ve hata şu satırla başlar: "Bilgisayarda Claude girişi düşmüş. `claude auth login` ile yeniden giriş gerekli." Yapılacak:
+
+1. Bilgisayarda bir PowerShell penceresinde `claude auth login`, ardından `claude auth status` → `"loggedIn": true`. Köprüyü yeniden başlatmak gerekmez.
+2. Başarısız işi yeniden dene: `POST /api/jobs/<id>/retry`. Aynı aşama yeni bir işle sıraya girer; hat oradan sürer.
+
+## Yeniden deneme ve kurtarma
+
+- `retry` yalnız projenin **son** işi `failed` ya da `cancelled` ise çalışır. `develop` yeniden denenirse yeni işin kimliğinden yeni bir dal açılır; eski dal (yarım kalan iş `wip: yarım kalan geliştirme` commit'iyle) olduğu gibi durur, `main` temiz kalır.
+- Proje klasöründe commit edilmemiş değişiklik varsa `retry` yine `201` döner ama yeni iş hemen düşer; önce klasörü elle temizle ya da commit et (`git status`), sonra yeniden dene.
+- Köprü koşu sırasında kapanırsa yeniden açılışta o iş "Köprü yeniden başladı, koşu yarıda kaldı." ile `failed` olur (yarım geliştirme dalda saklanır, klasör `main`'e döner); sıradaki işler kuyruğa geri girer, işi bitmiş ya da onaylanmış projeler kaldıkları yerden ilerler. Yarıda kalan işi `retry` ile yeniden başlat.
+- Geliştirici hiçbir dosya değiştirmezse iş "Geliştirici hiçbir değişiklik yapmadı." ile düşer ve inceleme açılmaz.
 
 ## Telefondan erişim (Tailscale)
 

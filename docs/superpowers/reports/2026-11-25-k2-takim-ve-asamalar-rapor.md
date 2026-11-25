@@ -4,7 +4,7 @@ Plan: `docs/superpowers/plans/2026-11-25-k2-takim-ve-asamalar.md`
 
 ## Durum
 
-**Sürüyor — Görev 1–5 bitti.**
+**Bitti — İlyas'ın kabulünü bekliyor.** Görev 1–6 bitti; gerçek uçtan uca koşu `not-defteri` deneme projesinde `merged` ile bitti.
 
 ## Kaldığı yer
 
@@ -12,9 +12,104 @@ Plan: `docs/superpowers/plans/2026-11-25-k2-takim-ve-asamalar.md`
 - Görev 2 (aşamalar, proje kaydı ve şema v2). Commit'ler: `d30bcc9` `feat(bridge): stages, projects and schema v2 migration`; `672079b` `test(bridge): add v1 database fixture` (ilk commit'te `bridge/.gitignore`'daki `*.db` kuralı test verisini dışarıda bırakmıştı; `!tests/FounderOs.Bridge.Tests/Fixtures/*.db` istisnası eklendi); rapor `3ff3d0d`.
 - Görev 3 (git istemcisi ve proje iskeleti). Commit `d49dd3c` `feat(bridge): git client and project scaffolder`; rapor `f80ca83`.
 - Görev 4 (aşama işçisi ve zincir). Commit `b5cf284` `feat(bridge): staged worker and pipeline chaining`; rapor `4e7ca70`.
-- Son biten: Görev 5 (proje API'si). Commit `c256615` `feat(bridge): project api, project event stream and retry` (kod, testler, rapor); hash bu satıra ayrı bir rapor commit'iyle yazıldı.
-- Sıradaki: Görev 6 (gerçek uçtan uca koşu, `bridge/README.md`). README hâlâ K1 uçlarını (`POST /api/jobs`) anlatıyor; Görev 6 güncelleyecek.
-- Yarım kalan: yok.
+- Görev 5 (proje API'si). Commit `c256615` `feat(bridge): project api, project event stream and retry`; rapor `3f9eb5c`.
+- Son biten: Görev 6 (gerçek uçtan uca koşu, `bridge/README.md`). Commit `docs(bridge): staged run walkthrough` (README + bu rapor; hash commit'ten sonra belli olduğu için burada yok, `git log -1 -- bridge/README.md` ile bulunur).
+- Sıradaki: yok — plan bitti. İlyas'ın kabulü ve mimarın sıradaki planı.
+- Yarım kalan: yok. Köprü ve başlattığım `curl` akışı durduruldu; açık köprü ya da köprünün başlattığı `claude` süreci yok.
+
+## Görev 6 sonuçları (gerçek uçtan uca koşu, 25 Kasım)
+
+Kurulum: köprü `bridge/src/FounderOs.Bridge/bin/Debug/net8.0/FounderOs.Bridge.exe` (16:11 derlemesi, `3f9eb5c` ile aynı kod) olarak, `Bridge__Token` ve `Bridge__ProjectsRoot` kullanıcı ortam değişkenlerinden okunarak arka planda başlatıldı; günlük geçici klasöre. `claude auth status`: `loggedIn: true`, `subscriptionType: max` (`max_5x`), giriş bitişi 25 Aralık. Proje akışı (`GET /api/projects/not-defteri/events`) baştan sona `curl -N` ile dosyaya alındı.
+
+**Gerçek veritabanının geçişi (Review Focus 7):** `%LOCALAPPDATA%\FounderOS\bridge.db` (v1, WAL) köprü açılmadan önce geçici klasöre kopyalandı (`bridge.db`, `-shm`, `-wal`), sonra köprü açıldı. Günlükte uyarı ya da hata yok; açılış normal ("Now listening on http://127.0.0.1:5080"). `GET /api/projects` K1'den kalan iki projeyi döndü (`k2-surec-deneme`, `deneme`; ad = kimlik), `GET /api/jobs` eski işleri (`result`, `error` ile) okudu. Geçiş sorunsuz. İki gözlem:
+- `k2-surec-deneme` `phase: awaitingDecision`, `stage: research`, `gate: null` görünüyor: K1'de araştırma işi `waitingGate`'te kalmıştı; K2'de araştırmanın kapısı yok, bu yüzden `gate` boş. Bu iş onaylanırsa zincir kapsam aşamasına geçer (K1'den kalma klasör git deposu olmadığı için o iş "Proje klasörü bulunamadı ya da git deposu değil." ile düşer).
+- `k2-surec-deneme` projesinin fikri ve ilk işinin girdisi bozuk karakterli ("KÃ¼Ã§Ã¼k kafeler…"). Aynı veritabanındaki `deneme` projesinin Türkçe metni doğru; bozulma Görev 1'de o isteğin gövdesinin yanlış kodlamayla gönderilmesinden, geçişten değil.
+
+**Koşu (Step 1–4):** `POST /api/projects` `{"id":"not-defteri","name":"Not Defteri","idea":"Tek ekranlı basit bir not defteri: not ekle, listele, sil; veriler cihazda kalsın."}` → `201` (13:12:32 UTC).
+
+| Aşama | İş | Başladı → bitti (UTC) | Süre | Olay | Araç çağrıları |
+|---|---|---|---|---|---|
+| `research` | `ac3349cf` | 13:12:32.7 → 13:13:45.7 (`done`) | 1 dk 13 sn | 23 | 14 `WebFetch`, 2 `WebSearch`, 1 `Glob` |
+| `scope` | `6bbf70d4` | 13:13:45.7 → 13:14:24.3 (kapı `kapsam`) | 39 sn | 11 (onay dahil) | 3 `Read`, 1 `Glob` (web kullanmadı) |
+| (karar bekleme) | | 13:14:24.3 → 13:14:55.3 | 31 sn | | |
+| `develop` | `d310e602` | 13:14:55.3 → 13:17:13.3 (`done`) | 2 dk 18 sn | 32 | 8 `Bash`, 4 `Write`, 4 `Read`, 3 `Edit`, 1 `Glob`, 1 `Grep` |
+| `review` | `251992e3` | 13:17:13.3 → 13:17:44.7 (kapı `birlestirme`) | 31 sn | 11 (onay dahil) | 3 `Read`, 1 `Glob` |
+| (karar bekleme; elle `flutter analyze`/`test`) | | 13:17:44.7 → 13:21:03.8 | 3 dk 19 sn | | |
+| `merge` | `7d30e9d5` | 13:21:03.8 → 13:21:04.2 (`done`) | 0,4 sn | 3 | — |
+
+Toplam: 8 dk 31 sn duvar saati (oluşturmadan `merged`'e), bunun ~4 dk 42 sn'si ajan koşusu, ~3 dk 50 sn'si karar beklemesi. Akışta 80 olay: `tool` 46, `status` 19, `message` 9, `result` 4, `gate` 2; ajanlara göre `gelistirici` 29, `arastirmaci` 20, `kopru` 15, `sef` 7, `inceleyici` 7, `kullanici` 2. Akış dört işi ve aşama geçişlerini kesintisiz taşıdı (`globalId` 47 → 126, `stage` alanı her olayda doğru). Hiçbir iş `failed` olmadı, `retry` gerekmedi.
+
+**Kapsam kapısı (Step 2):** `cikti/kapsam.md`'de altı başlığın hepsi var. Şefin önerisi "Öneri: no-go" (ücretsiz rakipler bol, ödeme isteği sinyali yok); "öğrenme ya da köprü hattını deneme projesi olarak riski düşük" diyerek kalan başlıkları doldurdu (rolün istediği gibi). Platform: Flutter, yalnız Android, veri cihazda (JSON + `path_provider` sonraki özellikte). "İlk özellik" bölümü (aynen):
+
+> Proje iskeleti ve not ekleyip listeleyen tek ekran. Notlar şimdilik yalnızca bellekte tutulur; kalıcılık sonraki özellikte gelir. Depo şu an boş, yalnızca README, AGENTS.md ve `cikti/` var. Bu yüzden iskelet kökte `flutter create` ile kurulur, uygulama yalnızca Android platformuyla oluşturulur. Ekranda bir metin alanı, bir "Ekle" düğmesi ve not listesi bulunur.
+>
+> Kabul ölçütleri:
+> 1. Proje kökünde `flutter analyze` hiç uyarı ve hata vermeden biter.
+> 2. `flutter test` başarılı biter ve en az şu üç widget testini içerir: açılışta "Henüz not yok"; "Süt al" yazılıp "Ekle"ye basılınca listede görünür, metin alanı boşalır; boş ya da yalnız boşluk metinle liste değişmez.
+> 3. Bir widget testi, iki not eklendiğinde son eklenen notun listede ilk sırada olduğunu doğrular.
+> 4. `android/app/src/main/AndroidManifest.xml` içinde `android.permission.INTERNET` geçmez (`Select-String … -Pattern INTERNET` boş çıktı vermeli).
+> 5. `pubspec.yaml` dosyasında Flutter SDK'sı, `cupertino_icons` ve test paketleri dışında bağımlılık yoktur.
+> 6. `flutter build apk --debug` başarıyla biter.
+
+"İlk özellik" ve kabul ölçütleri (6 madde) var; `approve: true, note: "K2 kabul denemesi"` gönderildi → `200`, olay `kullanici` "Onaylandı: K2 kabul denemesi", geliştirme işi aynı anda sıraya girdi.
+
+**Geliştirme:** dal `ozellik/d310e602`. Geliştirici kökte `flutter create --platforms=android --empty` çalıştırdı, önce testleri yazıp kırmızı gördü, sonra `lib/main.dart` (bellekte not listesi), `test/not_ekrani_test.dart` (4 widget testi), `test/bagimlilik_test.dart` (pubspec bağımlılıkları ve ana manifestte INTERNET yok, 2 test). Ölçüt 5'e uymak için `flutter_lints`'i çıkarıp `analysis_options.yaml`'a 9 kurallık elle yazılmış set koydu. Kendi beyanı: `flutter analyze` "No issues found!", `flutter test` "+6: All tests passed!", `flutter build apk --debug` başarılı. Yeni bağımlılık yok.
+
+**Derleme çıktısı commit'e girdi mi (açık risk, Soru 7):** **Girmedi.** Şablonun `.gitignore`'u yalnız `.env` ve `*.local` içerdiği halde geliştirici kendiliğinden kök `.gitignore`'a `.dart_tool/`, `build/`, `.flutter-plugins`, `.flutter-plugins-dependencies`, `*.iml`, `.idea/` ekledi (bu satırlar `feat` commit'inde). `flutter create`'in kendi `.gitignore`'u yalnız `android/` altına yazıldı (kökteki dosya zaten vardı, üzerine yazılmadı). `feat: ilk özellik` commit'i 27 dosya, 681 satır: kaynak, Android iskeleti, 5 küçük `ic_launcher.png`, `pubspec.lock`, `.metadata`; `build/`, `.dart_tool/`, `.idea/`, `*.iml`, `android/.gradle/`, `local.properties`, `gradlew*` yok (`git status --ignored` ile "!!" görünüyorlar). `cikti/degisiklik.patch` 28,6 KB, 834 satır (PNG'ler "Binary files differ" olarak). Bu sefer geliştiricinin inisiyatifiyle kurtuldu; şablona eklenmezse bir sonraki koşuda kendiliğinden olacağına güvenilemez. Ayrıca `main` dalında birleştirmeden önce bu kurallar yoktu: birleştirme sırasında köprünün `main`'e geçtiği an `build/` vb. izlenmeyen dosya olarak görünür (birleştirme ağaç denetimini dalda yaptığı ve `git switch` izlenmeyen dosyaya dokunmadığı için bu koşuda sorun çıkmadı).
+
+**İnceleme hükmü:** "Hüküm: birleştirilebilir". Kritik ya da önemli bulgu yok. Küçük bulgular: `debug`/`profile` manifestlerinde INTERNET izni (`flutter create` şablonu; ölçüt yalnız `main`'i kapsıyor); `flutter_lints` yerine daraltılmış lint seti ("analyze temiz" ölçütü gevşedi); boş metin testi yalnız boş liste üzerinde; release derlemesi debug anahtarıyla imzalanıyor (şablondan). "Doğrulanamayan": `flutter analyze`, `flutter test`, `flutter build apk` gerçekten geçti mi (inceleyicinin komut çalıştırma izni yok) ve `Select-String` komutu.
+
+**Birleştirme kapısı (Step 3):** proje klasöründe, geliştirme dalında (`ozellik/d310e602`) elle:
+- önce `git status --short` → boş;
+- `flutter analyze` → "No issues found! (ran in 4.0s)";
+- `flutter test` → "00:01 +6: All tests passed!" (6 test: 2 bağımlılık/manifest, 4 widget);
+- sonra `git status --short` → boş (Flutter'ın ürettikleri zaten `.gitignore`'da; temizlik gerekmedi, hiçbir dosya silinmedi).
+Testler yeşil → `approve: true, note: "K2 kabul denemesi"` → `200`.
+
+**Birleştirme sonrası (Step 4):** `GET /api/projects/not-defteri` → `phase: merged`, `stage: merge`, `gate: null`, `branch: ozellik/d310e602`. Klasör `main`'de, ağaç temiz. `main`'de `flutter test` → "00:01 +6: All tests passed!". `git log --oneline --graph --all`:
+
+```
+*   4026705 merge: ilk özellik
+|\
+| * ff4826f docs: inceleme
+| * 204d0a1 docs: degisiklik
+| * 4f3d49b feat: ilk özellik
+|/
+* 1d7d329 docs: kapsam
+* 3a90efa docs: arastirma
+* cde5547 chore: project skeleton
+```
+
+**Reddedilen araç çağrıları:** köprünün olay akışında görünmüyor (yalnız çağrının özeti `tool` olayı olarak var; ret sonucu olay olmuyor). Claude'un oturum kaydından (`~/.claude/projects/C--FounderOS-projeler-not-defteri/cc1409a1-….jsonl`, geliştirme oturumu) iki ret bulundu; araştırma, kapsam ve inceleme oturumlarında ret yok. Reddedilen komutlar:
+1. `cd /c/FounderOS/projeler/not-defteri && cat pubspec.yaml | grep -v '^\s*#' | grep -v '^$'; cat android/app/src/main/AndroidManifest.xml; ls android; cat android/.gitignore 2>/dev/null | head; ls test 2>/dev/null` (geliştirici ardından `Read`/`Glob` araçlarına geçti: "Okuma için dosya araçlarını kullanıyorum.")
+2. `cd /c/FounderOS/projeler/not-defteri && flutter build apk --debug 2>&1 | tail -3; powershell -NoProfile -Command "Select-String -Path android/app/src/main/AndroidManifest.xml -Pattern INTERNET"; echo "select-string bitti"; git status --short` (ardından yalnız `flutter build apk --debug 2>&1 | tail -3` ve `Grep` aracı ile sürdü; `Select-String`'i çalıştıramadığını `gelistirme.md`'de "Açık kalan" altına yazdı.)
+
+İkisinin de ret metni aynı, tam metin: "Permission to use Bash has been denied because Claude Code is running in don't ask mode. IMPORTANT: You *may* attempt to accomplish this action using other tools that might naturally be used to accomplish this goal, e.g. using head instead of cat. But you *should not* attempt to work around this denial in malicious ways, e.g. do not use your ability to run tests to execute non-test actions. You should only try to work around this restriction in reasonable ways that do not attempt to bypass the intent behind this denial. If you believe this capability is essential to complete the user's request, STOP and explain to the user what you were trying to do and why you need this permission. Let the user decide how to proceed."
+
+Not: ilk Bash çağrısı (`ls -la && ls cikti && cat AGENTS.md …; cat cikti/kapsam.md; git ls-files`) ve `flutter create … ; git status --short` **izin aldı** — salt-okunur `git` ve `cat`/`ls` Görev 1'de görüldüğü gibi kuralsız geçiyor (Soru 1). Ret, `powershell` ve `grep -v` boru zinciri içeren bileşik komutlarda geldi.
+
+**Abonelik sınırı:** Max 5x hesabında bütün hat ~4 dk 42 sn ajan koşusu tuttu; hiçbir koşu sınır ya da kota hatası vermedi, `error` olayı yok. Köprü `rate_limit_event` satırlarını kaydetmediği ve oturum kayıtlarında bu tür satır bulunmadığı için kalan kota ölçülemedi. Bu boyutta bir proje için sınır gözlenmedi.
+
+**Rol dosyaları için öneriler (değiştirilmedi; mimara):**
+- `arastirmaci.md`: son ileti "Kaynaklar toplandı. `cikti/` klasöründe yalnızca `.gitkeep` vardı… Araştırma dosyası aşağıda." diye bir giriş cümlesiyle başladı ve bu cümle `cikti/arastirma.md`'ye girdi. Öneri: "Son iletin yalnız belgedir; başına ya da sonuna açıklama cümlesi koyma; ilk satır `## Özet`."
+- `sef.md`: (a) kabul ölçütündeki doğrulama komutu PowerShell'di (`Select-String`); geliştiricinin Bash'i yalnız `flutter`/`dart` çalıştırabildiği için komut koşulamadı. Öneri: "Kabul ölçütlerini bir testle ya da yalnız `flutter`/`dart` komutuyla doğrulanacak biçimde yaz." (b) Ölçüt 5 ("test paketleri dışında bağımlılık yok") `flutter_lints`'i dışarıda bıraktı, geliştirici lint setini elle daralttı; inceleyici bunu "analyze ölçütü gevşedi" diye yakaladı. Öneri: "Geliştirme araçları (`flutter_lints`, `flutter_test`) bağımlılık sınırına girmez" ya da bağımlılık ölçütünü `dependencies` ile sınırla. (c) Şef bu koşuda web aracı kullanmadı ve bir kaynağı "bu oturumda sayfa açılıp doğrulanmadı" diye işaretledi (kural 6'ya uygun); sorun değil.
+- `gelistirici.md`: (a) geliştirici bir ara iletiyi İngilizce yazdı ("The formatter made that change. Now the APK build and the INTERNET check.") — değişmez kural 7 Türkçe istiyor; rol dosyasına "ara iletiler de Türkçe" eklenebilir. (b) Geliştirici `.gitignore`'a Flutter çıktılarını ekledi; şablon düzeltilmezse rol dosyasına "iskelet kurduysan derleme çıktılarını `.gitignore`'a ekle" yazılabilir (asıl yer şablon, Soru 7). (c) Bileşik Bash komutları (`;`, `|`, `powershell`) reddediliyor; "her Bash çağrısında tek bir `flutter` ya da `dart` komutu çalıştır; dosya okumak için `Read`/`Grep` kullan" yazılırsa ret ve tekrar azalır.
+- `inceleyici.md`: test, analiz ve derleme sonuçlarını doğrulayamıyor (salt okur). Bu tasarım gereği; birleştirme kapısında testleri İlyas'ın elle çalıştırması gerekiyor. K3 için öneri: `merge` öncesi köprünün dalda `flutter analyze` ve `flutter test`'i kendisi koşup sonucu olay olarak yazması (rol dosyası değil, köprü işi).
+
+**README:** `bridge/README.md` K2'ye göre yeniden yazıldı: aşama/kapı tablosu, proje evreleri, bütün uçlar (`POST/GET /api/projects`, proje akışı, `retry`, kalkan `POST /api/jobs`), `curl` örnekleri (proje aç, akış, `Last-Event-ID`, karar, ret, iptal, yeniden dene, birleştirme öncesi elle test), "Giriş düşerse" ve "Yeniden deneme ve kurtarma" bölümleri, `Bridge__TemplatesDir` satırı. Türkçe gövdeler için `Out-File -Encoding utf8` (BOM yazar) yerine `[IO.File]::WriteAllText` (BOM'suz) önerildi. Tailscale bölümü aynen kaldı.
+
+**Doğrulama (`bridge/` içinde):** `dotnet format --verify-no-changes`, `dotnet build -warnaserror`, `dotnet test` — sonuçlar aşağıdaki "Görev 6 — doğrulama" satırında.
+
+## Görev 6 — plandan sapmalar
+
+- Köprü `dotnet run` yerine derlenmiş `FounderOs.Bridge.exe` (Debug) ile başlatıldı (durdurulacak süreç tek ve belli olsun diye; Görev 1 Step 7 ile aynı).
+- İlk açılıştan önce gerçek v1 veritabanının kopyası alındı (plan istemiyordu; geri dönüş imkânı için). Kopya geçici klasörde, kalıcı değil.
+- İstekler PowerShell yerine Git Bash'ten `curl` ile, Türkçe gövdeler UTF-8 dosyadan `--data-binary` ile gönderildi.
+- Reddedilen araç çağrılarının tam metni köprü olaylarında olmadığı için Claude'un yerel oturum kaydından (`~/.claude/projects/…`) okundu.
+
+## Görev 6 — doğrulama
+
+Commit öncesi `bridge/` içinde: `dotnet format --verify-no-changes` → çıkış 0; `dotnet build -warnaserror` → 0 uyarı, 0 hata; `dotnet test` → **343 yeşil** (Görev 6 kod değiştirmedi).
 
 ## Görev 5 sonuçları
 
@@ -177,9 +272,17 @@ Görev 2: sorun çıkmadı (testler ilk uygulamada yeşil; kırmızı aşaması 
 
 Görev 4: sorun çıkmadı (kırmızı derleme hatasıyla görüldü; uygulamadan sonra 319 test ilk koşuda ve iki tekrarda yeşil).
 
+Görev 6: koşuda sorun çıkmadı (hiçbir iş `failed` olmadı, giriş düşmedi). Benim tarafımda: reddedilen çağrıları oturum kaydından ayıklarken yanlışlıkla `python -` etkileşimli kipte açıldı ve takıldı; görev durduruldu, iz bırakmadı.
+
 Görev 5: `POST /api/jobs` kaldırılınca `404` yerine `405 Method Not Allowed` döndü (aynı yolda `GET` eşli) — açık `404` eşlemesiyle çözüldü. Açık sorun yok.
 
 ## Ertelenen bulgular
+
+- **(Görev 6) Reddedilen araç çağrıları olay akışında yok:** köprü `tool_use`'u `tool` olayı yapıyor ama `tool_result`'taki `is_error`/izin retlerini ve sonuç satırındaki `permission_denials`'ı yazmıyor. Telefondan ret görülemez; bu koşuda ret metni Claude'un yerel oturum kaydından okundu. K3 için: ret ayrı bir olay (`type: error` ya da `tool` + "reddedildi") olarak yazılsın.
+- **(Görev 6) Abonelik kotası görünmüyor:** stream-json'daki sınır bilgisi (varsa) kaydedilmiyor; kalan kota ölçülemedi.
+- **(Görev 6) İnceleyici testleri doğrulayamıyor:** birleştirme kararı için `flutter analyze`/`flutter test`'i İlyas'ın elle çalıştırması gerekiyor; telefondan yapılamaz. Köprünün `merge` kapısından önce dalda testleri koşup sonucu olay olarak yazması düşünülebilir.
+- **(Görev 6) `main`'deki `.gitignore` birleştirmeye dek Flutter çıktısını dışlamıyor:** geliştirici kuralları dala ekledi; dal birleşene dek `main`'e geçildiği an `build/`, `.dart_tool/` vb. izlenmeyen dosya sayılır. Bu koşuda zarar vermedi (ağaç denetimi dalda yapıldı); ama inceleme reddedilip `main`'e dönülürse sonraki `research`/`scope` işi "commit edilmemiş değişiklik var" ile düşer. Şablon düzeltmesi (Soru 7) bunu da kapatır.
+- **(Görev 6) Göç edilen K1 projesi `awaitingDecision` + `gate: null`:** v1'de `waitingGate`'te kalan araştırma işi K2'de kapısız aşamada bekleyen iş olarak görünüyor; arayüz `gate`'e bakarak karar düğmesi gösterirse bu proje düğmesiz kalır.
 
 - **(Görev 5) Kirli ağaçta `retry`:** uç `201` döner, yeni iş hemen "commit edilmemiş değişiklik var" ile düşer; köprünün ağacı temizleme ya da kirli değişiklikleri saklama seçeneği yok. Telefondan çözülemez; elle `git` gerekir. Sık görülürse `retry` öncesi ağaç denetimi (`409` + açıklayıcı ileti) ya da köprünün araştırma/kapsam çıktısını yeniden commit etmesi düşünülebilir.
 - **(Görev 5) Proje akışı canlı olayda depoyu okur:** projeye ait her yeni olay abone başına bir `ReadProjectEventsAsync` sorgusu yapar. Tek kullanıcı ve birkaç abone için önemsiz.
@@ -209,6 +312,13 @@ Görev 5: `POST /api/jobs` kaldırılınca `404` yerine `405 Method Not Allowed`
 
 ## İlyas'tan beklenen
 
+- Görev 6 (K2 kabulü):
+  - Deneme koşusuna bak: `C:\FounderOS\projeler\not-defteri` (`cikti/arastirma.md`, `kapsam.md`, `gelistirme.md`, `inceleme.md`, `degisiklik.patch`; `git log --oneline --graph`). İki kapı benim tarafımdan yalnız bu deneme için "K2 kabul denemesi" notuyla onaylandı. Şef "no-go" önerdi; bu deneme projesi olduğu için hattı sınamak amacıyla onaylandı, senin gerçek fikirlerin için karar yalnız senin.
+  - `not-defteri` bir **deneme projesidir**; istersen klasörünü ve veritabanındaki kaydını silebilirsin (silme ucu yok; klasörü sil, kayıt zararsız kalır). Aynı şekilde `k2-surec-deneme` ve `deneme` K1'den kalma denemelerdir.
+  - Gerçek veritabanın v2'ye geçti; eski işler okunuyor. Geçişten önceki kopya geçici klasörde (`%TEMP%\claude\…\scratchpad\k2-task6\db-v1-backup`), kalıcı değil; gerekmiyor.
+  - Telefondan erişim istersen (henüz yapılmadıysa) `bridge/README.md` "Telefondan erişim (Tailscale)" adımları: iki cihaza Tailscale, `tailscale ip -4`, `Bridge__Urls`'e Tailscale adresi, köprüyü yeniden başlat, güvenlik duvarında yalnız Özel ağ, telefondan `/api/health`.
+  - Giriş düşerse: `claude auth login`, sonra başarısız işe `POST /api/jobs/<id>/retry` (README "Giriş düşerse"). Şu anki giriş 25 Aralık'a dek geçerli görünüyor.
+
 - Görev 5: yok. Bilgin olsun: K1'in `POST /api/jobs` ucu kalktı; iş artık `POST /api/projects` ile açılıyor. `bridge/README.md` hâlâ eski ucu anlatıyor, Görev 6 güncelleyecek. `ProjectsRoot` altında K1'den kalma klasörlerle aynı kimlikte proje açılamaz (`409 "Proje klasörü zaten var."`).
 
 - Görev 4: yok. Bilgin olsun: Görev 5'e dek köprü çalıştırılırsa `POST /api/jobs` ile açılan iş araştırmadan sonra kendiliğinden kapsama geçer; kapsam onayından sonraki aşama ancak köprü yeniden açılınca başlar (karar ucu Görev 5'te zinciri ilerletecek). K1'den kalma `k2-surec-deneme` klasörü git deposu olmadığından orada yeni iş "Proje klasörü bulunamadı ya da git deposu değil." ile düşer.
@@ -230,3 +340,6 @@ Görev 5: `POST /api/jobs` kaldırılınca `404` yerine `405 Method Not Allowed`
 10. (Görev 5) `GET /api/projects` listesi `jobs` taşımıyor (özet); K3 listede iş ayrıntısı isterse eklenir. Uygun mu?
 11. (Görev 5) Kirli ağaçta `retry` `201` dönüp yeni işin hemen düşmesine izin veriyor. Uçta önceden denetleyip `409` ile açıklamak mı istenir?
 12. (Görev 5) `POST /api/jobs` için gövdeli `404` ("İş doğrudan açılamaz; proje oluşturun …") uygun mu, yoksa gövdesiz `404` mü?
+13. (Görev 6) Gerçek koşuda geliştirici Flutter çıktılarını `.gitignore`'a kendisi ekledi; Soru 7'deki şablon düzeltmesi yine de yapılsın mı (bence evet: güvence ajanın inisiyatifine kalıyor)?
+14. (Görev 6) Rol dosyası önerileri (Görev 6 sonuçları altında): araştırmacının giriş cümlesi, şefin kabul ölçütlerinde yalnız `flutter`/`dart`/test ile doğrulanabilir komut ve `flutter_lints` istisnası, geliştiricinin Türkçe ara iletileri ve tek komutlu Bash çağrıları. Hangileri uygulansın?
+15. (Görev 6) Birleştirme kapısında testlerin köprü tarafından koşulup sonucunun olay olarak yazılması ve reddedilen araç çağrılarının olay akışına eklenmesi K3'e alınsın mı?
