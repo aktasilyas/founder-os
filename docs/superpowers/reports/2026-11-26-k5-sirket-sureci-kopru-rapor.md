@@ -1,11 +1,11 @@
 # K5 şirket süreci (köprü) — rapor
 
 ## Durum
-Sürüyor. Görev 1-4 bitti.
+Sürüyor. Görev 1-5 bitti.
 
 ## Kaldığı yer
-- Son biten görev: Görev 4 (`feat(bridge): document parsers, quality gate and fix budget`).
-- Sıradaki görev: Görev 5 (kuruluş aşaması, görev tanımı, "düzelt" kararı).
+- Son biten görev: Görev 5 (`feat(bridge): plan and spec stages, revise decision`, `fix(bridge): reject revise on legacy gates`).
+- Sıradaki görev: Görev 6 (özellik döngüsü, düzeltme turları, kendiliğinden birleştirme), mimarın ekiyle başlar.
 - Yarım kalan iş: yok.
 
 ## Görev notları
@@ -58,7 +58,7 @@ Sürüyor. Görev 1-4 bitti.
 - Görev 4 incelemesinden (küçük, kod değişmedi): `Pubspec.Packages` yalnız iki boşluk girintili anahtarları okur (plan böyle; `flutter create` ve `pub add` iki boşluk yazar). `ReviewDocuments` `**Hüküm:**` gibi kalın yazılmış satırı tanımaz; hüküm okunamaz ve iş kapıya gider (güvenli yön). `Markdown.Section` `#1 öncelik` gibi boşluksuz satırı başlık sayar (plan `##Öneri` eşleşsin diye istiyor). `DecisionLog` tarihi işin `UpdatedAt` değerinin kayıtlı ofsetiyle yazar; UTC ise 21:00'den sonraki karar önceki güne düşer.
 
 ## İlyas'tan beklenen
-- Şimdilik yok.
+- Makinede çalışan eski köprü sürecini durdur (Görev 5 Step 1). Ajanın bu süreci durdurma izni yoktu. Rol dosyaları artık yeni sürümde, ama süreç eski kodla çalışıyor; yeni bir koşu başlamadan önce durdurulmalı. Görev 8 köprüyü yeni kodla başlatacak.
 
 ## Mimara sorular
 - `cupertino_icons`: `flutter create` bu paketi `dependencies` altına ekliyor. `QualityGate`'in paket istisnaları yalnız `flutter`, `flutter_test`, `flutter_localizations`, `flutter_lints`. Denemedeki mimar `cupertino_icons`'ı `## Bağımlılıklar` altına kendisi yazdı (`- \`cupertino_icons\`: \`flutter create\` bunu varsayılan olarak ekliyor…`), bu yüzden sorun çıkmadı. Mimar yazmazsa ilk özellik "Onaylı olmayan paket: cupertino_icons." nedeniyle kendiliğinden birleşmez. İstisna listesine eklemek mi, `mimar-plan.md`'ye bir cümle mi? Plana uydum, kodda istisna eklemeyeceğim.
