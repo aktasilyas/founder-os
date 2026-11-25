@@ -1,0 +1,52 @@
+import 'package:founder_os/domain/team/team_job.dart';
+import 'package:founder_os/domain/team/team_project.dart';
+import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/status_tag.dart';
+
+/// Aşamanın görünen adı; bilinmeyen "Bilinmiyor".
+String stageName(AppLocalizations l, TeamStage stage) => switch (stage) {
+  TeamStage.research => l.teamStageResearch,
+  TeamStage.scope => l.teamStageScope,
+  TeamStage.develop => l.teamStageDevelop,
+  TeamStage.verify => l.teamStageVerify,
+  TeamStage.review => l.teamStageReview,
+  TeamStage.merge => l.teamStageMerge,
+  TeamStage.unknown => l.teamUnknown,
+};
+
+/// Ajan adının görünen karşılığı; bilinmeyen ad olduğu gibi döner.
+String agentName(AppLocalizations l, String agent) => switch (agent) {
+  'arastirmaci' => l.teamAgentResearcher,
+  'sef' => l.teamAgentChief,
+  'gelistirici' => l.teamAgentDeveloper,
+  'inceleyici' => l.teamAgentReviewer,
+  'kopru' => l.teamAgentBridge,
+  'kullanici' => l.teamAgentUser,
+  _ => agent,
+};
+
+/// Evre etiketi: metin ve ton (K3-EKRANLAR başlık bölümü).
+(String, StatusTone) phaseTag(
+  AppLocalizations l,
+  TeamPhase phase,
+  TeamStage stage,
+) => switch (phase) {
+  TeamPhase.working => (
+    l.teamPhaseWorking(stageName(l, stage)),
+    StatusTone.research,
+  ),
+  TeamPhase.awaitingDecision => (l.teamPhaseAwaitingDecision, StatusTone.hold),
+  TeamPhase.failed => (l.teamPhaseFailed, StatusTone.noGo),
+  TeamPhase.stopped => (l.teamPhaseStopped, StatusTone.neutral),
+  TeamPhase.merged => (l.teamPhaseMerged, StatusTone.go),
+  TeamPhase.unknown => (l.teamUnknown, StatusTone.neutral),
+};
+
+/// "az önce", "3 dk önce", "2 sa önce", "4 gün önce". Gelecek zaman "az önce".
+String agoText(AppLocalizations l, DateTime then, DateTime now) {
+  final diff = now.difference(then);
+  if (diff.inMinutes < 1) return l.teamAgoNow;
+  if (diff.inHours < 1) return l.teamAgoMinutes(diff.inMinutes);
+  if (diff.inDays < 1) return l.teamAgoHours(diff.inHours);
+  return l.teamAgoDays(diff.inDays);
+}

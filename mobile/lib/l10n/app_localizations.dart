@@ -940,7 +940,7 @@ abstract class AppLocalizations {
   /// **'Hataları kopyala'**
   String get copyIssues;
 
-  /// A6: son içe aktarma yöntemini yeniden çalıştırır.
+  /// Yeniden deneme düğmesi.
   ///
   /// In tr, this message translates to:
   /// **'Yeniden dene'**
@@ -1395,6 +1395,204 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'{status} · az önce denendi'**
   String settingsStatusTried(String status);
+
+  /// P1 başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Projeler'**
+  String get projectsTitle;
+
+  /// P1 artı düğmesi ipucu, boş durum düğmesi ve P2 başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni proje'**
+  String get projectsNew;
+
+  /// P1 boş durum.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz proje yok.'**
+  String get projectsEmpty;
+
+  /// Köprü adresi ya da belirteci yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Köprü bağlantısı kurulmadı.'**
+  String get bridgeNotConfigured;
+
+  /// Köprü 401 döndü.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belirteç geçersiz, yeniden eşleştir'**
+  String get bridgeUnauthorized;
+
+  /// Ayarlar'a götüren düğme.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ayarlara git'**
+  String get goToSettings;
+
+  /// Göreli zaman: bir dakikadan az.
+  ///
+  /// In tr, this message translates to:
+  /// **'az önce'**
+  String get teamAgoNow;
+
+  /// Göreli zaman: dakika.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} dk önce'**
+  String teamAgoMinutes(int count);
+
+  /// Göreli zaman: saat.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} sa önce'**
+  String teamAgoHours(int count);
+
+  /// Göreli zaman: gün.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} gün önce'**
+  String teamAgoDays(int count);
+
+  /// P1 kart alt satırı: son aşama ve son olayın zamanı.
+  ///
+  /// In tr, this message translates to:
+  /// **'{stage} · {when}'**
+  String projectSubtitle(String stage, String when);
+
+  /// No description provided for @teamStageResearch.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırma'**
+  String get teamStageResearch;
+
+  /// No description provided for @teamStageScope.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapsam'**
+  String get teamStageScope;
+
+  /// No description provided for @teamStageDevelop.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geliştirme'**
+  String get teamStageDevelop;
+
+  /// No description provided for @teamStageVerify.
+  ///
+  /// In tr, this message translates to:
+  /// **'Doğrulama'**
+  String get teamStageVerify;
+
+  /// No description provided for @teamStageReview.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnceleme'**
+  String get teamStageReview;
+
+  /// No description provided for @teamStageMerge.
+  ///
+  /// In tr, this message translates to:
+  /// **'Birleştirme'**
+  String get teamStageMerge;
+
+  /// Bilinmeyen aşama ya da evre.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bilinmiyor'**
+  String get teamUnknown;
+
+  /// No description provided for @teamAgentResearcher.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırmacı'**
+  String get teamAgentResearcher;
+
+  /// No description provided for @teamAgentChief.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şef'**
+  String get teamAgentChief;
+
+  /// No description provided for @teamAgentDeveloper.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geliştirici'**
+  String get teamAgentDeveloper;
+
+  /// No description provided for @teamAgentReviewer.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnceleyici'**
+  String get teamAgentReviewer;
+
+  /// No description provided for @teamAgentBridge.
+  ///
+  /// In tr, this message translates to:
+  /// **'Köprü'**
+  String get teamAgentBridge;
+
+  /// No description provided for @teamAgentUser.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sen'**
+  String get teamAgentUser;
+
+  /// Evre etiketi: iş sürüyor.
+  ///
+  /// In tr, this message translates to:
+  /// **'{stage} sürüyor'**
+  String teamPhaseWorking(String stage);
+
+  /// No description provided for @teamPhaseAwaitingDecision.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kararını bekliyor'**
+  String get teamPhaseAwaitingDecision;
+
+  /// No description provided for @teamPhaseFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Takıldı'**
+  String get teamPhaseFailed;
+
+  /// No description provided for @teamPhaseStopped.
+  ///
+  /// In tr, this message translates to:
+  /// **'Durduruldu'**
+  String get teamPhaseStopped;
+
+  /// No description provided for @teamPhaseMerged.
+  ///
+  /// In tr, this message translates to:
+  /// **'Birleştirildi'**
+  String get teamPhaseMerged;
+
+  /// No description provided for @newProjectName.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ad'**
+  String get newProjectName;
+
+  /// No description provided for @newProjectIdea.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fikir'**
+  String get newProjectIdea;
+
+  /// P2 fikir alanı karakter sayacı.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} / {max}'**
+  String newProjectCounter(int count, int max);
+
+  /// P2 gönder düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ekibe ver'**
+  String get newProjectSubmit;
 }
 
 class _AppLocalizationsDelegate

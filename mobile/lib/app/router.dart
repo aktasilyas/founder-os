@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/presentation/brief/brief_screen.dart';
 import 'package:founder_os/presentation/ideas/decided_ideas_screen.dart';
@@ -8,6 +8,7 @@ import 'package:founder_os/presentation/ideas/ideas_screen.dart';
 import 'package:founder_os/presentation/settings/settings_screen.dart';
 import 'package:founder_os/presentation/shell/home_shell.dart';
 import 'package:founder_os/presentation/shell/not_ready_screen.dart';
+import 'package:founder_os/presentation/team/projects_screen.dart';
 import 'package:go_router/go_router.dart';
 
 /// Alt gezinmesi olan ekranlar kabuğun içinde, olmayanlar (A3 detay, A8 dosya,
@@ -37,9 +38,15 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          _branch('/projeler', (_) => const NotReadyScreen()),
+          _branch('/projeler', (_) => const ProjectsScreen()),
           _branch('/ayarlar', (_) => const SettingsScreen()),
         ],
+      ),
+      // Görev 6 (P3 proje detayı) bu yer tutucuyu gerçek ekranla değiştirir.
+      GoRoute(
+        path: '/proje/:id',
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const Scaffold(body: NotReadyScreen()),
       ),
       GoRoute(
         path: '/fikir/:id',

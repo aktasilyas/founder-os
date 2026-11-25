@@ -4,6 +4,9 @@ import 'package:founder_os/app/app.dart';
 import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/domain/ideas/violation.dart';
+import 'package:founder_os/domain/team/team_errors.dart';
+import 'package:founder_os/domain/team/team_job.dart';
+import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/brief/brief_screen.dart';
 import 'package:founder_os/presentation/brief/widgets/brief_section.dart';
@@ -14,6 +17,7 @@ import 'package:founder_os/presentation/theme/app_theme.dart';
 
 import '../support/app_harness.dart';
 import '../support/brief_fixture.dart';
+import '../support/team_projects.dart';
 
 // Figma çerçevesindeki an: 24 Kasım, yerel 21:05 (A3'te havuza giriş 1 saat
 // önce, 20:05). Yerel duvar saatinden kurulur; çizilen saat ve günler makinenin
@@ -462,6 +466,131 @@ void main() {
     await expectLater(
       find.byType(FounderOsApp),
       matchesGoldenFile('P5-eslestir.png'),
+    );
+    await h.dispose(tester);
+  });
+  Future<AppHarness> projectsOpen(
+    WidgetTester tester, {
+    List<TeamProjectSummary> projects = const [],
+    TeamFailure? failure,
+  }) async {
+    final h = AppHarness(_now);
+    h.team
+      ..projects = projects
+      ..listFailure = failure;
+    await h.pump(tester, topInset: _statusBar);
+    await tester.tap(find.text(l.navProjects));
+    await tester.pumpAndSettle();
+    return h;
+  }
+
+  _golden('P1 · Projeler', (tester) async {
+    final h = await projectsOpen(
+      tester,
+      projects: [
+        summary(
+          'sayac',
+          name: 'Sayaç',
+          idea: 'Tek ekranlı bir sayaç: artır, azalt, sıfırla.',
+          stage: TeamStage.develop,
+          createdAt: _now.subtract(const Duration(hours: 3)),
+          lastEventAt: _now.subtract(const Duration(minutes: 12)),
+        ),
+        summary(
+          'not-defteri',
+          name: 'Not Defteri',
+          idea:
+              'Tek ekranlı basit bir not defteri: not ekle, listele, sil. '
+              'Veriler telefonda kalır, hesap ya da senkron yoktur.',
+          phase: TeamPhase.awaitingDecision,
+          stage: TeamStage.scope,
+          createdAt: _now.subtract(const Duration(hours: 5)),
+          lastEventAt: _now.subtract(const Duration(minutes: 3)),
+        ),
+        summary(
+          'fatura',
+          name: 'Fatura Takibi',
+          idea: 'Serbest çalışanlar için fatura ve tahsilat takibi.',
+          phase: TeamPhase.failed,
+          stage: TeamStage.verify,
+          createdAt: _now.subtract(const Duration(days: 1)),
+          lastEventAt: _now.subtract(const Duration(hours: 2)),
+        ),
+        summary(
+          'hesap',
+          name: 'Hesap Makinesi',
+          idea: 'Basit dört işlem hesap makinesi.',
+          phase: TeamPhase.merged,
+          stage: TeamStage.merge,
+          createdAt: _now.subtract(const Duration(days: 4)),
+          lastEventAt: _now.subtract(const Duration(days: 2)),
+        ),
+      ],
+    );
+    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('P1.png'));
+    await h.dispose(tester);
+  });
+
+  _golden('P1 · Boş', (tester) async {
+    final h = await projectsOpen(tester);
+    await expectLater(
+      find.byType(FounderOsApp),
+      matchesGoldenFile('P1-bos.png'),
+    );
+    await h.dispose(tester);
+  });
+
+  _golden('P1 · Köprüye ulaşılamadı', (tester) async {
+    final h = await projectsOpen(tester, failure: const Unreachable());
+    await expectLater(
+      find.byType(FounderOsApp),
+      matchesGoldenFile('P1-ulasilamadi.png'),
+    );
+    await h.dispose(tester);
+  });
+
+  _golden('P2 · Yeni proje', (tester) async {
+    final h = await projectsOpen(tester);
+    await tester.tap(find.byTooltip(l.projectsNew));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('new-project-name')),
+      'Not Defteri',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('new-project-idea')),
+      'Tek ekranlı basit bir not defteri: not ekle, listele, sil.',
+    );
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('P2.png'));
+    await h.dispose(tester);
+  });
+
+  _golden('P2 · Sınır', (tester) async {
+    final h = await projectsOpen(tester);
+    h.team.createFailures.add(
+      const Rejected(
+        'En çok 2 aktif proje olabilir.',
+        rule: 'activeProjects',
+        activeNames: ['Not Defteri', 'Sayaç'],
+      ),
+    );
+    await tester.tap(find.byTooltip(l.projectsNew));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('new-project-name')),
+      'Fatura Takibi',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('new-project-idea')),
+      'Serbest çalışanlar için fatura takibi.',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('new-project-submit')));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(FounderOsApp),
+      matchesGoldenFile('P2-sinir.png'),
     );
     await h.dispose(tester);
   });

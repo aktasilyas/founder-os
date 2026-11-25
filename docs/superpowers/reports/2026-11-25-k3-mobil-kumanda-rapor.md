@@ -4,8 +4,8 @@
 Sürüyor.
 
 ## Kaldığı yer
-- Son biten görev: Görev 4 (Ayarlar ekranı; commit: bkz. git log, `feat(mobile-ui): settings screen with bridge pairing`).
-- Sıradaki görev: Görev 5.
+- Son biten görev: Görev 5 (Projeler listesi ve yeni proje; commit: bkz. git log, `feat(mobile-ui): projects list and new project sheet`).
+- Sıradaki görev: Görev 6.
 - Yarım kalan iş: yok.
 
 ## Görev notları
@@ -42,11 +42,25 @@ Sürüyor.
 - Test desteği: `test/support/fake_team.dart` (sahte kapı + bellek içi depo); `AppHarness` bunları bağlar (`h.team`, `h.settings`), böylece `/ayarlar` sekmesi kabuk testlerinde çalışır.
 - Görev 4 düzeltmesi (`fix(mobile-ui): settings pairing guards`): Eşleştir/Dene için uçuş içi koruma (çift dokunuş tek alt sayfa), `check()` busy'yi ilk await'ten önce kurar ve try/finally ile takılmaz, bilinmeyen hatalar ulaşılamadı yoluna gider; adres başka değere değişince belirteç silinir (durum Eşleştirilmedi). `pair_sheet` tutamacı (36) ve `letterSpacing: 4` için uygun tema değeri yok, olduğu gibi bırakıldı.
 
+### Görev 5
+- Kırmızı: `flutter test test/presentation/team` -> 22 test düştü (ekran, sayfa ve ARB metinleri yok; yönlendirme `/projeler` hâlâ NotReady). Yeşil: 22 yeni test; tam kapı: biçim, analiz (0), 496 test, `tool/audit.sh` temiz, debug APK.
+- Liste `projectsProvider` (autoDispose, `sortForList`); aşağı çekme `invalidate` + bekleme. Hata ekranları: `NotConfigured` ve `Unauthorized` iletisi + "Ayarlara git" (`/ayarlar`), `Unreachable` `LoadFailure` + ipucu + "Yeniden dene", diğerleri `LoadFailure`.
+- P2: kimlik çakışması yalnız `rule != activeProjects` ve ileti "Bu kimlikle bir proje zaten var." iken `-2..-5` ile denenir (5 deneme). Sınır yanıtı `showRuleSheet` ile (`K2Violation` kalıbı) açılır; gerekçeyle aşma isteği yalnız kullanıcı dokunuşuyla, aynı kimlik döngüsüyle gider. Çift dokunuş `_busy` ile tek istek.
+- `showRuleSheet`'e isteğe bağlı `titleOverride`, `details` (ad listesi) ve `cancelLabel` eklendi; mevcut çağrılar değişmedi.
+- Göreli zaman: ortak biçimlendirici yoktu; `agoText` (`team_text.dart`) ARB'li "az önce / N dk / N sa / N gün önce".
+- Test desteği: `FakeTeamGateway` (`projects`, `createCalls`, `createFailures`), `test/support/team_projects.dart`, `router_location.dart` (itilen rota dahil en üstteki yol).
+- `/proje/:id` için yer tutucu rota (NotReady) `router.dart`'ta; Görev 6 gerçek ekranla değiştirir.
+
 ## Ekranlar: K3-EKRANLAR'dan farklar
 | Ekran | Fark | Neden |
 |---|---|---|
 | P5 Ayarlar | Eskizdeki "Durum" satırı düz metin; geçersiz adres için yeni metin "Adres http:// ya da https:// ile başlamalı." (metin K3-EKRANLAR'da yok, kural orada var); "Eşleşmeyi kaldır" yalnız eşleşmişken düğme olarak altta | metin eksiği; düğmenin yeri belirtilmemişti |
 | P5-eslestir (alt sayfa) | Başlık yok, yönerge metni alt sayfanın başında; kod alanı "Kod" etiketli, 6 hane ile sınırlı | eskiz yalnız yönerge, alan ve düğme sayıyor |
+| P1 Projeler | Başlık `ScreenHeader` değil düz `titleXl` (sekme ekranı, geri düğmesi yok; Ayarlar ile aynı); artı düğmesi 48×48 beyaz yuvarlak | ScreenHeader geri düğmeli |
+| P1-bos | Birincil düğme ortalı, içeriğe göre dar | tarif genişlik vermiyor |
+| P1-ulasilamadi | `LoadFailure` kendi "Yenile" düğmesini taşır; altında ipucu ve "Yeniden dene" olduğundan iki yeniden deneme düğmesi görünür; `LoadFailure` metni "Bir şey ters gitti (projects)." | tarif LoadFailure + ipucu + "Yeniden dene" diyor; LoadFailure ortak bileşen. Fazlalık sonra sadeleştirilebilir (mimar kararı) |
+| P2 Yeni proje | Alan etiketleri kayan etiket (Ad, Fikir); sayaç sağa yaslı | tema `InputDecoration` |
+| P2-sinir | Başlık köprü iletisi ("En çok 2 aktif proje olabilir."), gövde K2 metni ("Yeni proje için birini duraklat…"), altında adlar; düğmeler "Vazgeç" / "Gerekçeyle aş" | kural sayfası kalıbı; gövde metni tarifte yok |
 
 ## Paketler
 | Paket | Sürüm | Neden | Lisans | Ağ |

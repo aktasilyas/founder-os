@@ -800,4 +800,115 @@ class AppLocalizationsTr extends AppLocalizations {
   String settingsStatusTried(String status) {
     return '$status · az önce denendi';
   }
+
+  @override
+  String get projectsTitle => 'Projeler';
+
+  @override
+  String get projectsNew => 'Yeni proje';
+
+  @override
+  String get projectsEmpty => 'Henüz proje yok.';
+
+  @override
+  String get bridgeNotConfigured => 'Köprü bağlantısı kurulmadı.';
+
+  @override
+  String get bridgeUnauthorized => 'Belirteç geçersiz, yeniden eşleştir';
+
+  @override
+  String get goToSettings => 'Ayarlara git';
+
+  @override
+  String get teamAgoNow => 'az önce';
+
+  @override
+  String teamAgoMinutes(int count) {
+    return '$count dk önce';
+  }
+
+  @override
+  String teamAgoHours(int count) {
+    return '$count sa önce';
+  }
+
+  @override
+  String teamAgoDays(int count) {
+    return '$count gün önce';
+  }
+
+  @override
+  String projectSubtitle(String stage, String when) {
+    return '$stage · $when';
+  }
+
+  @override
+  String get teamStageResearch => 'Araştırma';
+
+  @override
+  String get teamStageScope => 'Kapsam';
+
+  @override
+  String get teamStageDevelop => 'Geliştirme';
+
+  @override
+  String get teamStageVerify => 'Doğrulama';
+
+  @override
+  String get teamStageReview => 'İnceleme';
+
+  @override
+  String get teamStageMerge => 'Birleştirme';
+
+  @override
+  String get teamUnknown => 'Bilinmiyor';
+
+  @override
+  String get teamAgentResearcher => 'Araştırmacı';
+
+  @override
+  String get teamAgentChief => 'Şef';
+
+  @override
+  String get teamAgentDeveloper => 'Geliştirici';
+
+  @override
+  String get teamAgentReviewer => 'İnceleyici';
+
+  @override
+  String get teamAgentBridge => 'Köprü';
+
+  @override
+  String get teamAgentUser => 'Sen';
+
+  @override
+  String teamPhaseWorking(String stage) {
+    return '$stage sürüyor';
+  }
+
+  @override
+  String get teamPhaseAwaitingDecision => 'Kararını bekliyor';
+
+  @override
+  String get teamPhaseFailed => 'Takıldı';
+
+  @override
+  String get teamPhaseStopped => 'Durduruldu';
+
+  @override
+  String get teamPhaseMerged => 'Birleştirildi';
+
+  @override
+  String get newProjectName => 'Ad';
+
+  @override
+  String get newProjectIdea => 'Fikir';
+
+  @override
+  String newProjectCounter(int count, int max) {
+    return '$count / $max';
+  }
+
+  @override
+  String get newProjectSubmit => 'Ekibe ver';
 }

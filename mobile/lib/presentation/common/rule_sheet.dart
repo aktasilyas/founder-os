@@ -28,6 +28,9 @@ Future<String?> showRuleSheet(
   String? researchingTitle,
   VoidCallback? onGoToResearching,
   VoidCallback? onBackToBrief,
+  String? titleOverride,
+  List<String> details = const [],
+  String? cancelLabel,
 }) {
   final l = AppLocalizations.of(context);
   return _showSheet(
@@ -37,6 +40,8 @@ Future<String?> showRuleSheet(
         for (final v in violations)
           _RuleCard(
             violation: v,
+            titleOverride: titleOverride,
+            details: details,
             researchingTitle: v is K1Violation ? researchingTitle : null,
             onGoToResearching: v is K1Violation && onGoToResearching != null
                 ? () {
@@ -55,7 +60,7 @@ Future<String?> showRuleSheet(
       reasonLabel: l.ruleReasonLabel,
       reasonHint: l.ruleReasonHint,
       note: l.ruleOverrideNote,
-      cancelLabel: l.ruleWait,
+      cancelLabel: cancelLabel ?? l.ruleWait,
       confirmLabel: l.ruleOverride,
       startOpen: true,
       warning: true,
@@ -120,12 +125,20 @@ Future<String?> _showSheet(BuildContext context, WidgetBuilder builder) {
 class _RuleCard extends StatelessWidget {
   const _RuleCard({
     required this.violation,
+    this.titleOverride,
+    this.details = const [],
     this.researchingTitle,
     this.onGoToResearching,
     this.onBackToBrief,
   });
 
   final Violation violation;
+
+  /// Köprünün kendi başlık iletisi (K3 sınırı); verilirse kural başlığının yerine geçer.
+  final String? titleOverride;
+
+  /// Başlık altında satır satır listelenen adlar (aktif projeler).
+  final List<String> details;
 
   /// K1: araştırmadaki fikrin adı; verilirse kutuda gösterilir.
   final String? researchingTitle;
@@ -162,7 +175,7 @@ class _RuleCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.inner),
           Text(
-            ruleTitle(l, violation),
+            titleOverride ?? ruleTitle(l, violation),
             style: AppTextStyles.titleM.copyWith(color: c.textPrimary),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -170,6 +183,17 @@ class _RuleCard extends StatelessWidget {
             ruleBody(l, violation),
             style: AppTextStyles.body.copyWith(color: c.textSecondary),
           ),
+          if (details.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.s),
+            for (final name in details)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: Text(
+                  name,
+                  style: AppTextStyles.cardTitle.copyWith(color: c.textPrimary),
+                ),
+              ),
+          ],
           if (related != null) ...[
             const SizedBox(height: AppSpacing.inner),
             _RelatedBox(title: related, onTap: onGoToResearching),

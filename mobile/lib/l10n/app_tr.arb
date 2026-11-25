@@ -1108,5 +1108,123 @@
         "type": "String"
       }
     }
+  },
+  "projectsTitle": "Projeler",
+  "@projectsTitle": {
+    "description": "P1 başlığı."
+  },
+  "projectsNew": "Yeni proje",
+  "@projectsNew": {
+    "description": "P1 artı düğmesi ipucu, boş durum düğmesi ve P2 başlığı."
+  },
+  "projectsEmpty": "Henüz proje yok.",
+  "@projectsEmpty": {
+    "description": "P1 boş durum."
+  },
+  "bridgeNotConfigured": "Köprü bağlantısı kurulmadı.",
+  "@bridgeNotConfigured": {
+    "description": "Köprü adresi ya da belirteci yok."
+  },
+  "bridgeUnauthorized": "Belirteç geçersiz, yeniden eşleştir",
+  "@bridgeUnauthorized": {
+    "description": "Köprü 401 döndü."
+  },
+  "goToSettings": "Ayarlara git",
+  "@goToSettings": {
+    "description": "Ayarlar'a götüren düğme."
+  },
+  "retry": "Yeniden dene",
+  "@retry": {
+    "description": "Yeniden deneme düğmesi."
+  },
+  "teamAgoNow": "az önce",
+  "@teamAgoNow": {
+    "description": "Göreli zaman: bir dakikadan az."
+  },
+  "teamAgoMinutes": "{count} dk önce",
+  "@teamAgoMinutes": {
+    "description": "Göreli zaman: dakika.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teamAgoHours": "{count} sa önce",
+  "@teamAgoHours": {
+    "description": "Göreli zaman: saat.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teamAgoDays": "{count} gün önce",
+  "@teamAgoDays": {
+    "description": "Göreli zaman: gün.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "projectSubtitle": "{stage} · {when}",
+  "@projectSubtitle": {
+    "description": "P1 kart alt satırı: son aşama ve son olayın zamanı.",
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "teamStageResearch": "Araştırma",
+  "teamStageScope": "Kapsam",
+  "teamStageDevelop": "Geliştirme",
+  "teamStageVerify": "Doğrulama",
+  "teamStageReview": "İnceleme",
+  "teamStageMerge": "Birleştirme",
+  "teamUnknown": "Bilinmiyor",
+  "@teamUnknown": {
+    "description": "Bilinmeyen aşama ya da evre."
+  },
+  "teamAgentResearcher": "Araştırmacı",
+  "teamAgentChief": "Şef",
+  "teamAgentDeveloper": "Geliştirici",
+  "teamAgentReviewer": "İnceleyici",
+  "teamAgentBridge": "Köprü",
+  "teamAgentUser": "Sen",
+  "teamPhaseWorking": "{stage} sürüyor",
+  "@teamPhaseWorking": {
+    "description": "Evre etiketi: iş sürüyor.",
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "teamPhaseAwaitingDecision": "Kararını bekliyor",
+  "teamPhaseFailed": "Takıldı",
+  "teamPhaseStopped": "Durduruldu",
+  "teamPhaseMerged": "Birleştirildi",
+  "newProjectName": "Ad",
+  "newProjectIdea": "Fikir",
+  "newProjectCounter": "{count} / {max}",
+  "@newProjectCounter": {
+    "description": "P2 fikir alanı karakter sayacı.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "newProjectSubmit": "Ekibe ver",
+  "@newProjectSubmit": {
+    "description": "P2 gönder düğmesi."
   }
 }

@@ -2,6 +2,7 @@ import 'package:founder_os/domain/team/bridge_settings.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_gateway.dart';
+import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 
 /// Bellek içi ayar deposu; çağrıları sayılır.
@@ -44,6 +45,13 @@ class FakeTeamGateway implements TeamGateway {
   String pairToken = 'gizli-belirtec-123';
   final List<(String, String)> pairCalls = [];
   int listCalls = 0;
+  List<TeamProjectSummary> projects = const [];
+
+  /// `createProject` çağrıları: (id, ad, fikir, gerekçe).
+  final List<(String, String, String, String?)> createCalls = [];
+
+  /// Sıradaki `createProject` çağrıları bunlarla sırayla başarısız olur.
+  final List<TeamFailure> createFailures = [];
 
   @override
   Future<bool> health() async {
@@ -62,7 +70,7 @@ class FakeTeamGateway implements TeamGateway {
   Future<List<TeamProjectSummary>> listProjects() async {
     listCalls++;
     if (listFailure case final f?) throw TeamException(f);
-    return const [];
+    return projects;
   }
 
   @override
@@ -74,7 +82,20 @@ class FakeTeamGateway implements TeamGateway {
     required String name,
     required String idea,
     String? overrideReason,
-  }) => throw UnimplementedError();
+  }) async {
+    createCalls.add((id, name, idea, overrideReason));
+    if (createFailures.isNotEmpty) {
+      throw TeamException(createFailures.removeAt(0));
+    }
+    return TeamProject(
+      id: id,
+      name: name,
+      idea: idea,
+      createdAt: DateTime.utc(2026, 11, 25),
+      phase: TeamPhase.working,
+      stage: TeamStage.research,
+    );
+  }
 
   @override
   Future<void> decide(String jobId, {required bool approve, String? note}) =>
