@@ -91,6 +91,12 @@ abstract final class AppIconSize {
 /// Küçük göstergeler (geçmiş satırı noktası).
 abstract final class AppDot {
   static const double bullet = 5;
+
+  /// D1 durum satırının noktası.
+  static const double status = 10;
+
+  /// D9 bağlantı kartının noktası.
+  static const double link = 12;
 }
 
 /// A5 adımlar kartı: numara dairesi ve adım düğmesinin en küçük genişliği

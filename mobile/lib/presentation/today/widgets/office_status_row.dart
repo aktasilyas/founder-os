@@ -1,0 +1,151 @@
+import 'package:flutter/material.dart';
+import 'package:founder_os/domain/team/activity_text.dart';
+import 'package:founder_os/domain/team/office_state.dart';
+import 'package:founder_os/domain/team/team_event.dart';
+import 'package:founder_os/domain/team/team_job.dart';
+import 'package:founder_os/domain/team/team_project.dart';
+import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/team/activity_l10n.dart';
+import 'package:founder_os/presentation/team/team_text.dart';
+import 'package:founder_os/presentation/theme/app_colors.dart';
+import 'package:founder_os/presentation/theme/app_metrics.dart';
+import 'package:founder_os/presentation/theme/app_text_styles.dart';
+
+/// D1 durum satırının başlığı ve alt yazısı (D-EKRANLAR durum satırı tablosu).
+(String, String) officeStatusText(
+  AppLocalizations l,
+  OfficeState office,
+  TeamProject? focus,
+  List<TeamEvent> events,
+) {
+  final role = office.activeRole;
+  final name = focus?.name ?? '';
+  String withName(String? second) =>
+      second == null || second.isEmpty ? name : l.teamDotPair(name, second);
+  switch (office.mood) {
+    case OfficeMood.agentWorking:
+      final desk = office.desks.where((d) => d.role == role).firstOrNull;
+      final bubble = desk?.bubble;
+      return (
+        l.nowWorking(agentName(l, role ?? '')),
+        withName(bubble == null ? null : activityClause(l, bubble)),
+      );
+    case OfficeMood.bridgeWorking:
+      final activity = focus == null ? null : _bridgeActivity(focus, events);
+      return (
+        l.nowWorking(l.teamAgentBridge),
+        withName(activity == null ? null : activityClause(l, activity)),
+      );
+    case OfficeMood.awaitingDecision:
+      return (
+        role == null
+            ? l.teamPhaseAwaitingDecision
+            : l.officeAwaiting(agentName(l, role)),
+        withName(focus == null ? null : _gateLabel(l, focus)),
+      );
+    case OfficeMood.stuck:
+      return (l.officeStuck, withName(focus == null ? null : _error(focus)));
+    case OfficeMood.idle:
+      return (l.officeIdle, l.officeIdleHint);
+  }
+}
+
+/// Köprünün koşan işinin (doğrulama, birleştirme) son araç olayı, şimdiki
+/// zamanla.
+ActivityText? _bridgeActivity(TeamProject focus, List<TeamEvent> events) {
+  final job = runningJob(focus);
+  if (job == null) return null;
+  TeamEvent? last;
+  for (final e in events) {
+    if (e.type != TeamEventType.tool || e.jobId != job.id) continue;
+    if (last == null || e.globalId > last.globalId) last = e;
+  }
+  return last == null ? null : activityText(last, tense: ActivityTense.present);
+}
+
+String _gateLabel(AppLocalizations l, TeamProject focus) {
+  final merge =
+      focus.gate == 'birlestirme' ||
+      (focus.gate != 'kapsam' &&
+          focus.jobs.isNotEmpty &&
+          focus.jobs.last.stage == TeamStage.review);
+  return merge ? l.teamPhaseGateMerge : l.teamPhaseGateScope;
+}
+
+/// Son işin hatasının ilk dolu satırı.
+String? _error(TeamProject focus) {
+  if (focus.jobs.isEmpty) return null;
+  final error = focus.jobs.last.error ?? '';
+  for (final line in error.split('\n')) {
+    if (line.trim().isNotEmpty) return line.trim();
+  }
+  return null;
+}
+
+/// Ofis kartında sahnenin altındaki satır: renkli nokta, başlık, alt yazı.
+class OfficeStatusRow extends StatelessWidget {
+  const OfficeStatusRow({
+    required this.mood,
+    required this.title,
+    required this.subtitle,
+    super.key,
+  });
+
+  final OfficeMood mood;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final dot = switch (mood) {
+      OfficeMood.agentWorking || OfficeMood.bridgeWorking => c.statusGoFg,
+      OfficeMood.awaitingDecision => c.statusHoldFg,
+      OfficeMood.stuck => c.statusNoGoFg,
+      OfficeMood.idle => c.textMuted,
+    };
+    final titleStyle = AppTextStyles.cardTitle.copyWith(color: c.textPrimary);
+    // Nokta başlığın ilk satırına ortalanır.
+    final lineHeight =
+        MediaQuery.textScalerOf(context).scale(titleStyle.fontSize!) *
+        titleStyle.height!;
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        vertical: AppSpacing.group,
+        horizontal: AppSpacing.m,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: lineHeight,
+            child: Center(
+              child: SizedBox.square(
+                dimension: AppDot.status,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.titleGap),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: titleStyle),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  subtitle,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: c.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

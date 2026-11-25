@@ -7,11 +7,11 @@ import 'package:founder_os/presentation/ideas/idea_detail_screen.dart';
 import 'package:founder_os/presentation/ideas/ideas_screen.dart';
 import 'package:founder_os/presentation/settings/settings_screen.dart';
 import 'package:founder_os/presentation/shell/home_shell.dart';
-import 'package:founder_os/presentation/shell/not_ready_screen.dart';
 import 'package:founder_os/presentation/team/all_steps_screen.dart';
 import 'package:founder_os/presentation/team/document_screen.dart';
 import 'package:founder_os/presentation/team/project_detail_screen.dart';
 import 'package:founder_os/presentation/team/projects_screen.dart';
+import 'package:founder_os/presentation/today/today_screen.dart';
 import 'package:go_router/go_router.dart';
 
 /// Alt gezinmesi olan ekranlar kabuğun içinde, olmayanlar (A3 detay, A8 dosya,
@@ -25,7 +25,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => HomeShell(navigationShell: shell),
         branches: [
-          _branch('/bugun', (_) => const NotReadyScreen()),
+          _branch('/bugun', (_) => const TodayScreen()),
           StatefulShellBranch(
             routes: [
               GoRoute(

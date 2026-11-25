@@ -182,6 +182,10 @@ class FakeTeamGateway implements TeamGateway {
   /// Açık akış var mı (abonelik iptal edilince false).
   bool get streamOpen => _events?.hasListener ?? false;
 
+  /// Şu an dinlenen akış sayısı ve şimdiye dek görülen en büyüğü.
+  int openStreams = 0;
+  int maxOpenStreams = 0;
+
   void Function()? _onConnected;
 
   void emit(TeamEvent event) => _events?.add(event);
@@ -205,10 +209,13 @@ class FakeTeamGateway implements TeamGateway {
     late final StreamController<TeamEvent> c;
     c = StreamController<TeamEvent>(
       onListen: () {
+        openStreams++;
+        if (openStreams > maxOpenStreams) maxOpenStreams = openStreams;
         for (final e in history) {
           if (e.globalId > afterGlobalId) c.add(e);
         }
       },
+      onCancel: () => openStreams--,
     );
     _events = c;
     return c.stream;

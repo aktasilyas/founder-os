@@ -1,0 +1,437 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/team/team_errors.dart';
+import 'package:founder_os/domain/team/team_event.dart';
+import 'package:founder_os/domain/team/team_job.dart';
+import 'package:founder_os/domain/team/team_project.dart';
+import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/team/widgets/stage_segments.dart';
+import 'package:founder_os/presentation/today/today_screen.dart';
+import 'package:founder_os/presentation/today/widgets/office_scene.dart';
+
+import '../../support/app_harness.dart';
+import '../../support/router_location.dart';
+import '../../support/team_details.dart';
+import '../../support/team_projects.dart';
+
+final _now = DateTime.utc(2026, 11, 25, 15, 10);
+
+void main() {
+  final l = lookupAppLocalizations(const Locale('tr'));
+
+  TeamProject notDefteri({TeamJobStatus develop = TeamJobStatus.running}) =>
+      project(
+        jobs: [
+          job('j-research', TeamStage.research, TeamJobStatus.done),
+          job('j-scope', TeamStage.scope, TeamJobStatus.approved),
+          job('j-develop', TeamStage.develop, develop),
+        ],
+      );
+
+  TeamProject fatura({String doc = scopeDoc}) => project(
+    id: 'fatura-takibi',
+    name: 'Fatura Takibi',
+    phase: TeamPhase.awaitingDecision,
+    stage: TeamStage.scope,
+    gate: 'kapsam',
+    jobs: [
+      job('f-research', TeamStage.research, TeamJobStatus.done),
+      job(
+        'f-scope',
+        TeamStage.scope,
+        TeamJobStatus.waitingGate,
+        result: doc,
+        at: _now.subtract(const Duration(minutes: 3)),
+      ),
+    ],
+  );
+
+  TeamProjectSummary notSummary() =>
+      summary('not-defteri', name: 'Not Defteri');
+  TeamProjectSummary faturaSummary() => summary(
+    'fatura-takibi',
+    name: 'Fatura Takibi',
+    phase: TeamPhase.awaitingDecision,
+    stage: TeamStage.scope,
+    gate: 'kapsam',
+    lastEventAt: _now.subtract(const Duration(minutes: 3)),
+  );
+
+  final developing = event(
+    11,
+    jobId: 'j-develop',
+    agent: 'gelistirici',
+    stage: TeamStage.develop,
+    text: 'Bash: flutter test',
+  );
+
+  Future<AppHarness> open(
+    WidgetTester t, {
+    List<TeamProjectSummary> projects = const [],
+    List<TeamProject> details = const [],
+    List<TeamEvent> history = const [],
+    TeamFailure? failure,
+    int? limit = 2,
+    bool disableAnimations = true,
+  }) async {
+    if (disableAnimations) {
+      t.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    }
+    final h = AppHarness(_now);
+    h.team
+      ..projects = projects
+      ..listFailure = failure
+      ..activeLimit = limit
+      ..history.addAll(history);
+    for (final p in details) {
+      h.team.details[p.id] = p;
+    }
+    await h.pump(t);
+    await t.tap(find.text(l.navToday).last);
+    await t.pumpAndSettle();
+    return h;
+  }
+
+  final location = routerLocation;
+
+  Finder officeCard() => find.byKey(const ValueKey('office-card'));
+
+  testWidgets('başlık: tarih, Bugün ve Aktif n/2', (t) async {
+    final h = await open(
+      t,
+      projects: [faturaSummary(), notSummary()],
+      details: [fatura(), notDefteri()],
+    );
+    expect(find.byType(TodayScreen), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(TodayScreen),
+        matching: find.text(l.todayTitle),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(l.projectsActive(2, 2)), findsOneWidget);
+    await h.dispose(t);
+  });
+
+  testWidgets('ajan çalışıyor: durum satırı, alt yazı ve balon', (t) async {
+    final h = await open(
+      t,
+      projects: [notSummary()],
+      details: [notDefteri()],
+      history: [developing],
+    );
+    expect(find.byType(OfficeScene), findsOneWidget);
+    expect(find.text(l.nowWorking(l.teamAgentDeveloper)), findsOneWidget);
+    expect(
+      find.text(l.teamDotPair('Not Defteri', 'testleri çalıştırıyor')),
+      findsOneWidget,
+    );
+    expect(find.text(l.activityTestsRunNow), findsOneWidget);
+    await h.dispose(t);
+  });
+
+  testWidgets('köprü çalışıyor (doğrulama)', (t) async {
+    final verifying = project(
+      stage: TeamStage.verify,
+      jobs: [
+        job('j-develop', TeamStage.develop, TeamJobStatus.done),
+        job('j-verify', TeamStage.verify, TeamJobStatus.running),
+      ],
+    );
+    final h = await open(
+      t,
+      projects: [notSummary()],
+      details: [verifying],
+      history: [
+        event(
+          20,
+          jobId: 'j-verify',
+          agent: 'kopru',
+          stage: TeamStage.verify,
+          text: 'Bash: flutter test',
+        ),
+      ],
+    );
+    expect(find.text(l.nowWorking(l.teamAgentBridge)), findsOneWidget);
+    expect(
+      find.text(l.teamDotPair('Not Defteri', 'testleri çalıştırıyor')),
+      findsOneWidget,
+    );
+    await h.dispose(t);
+  });
+
+  testWidgets('karar bekleniyor: durum satırı, balon ve Senden beklenen', (
+    t,
+  ) async {
+    final h = await open(t, projects: [faturaSummary()], details: [fatura()]);
+    expect(find.text(l.officeAwaiting(l.teamAgentChief)), findsOneWidget);
+    expect(
+      find.text(l.teamDotPair('Fatura Takibi', l.teamPhaseGateScope)),
+      findsOneWidget,
+    );
+    expect(find.text(l.officeWaitingBubble), findsOneWidget);
+    expect(find.text(l.todayPendingTitle), findsOneWidget);
+    expect(
+      find.text(
+        l.pendingWithTime(
+          l.pendingScopeRecommends(l.recommendationWordGo),
+          l.teamAgoMinutes(3),
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(l.todayDecide), findsOneWidget);
+    // Karar bekleyen proje aktif proje kartlarında yok.
+    expect(find.byType(StageSegments), findsNothing);
+
+    await t.tap(find.text(l.todayDecide));
+    await t.pumpAndSettle();
+    expect(location(t), '/proje/fatura-takibi');
+    await h.dispose(t);
+  });
+
+  testWidgets('öneri okunamazsa cümlenin ikinci yarısı düşer', (t) async {
+    final h = await open(
+      t,
+      projects: [faturaSummary()],
+      details: [fatura(doc: 'Kapsam taslağı.')],
+    );
+    expect(
+      find.text(l.pendingWithTime(l.pendingScopeWritten, l.teamAgoMinutes(3))),
+      findsOneWidget,
+    );
+    await h.dispose(t);
+  });
+
+  testWidgets('birleştirme kapısı: inceleyici cümlesi ve hüküm', (t) async {
+    final merge = mergeGateProject();
+    final h = await open(
+      t,
+      projects: [
+        summary(
+          merge.id,
+          name: merge.name,
+          phase: TeamPhase.awaitingDecision,
+          stage: TeamStage.review,
+          gate: 'birlestirme',
+        ),
+      ],
+      details: [merge],
+    );
+    expect(find.text(l.officeAwaiting(l.teamAgentReviewer)), findsOneWidget);
+    expect(
+      find.textContaining(l.pendingReviewRecommends(l.verdictWordMergeable)),
+      findsOneWidget,
+    );
+    await h.dispose(t);
+  });
+
+  testWidgets('takıldı: Ekip takıldı ve hatanın ilk satırı', (t) async {
+    final h = await open(
+      t,
+      projects: [
+        summary(
+          'not-defteri',
+          name: 'Not Defteri',
+          phase: TeamPhase.failed,
+          stage: TeamStage.verify,
+        ),
+      ],
+      details: [failedProject()],
+    );
+    expect(find.text(l.officeStuck), findsOneWidget);
+    expect(
+      find.text(l.teamDotPair('Not Defteri', 'Doğrulama başarısız')),
+      findsOneWidget,
+    );
+    await h.dispose(t);
+  });
+
+  testWidgets('boşta: Ekip boşta, ipucu ve Yeni proje; çalışıyor yok', (
+    t,
+  ) async {
+    final h = await open(t);
+    expect(find.text(l.officeIdle), findsOneWidget);
+    expect(find.text(l.officeIdleHint), findsOneWidget);
+    expect(find.textContaining('çalışıyor'), findsNothing);
+    expect(find.text(l.todayPendingTitle), findsNothing);
+    expect(find.widgetWithText(FilledButton, l.projectsNew), findsOneWidget);
+
+    await t.tap(officeCard());
+    await t.pumpAndSettle();
+    expect(location(t), '/projeler');
+    await h.dispose(t);
+  });
+
+  testWidgets('ofis kartına dokununca odak projenin detayı açılır', (t) async {
+    final h = await open(
+      t,
+      projects: [notSummary()],
+      details: [notDefteri()],
+      history: [developing],
+    );
+    await t.tap(officeCard());
+    await t.pumpAndSettle();
+    expect(location(t), '/proje/not-defteri');
+    await h.dispose(t);
+  });
+
+  testWidgets('aktif proje kartı: ad, etiket, aşama çubuğu; dokununca detay', (
+    t,
+  ) async {
+    final h = await open(
+      t,
+      projects: [faturaSummary(), notSummary()],
+      details: [fatura(), notDefteri()],
+    );
+    final card = find.byKey(const ValueKey('active-project-not-defteri'));
+    expect(card, findsOneWidget);
+    expect(
+      find.descendant(of: card, matching: find.text('Not Defteri')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.text(l.teamStageDevelop)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(StageSegments)),
+      findsOneWidget,
+    );
+    await t.ensureVisible(card);
+    await t.tap(card);
+    await t.pumpAndSettle();
+    expect(location(t), '/proje/not-defteri');
+    await h.dispose(t);
+  });
+
+  for (final (name, failure, message, action, target) in [
+    (
+      'ayarsız',
+      const NotConfigured(),
+      'bridgeNotConfigured',
+      'goToSettings',
+      '/ayarlar',
+    ),
+    (
+      'belirteç geçersiz',
+      const Unauthorized(),
+      'bridgeUnauthorized',
+      'goToSettings',
+      '/ayarlar',
+    ),
+    (
+      'ulaşılamıyor',
+      const Unreachable(),
+      'bridgeUnreachableHint',
+      'retry',
+      null,
+    ),
+  ]) {
+    testWidgets('köprü $name: kendi iletisi ve düğmesi, ofis yok', (t) async {
+      final texts = {
+        'bridgeNotConfigured': l.bridgeNotConfigured,
+        'bridgeUnauthorized': l.bridgeUnauthorized,
+        'bridgeUnreachableHint': l.bridgeUnreachableHint,
+        'goToSettings': l.goToSettings,
+        'retry': l.retry,
+      };
+      final h = await open(t, failure: failure);
+      expect(find.text(texts[message]!), findsOneWidget);
+      expect(find.byType(OfficeScene), findsNothing);
+      expect(find.textContaining('çalışıyor'), findsNothing);
+      expect(find.text(l.officeIdle), findsNothing);
+      final calls = h.team.listCalls;
+      await t.tap(find.text(texts[action]!));
+      await t.pumpAndSettle();
+      if (target != null) {
+        expect(location(t), target);
+      } else {
+        expect(h.team.listCalls, greaterThan(calls));
+      }
+      await h.dispose(t);
+    });
+  }
+
+  testWidgets('320 dp ve metin ölçeği 2.0: taşma yok, balon sahnede', (
+    t,
+  ) async {
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    final h = AppHarness(_now);
+    t.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    h.team
+      ..projects = [
+        faturaSummary(),
+        summary('not-defteri', name: 'Çok uzun bir proje adı ' * 3),
+      ]
+      ..history.add(developing);
+    h.team.details['fatura-takibi'] = fatura();
+    h.team.details['not-defteri'] = notDefteri();
+    await h.pump(t);
+    t.view.physicalSize = const Size(640, 1688);
+    await t.pumpAndSettle();
+    await t.tap(find.text(l.navToday).last);
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(t.getSize(find.byType(OfficeScene)).width, 280);
+    final scene = t.getRect(find.byType(OfficeScene));
+    final bubble = t.getRect(find.byKey(const ValueKey('office-bubble')));
+    expect(bubble.left, greaterThanOrEqualTo(scene.left));
+    expect(bubble.top, greaterThanOrEqualTo(scene.top));
+    expect(bubble.right, lessThanOrEqualTo(scene.right + 0.01));
+    expect(bubble.bottom, lessThanOrEqualTo(scene.bottom + 0.01));
+    await t.drag(find.byType(TodayScreen), const Offset(0, -2000));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    await h.dispose(t);
+  });
+
+  testWidgets('390 dp’de sahne 350 genişlikte', (t) async {
+    final h = await open(t);
+    expect(t.getSize(find.byType(OfficeScene)).width, 350);
+    await h.dispose(t);
+  });
+
+  testWidgets('başka sekmede ve detay açıkken yoklama ve akış durur', (
+    t,
+  ) async {
+    final h = await open(
+      t,
+      projects: [notSummary()],
+      details: [notDefteri()],
+      history: [developing],
+    );
+    expect(h.team.openStreams, 1);
+    final calls = h.team.listCalls;
+    await t.pump(const Duration(seconds: 15));
+    await t.pumpAndSettle();
+    expect(h.team.listCalls, calls + 1);
+
+    await t.tap(find.text(l.navSettings));
+    await t.pumpAndSettle();
+    expect(h.team.openStreams, 0);
+    final hidden = h.team.listCalls;
+    await t.pump(const Duration(seconds: 45));
+    await t.pumpAndSettle();
+    expect(h.team.listCalls, hidden);
+
+    await t.tap(find.text(l.navToday).last);
+    await t.pumpAndSettle();
+    expect(h.team.listCalls, hidden + 1);
+    expect(h.team.openStreams, 1);
+
+    await t.tap(officeCard());
+    await t.pumpAndSettle();
+    final detailCalls = h.team.listCalls;
+    await t.pump(const Duration(seconds: 45));
+    await t.pump();
+    expect(h.team.listCalls, detailCalls);
+    await h.dispose(t);
+  });
+}

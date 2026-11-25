@@ -4,8 +4,8 @@
 Sürüyor.
 
 ## Kaldığı yer
-- Son biten görev: Görev 5 (Proje detayı, belge ve tüm adımlar, D3-D7 ve D10); commit'i `feat(mobile-ui): redesigned project detail, decisions, documents and all steps`.
-- Sıradaki görev: Görev 6.
+- Son biten görev: Görev 6 (Bugün ofisi ve Ayarlar, D1 ve D9); commit'i `feat(mobile-ui): today screen with office scene, redesigned settings`.
+- Sıradaki görev: Görev 7 (telefonda koşu).
 - Yarım kalan iş: yok.
 
 ## Görev notları
@@ -79,6 +79,23 @@ Sürüyor.
 - İnceleme düzeltmesi (`fix(mobile-ui): keep reading position on all steps and even step rows`): D10'da kullanıcı aşağıdayken yeni olay okunan satırların üstüne eklendiği için içerik kayıyordu; artık kareden önceki `maxScrollExtent` kaydedilir, karenin ardından fark kadar `jumpTo` ile okunan yer korunur (çip yine çıkar). Bütün adım satırları en az 48 yüksek (`TapRow.minHeight`), D10 golden'ı yenilendi. Takım şeridinin ekran okuyucu etiketi l10n'dan (`teamDotPair`: "İnceleyici · Sırada"). Kırmızı: 3 test (`Expected: 52.0 (±1.0) Actual: 90.0`, satır yüksekliği `38 ≠ 48`, etiket bulunamadı); yeşil: 829 test, biçim, analiz (0), denetim, debug APK.
 - Ek testler: D4/D5 başlıksız ve boş belge (Review Focus 1), öneri etiketi üç değer, belgeler kartı, "Projeyi durdur" onayı ve vazgeç, birleştirildi/durduruldu (eylem çubuğu yok), metin ölçeği 2.0 (D3-D6 ve D10), D7 üst bilgi, öneri, hüküm ve stiller.
 
+### Görev 6
+- Kırmızı: yeni ve güncellenen testler (`office_scene_test`, `today_notifier_test`, `today_screen_test`, `settings_screen_test`, `home_shell_test`) yüklenemedi: 5 dosya "loading" hatası (`OfficeScene`, `OfficeLayout`, `TodayNotifier`, `TodayScreen`, `officeIdle`, `settingsMenu` vb. yok).
+- Yeşil: `flutter test` 879 geçti, 0 başarısız; `dart format`, `flutter analyze` (0), `tool/audit.sh` (temiz), `flutter build apk --debug` temiz. Golden'lar `D1`, `D1-karar-bekliyor`, `D1-takildi`, `D1-bosta`, `D1-kopru-yok`, `D1-320dp`, `D9`, `D9-ulasilamadi`, `D9-eslesmemis` üretildi, tek tek açılıp D1/D9 görüntüleriyle karşılaştırıldı.
+- Yeni dosyalar: `presentation/today/today_screen.dart`, `today_notifier.dart`, `widgets/office_layout.dart`, `office_scene.dart`, `office_status_row.dart`, `pending_decision_card.dart`, `active_project_card.dart`. `/bugun` artık `TodayScreen`; `NotReadyScreen`, `notReady` anahtarı ve `NotReady.png` golden'ı kullanılmaz kaldığı için silindi.
+- Sahne: `OfficeLayout` (tablodaki kesirler, `sceneAspect = 286/350`, oda ve karakter ölçüleri) ve `OfficeScene` (`Stack`, `Positioned.fromRect`). Yerler y'ye göre çizilir; `state.desks` içinde olmayan yer boş kalır, `slots` içinde olmayan rol çizilmez, görsel yüklenemezse (`errorBuilder`) yer boş kalır. Balon çalışan karakterin (yoksa kararını bekleyenin) başının üstünde ortalanır, `SingleChildLayoutDelegate` ile sahne içinde 6 birim payla kaydırılır; en çok 0,45 W, tek satır, üç nokta. Baş noktası görselin kesri olarak `OfficeLayout.headX/headTop` (0,37 / 0,29; çizimden ölçüldü).
+- Hareket: poz değişimi `AnimatedSwitcher` (`AppMotion.of`, hareketi azalt açıkken 0). Döngü yalnız `Pose.working` karakterde: `AppMotion.officeBob` (1200 ms bir tur) ve `officeBobDistance` (2), `(1 - cos 2πt) / 2` eğrisi; `MediaQuery.disableAnimationsOf` doğruyken durur, sekme gizliyken `TickerMode` saati durdurur. Golden ve ekran testleri hareketi azaltılmış çizer (`pumpAndSettle` takılmasın); döngünün kendisi ayrı testte `pump` ile denetlendi.
+- `TodayNotifier` (`NotifierProvider.autoDispose`): yalnız görünürken çalışır. Ekran görünürlüğü `TickerMode.valuesOf(context).enabled` (sekme seçili değilken ya da üstüne opak sayfa itilince kapanır) ve `AppLifecycleListener` (arka planda kapalı) ile verir. Görünürken liste 15 saniyede bir (`todayRefreshInterval`) okunur ve odak projenin akışı açık kalır; gizlenince zamanlayıcı ve akış kapanır, görünür olunca hemen yeniden okunur ve akış son olaydan (`afterGlobalId`) açılır. Odak değişince eski akış kapanır, olaylar sıfırlanır (testte açık akış en çok 1). 401 ve ayarsız köprüde yoklama istek atmaz; sekmeye dönüş, aşağı çekme ya da düğme yeniden dener. Okumalar birleştirilir (uçuştayken gelen istek tek ek okumaya iner).
+- Okunan ayrıntılar: odak proje ve karar bekleyen her proje (`getProject`); "Senden beklenen" cümlesindeki öneri kapı işinin belgesinden (`scopeSummary`, `mergeSummary`). Odak projenin ayrıntısı okunamazsa ve önceki yoksa ulaşılamadı iletisi gösterilir. `gate`, `result`, `error` olayı ya da aşama değişimi listeyi yeniden okutur.
+- Durum satırı `officeStatusText`: beş hâl D-EKRANLAR tablosundaki gibi; "<Rol> çalışıyor" ve "Köprü çalışıyor" D3'teki `nowWorking` anahtarıyla. Alt yazıdaki etkinlik küçük harfle başlar: `activity_l10n.dart`'a `activityClause` eklendi (aynı Türkçe küçültme kuralları). Köprünün etkinliği koşan işin son `tool` olayı (köprü dahil). Takıldıda hatanın ilk dolu satırı.
+- Ekran: başlıkta tarih (`dayHeader`), "Bugün", "Aktif n/m" (D2 ile aynı kaynak). Ofis kartı köşe 24, dokununca odak projenin detayı (yoksa `/projeler`). Odak yokken kartın altında birincil "Yeni proje" (D8'i açar). "Senden beklenen" başlığı + sayı etiketi (`hold`), karar kartı köşe 24 / iç boşluk 18, "Kararı ver" detaya gider. Aktif proje kartları: evresi `working` ya da `failed` olanlar. Köprü ayarsız / 401 / ulaşılamıyor: ofis kartı yerine D2'deki ileti ve düğme ("Ayarlara git" / "Yeniden dene"); "Aktif" etiketi de gizlenir.
+- D9: bağlantı durumu kartı (köşe 20, nokta 12) beş hâlde: bağlı (`go`), ulaşılamadı (`noGo`), eşleşmemiş ve belirteç geçersiz (`hold`), eşleşmiş ama denenmemiş (`research`). Bağlı kartında "Bilgisayarın açık · <göreli zaman> denendi"; zaman için `SettingsState.checkedAt` (saat `clockProvider`'dan) eklendi. Köprü kartı: "Adres" etiketi alanın üstünde (ekran okuyucu için `Semantics(label)`), "Eşleştirme" satırı ("Bu telefon eşleştirildi" + "Eşleşti" ya da "Eşleştirilmedi"), "Yeniden eşleştir"/"Eşleştir" ve "Bağlantıyı dene"; altında not. "Eşleşmeyi kaldır" üç nokta menüsünde (yalnız eşleşmişken). K3 davranışları aynen: adres doğrulama ve kaydetme, eşleştirme sayfası, çift dokunma koruması, adres değişince belirtecin silinmesi.
+- Yeni ölçüler: `AppDot.status` (10), `AppDot.link` (12), `AppMotion.officeBob/officeBobDistance`; sahne kesirleri `OfficeLayout` içinde. Yeni renk ya da yazı stili yok: durum satırı başlığı 15/21 (`cardTitle`), alt yazı 13/19 (`bodySmall`), balon 11/14 SemiBold (`chip`).
+- Yeni metin (D-EKRANLAR'da olmayan): `settingsPairedHint` ("Bağlantı henüz denenmedi."; eşleşmiş ama denenmemiş kart), `settingsMenu` ("Seçenekler"; menü düğmesinin etiketi), `settingsTriedAgo` ("{ago} denendi"; "<ne zaman denendi>" kalıbı), `pendingWithTime` ("{sentence} {ago}", birleştirme kalıbı), birleştirme kapısı cümlesi `pendingReviewRecommends`/`pendingReviewWritten` ("İnceleyici incelemeyi yazdı ve “…” öneriyor."; D-EKRANLAR yalnız genel kalıbı veriyor), öneri sözcükleri `recommendationWordNoGo` ("no-go"), `recommendationWordUnclear` ("belirsiz"), `verdictWordMergeable` ("birleştirme"), `verdictWordNeedsFix` ("düzeltme"). Değişen değerler: `settingsStatusConnected` "Bağlı" → "Köprüye bağlı", `settingsStatusUnauthorized` "Belirteç geçersiz, yeniden eşleştir" → "Belirteç geçersiz" (alt yazı ayrı anahtar). Silinen anahtarlar: `notReady`, `settingsStatusLabel`, `settingsStatusTried`.
+- Test desteği: `FakeTeamGateway.openStreams` / `maxOpenStreams` (dinlenen akış sayısı).
+- Silinen test: `NotReady` golden testi (sekme artık gerçek ekran) ve K3 `P5`, `P5-eslestir` golden testleri (yerlerine `D9*`; eşleştirme sayfasının golden'ı yok, davranışı widget testlerinde). Yeniden yazılan: `home_shell_test` "hazır olmayan sekme" → "Bugün sekmesi ofisi gösterir"; K3 ayarlar testlerinin bulucuları durum kartına (`bridge-status`) ve menüye taşındı ("Eşleşmeyi kaldır" menüden), "az önce denendi" beklentileri yeni kart metinleriyle.
+- Ek testler: Review Focus 3 (320 dp ve metin ölçeği 2.0: sahne, ekran ve ayarlar taşmaz, balon sahne içinde), 4 (odak değişince eski akış kapanır, açık akış en çok 1; aynı odakta yenileme yeni akış açmaz; odak kalmayınca akış kapanır), 6 (boş, ayarsız, 401, ulaşılamıyor: her biri kendi iletisi ve düğmesi, "çalışıyor" yok); 15 saniyelik yoklama ve gizliyken durma (sekme değişimi ve detay sayfası); hareketi azalt açıkken döngü yok.
+
 ## Ekranlar: D çerçevelerinden farklar
 | Çerçeve | Fark | Neden |
 |---|---|---|
@@ -112,6 +129,18 @@ Sürüyor.
 | D10 | Sağ üstte üç nokta menüsü yok | D-EKRANLAR menü tanımlamıyor; içeriği belirsiz düğme eklenmedi |
 | D10 | Satırlar görüntüdekinden yüksek (her satır en az 48) | Kartta aralıklar eşit olsun diye bütün satırlar dokunulabilir satır yüksekliğinde (§8.1) |
 | D10 | Adım sayıları 5/3/3 (görüntü 9/6/12) | Golden örneği kendi olaylarını kullanıyor |
+| D1 | Balon "Testleri çalıştırıyor" ve durum satırı "Not Defteri · testleri çalıştırıyor" (görüntü "Testleri yazıyor…", "ilk ekranın testlerini yazıyor") | Metin `activityText` tablosundan; görevin adı köprüden gelmiyor |
+| D1 | Balon geliştiricinin başının tam üstünde ortalı (görüntüde başın solunda) | D-EKRANLAR "başının üstünde ortalı"; baş noktası çizimden ölçüldü (görselin 0,37 / 0,29'u) |
+| D1 | Durum satırı başlığı 15/21, alt yazı 13/19, kart başlığı 15/21 (belge 15/20, 13/18, 16/22) | Yeni yazı stili yasak; `cardTitle`, `bodySmall` |
+| D1 | "Aktif projeler" kartının üstünde başlık yok, karar kartından 12 aralıkla gelir | Görüntüde başlık yok |
+| D1-karar-bekliyor | Çerçeve yok; şef bekliyor pozunda, balon "Kararını bekliyorum", geliştirici "bitti" pozunda | D-EKRANLAR poz tablosu |
+| D1-takıldı | Çerçeve yok; "Ekip takıldı" ve hatanın ilk satırı, takılan aşama köprünün (doğrulama) olduğu için karakterlerin hiçbiri takıldı pozunda değil | Poz rolün aşamasındaki son işe göre; doğrulama köprünün işi |
+| D1-boşta | Çerçeve yok; kartın altında birincil "Yeni proje" | İpucu "Yeni bir proje ver" diyor; boş ekran çıkmaz sokak olmasın diye D2'deki düğme |
+| D1-köprü-yok | Çerçeve yok; ofis kartı yerine D2'deki ileti ve "Ayarlara git", "Aktif" etiketi yok | D-EKRANLAR "ofis kartının yerinde K3'teki ilgili ileti ve düğme" |
+| D1-320dp | Çerçeve yok; sahne 280 genişlikte aynı kesirlerle küçülür, karar cümlesi iki satıra kırılır | Review Focus 3 |
+| D9 | Başlığın sağında üç nokta menüsü var, durum kartı biraz aşağıda | "Eşleşmeyi kaldır" menüde (D-EKRANLAR); düğme en az 48 |
+| D9 | Adres alanındaki metin harf aralığı geniş görünüyor | Tema alan stili (mevcut `InputDecoration`) |
+| D9-ulaşılamadı, D9-eşleşmemiş | Çerçeve yok; kart `statusNoGoBg` / `statusHoldBg` zeminde D-EKRANLAR metinleriyle | D-EKRANLAR D9 durum listesi |
 
 ## Plandan sapmalar
 Yok.
@@ -128,6 +157,8 @@ Yok.
 - Geliştiricinin "bekliyor" pozundaki endişeli yüz için yeniden çizim istenip istenmediği.
 
 ## Mimara sorular
+- D9'da eşleşmiş ama bağlantısı henüz denenmemiş durum için kart tanımlı değil (dört durum var). Görev 6'da araştırma tonunda "Eşleştirildi" / "Bağlantı henüz denenmedi." gösteriliyor; ekran açılınca bağlantı kendiliğinden denensin mi (K3'te yalnız dokunuşla)?
+- D1 birleştirme kapısı cümlesi: "İnceleyici incelemeyi yazdı ve “birleştirme” öneriyor." (hüküm "düzeltme gerekli" ise “düzeltme”). Bu metin uygun mu?
 - Belgeler kartının sırası: D4 görüntüsü eski → yeni (Araştırma üstte), D5 görüntüsü yeni → eski. Görev 5'te yeni → eski seçildi; hangisi doğru?
 - D5'te son doğrulama kaldıysa (`verify` failed) doğrulama etiketi ne olmalı? D-EKRANLAR yalnız "Geçti" / "Koşulmadı" diyor; şimdilik mevcut "Testler başarısız" metni `noGo` tonunda.
 - D10 görüntüsünde sağ üstte üç nokta menüsü var ama içeriği tanımlı değil; eklenmedi. Proje menüsünün aynısı mı olmalı?

@@ -37,10 +37,6 @@
   "@navCapture": {
     "description": "Yakalama düğmesinin erişilebilirlik etiketi."
   },
-  "notReady": "Bu bölüm henüz hazır değil.",
-  "@notReady": {
-    "description": "Henüz yapılmamış bölümün yer tutucusu."
-  },
   "counterResearching": "Araştırmada",
   "@counterResearching": {
     "description": "Sayaç etiketi."
@@ -1044,10 +1040,6 @@
   "@settingsAddressInvalid": {
     "description": "P5 geçersiz adres hatası."
   },
-  "settingsStatusLabel": "Durum",
-  "@settingsStatusLabel": {
-    "description": "P5 durum satırı etiketi."
-  },
   "settingsStatusNotPaired": "Eşleştirilmedi",
   "@settingsStatusNotPaired": {
     "description": "P5 durum: eşleşme yok."
@@ -1056,17 +1048,17 @@
   "@settingsStatusPaired": {
     "description": "P5 durum: eşleşmiş, henüz denenmedi."
   },
-  "settingsStatusConnected": "Bağlı",
+  "settingsStatusConnected": "Köprüye bağlı",
   "@settingsStatusConnected": {
-    "description": "P5 durum: bağlantı denemesi başarılı."
+    "description": "D9 bağlantı kartı başlığı: bağlı."
   },
   "settingsStatusUnreachable": "Köprüye ulaşılamadı",
   "@settingsStatusUnreachable": {
     "description": "P5 durum: köprüye ulaşılamadı."
   },
-  "settingsStatusUnauthorized": "Belirteç geçersiz, yeniden eşleştir",
+  "settingsStatusUnauthorized": "Belirteç geçersiz",
   "@settingsStatusUnauthorized": {
-    "description": "P5 durum: 401."
+    "description": "D9 bağlantı kartı başlığı: belirteç geçersiz."
   },
   "settingsPair": "Eşleştir",
   "@settingsPair": {
@@ -1099,15 +1091,6 @@
   "bridgeUnreachableHint": "Köprüye ulaşılamadı. Bilgisayar açık ve Tailscale bağlı mı?",
   "@bridgeUnreachableHint": {
     "description": "Köprüye ulaşılamadığında ileti."
-  },
-  "settingsStatusTried": "{status} · az önce denendi",
-  "@settingsStatusTried": {
-    "description": "P5 durum satırı: sonuç ve deneme zamanı.",
-    "placeholders": {
-      "status": {
-        "type": "String"
-      }
-    }
   },
   "projectsTitle": "Projeler",
   "@projectsTitle": {
@@ -1836,5 +1819,153 @@
   "documentVerdictNeedsFix": "Hüküm: düzeltme gerekli",
   "@documentVerdictNeedsFix": {
     "description": "D7 hüküm etiketi."
+  },
+  "settingsConnectedHint": "Bilgisayarın açık",
+  "@settingsConnectedHint": {
+    "description": "D9 bağlı kartı alt yazısının ilk parçası."
+  },
+  "settingsTriedAgo": "{ago} denendi",
+  "@settingsTriedAgo": {
+    "description": "D9 bağlı kartı: bağlantının ne zaman denendiği (\"az önce denendi\").",
+    "placeholders": {
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUnreachableHint": "Bilgisayar açık ve Tailscale bağlı mı?",
+  "@settingsUnreachableHint": {
+    "description": "D9 ulaşılamadı kartı alt yazısı."
+  },
+  "settingsNotPairedHint": "Köprü penceresindeki kodu gir.",
+  "@settingsNotPairedHint": {
+    "description": "D9 eşleşmemiş kartı alt yazısı."
+  },
+  "settingsUnauthorizedHint": "Yeniden eşleştir.",
+  "@settingsUnauthorizedHint": {
+    "description": "D9 belirteç geçersiz kartı alt yazısı."
+  },
+  "settingsPairedHint": "Bağlantı henüz denenmedi.",
+  "@settingsPairedHint": {
+    "description": "D9: eşleşmiş ama bağlantı denenmemiş kartın alt yazısı (yeni metin)."
+  },
+  "settingsPairingTitle": "Eşleştirme",
+  "@settingsPairingTitle": {
+    "description": "D9 köprü kartında eşleştirme satırının başlığı."
+  },
+  "settingsPairedLine": "Bu telefon eşleştirildi",
+  "@settingsPairedLine": {
+    "description": "D9 eşleştirme satırı: eşleşmiş."
+  },
+  "settingsPairedTag": "Eşleşti",
+  "@settingsPairedTag": {
+    "description": "D9 eşleştirme satırı etiketi."
+  },
+  "settingsRepair": "Yeniden eşleştir",
+  "@settingsRepair": {
+    "description": "D9: eşleşmişken eşleştirme düğmesi."
+  },
+  "settingsPairNote": "Eşleştirmek için bilgisayarda köprü penceresinde yazan 6 haneli kodu girersin. Kod 10 dakika geçerlidir.",
+  "@settingsPairNote": {
+    "description": "D9 köprü kartının altındaki not."
+  },
+  "settingsMenu": "Seçenekler",
+  "@settingsMenu": {
+    "description": "D9 üç nokta menüsünün erişilebilirlik etiketi (yeni metin)."
+  },
+  "todayTitle": "Bugün",
+  "@todayTitle": {
+    "description": "D1 başlığı."
+  },
+  "officeAwaiting": "{role} kararını bekliyor",
+  "@officeAwaiting": {
+    "description": "D1 durum satırı: karar bekleniyor.",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "officeStuck": "Ekip takıldı",
+  "@officeStuck": {
+    "description": "D1 durum satırı: takıldı."
+  },
+  "officeIdle": "Ekip boşta",
+  "@officeIdle": {
+    "description": "D1 durum satırı: odak proje yok."
+  },
+  "officeIdleHint": "Yeni bir proje ver, araştırmacı başlasın.",
+  "@officeIdleHint": {
+    "description": "D1 durum satırı alt yazısı: odak proje yok."
+  },
+  "officeWaitingBubble": "Kararını bekliyorum",
+  "@officeWaitingBubble": {
+    "description": "D1 ofis: kapıda bekleyen karakterin balonu."
+  },
+  "todayPendingTitle": "Senden beklenen",
+  "@todayPendingTitle": {
+    "description": "D1 bölüm başlığı: karar bekleyen projeler."
+  },
+  "todayDecide": "Kararı ver",
+  "@todayDecide": {
+    "description": "D1 karar kartı düğmesi."
+  },
+  "pendingScopeWritten": "Şef kapsamı yazdı.",
+  "@pendingScopeWritten": {
+    "description": "D1 karar kartı: öneri okunamadığında kapsam cümlesi."
+  },
+  "pendingScopeRecommends": "Şef kapsamı yazdı ve “{recommendation}” öneriyor.",
+  "@pendingScopeRecommends": {
+    "description": "D1 karar kartı: kapsam cümlesi.",
+    "placeholders": {
+      "recommendation": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingReviewWritten": "İnceleyici incelemeyi yazdı.",
+  "@pendingReviewWritten": {
+    "description": "D1 karar kartı: hüküm okunamadığında birleştirme cümlesi (yeni metin)."
+  },
+  "pendingReviewRecommends": "İnceleyici incelemeyi yazdı ve “{recommendation}” öneriyor.",
+  "@pendingReviewRecommends": {
+    "description": "D1 karar kartı: birleştirme cümlesi (yeni metin).",
+    "placeholders": {
+      "recommendation": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingWithTime": "{sentence} {ago}",
+  "@pendingWithTime": {
+    "description": "D1 karar kartı: cümle ve göreli zaman.",
+    "placeholders": {
+      "sentence": {
+        "type": "String"
+      },
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
+  "recommendationWordGo": "go",
+  "@recommendationWordGo": {
+    "description": "D1 karar cümlesinde öneri: go."
+  },
+  "recommendationWordNoGo": "no-go",
+  "@recommendationWordNoGo": {
+    "description": "D1 karar cümlesinde öneri: no-go (yeni metin)."
+  },
+  "recommendationWordUnclear": "belirsiz",
+  "@recommendationWordUnclear": {
+    "description": "D1 karar cümlesinde öneri: belirsiz (yeni metin)."
+  },
+  "verdictWordMergeable": "birleştirme",
+  "@verdictWordMergeable": {
+    "description": "D1 karar cümlesinde hüküm: birleştirilebilir (yeni metin)."
+  },
+  "verdictWordNeedsFix": "düzeltme",
+  "@verdictWordNeedsFix": {
+    "description": "D1 karar cümlesinde hüküm: düzeltme gerekli (yeni metin)."
   }
 }

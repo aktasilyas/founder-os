@@ -142,12 +142,6 @@ abstract class AppLocalizations {
   /// **'Fikir yakala'**
   String get navCapture;
 
-  /// Henüz yapılmamış bölümün yer tutucusu.
-  ///
-  /// In tr, this message translates to:
-  /// **'Bu bölüm henüz hazır değil.'**
-  String get notReady;
-
   /// Sayaç etiketi.
   ///
   /// In tr, this message translates to:
@@ -1306,12 +1300,6 @@ abstract class AppLocalizations {
   /// **'Adres http:// ya da https:// ile başlamalı.'**
   String get settingsAddressInvalid;
 
-  /// P5 durum satırı etiketi.
-  ///
-  /// In tr, this message translates to:
-  /// **'Durum'**
-  String get settingsStatusLabel;
-
   /// P5 durum: eşleşme yok.
   ///
   /// In tr, this message translates to:
@@ -1324,10 +1312,10 @@ abstract class AppLocalizations {
   /// **'Eşleştirildi'**
   String get settingsStatusPaired;
 
-  /// P5 durum: bağlantı denemesi başarılı.
+  /// D9 bağlantı kartı başlığı: bağlı.
   ///
   /// In tr, this message translates to:
-  /// **'Bağlı'**
+  /// **'Köprüye bağlı'**
   String get settingsStatusConnected;
 
   /// P5 durum: köprüye ulaşılamadı.
@@ -1336,10 +1324,10 @@ abstract class AppLocalizations {
   /// **'Köprüye ulaşılamadı'**
   String get settingsStatusUnreachable;
 
-  /// P5 durum: 401.
+  /// D9 bağlantı kartı başlığı: belirteç geçersiz.
   ///
   /// In tr, this message translates to:
-  /// **'Belirteç geçersiz, yeniden eşleştir'**
+  /// **'Belirteç geçersiz'**
   String get settingsStatusUnauthorized;
 
   /// P5 düğmesi.
@@ -1389,12 +1377,6 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Köprüye ulaşılamadı. Bilgisayar açık ve Tailscale bağlı mı?'**
   String get bridgeUnreachableHint;
-
-  /// P5 durum satırı: sonuç ve deneme zamanı.
-  ///
-  /// In tr, this message translates to:
-  /// **'{status} · az önce denendi'**
-  String settingsStatusTried(String status);
 
   /// P1 başlığı.
   ///
@@ -2301,6 +2283,186 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Hüküm: düzeltme gerekli'**
   String get documentVerdictNeedsFix;
+
+  /// D9 bağlı kartı alt yazısının ilk parçası.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bilgisayarın açık'**
+  String get settingsConnectedHint;
+
+  /// D9 bağlı kartı: bağlantının ne zaman denendiği ("az önce denendi").
+  ///
+  /// In tr, this message translates to:
+  /// **'{ago} denendi'**
+  String settingsTriedAgo(String ago);
+
+  /// D9 ulaşılamadı kartı alt yazısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bilgisayar açık ve Tailscale bağlı mı?'**
+  String get settingsUnreachableHint;
+
+  /// D9 eşleşmemiş kartı alt yazısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Köprü penceresindeki kodu gir.'**
+  String get settingsNotPairedHint;
+
+  /// D9 belirteç geçersiz kartı alt yazısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeniden eşleştir.'**
+  String get settingsUnauthorizedHint;
+
+  /// D9: eşleşmiş ama bağlantı denenmemiş kartın alt yazısı (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'Bağlantı henüz denenmedi.'**
+  String get settingsPairedHint;
+
+  /// D9 köprü kartında eşleştirme satırının başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşleştirme'**
+  String get settingsPairingTitle;
+
+  /// D9 eşleştirme satırı: eşleşmiş.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu telefon eşleştirildi'**
+  String get settingsPairedLine;
+
+  /// D9 eşleştirme satırı etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşleşti'**
+  String get settingsPairedTag;
+
+  /// D9: eşleşmişken eşleştirme düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeniden eşleştir'**
+  String get settingsRepair;
+
+  /// D9 köprü kartının altındaki not.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşleştirmek için bilgisayarda köprü penceresinde yazan 6 haneli kodu girersin. Kod 10 dakika geçerlidir.'**
+  String get settingsPairNote;
+
+  /// D9 üç nokta menüsünün erişilebilirlik etiketi (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'Seçenekler'**
+  String get settingsMenu;
+
+  /// D1 başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugün'**
+  String get todayTitle;
+
+  /// D1 durum satırı: karar bekleniyor.
+  ///
+  /// In tr, this message translates to:
+  /// **'{role} kararını bekliyor'**
+  String officeAwaiting(String role);
+
+  /// D1 durum satırı: takıldı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ekip takıldı'**
+  String get officeStuck;
+
+  /// D1 durum satırı: odak proje yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ekip boşta'**
+  String get officeIdle;
+
+  /// D1 durum satırı alt yazısı: odak proje yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni bir proje ver, araştırmacı başlasın.'**
+  String get officeIdleHint;
+
+  /// D1 ofis: kapıda bekleyen karakterin balonu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kararını bekliyorum'**
+  String get officeWaitingBubble;
+
+  /// D1 bölüm başlığı: karar bekleyen projeler.
+  ///
+  /// In tr, this message translates to:
+  /// **'Senden beklenen'**
+  String get todayPendingTitle;
+
+  /// D1 karar kartı düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kararı ver'**
+  String get todayDecide;
+
+  /// D1 karar kartı: öneri okunamadığında kapsam cümlesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şef kapsamı yazdı.'**
+  String get pendingScopeWritten;
+
+  /// D1 karar kartı: kapsam cümlesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şef kapsamı yazdı ve “{recommendation}” öneriyor.'**
+  String pendingScopeRecommends(String recommendation);
+
+  /// D1 karar kartı: hüküm okunamadığında birleştirme cümlesi (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'İnceleyici incelemeyi yazdı.'**
+  String get pendingReviewWritten;
+
+  /// D1 karar kartı: birleştirme cümlesi (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'İnceleyici incelemeyi yazdı ve “{recommendation}” öneriyor.'**
+  String pendingReviewRecommends(String recommendation);
+
+  /// D1 karar kartı: cümle ve göreli zaman.
+  ///
+  /// In tr, this message translates to:
+  /// **'{sentence} {ago}'**
+  String pendingWithTime(String sentence, String ago);
+
+  /// D1 karar cümlesinde öneri: go.
+  ///
+  /// In tr, this message translates to:
+  /// **'go'**
+  String get recommendationWordGo;
+
+  /// D1 karar cümlesinde öneri: no-go (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'no-go'**
+  String get recommendationWordNoGo;
+
+  /// D1 karar cümlesinde öneri: belirsiz (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'belirsiz'**
+  String get recommendationWordUnclear;
+
+  /// D1 karar cümlesinde hüküm: birleştirilebilir (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'birleştirme'**
+  String get verdictWordMergeable;
+
+  /// D1 karar cümlesinde hüküm: düzeltme gerekli (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'düzeltme'**
+  String get verdictWordNeedsFix;
 }
 
 class _AppLocalizationsDelegate

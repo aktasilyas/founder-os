@@ -215,18 +215,6 @@ void main() {
     await h.dispose(tester);
   });
 
-  _golden('Henüz hazır değil (Bugün sekmesi)', (tester) async {
-    final h = AppHarness(_now);
-    await h.pump(tester, topInset: _statusBar);
-    await tester.tap(find.text(l.navToday));
-    await tester.pumpAndSettle();
-    await expectLater(
-      find.byType(FounderOsApp),
-      matchesGoldenFile('NotReady.png'),
-    );
-    await h.dispose(tester);
-  });
-
   _golden('A9 · Karar ver', (tester) async {
     final h = await _figmaSample();
     await _acceptedBrief(h);
@@ -451,36 +439,56 @@ void main() {
     await expectLater(find.byType(FounderOsApp), matchesGoldenFile('A8.png'));
     await h.dispose(tester);
   });
-  _golden('P5 · Ayarlar', (tester) async {
+  Future<AppHarness> settingsOpen(
+    WidgetTester tester, {
+    String? token,
+    bool healthy = true,
+    bool tryLink = false,
+  }) async {
     final h = AppHarness(_now);
     h.settings
       ..address = 'http://100.64.0.7:5080'
-      ..token = 'belirtec';
+      ..token = token;
+    h.team.healthy = healthy;
     await h.pump(tester, topInset: _statusBar);
     await tester.tap(find.text(l.navSettings));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(l.settingsTest));
-    await tester.pumpAndSettle();
-    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('P5.png'));
+    if (tryLink) {
+      await tester.tap(find.text(l.settingsTest));
+      await tester.pumpAndSettle();
+    }
+    return h;
+  }
+
+  _golden('D9 · Ayarlar', (tester) async {
+    final h = await settingsOpen(tester, token: 'belirtec', tryLink: true);
+    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('D9.png'));
     await h.dispose(tester);
   });
 
-  _golden('P5 · Eşleştir', (tester) async {
-    final h = AppHarness(_now);
-    h.settings.address = 'http://100.64.0.7:5080';
-    await h.pump(tester, topInset: _statusBar);
-    await tester.tap(find.text(l.navSettings));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(l.settingsPair));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('pair-code')), '482915');
-    await tester.pumpAndSettle();
+  _golden('D9 · Köprüye ulaşılamadı', (tester) async {
+    final h = await settingsOpen(
+      tester,
+      token: 'belirtec',
+      healthy: false,
+      tryLink: true,
+    );
     await expectLater(
       find.byType(FounderOsApp),
-      matchesGoldenFile('P5-eslestir.png'),
+      matchesGoldenFile('D9-ulasilamadi.png'),
     );
     await h.dispose(tester);
   });
+
+  _golden('D9 · Eşleştirilmedi', (tester) async {
+    final h = await settingsOpen(tester);
+    await expectLater(
+      find.byType(FounderOsApp),
+      matchesGoldenFile('D9-eslesmemis.png'),
+    );
+    await h.dispose(tester);
+  });
+
   Future<AppHarness> projectsOpen(
     WidgetTester tester, {
     List<TeamProjectSummary> projects = const [],
@@ -1092,6 +1100,162 @@ void main() {
     await _tapText(tester, l.feedAllSteps(history.length));
     await _decodeImages(tester);
     await shoot(tester, 'D10.png');
+    await h.dispose(tester);
+  });
+
+  // D1: an yerel 15:10; Not Defteri'nde geliştirici testleri çalıştırıyor,
+  // Fatura Takibi'nde şefin kapsamı 3 dakikadır kararını bekliyor.
+  TeamProject faturaGate() => project(
+    id: 'fatura-takibi',
+    name: 'Fatura Takibi',
+    idea: faturaIdea,
+    phase: TeamPhase.awaitingDecision,
+    stage: TeamStage.scope,
+    gate: 'kapsam',
+    jobs: [
+      job(
+        'f-research',
+        TeamStage.research,
+        TeamJobStatus.done,
+        projectId: 'fatura-takibi',
+        at: local(14, 50),
+      ),
+      job(
+        'f-scope',
+        TeamStage.scope,
+        TeamJobStatus.waitingGate,
+        result: scopeDoc,
+        projectId: 'fatura-takibi',
+        at: local(15, 7),
+      ),
+    ],
+  );
+
+  TeamProjectSummary faturaSummary() => summary(
+    'fatura-takibi',
+    name: 'Fatura Takibi',
+    phase: TeamPhase.awaitingDecision,
+    stage: TeamStage.scope,
+    gate: 'kapsam',
+    createdAt: local(14, 40),
+    lastEventAt: local(15, 7),
+  );
+
+  TeamProjectSummary notSummary() => summary(
+    'not-defteri',
+    name: 'Not Defteri',
+    createdAt: local(14, 57),
+    lastEventAt: local(15, 9),
+  );
+
+  Future<AppHarness> todayOpen(
+    WidgetTester tester, {
+    List<TeamProjectSummary> projects = const [],
+    List<TeamProject> details = const [],
+    List<TeamEvent> history = const [],
+    TeamFailure? failure,
+    double width = 390,
+  }) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final h = AppHarness(detailNow);
+    h.team
+      ..projects = projects
+      ..listFailure = failure
+      ..history.addAll(history);
+    for (final p in details) {
+      h.team.details[p.id] = p;
+    }
+    await h.pump(tester, topInset: _statusBar);
+    if (width != 390) {
+      tester.view.physicalSize = Size(width * 2, 1688);
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text(l.navToday));
+    await tester.pumpAndSettle();
+    await _decodeImages(tester);
+    return h;
+  }
+
+  _golden('D1 · Bugün', (tester) async {
+    final h = await todayOpen(
+      tester,
+      projects: [faturaSummary(), notSummary()],
+      details: [faturaGate(), notDefteri()],
+      history: developSteps,
+    );
+    await shoot(tester, 'D1.png');
+    await h.dispose(tester);
+  });
+
+  _golden('D1 · Karar bekliyor', (tester) async {
+    final h = await todayOpen(
+      tester,
+      projects: [faturaSummary()],
+      details: [faturaGate()],
+    );
+    await shoot(tester, 'D1-karar-bekliyor.png');
+    await h.dispose(tester);
+  });
+
+  _golden('D1 · Takıldı', (tester) async {
+    final failed = project(
+      phase: TeamPhase.failed,
+      stage: TeamStage.verify,
+      jobs: [
+        job('j-research', TeamStage.research, TeamJobStatus.done),
+        job('j-scope', TeamStage.scope, TeamJobStatus.approved),
+        job('j-develop', TeamStage.develop, TeamJobStatus.done),
+        job(
+          'j-verify',
+          TeamStage.verify,
+          TeamJobStatus.failed,
+          at: local(15, 8),
+          error:
+              'Doğrulama başarısız\n'
+              'flutter test 2 testte kaldı.',
+        ),
+      ],
+    );
+    final h = await todayOpen(
+      tester,
+      projects: [
+        summary(
+          'not-defteri',
+          name: 'Not Defteri',
+          phase: TeamPhase.failed,
+          stage: TeamStage.verify,
+          lastEventAt: local(15, 8),
+        ),
+      ],
+      details: [failed],
+    );
+    await shoot(tester, 'D1-takildi.png');
+    await h.dispose(tester);
+  });
+
+  _golden('D1 · Boşta', (tester) async {
+    final h = await todayOpen(tester);
+    await shoot(tester, 'D1-bosta.png');
+    await h.dispose(tester);
+  });
+
+  _golden('D1 · Köprü yok', (tester) async {
+    final h = await todayOpen(tester, failure: const NotConfigured());
+    await shoot(tester, 'D1-kopru-yok.png');
+    await h.dispose(tester);
+  });
+
+  _golden('D1 · 320 dp', (tester) async {
+    final h = await todayOpen(
+      tester,
+      projects: [faturaSummary(), notSummary()],
+      details: [faturaGate(), notDefteri()],
+      history: developSteps,
+      width: 320,
+    );
+    await shoot(tester, 'D1-320dp.png');
     await h.dispose(tester);
   });
 }

@@ -1,0 +1,250 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/team/office_state.dart';
+import 'package:founder_os/domain/team/team_errors.dart';
+import 'package:founder_os/domain/team/team_event.dart';
+import 'package:founder_os/domain/team/team_job.dart';
+import 'package:founder_os/domain/team/team_project.dart';
+import 'package:founder_os/presentation/team/team_providers.dart';
+import 'package:founder_os/presentation/today/today_notifier.dart';
+
+import '../../support/fake_team.dart';
+import '../../support/team_details.dart';
+import '../../support/team_projects.dart';
+
+void main() {
+  late FakeTeamGateway team;
+  late ProviderContainer container;
+  late ProviderSubscription<TodayState> sub;
+
+  TodayState read() => container.read(todayProvider);
+  TodayNotifier notifier() => container.read(todayProvider.notifier);
+
+  Future<void> settle() async {
+    for (var i = 0; i < 10; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+  }
+
+  Future<void> open() async {
+    container = ProviderContainer(
+      overrides: [teamGatewayProvider.overrideWithValue(team)],
+    );
+    sub = container.listen(todayProvider, (_, _) {});
+    notifier().setVisible(true);
+    await settle();
+  }
+
+  TeamProject working(String id, {String name = 'Not Defteri'}) => project(
+    id: id,
+    name: name,
+    jobs: [
+      job('$id-r', TeamStage.research, TeamJobStatus.done, projectId: id),
+      job('$id-d', TeamStage.develop, TeamJobStatus.running, projectId: id),
+    ],
+  );
+
+  setUp(() {
+    team = FakeTeamGateway();
+    team.projects = [summary('a', name: 'A')];
+    team.details['a'] = working('a', name: 'A');
+  });
+
+  tearDown(() {
+    sub.close();
+    container.dispose();
+  });
+
+  test(
+    'görünürken listeyi okur, odak projeyi seçer ve akışına abone olur',
+    () async {
+      team.history.add(
+        event(
+          5,
+          jobId: 'a-d',
+          agent: 'gelistirici',
+          stage: TeamStage.develop,
+          text: 'Bash: flutter test',
+        ),
+      );
+      await open();
+      expect(read().projects?.map((p) => p.id), ['a']);
+      expect(read().focusId, 'a');
+      expect(read().focus?.id, 'a');
+      expect(team.streamCalls, [('a', 0)]);
+      expect(team.openStreams, 1);
+      expect(read().events.map((e) => e.globalId), [5]);
+      final office = read().office;
+      expect(office.mood, OfficeMood.agentWorking);
+      expect(office.activeRole, 'gelistirici');
+    },
+  );
+
+  test('görünür olmadan istek atılmaz', () async {
+    container = ProviderContainer(
+      overrides: [teamGatewayProvider.overrideWithValue(team)],
+    );
+    sub = container.listen(todayProvider, (_, _) {});
+    await settle();
+    expect(team.listCalls, 0);
+    expect(team.streamCalls, isEmpty);
+    expect(read().loaded, isFalse);
+  });
+
+  test('odak değişince eski akış kapanır; açık akış 1’i geçmez', () async {
+    await open();
+    expect(team.streamCalls, [('a', 0)]);
+
+    team.projects = [
+      summary('a', name: 'A', phase: TeamPhase.merged),
+      summary('b', name: 'B'),
+    ];
+    team.details['b'] = working('b', name: 'B');
+    await notifier().refresh();
+    await settle();
+
+    expect(read().focusId, 'b');
+    expect(team.streamCalls, [('a', 0), ('b', 0)]);
+    expect(team.openStreams, 1);
+    expect(team.maxOpenStreams, 1);
+    expect(read().events, isEmpty);
+  });
+
+  test('aynı odakta yenileme yeni akış açmaz', () async {
+    await open();
+    await notifier().refresh();
+    await notifier().refresh();
+    await settle();
+    expect(team.streamCalls, [('a', 0)]);
+    expect(team.openStreams, 1);
+  });
+
+  test('odak kalmayınca akış kapanır', () async {
+    await open();
+    team.projects = [summary('a', name: 'A', phase: TeamPhase.merged)];
+    await notifier().refresh();
+    await settle();
+    expect(read().focusId, isNull);
+    expect(team.openStreams, 0);
+    expect(read().office.mood, OfficeMood.idle);
+  });
+
+  test(
+    'gizlenince akış kapanır; görünür olunca son olaydan devam eder',
+    () async {
+      await open();
+      team.emit(
+        event(7, jobId: 'a-d', agent: 'gelistirici', stage: TeamStage.develop),
+      );
+      await settle();
+      notifier().setVisible(false);
+      await settle();
+      expect(team.openStreams, 0);
+      final calls = team.listCalls;
+
+      notifier().setVisible(true);
+      await settle();
+      expect(team.listCalls, calls + 1);
+      expect(team.streamCalls.last, ('a', 7));
+      expect(team.openStreams, 1);
+    },
+  );
+
+  test(
+    'odak projenin olayları eklenir; result olayında yeniden okunur',
+    () async {
+      await open();
+      final calls = team.listCalls;
+      team.emit(
+        event(8, jobId: 'a-d', agent: 'gelistirici', stage: TeamStage.develop),
+      );
+      await settle();
+      expect(read().events.map((e) => e.globalId), [8]);
+      expect(team.listCalls, calls);
+
+      team.emit(
+        event(
+          9,
+          jobId: 'a-d',
+          agent: 'gelistirici',
+          stage: TeamStage.develop,
+          type: TeamEventType.result,
+          text: 'Geliştirme bitti',
+        ),
+      );
+      await settle();
+      expect(team.listCalls, calls + 1);
+    },
+  );
+
+  test('karar bekleyen projelerin ayrıntısı da okunur', () async {
+    team.projects = [
+      summary(
+        'f',
+        name: 'Fatura',
+        phase: TeamPhase.awaitingDecision,
+        stage: TeamStage.scope,
+        gate: 'kapsam',
+      ),
+      summary('a', name: 'A'),
+    ];
+    team.details['f'] = scopeGateProject(name: 'Fatura');
+    await open();
+    expect(read().focusId, 'a');
+    expect(read().details.keys, containsAll(['a', 'f']));
+  });
+
+  test('liste 401: hata kalır, akış açılmaz', () async {
+    team.listFailure = const Unauthorized();
+    await open();
+    expect(read().failure, isA<Unauthorized>());
+    expect(team.streamCalls, isEmpty);
+  });
+
+  test('ulaşılamazsa hata; yeniden denemede düzelir', () async {
+    team.listFailure = const Unreachable();
+    await open();
+    expect(read().failure, isA<Unreachable>());
+    team.listFailure = null;
+    await notifier().refresh();
+    await settle();
+    expect(read().failure, isNull);
+    expect(read().focusId, 'a');
+  });
+
+  test('akıştan 401 gelirse akış kapanır ve hata gösterilir', () async {
+    await open();
+    team.emitError(const Unauthorized());
+    await settle();
+    expect(read().failure, isA<Unauthorized>());
+    expect(team.openStreams, 0);
+  });
+
+  testWidgets('görünürken 15 saniyede bir yeniden okur, gizliyken durur', (
+    t,
+  ) async {
+    container = ProviderContainer(
+      overrides: [teamGatewayProvider.overrideWithValue(team)],
+    );
+    sub = container.listen(todayProvider, (_, _) {});
+    notifier().setVisible(true);
+    await t.pump();
+    expect(team.listCalls, 1);
+    await t.pump(const Duration(seconds: 14));
+    expect(team.listCalls, 1);
+    await t.pump(const Duration(seconds: 1));
+    expect(team.listCalls, 2);
+    await t.pump(const Duration(seconds: 15));
+    expect(team.listCalls, 3);
+
+    notifier().setVisible(false);
+    await t.pump(const Duration(seconds: 60));
+    expect(team.listCalls, 3);
+    expect(team.openStreams, 0);
+    container.dispose();
+    container = ProviderContainer(
+      overrides: [teamGatewayProvider.overrideWithValue(team)],
+    );
+    sub = container.listen(todayProvider, (_, _) {});
+  });
+}

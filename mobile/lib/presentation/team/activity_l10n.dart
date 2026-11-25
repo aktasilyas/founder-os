@@ -14,6 +14,12 @@ String activitySentence(AppLocalizations l, ActivityText a, {String? role}) {
   return l.activityWithRole(role, _lowerFirst(a, sentence));
 }
 
+/// Cümlenin bir başka metnin ardına eklenen biçimi: ilk harf
+/// [activitySentence]'taki kurallarla küçülür ("Not Defteri · testleri
+/// çalıştırıyor").
+String activityClause(AppLocalizations l, ActivityText a) =>
+    _lowerFirst(a, _sentence(l, a));
+
 String _sentence(AppLocalizations l, ActivityText a) {
   final now = a.tense == ActivityTense.present;
   final arg = a.arg ?? '';

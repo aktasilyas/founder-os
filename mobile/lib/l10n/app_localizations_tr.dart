@@ -36,9 +36,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get navCapture => 'Fikir yakala';
 
   @override
-  String get notReady => 'Bu bölüm henüz hazır değil.';
-
-  @override
   String get counterResearching => 'Araştırmada';
 
   @override
@@ -751,23 +748,19 @@ class AppLocalizationsTr extends AppLocalizations {
       'Adres http:// ya da https:// ile başlamalı.';
 
   @override
-  String get settingsStatusLabel => 'Durum';
-
-  @override
   String get settingsStatusNotPaired => 'Eşleştirilmedi';
 
   @override
   String get settingsStatusPaired => 'Eşleştirildi';
 
   @override
-  String get settingsStatusConnected => 'Bağlı';
+  String get settingsStatusConnected => 'Köprüye bağlı';
 
   @override
   String get settingsStatusUnreachable => 'Köprüye ulaşılamadı';
 
   @override
-  String get settingsStatusUnauthorized =>
-      'Belirteç geçersiz, yeniden eşleştir';
+  String get settingsStatusUnauthorized => 'Belirteç geçersiz';
 
   @override
   String get settingsPair => 'Eşleştir';
@@ -795,11 +788,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get bridgeUnreachableHint =>
       'Köprüye ulaşılamadı. Bilgisayar açık ve Tailscale bağlı mı?';
-
-  @override
-  String settingsStatusTried(String status) {
-    return '$status · az önce denendi';
-  }
 
   @override
   String get projectsTitle => 'Projeler';
@@ -1320,4 +1308,106 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get documentVerdictNeedsFix => 'Hüküm: düzeltme gerekli';
+
+  @override
+  String get settingsConnectedHint => 'Bilgisayarın açık';
+
+  @override
+  String settingsTriedAgo(String ago) {
+    return '$ago denendi';
+  }
+
+  @override
+  String get settingsUnreachableHint =>
+      'Bilgisayar açık ve Tailscale bağlı mı?';
+
+  @override
+  String get settingsNotPairedHint => 'Köprü penceresindeki kodu gir.';
+
+  @override
+  String get settingsUnauthorizedHint => 'Yeniden eşleştir.';
+
+  @override
+  String get settingsPairedHint => 'Bağlantı henüz denenmedi.';
+
+  @override
+  String get settingsPairingTitle => 'Eşleştirme';
+
+  @override
+  String get settingsPairedLine => 'Bu telefon eşleştirildi';
+
+  @override
+  String get settingsPairedTag => 'Eşleşti';
+
+  @override
+  String get settingsRepair => 'Yeniden eşleştir';
+
+  @override
+  String get settingsPairNote =>
+      'Eşleştirmek için bilgisayarda köprü penceresinde yazan 6 haneli kodu girersin. Kod 10 dakika geçerlidir.';
+
+  @override
+  String get settingsMenu => 'Seçenekler';
+
+  @override
+  String get todayTitle => 'Bugün';
+
+  @override
+  String officeAwaiting(String role) {
+    return '$role kararını bekliyor';
+  }
+
+  @override
+  String get officeStuck => 'Ekip takıldı';
+
+  @override
+  String get officeIdle => 'Ekip boşta';
+
+  @override
+  String get officeIdleHint => 'Yeni bir proje ver, araştırmacı başlasın.';
+
+  @override
+  String get officeWaitingBubble => 'Kararını bekliyorum';
+
+  @override
+  String get todayPendingTitle => 'Senden beklenen';
+
+  @override
+  String get todayDecide => 'Kararı ver';
+
+  @override
+  String get pendingScopeWritten => 'Şef kapsamı yazdı.';
+
+  @override
+  String pendingScopeRecommends(String recommendation) {
+    return 'Şef kapsamı yazdı ve “$recommendation” öneriyor.';
+  }
+
+  @override
+  String get pendingReviewWritten => 'İnceleyici incelemeyi yazdı.';
+
+  @override
+  String pendingReviewRecommends(String recommendation) {
+    return 'İnceleyici incelemeyi yazdı ve “$recommendation” öneriyor.';
+  }
+
+  @override
+  String pendingWithTime(String sentence, String ago) {
+    return '$sentence $ago';
+  }
+
+  @override
+  String get recommendationWordGo => 'go';
+
+  @override
+  String get recommendationWordNoGo => 'no-go';
+
+  @override
+  String get recommendationWordUnclear => 'belirsiz';
+
+  @override
+  String get verdictWordMergeable => 'birleştirme';
+
+  @override
+  String get verdictWordNeedsFix => 'düzeltme';
 }

@@ -1,0 +1,246 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/team/office_state.dart';
+import 'package:founder_os/domain/team/team_errors.dart';
+import 'package:founder_os/domain/team/team_event.dart';
+import 'package:founder_os/domain/team/team_gateway.dart';
+import 'package:founder_os/domain/team/team_project.dart';
+import 'package:founder_os/presentation/team/team_providers.dart';
+
+/// Bugün ekranı görünürken listenin yeniden okunma aralığı (D1).
+const todayRefreshInterval = Duration(seconds: 15);
+
+@immutable
+class TodayState {
+  const TodayState({
+    this.projects,
+    this.failure,
+    this.focusId,
+    this.details = const {},
+    this.events = const [],
+  });
+
+  /// Köprüdeki projeler (`sortForList` sırasıyla); ilk okuma bitmeden null.
+  final List<TeamProjectSummary>? projects;
+
+  /// Son okumanın hatası; varsa ekran ofis kartının yerinde iletiyi gösterir.
+  final TeamFailure? failure;
+
+  /// Odak proje (`focusProjectId`); yoksa null.
+  final String? focusId;
+
+  /// Odak proje ve karar bekleyen projelerin ayrıntısı.
+  final Map<String, TeamProject> details;
+
+  /// Odak projenin olayları, `globalId` sırasıyla, yinelemesiz.
+  final List<TeamEvent> events;
+
+  bool get loaded => projects != null;
+
+  TeamProject? get focus => focusId == null ? null : details[focusId];
+
+  OfficeState get office => officeState(focus, events);
+}
+
+/// D1'in durumu: proje listesini okur, odak projeyi seçer, onun ayrıntısını
+/// ve akışını dinler. Yalnız ekran görünürken çalışır: liste 15 saniyede bir
+/// yeniden okunur, akış açık kalır; gizlenince ikisi de durur. Odak değişince
+/// eski akış kapanır (açık akış en çok bir tanedir).
+class TodayNotifier extends Notifier<TodayState> {
+  StreamSubscription<TeamEvent>? _subscription;
+  String? _subscribedId;
+  Timer? _timer;
+  bool _visible = false;
+  Future<void>? _inflight;
+  bool _loadAgain = false;
+
+  TeamGateway get _gateway => ref.read(teamGatewayProvider);
+
+  bool get _terminal => switch (state.failure) {
+    Unauthorized() || NotConfigured() => true,
+    _ => false,
+  };
+
+  @override
+  TodayState build() {
+    ref.onDispose(() {
+      _timer?.cancel();
+      unawaited(_subscription?.cancel());
+    });
+    return const TodayState();
+  }
+
+  /// Ekran görünür oldu ya da gizlendi.
+  void setVisible(bool visible) {
+    if (!ref.mounted || visible == _visible) return;
+    _visible = visible;
+    if (visible) {
+      _timer = Timer.periodic(todayRefreshInterval, (_) {
+        // 401 ve ayarsız köprü kendiliğinden düzelmez: yoklama istek atmaz;
+        // sekmeye dönüş, aşağı çekme ya da düğme yeniden dener.
+        if (!_terminal) unawaited(refresh());
+      });
+      unawaited(refresh());
+    } else {
+      _timer?.cancel();
+      _timer = null;
+      _closeSubscription();
+    }
+  }
+
+  /// Listeyi ve ayrıntıları yeniden okur. Uçuştaki okuma varsa bitince bir
+  /// kez daha okur.
+  Future<void> refresh() {
+    final current = _inflight;
+    if (current != null) {
+      _loadAgain = true;
+      return current;
+    }
+    final run = _inflight = _load().whenComplete(() => _inflight = null);
+    return run;
+  }
+
+  Future<void> _load() async {
+    do {
+      _loadAgain = false;
+      await _loadOnce();
+    } while (_loadAgain && ref.mounted);
+  }
+
+  Future<void> _loadOnce() async {
+    try {
+      final projects = sortForList(await _gateway.listProjects());
+      final focusId = focusProjectId(projects);
+      final ids = {
+        ?focusId,
+        for (final p in projects)
+          if (p.phase == TeamPhase.awaitingDecision && p.archivedAt == null)
+            p.id,
+      };
+      final details = <String, TeamProject>{};
+      for (final id in ids) {
+        final detail = await _detail(id);
+        if (detail != null) details[id] = detail;
+      }
+      if (!ref.mounted) return;
+      if (focusId != null && !details.containsKey(focusId)) {
+        // Odak projenin ayrıntısı okunamadı: eski ayrıntı yoksa hata.
+        throw const TeamException(Unreachable());
+      }
+      final sameFocus = focusId == state.focusId;
+      state = TodayState(
+        projects: projects,
+        focusId: focusId,
+        details: details,
+        events: sameFocus ? state.events : const [],
+      );
+      _syncSubscription();
+    } on TeamException catch (e) {
+      if (!ref.mounted) return;
+      _fail(e.failure);
+    } on Object catch (e) {
+      if (!ref.mounted) return;
+      if (kDebugMode) debugPrint('today load: $e');
+      _fail(const Unexpected('today'));
+    }
+  }
+
+  /// Ayrıntıyı okur; kalıcı olmayan hatada önceki ayrıntı kalır.
+  Future<TeamProject?> _detail(String id) async {
+    try {
+      return await _gateway.getProject(id);
+    } on TeamException catch (e) {
+      switch (e.failure) {
+        case Unauthorized() || NotConfigured():
+          rethrow;
+        default:
+          return state.details[id];
+      }
+    }
+  }
+
+  void _fail(TeamFailure failure) {
+    state = TodayState(
+      projects: state.projects,
+      failure: failure,
+      focusId: state.focusId,
+      details: state.details,
+      events: state.events,
+    );
+    _closeSubscription();
+  }
+
+  /// Görünürken odak projenin akışını açık tutar; odak değişince eskisini
+  /// kapatır.
+  void _syncSubscription() {
+    final id = state.focusId;
+    if (!_visible || _terminal || state.failure != null || id == null) {
+      _closeSubscription();
+      return;
+    }
+    if (_subscribedId == id) return;
+    _closeSubscription();
+    _subscribedId = id;
+    final after = state.events.isEmpty ? 0 : state.events.last.globalId;
+    _subscription = _gateway
+        .projectEvents(id, afterGlobalId: after)
+        .listen(
+          (e) => _onEvent(id, e),
+          onError: (Object error) => _onStreamError(id, error),
+          cancelOnError: false,
+        );
+  }
+
+  void _closeSubscription() {
+    unawaited(_subscription?.cancel());
+    _subscription = null;
+    _subscribedId = null;
+  }
+
+  void _onEvent(String projectId, TeamEvent event) {
+    if (!ref.mounted || projectId != _subscribedId) return;
+    final events = state.events;
+    if (events.any((e) => e.globalId == event.globalId)) return;
+    final next = [...events, event];
+    if (events.isNotEmpty && event.globalId < events.last.globalId) {
+      next.sort((a, b) => a.globalId.compareTo(b.globalId));
+    }
+    final stageChanged = events.isNotEmpty && events.last.stage != event.stage;
+    state = TodayState(
+      projects: state.projects,
+      failure: state.failure,
+      focusId: state.focusId,
+      details: state.details,
+      events: next,
+    );
+    if (stageChanged ||
+        event.type == TeamEventType.gate ||
+        event.type == TeamEventType.result ||
+        event.type == TeamEventType.error) {
+      unawaited(refresh());
+    }
+  }
+
+  void _onStreamError(String projectId, Object error) {
+    if (!ref.mounted || projectId != _subscribedId) return;
+    final failure = error is TeamException ? error.failure : null;
+    switch (failure) {
+      case Unauthorized() || NotConfigured():
+        _fail(failure!);
+      case Rejected():
+        // Proje köprüde yok: akış kapandı, liste yeniden okunur.
+        _closeSubscription();
+        unawaited(refresh());
+      default:
+        // Kapı kendisi yeniden bağlanır.
+        break;
+    }
+  }
+}
+
+/// D1 durumu; ekran kapanınca akış ve zamanlayıcı kapanır.
+final todayProvider = NotifierProvider.autoDispose<TodayNotifier, TodayState>(
+  TodayNotifier.new,
+);

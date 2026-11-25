@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/domain/team/bridge_settings.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
+import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/team/team_providers.dart';
 
 /// Köprü bağlantısının ekranda gösterilen durumu.
@@ -16,6 +17,7 @@ class SettingsState {
     this.address = '',
     this.link = BridgeLink.notPaired,
     this.tried = false,
+    this.checkedAt,
     this.busy = false,
   });
 
@@ -25,6 +27,9 @@ class SettingsState {
 
   /// Durum bir "Bağlantıyı dene" sonucudur ("az önce denendi").
   final bool tried;
+
+  /// Son "Bağlantıyı dene" anı; denenmediyse null.
+  final DateTime? checkedAt;
   final bool busy;
 
   SettingsState copyWith({
@@ -32,12 +37,14 @@ class SettingsState {
     String? address,
     BridgeLink? link,
     bool? tried,
+    DateTime? checkedAt,
     bool? busy,
   }) => SettingsState(
     loaded: loaded ?? this.loaded,
     address: address ?? this.address,
     link: link ?? this.link,
     tried: tried ?? this.tried,
+    checkedAt: checkedAt ?? this.checkedAt,
     busy: busy ?? this.busy,
   );
 }
@@ -136,7 +143,12 @@ class SettingsController extends Notifier<SettingsState> {
       if (kDebugMode) debugPrint('check: $e');
       link = BridgeLink.unreachable;
     } finally {
-      state = state.copyWith(link: link, tried: tried, busy: false);
+      state = state.copyWith(
+        link: link,
+        tried: tried,
+        checkedAt: tried ? ref.read(clockProvider).now() : null,
+        busy: false,
+      );
     }
   }
 
