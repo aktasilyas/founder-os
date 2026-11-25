@@ -4,11 +4,12 @@ namespace FounderOs.Bridge.Infrastructure;
 
 /// <summary>
 /// Şema sürümü <c>PRAGMA user_version</c> ile tutulur. K1 (v1) sürüm yazmadı: <c>user_version = 0</c> ve <c>jobs</c> tablosu
-/// varsa veritabanı v1 sayılır. Boş veritabanı doğrudan v2 kurulur. Güncel sürümde hiçbir şey yazılmaz.
+/// varsa veritabanı v1 sayılır; v1 → v2 → v3 sırayla tek transaction'da uygulanır. Boş veritabanı doğrudan güncel sürümle
+/// kurulur. Güncel sürümde hiçbir şey yazılmaz.
 /// </summary>
 internal static class Migrations
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     private const string V1ToV2 = """
         CREATE TABLE projects (
@@ -52,16 +53,47 @@ internal static class Migrations
         CREATE INDEX jobs_status_created ON jobs (status, created_at);
         """;
 
+    // v3: `verify` aşaması (CHECK değişir, tablo yeniden kurulur) ve projeyi arşivleme sütunu.
+    private const string V2ToV3 = """
+        ALTER TABLE projects ADD COLUMN archived_at INTEGER;
+
+        CREATE TABLE jobs_v3 (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects (id),
+            stage TEXT NOT NULL CHECK (stage IN ('research', 'scope', 'develop', 'verify', 'review', 'merge')),
+            input TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('queued', 'running', 'waitingGate', 'approved', 'rejected', 'failed', 'cancelled', 'done')),
+            session_id TEXT,
+            result TEXT,
+            error TEXT,
+            decision_note TEXT,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+        );
+
+        INSERT INTO jobs_v3 (rowid, id, project_id, stage, input, status, session_id, result, error, decision_note, created_at, updated_at)
+        SELECT rowid, id, project_id, stage, input, status, session_id, result, error, decision_note, created_at, updated_at
+        FROM jobs;
+
+        DROP TABLE jobs;
+        ALTER TABLE jobs_v3 RENAME TO jobs;
+
+        CREATE INDEX jobs_project_created ON jobs (project_id, created_at);
+        CREATE INDEX jobs_status_created ON jobs (status, created_at);
+        """;
+
     public static void Apply(SqliteConnection conn, string freshSchema)
     {
         // journal_mode transaction içinde değiştirilemez.
         Execute(conn, null, "PRAGMA journal_mode = WAL");
 
         var version = Convert.ToInt32(Scalar(conn, null, "PRAGMA user_version"));
-        if (version > CurrentVersion)
+        if (version is not (0 or 2 or CurrentVersion))
         {
             throw new InvalidOperationException(
-                $"Veritabanı şema sürümü {version}, bu köprü en çok {CurrentVersion} sürümünü tanıyor.");
+                version > CurrentVersion
+                    ? $"Veritabanı şema sürümü {version}, bu köprü en çok {CurrentVersion} sürümünü tanıyor."
+                    : $"Veritabanı şema sürümü {version} tanınmıyor.");
         }
         if (version == CurrentVersion)
         {
@@ -76,7 +108,18 @@ internal static class Migrations
         try
         {
             using var tx = conn.BeginTransaction();
-            Execute(conn, tx, hasJobs ? V1ToV2 : freshSchema);
+            if (version == 0 && !hasJobs)
+            {
+                Execute(conn, tx, freshSchema);
+            }
+            else
+            {
+                if (version == 0)
+                {
+                    Execute(conn, tx, V1ToV2);
+                }
+                Execute(conn, tx, V2ToV3);
+            }
             using (var check = conn.CreateCommand())
             {
                 check.Transaction = tx;

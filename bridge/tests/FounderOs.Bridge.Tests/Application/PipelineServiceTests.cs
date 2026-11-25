@@ -91,7 +91,8 @@ public sealed class PipelineServiceTests : IDisposable
 
     [Theory]
     [InlineData(Stage.Scope, JobStatus.Approved, Stage.Develop)]
-    [InlineData(Stage.Develop, JobStatus.Done, Stage.Review)]
+    [InlineData(Stage.Develop, JobStatus.Done, Stage.Verify)]
+    [InlineData(Stage.Verify, JobStatus.Done, Stage.Review)]
     [InlineData(Stage.Review, JobStatus.Approved, Stage.Merge)]
     public async Task Chain_follows_pipeline(Stage stage, JobStatus status, Stage expected)
     {

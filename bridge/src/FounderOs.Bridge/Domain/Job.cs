@@ -2,7 +2,7 @@ namespace FounderOs.Bridge.Domain;
 
 public enum JobStatus { Queued, Running, WaitingGate, Approved, Rejected, Failed, Cancelled, Done }
 
-public enum Stage { Research, Scope, Develop, Review, Merge }
+public enum Stage { Research, Scope, Develop, Verify, Review, Merge }
 
 public sealed record Job(
     Guid Id,

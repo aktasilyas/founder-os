@@ -59,7 +59,7 @@ public sealed class ProjectScaffolderTests : IDisposable
         Assert.Equal("1", GitRaw.Run(WorkDir, "rev-list", "--count", "HEAD").Trim());
         Assert.Equal("chore: project skeleton", GitRaw.Run(WorkDir, "log", "-1", "--format=%s").Trim());
         var tracked = GitRaw.Run(WorkDir, "ls-files").Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal([".gitignore", "AGENTS.md", "README.md", "cikti/.gitkeep"], tracked.Order(StringComparer.Ordinal));
+        Assert.Equal([".gitattributes", ".gitignore", "AGENTS.md", "README.md", "cikti/.gitkeep"], tracked.Order(StringComparer.Ordinal));
         Assert.Equal("", GitRaw.Run(WorkDir, "remote").Trim());
     }
 

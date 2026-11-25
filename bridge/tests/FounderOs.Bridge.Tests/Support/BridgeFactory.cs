@@ -17,6 +17,8 @@ public sealed class BridgeFactory : WebApplicationFactory<Program>
 
     public FakeAgentRunner Runner { get; } = new() { Lines = Samples.Lines("basit") };
 
+    public FakeCommandRunner Commands { get; } = new();
+
     public Dictionary<string, string?> Settings { get; }
 
     public BridgeFactory()
@@ -35,7 +37,7 @@ public sealed class BridgeFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureAppConfiguration(c => c.AddInMemoryCollection(Settings));
-        builder.ConfigureTestServices(s => s.AddSingleton<IAgentRunner>(Runner));
+        builder.ConfigureTestServices(s => s.AddSingleton<IAgentRunner>(Runner).AddSingleton<ICommandRunner>(Commands));
     }
 
     public HttpClient CreateAuthorizedClient()

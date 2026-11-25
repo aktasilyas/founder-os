@@ -1,0 +1,118 @@
+using System.Diagnostics;
+using System.Text;
+using FounderOs.Bridge.Application;
+using Microsoft.Extensions.Logging;
+
+namespace FounderOs.Bridge.Infrastructure;
+
+/// <summary>
+/// Komutu kabuksuz başlatır; stdout ve stderr birleşik toplanır (en çok 1 MB, sonu tutulur). Süreç köprüyle yaşayan
+/// <see cref="ChildProcessJob"/>'a eklenir. Ad PATH'te `.exe`, `.bat`, `.cmd` sırasıyla aranır (Windows'ta `flutter.bat`).
+/// </summary>
+public sealed class ProcessCommandRunner(ILogger<ProcessCommandRunner> logger) : ICommandRunner, IDisposable
+{
+    private const int MaxOutput = 1_000_000;
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+    private readonly ChildProcessJob _job = new();
+
+    public void Dispose() => _job.Dispose();
+
+    public async Task<CommandResult> RunAsync(string workDir, string file, IReadOnlyList<string> args, TimeSpan timeout, CancellationToken ct)
+    {
+        var psi = new ProcessStartInfo(ResolveExecutable(file, Environment.GetEnvironmentVariable("PATH")))
+        {
+            WorkingDirectory = workDir,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Utf8NoBom,
+            StandardErrorEncoding = Utf8NoBom,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        foreach (var arg in args)
+        {
+            psi.ArgumentList.Add(arg);
+        }
+        ClaudeCliRunner.SanitizeEnvironment(psi.Environment);
+
+        using var timer = new CancellationTokenSource(timeout);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timer.Token);
+        using var process = new Process { StartInfo = psi };
+        var output = new StringBuilder();
+        void Append(string? line)
+        {
+            if (line is null)
+            {
+                return;
+            }
+            lock (output)
+            {
+                output.Append(line).Append('\n');
+                if (output.Length > MaxOutput)
+                {
+                    output.Remove(0, output.Length - MaxOutput);
+                }
+            }
+        }
+        process.OutputDataReceived += (_, e) => Append(e.Data);
+        process.ErrorDataReceived += (_, e) => Append(e.Data);
+        process.Start();
+        try
+        {
+            _job.Add(process);
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            logger.LogWarning(ex, "{File} süreci köprüye bağlanamadı.", file);
+        }
+        process.StandardInput.Close();
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        try
+        {
+            await process.WaitForExitAsync(linked.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            Kill(process);
+            if (timer.IsCancellationRequested && !ct.IsCancellationRequested)
+            {
+                throw new TimeoutException($"Komut {timeout} süresini aştı.");
+            }
+            throw;
+        }
+        lock (output)
+        {
+            return new CommandResult(process.ExitCode, output.ToString());
+        }
+    }
+
+    /// <summary>Kök yol ya da uzantılı ad olduğu gibi döner; değilse PATH'te `.exe`, `.bat`, `.cmd` sırasıyla aranır.</summary>
+    public static string ResolveExecutable(string name, string? pathEnv)
+    {
+        if (Path.IsPathRooted(name) || Path.GetFileName(name) != name || Path.HasExtension(name))
+        {
+            return name;
+        }
+        var dirs = (pathEnv ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return new[] { ".exe", ".bat", ".cmd" }
+            .SelectMany(ext => dirs.Select(d => Path.Combine(d, name + ext)))
+            .FirstOrDefault(File.Exists) ?? name;
+    }
+
+    private void Kill(Process process)
+    {
+        try
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            logger.LogWarning(ex, "Süreç durdurulamadı.");
+        }
+    }
+}

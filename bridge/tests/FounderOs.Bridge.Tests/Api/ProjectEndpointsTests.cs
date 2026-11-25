@@ -15,6 +15,15 @@ public sealed class ProjectEndpointsTests : IDisposable
     {
         // Geliştirici koşusu proje klasörüne bir dosya yazar (gerçek git ile dal, fark ve birleştirme).
         _factory.Runner.Script = WriteFileInDevelop;
+        // Doğrulama: komutlar geçer; `flutter pub get` izlenen bir dosyayı değiştirir (köprü dalda commit etmeli).
+        _factory.Commands.Handler = (dir, command) =>
+        {
+            if (command == "flutter pub get")
+            {
+                File.WriteAllText(Path.Combine(dir, "pubspec.lock"), "# kilit\n");
+            }
+            return new CommandResult(0, command + " tamam");
+        };
     }
 
     public void Dispose() => _factory.Dispose();
@@ -27,6 +36,7 @@ public sealed class ProjectEndpointsTests : IDisposable
             {
                 Directory.CreateDirectory(Path.Combine(dir, "lib"));
                 File.WriteAllText(Path.Combine(dir, "lib", "ozellik.dart"), "void main() {}\n");
+                File.WriteAllText(Path.Combine(dir, "pubspec.yaml"), "name: deneme\n");
             })
             : null;
 
@@ -263,8 +273,12 @@ public sealed class ProjectEndpointsTests : IDisposable
         var second = await ReadProjectEvents(client, "fatura-takip", r => IsGate(r, "birlestirme"), lastEventId: first[^1].Id);
         Assert.True(second[0].GlobalId > first[^1].GlobalId);
         AssertStrictlyIncreasing(second);
-        Assert.Equal(["scope", "develop", "review"], StageSequence(second));
+        Assert.Equal(["scope", "develop", "verify", "review"], StageSequence(second));
         Assert.Contains(second, r => r.Stage == "develop" && r.Agent == "gelistirici");
+        var verifyTools = second.Where(r => r.Stage == "verify" && r.Data.GetProperty("type").GetString() == "tool").ToList();
+        Assert.All(verifyTools, r => Assert.Equal("kopru", r.Agent));
+        Assert.Equal(["flutter pub get: geçti", "flutter analyze: geçti", "flutter test: geçti"],
+            verifyTools.Select(r => r.Data.GetProperty("text").GetString()));
         Assert.Contains(second, r => r.Stage == "review" && r.Agent == "inceleyici");
 
         var atReview = await GetProject(client);
@@ -281,12 +295,14 @@ public sealed class ProjectEndpointsTests : IDisposable
         Assert.Equal("merge", merged.GetProperty("stage").GetString());
         Assert.Equal(JsonValueKind.Null, merged.GetProperty("gate").ValueKind);
         Assert.Equal(branch, merged.GetProperty("branch").GetString());
-        Assert.Equal(["research", "scope", "develop", "review", "merge"],
+        Assert.Equal(["research", "scope", "develop", "verify", "review", "merge"],
             merged.GetProperty("jobs").EnumerateArray().Select(j => j.GetProperty("stage").GetString()));
 
         var dir = Path.Combine(ProjectsRoot, "fatura-takip");
         Assert.Equal("void main() {}\n", GitRaw.Run(dir, "show", "main:lib/ozellik.dart"));
         Assert.Equal("merge: ilk özellik", GitRaw.Run(dir, "log", "-1", "--format=%s", "main").Trim());
+        Assert.Equal("# kilit\n", GitRaw.Run(dir, "show", "main:pubspec.lock"));
+        Assert.Contains("flutter test", GitRaw.Run(dir, "show", "main:cikti/dogrulama.md"));
         var last = await ReadProjectEvents(client, "fatura-takip", r => r.Data.GetProperty("text").GetString() == "Ana dala birleştirildi.",
             lastEventId: second[^1].Id);
         Assert.Equal("merge", last[^1].Stage);

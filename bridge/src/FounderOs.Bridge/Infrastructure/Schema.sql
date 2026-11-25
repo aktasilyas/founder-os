@@ -1,10 +1,11 @@
--- Şema v2 (boş veritabanı). v1 → v2 geçişi: Migrations.cs. Sürüm PRAGMA user_version ile tutulur.
+-- Şema v3 (boş veritabanı). v1 → v2 → v3 geçişleri: Migrations.cs. Sürüm PRAGMA user_version ile tutulur.
 
 CREATE TABLE projects (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     idea TEXT NOT NULL,
-    created_at INTEGER NOT NULL
+    created_at INTEGER NOT NULL,
+    archived_at INTEGER
 );
 
 CREATE INDEX projects_created ON projects (created_at);
@@ -12,7 +13,7 @@ CREATE INDEX projects_created ON projects (created_at);
 CREATE TABLE jobs (
     id TEXT PRIMARY KEY,
     project_id TEXT NOT NULL REFERENCES projects (id),
-    stage TEXT NOT NULL CHECK (stage IN ('research', 'scope', 'develop', 'review', 'merge')),
+    stage TEXT NOT NULL CHECK (stage IN ('research', 'scope', 'develop', 'verify', 'review', 'merge')),
     input TEXT NOT NULL,
     status TEXT NOT NULL CHECK (status IN ('queued', 'running', 'waitingGate', 'approved', 'rejected', 'failed', 'cancelled', 'done')),
     session_id TEXT,

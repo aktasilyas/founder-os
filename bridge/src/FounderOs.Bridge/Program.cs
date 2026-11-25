@@ -28,6 +28,8 @@ builder.Services.AddSingleton<JobQueue>();
 builder.Services.AddSingleton<IAgentRunner, ClaudeCliRunner>();
 builder.Services.AddSingleton<IGitClient>(_ => new GitCliClient());
 builder.Services.AddSingleton<ProjectScaffolder>();
+builder.Services.AddSingleton<ICommandRunner, ProcessCommandRunner>();
+builder.Services.AddSingleton<Verifier>();
 builder.Services.AddSingleton<PipelineService>();
 builder.Services.AddHostedService<JobWorker>();
 builder.Services.ConfigureHttpJsonOptions(o =>

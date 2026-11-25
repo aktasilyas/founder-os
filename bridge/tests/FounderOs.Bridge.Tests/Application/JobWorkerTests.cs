@@ -14,6 +14,7 @@ public sealed class JobWorkerTests : IDisposable
     private readonly string _root = Path.Combine(Path.GetTempPath(), "founder-os-bridge-tests", "projeler-" + Guid.NewGuid().ToString("N"));
     private readonly FakeAgentRunner _runner = new();
     private readonly FakeGitClient _git = new();
+    private readonly FakeCommandRunner _commands = new();
     private readonly IJobStore _store;
     private readonly JobQueue _queue = new();
     private readonly PipelineService _pipeline;
@@ -40,7 +41,7 @@ public sealed class JobWorkerTests : IDisposable
     }
 
     private JobWorker CreateWorker(IGitClient? git = null) =>
-        new(_store, new EventHub(_store), _queue, _runner, git ?? _git, _pipeline, _options, NullLogger<JobWorker>.Instance);
+        new(_store, new EventHub(_store), _queue, _runner, git ?? _git, _pipeline, new Verifier(_commands), _options, NullLogger<JobWorker>.Instance);
 
     private string Dir(string projectId) => Path.Combine(_root, projectId);
 
@@ -214,9 +215,12 @@ public sealed class JobWorkerTests : IDisposable
             Assert.Equal([(branch, "merge: ilk özellik")], _git.Merges);
             Assert.Equal("main", _git.Branch);
             Assert.Equal(
-                ["chore: project skeleton", "docs: arastirma", "docs: kapsam", "feat: ilk özellik", "docs: degisiklik", "docs: inceleme"],
+                ["chore: project skeleton", "docs: arastirma", "docs: kapsam", "feat: ilk özellik", "docs: degisiklik", "chore: dogrulama", "docs: inceleme"],
                 _git.Commits.Select(c => c.Message));
+            Assert.Equal((branch, "chore: dogrulama"), _git.Commits[5]);
             Assert.Equal(4, _runner.Specs.Count);
+            Assert.Equal([Stage.Research, Stage.Scope, Stage.Develop, Stage.Verify, Stage.Review, Stage.Merge],
+                (await _store.ListAsync("fatura-takip", Ct)).Select(j => j.Stage).Reverse());
             Assert.Null(await _pipeline.AdvanceAsync("fatura-takip", Ct));
             Assert.Equal(ProjectPhase.Merged, ProjectPhases.Of((await _store.ListAsync("fatura-takip", Ct))[0]));
         }
@@ -269,7 +273,7 @@ public sealed class JobWorkerTests : IDisposable
                 Assert.False(File.Exists(spec.SystemPromptFile), "Sistem istemi dosyası koşudan sonra silinmeli.");
             }
 
-            var jobs = (await _store.ListAsync("fatura-takip", Ct)).Reverse().ToList();
+            var jobs = (await _store.ListAsync("fatura-takip", Ct)).Reverse().Where(j => j.Stage != Stage.Verify).ToList();
             var expectedAgents = new[] { "arastirmaci", "sef", "gelistirici", "inceleyici" };
             for (var i = 0; i < expectedAgents.Length; i++)
             {
@@ -401,6 +405,129 @@ public sealed class JobWorkerTests : IDisposable
             {
                 Assert.True(File.Exists(Path.Combine(dir, "cikti", file)), file);
             }
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    private static RunScript? WriteFlutterProjectInDevelop(AgentRunSpec spec) =>
+        FakeAgentRunner.RoleOf(spec) == "gelistirici.md"
+            ? new RunScript(Act: dir =>
+            {
+                Directory.CreateDirectory(Path.Combine(dir, "lib"));
+                File.WriteAllText(Path.Combine(dir, "lib", "main.dart"), "void main() {}\n");
+                File.WriteAllText(Path.Combine(dir, "pubspec.yaml"), "name: deneme\n");
+            })
+            : null;
+
+    [Fact]
+    public async Task Verify_passes_commits_report_and_lock_on_branch_then_review_reaches_gate()
+    {
+        var git = new GitCliClient();
+        _runner.Lines = Samples.Lines("basit");
+        _runner.Script = WriteFlutterProjectInDevelop;
+        _commands.Handler = (dir, command) =>
+        {
+            if (command == "flutter pub get")
+            {
+                File.WriteAllText(Path.Combine(dir, "pubspec.lock"), "# kilit\n");
+            }
+            return new CommandResult(0, command + " tamam");
+        };
+        var worker = CreateWorker(git);
+        await worker.StartAsync(Ct);
+        try
+        {
+            var develop = await RunThroughDevelop("sayac", git);
+            Assert.Equal(JobStatus.Done, develop.Status);
+            var review = await WaitForLatest("sayac", Is(Stage.Review, JobStatus.WaitingGate));
+            var verify = (await _store.ListAsync("sayac", Ct)).Single(j => j.Stage == Stage.Verify);
+            var dir = Dir("sayac");
+            var branch = BranchOf(develop);
+
+            Assert.Equal(JobStatus.Done, verify.Status);
+            Assert.Equal(["flutter pub get", "flutter analyze", "flutter test"], _commands.Calls);
+            var events = await _store.ReadEventsAsync(verify.Id, 0, Ct);
+            Assert.Equal(["flutter pub get: geçti", "flutter analyze: geçti", "flutter test: geçti"],
+                events.Where(e => e.Type == EventType.Tool).Select(e => e.Text));
+            Assert.All(events, e => Assert.Equal("kopru", e.Agent));
+            var report = GitRaw.Run(dir, "show", $"{branch}:cikti/dogrulama.md");
+            Assert.Contains("Sonuç: geçti.", report);
+            Assert.Equal(verify.Result, report);
+            Assert.Equal("# kilit\n", GitRaw.Run(dir, "show", $"{branch}:pubspec.lock"));
+            Assert.Contains("chore: dogrulama", GitRaw.Run(dir, "log", "--format=%s", branch));
+            Assert.DoesNotContain("chore: dogrulama", GitRaw.Run(dir, "log", "--format=%s", "main"));
+            Assert.True(await git.IsCleanAsync(dir, Ct));
+            Assert.True(review.CreatedAt >= verify.UpdatedAt);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Failed_verify_fails_job_creates_no_review_and_retry_runs_verify_again()
+    {
+        var git = new GitCliClient();
+        _runner.Lines = Samples.Lines("basit");
+        _runner.Script = WriteFlutterProjectInDevelop;
+        var testsPass = false;
+        _commands.Handler = (_, command) => command == "flutter test" && !testsPass
+            ? new CommandResult(1, string.Join("\n", Enumerable.Range(1, 100).Select(i => $"satır {i}")) + "\nSome tests failed.")
+            : new CommandResult(0, "");
+        var worker = CreateWorker(git);
+        await worker.StartAsync(Ct);
+        try
+        {
+            await RunThroughDevelop("sayac", git);
+            var verify = await WaitForLatest("sayac", Is(Stage.Verify, JobStatus.Failed));
+            var dir = Dir("sayac");
+
+            Assert.StartsWith("Doğrulama başarısız: flutter test\n", verify.Error);
+            Assert.EndsWith("Some tests failed.", verify.Error);
+            Assert.DoesNotContain("satır 60\n", verify.Error);
+            Assert.Null(await _pipeline.AdvanceAsync("sayac", Ct));
+            Assert.DoesNotContain(await _store.ListAsync("sayac", Ct), j => j.Stage == Stage.Review);
+            Assert.Equal(ProjectPhase.Failed, ProjectPhases.Of((await _store.ListAsync("sayac", Ct))[0]));
+            var events = await _store.ReadEventsAsync(verify.Id, 0, Ct);
+            Assert.Contains(events, e => e.Type == EventType.Tool && e.Text == "flutter test: başarısız (çıkış 1)");
+            Assert.Equal("main", await git.CurrentBranchAsync(dir, Ct));
+            Assert.True(await git.IsCleanAsync(dir, Ct));
+
+            // Yeniden deneme aynı aşamayı (verify) açar; testler artık geçiyor.
+            testsPass = true;
+            var retried = (await _store.CreateNextAsync(verify.Id, Stage.Verify, verify.Input, Ct))!;
+            _queue.Enqueue(retried.Id);
+            await WaitForLatest("sayac", Is(Stage.Review, JobStatus.WaitingGate));
+            Assert.Equal(JobStatus.Done, (await _store.GetAsync(retried.Id, Ct))!.Status);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Verify_without_pubspec_warns_and_is_done()
+    {
+        _runner.Lines = Samples.Lines("basit");
+        _runner.Script = WriteFileInDevelop;
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await RunThroughDevelop("deneme");
+            await WaitForLatest("deneme", Is(Stage.Review, JobStatus.WaitingGate));
+            var verify = (await _store.ListAsync("deneme", Ct)).Single(j => j.Stage == Stage.Verify);
+
+            Assert.Equal(JobStatus.Done, verify.Status);
+            Assert.Empty(_commands.Calls);
+            var events = await _store.ReadEventsAsync(verify.Id, 0, Ct);
+            Assert.Contains(events, e => e.Agent == "kopru" && e.Text == "Doğrulama komutu tanımlı değil; testler koşulmadı.");
+            Assert.Contains("Doğrulama komutu tanımlı değil", File.ReadAllText(Path.Combine(Dir("deneme"), "cikti", "dogrulama.md")));
         }
         finally
         {
@@ -679,7 +806,7 @@ public sealed class JobWorkerTests : IDisposable
         {
             await WaitForLatest("deneme", Is(Stage.Review, JobStatus.WaitingGate));
             var stages = (await _store.ListAsync("deneme", Ct)).Select(j => j.Stage).Reverse();
-            Assert.Equal([Stage.Research, Stage.Scope, Stage.Develop, Stage.Review], stages);
+            Assert.Equal([Stage.Research, Stage.Scope, Stage.Develop, Stage.Verify, Stage.Review], stages);
         }
         finally
         {

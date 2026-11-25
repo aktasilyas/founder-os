@@ -8,7 +8,8 @@ public class PipelineTests
     {
         [(Stage.Research, JobStatus.Done)] = Stage.Scope,
         [(Stage.Scope, JobStatus.Approved)] = Stage.Develop,
-        [(Stage.Develop, JobStatus.Done)] = Stage.Review,
+        [(Stage.Develop, JobStatus.Done)] = Stage.Verify,
+        [(Stage.Verify, JobStatus.Done)] = Stage.Review,
         [(Stage.Review, JobStatus.Approved)] = Stage.Merge,
     };
 
@@ -18,16 +19,16 @@ public class PipelineTests
         select new object[] { s, j };
 
     [Fact]
-    public void Covers_all_40_pairs()
+    public void Covers_all_48_pairs()
     {
-        Assert.Equal(5, Enum.GetValues<Stage>().Length);
+        Assert.Equal(6, Enum.GetValues<Stage>().Length);
         Assert.Equal(8, Enum.GetValues<JobStatus>().Length);
-        Assert.Equal(40, AllPairs().Count());
+        Assert.Equal(48, AllPairs().Count());
     }
 
     [Theory]
     [MemberData(nameof(AllPairs))]
-    public void Only_four_pairs_lead_to_a_next_stage(Stage stage, JobStatus status)
+    public void Only_five_pairs_lead_to_a_next_stage(Stage stage, JobStatus status)
     {
         Stage? expected = Expected.TryGetValue((stage, status), out var next) ? next : null;
 
@@ -37,7 +38,7 @@ public class PipelineTests
     [Fact]
     public void Stage_and_status_names_are_camel_case()
     {
-        Assert.Equal(["research", "scope", "develop", "review", "merge"], Enum.GetValues<Stage>().Select(Names.Of));
+        Assert.Equal(["research", "scope", "develop", "verify", "review", "merge"], Enum.GetValues<Stage>().Select(Names.Of));
         Assert.Equal("done", Names.Of(JobStatus.Done));
     }
 }

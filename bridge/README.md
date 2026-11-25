@@ -1,6 +1,6 @@
 # Founder OS köprüsü
 
-Windows bilgisayarda çalışan küçük bir .NET servisi. Bir fikirden proje açar ve onu beş aşamalı bir hattan geçirir: araştırma → kapsam → geliştirme → inceleme → birleştirme. Her ajan aşaması `claude -p` ile koşar; olaylar canlı akar (SSE), çıktılar proje klasörüne yazılır ve git'e commit edilir. İki kapıda senin kararın beklenir: kapsam onayı ve birleştirme onayı. Ajan kuralları: `AGENTS.md`. Tasarım: `../docs/superpowers/specs/2026-11-25-ajan-takimi-ilk-dilim-design.md`. Plan: `../docs/superpowers/plans/2026-11-25-k2-takim-ve-asamalar.md`.
+Windows bilgisayarda çalışan küçük bir .NET servisi. Bir fikirden proje açar ve onu altı aşamalı bir hattan geçirir: araştırma → kapsam → geliştirme → doğrulama → inceleme → birleştirme. Her ajan aşaması `claude -p` ile koşar; doğrulama ve birleştirmeyi köprü kendisi yapar; olaylar canlı akar (SSE), çıktılar proje klasörüne yazılır ve git'e commit edilir. İki kapıda senin kararın beklenir: kapsam onayı ve birleştirme onayı. Ajan kuralları: `AGENTS.md`. Tasarım: `../docs/superpowers/specs/2026-11-25-ajan-takimi-ilk-dilim-design.md`. Plan: `../docs/superpowers/plans/2026-11-25-k2-takim-ve-asamalar.md`.
 
 ## Gerekenler
 
@@ -49,7 +49,8 @@ Geliştirme komutları: `dotnet format --verify-no-changes`, `dotnet build -warn
 |---|---|---|---|---|---|
 | `research` | `arastirmaci` | `Read,Glob,Grep,WebSearch,WebFetch` | `cikti/arastirma.md` | `docs: arastirma` | kendiliğinden `scope` |
 | `scope` | `sef` | `Read,Glob,Grep,WebSearch,WebFetch` | `cikti/kapsam.md` | `docs: kapsam` | **kapı `kapsam`** |
-| `develop` | `gelistirici` | `Read,Glob,Grep,Edit,Write,Bash` (Bash yalnız `flutter`, `dart`; `pub publish` reddedilir) | kod + `cikti/gelistirme.md`, `cikti/degisiklik.patch` | `feat: ilk özellik`, `docs: degisiklik` (dal `ozellik/<işin ilk 8 hanesi>`) | kendiliğinden `review` |
+| `develop` | `gelistirici` | `Read,Glob,Grep,Edit,Write,Bash` (Bash yalnız `flutter`, `dart`; `pub publish` reddedilir) | kod + `cikti/gelistirme.md`, `cikti/degisiklik.patch` | `feat: ilk özellik`, `docs: degisiklik` (dal `ozellik/<işin ilk 8 hanesi>`) | kendiliğinden `verify` |
+| `verify` | `kopru` (ajan yok) | — (köprü `flutter pub get`, `flutter analyze`, `flutter test` koşar; her biri en çok 10 dakika, biri düşerse sonrakiler koşmaz) | `cikti/dogrulama.md` | `chore: dogrulama` (aynı dalda; komutların değiştirdiği `pubspec.lock` gibi dosyalar da girer) | geçerse kendiliğinden `review`; düşerse iş `failed` ("Doğrulama başarısız: <komut>" + çıktının sonu), `retry` doğrulamayı yeniden koşar. Proje kökünde `pubspec.yaml` yoksa komut koşmaz, "Doğrulama komutu tanımlı değil; testler koşulmadı." olayıyla geçer |
 | `review` | `inceleyici` | `Read,Glob,Grep` | `cikti/inceleme.md` | `docs: inceleme` (aynı dalda) | **kapı `birlestirme`** |
 | `merge` | `kopru` (ajan yok) | — | — | `merge: ilk özellik` (`--no-ff`, `main`'e) | biter |
 

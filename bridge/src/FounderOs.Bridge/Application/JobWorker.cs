@@ -16,6 +16,7 @@ public sealed class JobWorker(
     IAgentRunner runner,
     IGitClient git,
     PipelineService pipeline,
+    Verifier verifier,
     BridgeOptions options,
     ILogger<JobWorker> logger) : BackgroundService
 {
@@ -34,6 +35,9 @@ public sealed class JobWorker(
     public const string PatchCommitMessage = "docs: degisiklik";
     public const string WipCommitMessage = "wip: yarım kalan geliştirme";
     public const string MergeCommitMessage = "merge: ilk özellik";
+    public const string VerifyCommitMessage = "chore: dogrulama";
+    public const string VerifyFailedPrefix = "Doğrulama başarısız: ";
+    private const int MaxVerifyTail = 1500;
     public const string PatchFile = "cikti/degisiklik.patch";
 
     /// <summary>Araştırma aşamasının araçları (<see cref="StageProfiles"/>'tan).</summary>
@@ -80,9 +84,9 @@ public sealed class JobWorker(
         foreach (var job in await store.ListByStatusAsync(JobStatus.Running, ct))
         {
             await MoveAsync(job.Id, JobStatus.Running, JobStatus.Failed, new JobPatch(Error: RestartedMessage), EventType.Error, RestartedMessage);
-            if (job.Stage == Stage.Develop)
+            if (job.Stage is Stage.Develop or Stage.Verify)
             {
-                await SaveInterruptedDevelopAsync(job);
+                await SaveInterruptedAsync(job);
             }
         }
         foreach (var job in await store.ListByStatusAsync(JobStatus.Queued, ct))
@@ -96,8 +100,10 @@ public sealed class JobWorker(
         }
     }
 
-    /// <summary>Köprü geliştirme koşusunun ortasında öldüyse yarım iş dalda saklanır, `main`'e dönülür.</summary>
-    private async Task SaveInterruptedDevelopAsync(Job job)
+    /// <summary>
+    /// Köprü geliştirme ya da doğrulama koşusunun ortasında öldüyse yarım iş geliştirme dalında saklanır, `main`'e dönülür.
+    /// </summary>
+    private async Task SaveInterruptedAsync(Job job)
     {
         var workDir = ResolveWorkDir(options.ProjectsRoot, job.ProjectId);
         if (workDir is null || !IsRepository(workDir))
@@ -106,9 +112,10 @@ public sealed class JobWorker(
         }
         try
         {
-            if (await git.CurrentBranchAsync(workDir, None) == BranchName(job))
+            var branch = job.Stage == Stage.Develop ? BranchName(job) : await DevelopBranchAsync(job.ProjectId);
+            if (branch is not null && await git.CurrentBranchAsync(workDir, None) == branch)
             {
-                await SaveWipAsync(workDir, BranchName(job));
+                await SaveWipAsync(workDir, branch);
             }
         }
         catch (GitException ex)
@@ -187,6 +194,9 @@ public sealed class JobWorker(
                     }
                     await git.CheckoutAsync(workDir, reviewed, None);
                     break;
+                case Stage.Verify:
+                    await VerifyAsync(job, profile, workDir, runToken, stoppingToken);
+                    return;
                 case Stage.Merge:
                     await MergeAsync(job, workDir, runToken);
                     return;
@@ -287,6 +297,69 @@ public sealed class JobWorker(
             await AdvanceAsync(job.ProjectId);
         }
     }
+
+    /// <summary>
+    /// Doğrulama: ajan yok. Geliştirme dalında sabit komutları koşar, her komut için bir olay yazar, raporu dalda commit eder
+    /// (komutların değiştirdiği izlenen dosyalar da bu commit'e girer) ve `main`'e döner. Başarısız komutta iş Failed olur.
+    /// </summary>
+    private async Task VerifyAsync(Job job, StageProfile profile, string workDir, CancellationToken runToken, CancellationToken stoppingToken)
+    {
+        if (await DevelopBranchAsync(job.ProjectId) is not { } branch)
+        {
+            await FailAsync(job.Id, null, MissingBranchMessage);
+            return;
+        }
+        await git.CheckoutAsync(workDir, branch, None);
+        VerifyReport report;
+        try
+        {
+            report = await verifier.RunAsync(workDir, runToken);
+        }
+        catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested)
+        {
+            await SaveVerifyAsync(workDir, null);
+            await MoveAsync(job.Id, JobStatus.Running, JobStatus.Cancelled, new JobPatch(), EventType.Status, "Koşu iptal edildi.");
+            return;
+        }
+
+        if (!report.Ran)
+        {
+            await PublishAsync(job.Id, EventType.Message, Verifier.NotDefinedMessage);
+        }
+        foreach (var step in report.Steps)
+        {
+            await PublishAsync(job.Id, EventType.Tool, $"{step.Command}: {Verifier.Describe(step)}");
+        }
+        var markdown = report.ToMarkdown();
+        await SaveVerifyAsync(workDir, (profile.OutputFile!, markdown));
+
+        if (report.Ran && !report.Passed)
+        {
+            var failed = report.Steps[^1];
+            var tail = failed.Tail.Length > MaxVerifyTail ? failed.Tail[^MaxVerifyTail..] : failed.Tail;
+            await FailAsync(job.Id, null, VerifyFailedPrefix + failed.Command + "\n" + tail);
+            return;
+        }
+        if (await MoveAsync(job.Id, JobStatus.Running, JobStatus.Done, new JobPatch(Result: markdown), EventType.Status,
+                report.Ran ? "Doğrulama geçti." : "Doğrulama atlandı.") is not null)
+        {
+            await AdvanceAsync(job.ProjectId);
+        }
+    }
+
+    /// <summary>Raporu (varsa) yazar, daldaki bütün değişiklikleri commit eder ve `main`'e döner.</summary>
+    private async Task SaveVerifyAsync(string workDir, (string Path, string Text)? output)
+    {
+        if (output is { } o)
+        {
+            await WriteOutputAsync(workDir, o.Path, o.Text);
+        }
+        await git.CommitAllAsync(workDir, VerifyCommitMessage, None);
+        await git.CheckoutAsync(workDir, MainBranch, None);
+    }
+
+    private async Task PublishAsync(Guid jobId, EventType type, string text) =>
+        hub.Publish(await store.AppendEventAsync(jobId, BridgeAgent, type, text, None));
 
     private sealed record AgentOutcome(bool Cancelled, string? SessionId, string? Result, string? Error);
 
@@ -442,6 +515,7 @@ public sealed class JobWorker(
         Stage.Research => "Araştırma koşusu başladı.",
         Stage.Scope => "Kapsam koşusu başladı.",
         Stage.Develop => "Geliştirme koşusu başladı.",
+        Stage.Verify => "Doğrulama başladı.",
         Stage.Review => "İnceleme koşusu başladı.",
         _ => "Birleştirme başladı.",
     };

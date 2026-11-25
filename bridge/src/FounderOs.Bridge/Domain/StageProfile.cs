@@ -35,6 +35,9 @@ public static class StageProfiles
         new("sef", "sef.md", ReadAndWeb, "cikti/kapsam.md", "kapsam", Default, ReadAndWeb, []);
     private static readonly StageProfile DevelopProfile =
         new("gelistirici", "gelistirici.md", DevelopTools, "cikti/gelistirme.md", null, TimeSpan.FromMinutes(45), DevelopAllowed, DevelopDisallowed);
+    // Ajan yok: köprü proje klasöründe sabit doğrulama komutlarını koşar (Verifier).
+    private static readonly StageProfile VerifyProfile =
+        new("kopru", null, [], "cikti/dogrulama.md", null, Default, [], []);
     private static readonly StageProfile ReviewProfile =
         new("inceleyici", "inceleyici.md", ReadOnly, "cikti/inceleme.md", "birlestirme", Default, ReadOnly, []);
     private static readonly StageProfile MergeProfile =
@@ -45,6 +48,7 @@ public static class StageProfiles
         Stage.Research => ResearchProfile,
         Stage.Scope => ScopeProfile,
         Stage.Develop => DevelopProfile,
+        Stage.Verify => VerifyProfile,
         Stage.Review => ReviewProfile,
         Stage.Merge => MergeProfile,
         _ => throw new ArgumentOutOfRangeException(nameof(stage), stage, "Bilinmeyen aşama."),
