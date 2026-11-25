@@ -1,11 +1,11 @@
 # K3 mobil kumanda — rapor
 
 ## Durum
-Sürüyor.
+Görev 1-6 bitti. Görev 7 (telefonda uçtan uca) İlyas'ı bekliyor: telefon ve emülatör bağlı değildi.
 
 ## Kaldığı yer
-- Son biten görev: Görev 6 (Proje detayı ve belge; commit: bkz. git log, `feat(mobile-ui): project detail with live feed, gates and documents`; öncesinde `fix(mobile-data): end event stream on 404 and cancel backoff timer`).
-- Sıradaki görev: Görev 7.
+- Son biten görev: Görev 6 (`feat(mobile-ui): project detail with live feed, gates and documents`, düzeltme `fix(mobile-ui): reconnect banner and action guards`). Görev 7'nin Step 1'i yapıldı (release APK, köprü duman testi).
+- Sıradaki görev: Görev 7 Step 2-5, telefon bağlıyken (bkz. İlyas'tan beklenen).
 - Yarım kalan iş: yok.
 
 ## Görev notları
@@ -68,6 +68,14 @@ Sürüyor.
 - Görev 6 düzeltmesi (`fix(mobile-ui): reconnect banner and action guards`): `projectEvents`'e isteğe bağlı `onConnected` (HTTP kapısı her 200 akış yanıtında çağırır); olay gelmeden yeniden bağlanınca şerit kalkar. "Reddet" ve menü onayları için alt sayfa koruması (çift dokunuş tek sayfa). Kaldırma, gönderim anında süren iş varsa gitmez; iptal zaten gönderim anındaki koşan işi seçiyordu. `_run` TeamException dışı hatayı `ActionFailed(Unexpected(<eylem>))` yapar. Kırmızı: kapı testi derlenmedi (`onConnected` yok), notifier `+14 -4`. Yeşil: biçim, analiz (0), 551 test, denetim temiz, debug APK.
 - Test desteği: `FakeTeamGateway` `details`, `getFailure`, eylem çağrı listeleri, `actionFailures`, `actionGate` (yanıtı bekletir), `history` + `emit`/`emitError`; `test/support/team_details.dart` (proje/iş/olay kurucuları).
 
+### Görev 7 (Step 1)
+- `adb devices` boş, `flutter emulators` boş: telefon da emülatör de yok. Plan gereği APK yolu yazıldı, Step 2-3 İlyas'a bırakıldı. Telefona kurulum yapılmadığı için veritabanı yedeği alınmadı.
+- `flutter build apk --release` geçti: `mobile/build/app/outputs/flutter-apk/app-release.apk` (62,5 MB).
+- Köprü duman testi (yerel, telefon olmadan): açılışta "Eşleştirme kodu: … (10 dakika geçerli)" satırı çıktı (kod rapora yazılmadı, kullanılmadı); `127.0.0.1:5080` ve `100.114.146.105:5080` dinlendi; `GET /api/health` → `{"status":"ok"}`; belirteçsiz `GET /api/projects` → 401; belirteçli → `[]`. Köprü kapatıldı.
+- Not: Claude uygulamasının terminal sekmesi kullanıcı ortam değişkenlerini (`Bridge__Token` vb.) görmedi ("Köprü ayarları geçersiz"); köprü değişkenleri kullanıcı kayıt defterinden okuyan bir betikle açıldı. İlyas'ın kendi PowerShell penceresinde sorun yok.
+- Not: varsayılan veritabanındaki proje listesi boş geldi; K2b'nin `not-defteri`/`sayac` projeleri farklı bir `Bridge__DbPath` ile koşmuş olabilir. Kronometre denemesine engel değil.
+- Ekran görüntüleri (`docs/flutter/ekranlar/k3/`) telefonda çekilecek; golden'lar `mobile/test/goldens/P*.png`.
+
 ## Ekranlar: K3-EKRANLAR'dan farklar
 | Ekran | Fark | Neden |
 |---|---|---|
@@ -108,10 +116,18 @@ Sürüyor.
 Yok.
 
 ## Ertelenen bulgular
-Yok.
+- P2: proje oluşturulurken sayfa kapatılırsa ve istek başarılı olursa liste kendiliğinden yenilenmez (aşağı çekince gelir).
+- P2: kimlik çakışması köprünün Türkçe iletisiyle ("Bu kimlikle bir proje zaten var.") birebir eşleşerek tanınır; köprü bir `rule` kodu dönerse ona geçilmeli.
+- P5: eşleştirme sayfasındaki tutamaç genişliği (36) ve kod alanı harf aralığı (4) tema sabitinde karşılığı olmadığı için sayı olarak duruyor.
+- Köprü: 5 yanlış eşleştirme denemesi kodu köprü yeniden başlayana dek kilitler (plan gereği); Tailscale ağı dışına açık değil.
+- Köprü: aktif proje sayımı proje başına iş listesini okur; tek kullanıcı ölçeğinde sorun değil.
 
 ## İlyas'tan beklenen
-Şimdilik yok.
+1. Telefonu USB ile bağla. Yedek: aynı anahtarla imzalı debug APK'yı `adb install -r` ile kurup uygulamayı açmadan `app_flutter/founder_os.sqlite`'ı kopyala (M2 Görev 9 yöntemi). Sonra `adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk`. Kaldır/yeniden kur yapma.
+2. Köprüyü kendi PowerShell pencerende başlat (`bridge/` içinde `dotnet run --project src/FounderOs.Bridge`). Eşleştirme kodu açılıştan 10 dakika geçerli ve tek kullanımlık; kodu girmeden hemen önce başlat.
+3. Telefonda Ayarlar → adres `http://100.114.146.105:5080` → Eşleştir → kod → "Bağlantıyı dene" → "Bağlı". Fikirler sekmesindeki verinin yerinde olduğuna bak.
+4. Projeler → Yeni proje ("Kronometre", "Başlat, durdur, sıfırla düğmeli basit kronometre.") → akışı izle → kapsam kararını telefondan ver → birleştirme kapısına kadar bekle. **Birleştirme kararı senin**: onaylarsan dal `main`'e birleşir, reddedersen proje durur.
+5. Ekranları profesyonel bulup bulmadığını söyle (bulmazsan Figma). Görüntüler `docs/flutter/ekranlar/k3/` altına (P1, P3 üç durum, P4, P5); ilk açılıştan karar kartına kadar geçen süreyi ve gördüğün hata metinlerini rapora eklet.
 
 ## Mimara sorular
-Yok.
+- K3-EKRANLAR'da olmayan metinler eklendi (Görev 4-6, bkz. Plandan sapmalar ve fark tablosu). Onaylanırsa K3-EKRANLAR'a işlenmeli.
