@@ -1,0 +1,73 @@
+import 'package:founder_os/domain/team/team_job.dart';
+
+/// Proje evresi (köprüde son işten türetilir).
+enum TeamPhase { working, awaitingDecision, stopped, failed, merged, unknown }
+
+class TeamProjectSummary {
+  const TeamProjectSummary({
+    required this.id,
+    required this.name,
+    required this.idea,
+    required this.createdAt,
+    required this.phase,
+    required this.stage,
+    this.gate,
+    this.branch,
+    this.lastEventAt,
+    this.archivedAt,
+  });
+
+  final String id;
+  final String name;
+  final String idea;
+  final DateTime createdAt;
+  final TeamPhase phase;
+  final TeamStage stage;
+
+  /// Karar bekleniyorsa kapının adı (`kapsam`, `birlestirme`).
+  final String? gate;
+  final String? branch;
+
+  /// Hiç olay yoksa null.
+  final DateTime? lastEventAt;
+  final DateTime? archivedAt;
+}
+
+class TeamProject extends TeamProjectSummary {
+  const TeamProject({
+    required super.id,
+    required super.name,
+    required super.idea,
+    required super.createdAt,
+    required super.phase,
+    required super.stage,
+    super.gate,
+    super.branch,
+    super.lastEventAt,
+    super.archivedAt,
+    this.jobs = const [],
+  });
+
+  /// Eski → yeni.
+  final List<TeamJob> jobs;
+}
+
+/// P1 sırası: karar bekleyen, takılan, süren, en sonda durdurulan ve
+/// birleştirilen, ondan sonra bilinmeyen; grup içinde yeni → eski.
+List<TeamProjectSummary> sortForList(List<TeamProjectSummary> projects) {
+  int group(TeamPhase phase) => switch (phase) {
+    TeamPhase.awaitingDecision => 0,
+    TeamPhase.failed => 1,
+    TeamPhase.working => 2,
+    TeamPhase.stopped || TeamPhase.merged => 3,
+    TeamPhase.unknown => 4,
+  };
+  final sorted = [...projects];
+  sorted.sort((a, b) {
+    final byGroup = group(a.phase).compareTo(group(b.phase));
+    if (byGroup != 0) return byGroup;
+    final byDate = b.createdAt.compareTo(a.createdAt);
+    return byDate != 0 ? byDate : a.id.compareTo(b.id);
+  });
+  return sorted;
+}

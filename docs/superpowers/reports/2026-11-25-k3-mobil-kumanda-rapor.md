@@ -4,11 +4,19 @@
 Sürüyor.
 
 ## Kaldığı yer
-- Son biten görev: yok.
-- Sıradaki görev: Görev 2 (`team` alanı). Görev 1 (köprü ekleri) Görev 6'dan sonraya alındı (bkz. Plandan sapmalar).
+- Son biten görev: Görev 2 (`team` alanı, saf Dart).
+- Sıradaki görev: Görev 3 (HTTP geçidi). Görev 1 (köprü ekleri) Görev 6'dan sonraya alındı (bkz. Plandan sapmalar).
 - Yarım kalan iş: yok.
 
 ## Görev notları
+
+### Görev 2
+- Kırmızı: `flutter test test/domain/team` → 5 test dosyası derlenemedi (`Method not found: 'sortForList'` vb.). Yeşil: 82 test. Tam kapı: biçim, analiz (0), 397 test, `tool/audit.sh` temiz, `flutter build apk --debug`.
+- `bilinmeyen evre` (`unknown`) listede en sonda, durdurulan/birleştirilenden sonra ayrı grup.
+- `teamBoard`: durum rolün aşamasındaki son işten; `queued` → boşta, `waitingGate`/`approved`/`rejected`/`done` → tamam, `failed`/`cancelled` → takıldı. `lastActivity` yalnız o işin (`jobId`) olaylarından alınır (yeniden denemede eski iş sızmaz).
+- `gateJob`: son iş `waitingGate` ve projede `gate` doluysa; K1'den göçen `gate: null` proje karar kartı çıkarmaz (K2 raporu, Görev 6 notu).
+- `recommendationLine` satırı "Öneri: go" biçiminde döner (`**`, madde işareti, baştaki boşluk atılır).
+- `lastEventAt` isteğe bağlı (köprü Görev 1 henüz yok). Olay `type`/`agent`/`globalId` zorunlu; bilinmeyen `type`/`stage` `unknown`.
 
 ## Ekranlar: K3-EKRANLAR'dan farklar
 | Ekran | Fark | Neden |
