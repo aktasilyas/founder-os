@@ -1,11 +1,11 @@
 # K5 şirket süreci (köprü) — rapor
 
 ## Durum
-Sürüyor. Görev 1-2 bitti.
+Sürüyor. Görev 1-3 bitti.
 
 ## Kaldığı yer
-- Son biten görev: Görev 2 (`feat(bridge): schema v4 with roadmap, revise status and job metadata`).
-- Sıradaki görev: Görev 3 (rol başına model ve kullanım ölçümü).
+- Son biten görev: Görev 3 (`feat(bridge): per-role model and run usage`).
+- Sıradaki görev: Görev 4 (belge ayrıştırıcıları, kalite eşiği, tur sınırı, kararlar günlüğü).
 - Yarım kalan iş: yok.
 
 ## Görev notları
