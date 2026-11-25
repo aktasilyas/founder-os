@@ -114,8 +114,13 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
 
   void _subscribe() {
     _subscription = _gateway
-        .projectEvents(projectId)
+        .projectEvents(projectId, onConnected: _onConnected)
         .listen(_onEvent, onError: _onStreamError, cancelOnError: false);
+  }
+
+  void _onConnected() {
+    if (!ref.mounted || state.connection == FeedConnection.live) return;
+    state = state.copyWith(connection: FeedConnection.live);
   }
 
   void _onEvent(TeamEvent event) {
@@ -231,9 +236,12 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
     return job == null ? null : g.cancel(job.id);
   });
 
-  /// Projeyi listeden kaldırır (arşivler).
-  Future<ActionOutcome> archive() =>
-      _run(DetailAction.archive, (g, p) => g.archiveProject(p.id));
+  /// Projeyi listeden kaldırır (arşivler). Gönderim anında süren iş varsa
+  /// (onay sayfası açıkken iş başladıysa) gönderilmez.
+  Future<ActionOutcome> archive() => _run(
+    DetailAction.archive,
+    (g, p) => activeJob(p) != null ? null : g.archiveProject(p.id),
+  );
 
   Future<ActionOutcome> _run(
     DetailAction action,
@@ -269,6 +277,9 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
         default:
           return ActionFailed(e.failure);
       }
+    } on Object catch (e) {
+      if (kDebugMode) debugPrint('project action ${action.name}: $e');
+      return ActionFailed(Unexpected(action.name));
     } finally {
       if (ref.mounted) state = state.copyWith(busyAction: null);
     }

@@ -103,6 +103,36 @@ void main() {
     expect(read().events.single.globalId, 5);
   });
 
+  test('yeniden bağlanınca olay gelmese de şerit kalkar', () async {
+    await open();
+    team.emitError(const Unreachable());
+    await settle();
+    expect(read().connection, FeedConnection.reconnecting);
+    team.connect();
+    await settle();
+    expect(read().connection, FeedConnection.live);
+    expect(read().events, isEmpty);
+  });
+
+  test('archive: süren iş varsa gönderilmez', () async {
+    team.details['not-defteri'] = workingProject();
+    await open();
+    expect(await notifier().archive(), isA<ActionIgnored>());
+    expect(team.archiveCalls, isEmpty);
+  });
+
+  test(
+    'eylemde TeamException dışı hata ActionFailed(Unexpected) olur',
+    () async {
+      await open();
+      team.actionError = StateError('beklenmedik');
+      final outcome = await notifier().approve();
+      expect(outcome, isA<ActionFailed>());
+      expect((outcome as ActionFailed).failure, isA<Unexpected>());
+      expect(read().busyAction, isNull);
+    },
+  );
+
   test('akıştan 401: yetkisiz, abonelik kapanır, yeniden okuma yok', () async {
     await open();
     team.emitError(const Unauthorized());

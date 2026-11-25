@@ -124,9 +124,13 @@ class FakeTeamGateway implements TeamGateway {
   /// Doluysa eylem yanıtı bu tamamlanana dek bekler (çift dokunma testi).
   Completer<void>? actionGate;
 
+  /// Doluysa eylemler bunu (TeamException olmayan hata) fırlatır.
+  Object? actionError;
+
   Future<void> _action() async {
     final gate = actionGate;
     if (gate != null) await gate.future;
+    if (actionError case final e?) throw e;
     if (actionFailures.isNotEmpty) {
       throw TeamException(actionFailures.removeAt(0));
     }
@@ -164,7 +168,12 @@ class FakeTeamGateway implements TeamGateway {
   /// Açık akış var mı (abonelik iptal edilince false).
   bool get streamOpen => _events?.hasListener ?? false;
 
+  void Function()? _onConnected;
+
   void emit(TeamEvent event) => _events?.add(event);
+
+  /// Akışın (yeniden) bağlandığını bildirir; olay vermez.
+  void connect() => _onConnected?.call();
 
   void emitError(TeamFailure failure) =>
       _events?.addError(TeamException(failure));
@@ -172,8 +181,13 @@ class FakeTeamGateway implements TeamGateway {
   Future<void> closeStream() async => _events?.close();
 
   @override
-  Stream<TeamEvent> projectEvents(String projectId, {int afterGlobalId = 0}) {
+  Stream<TeamEvent> projectEvents(
+    String projectId, {
+    int afterGlobalId = 0,
+    void Function()? onConnected,
+  }) {
     streamCalls.add((projectId, afterGlobalId));
+    _onConnected = onConnected;
     late final StreamController<TeamEvent> c;
     c = StreamController<TeamEvent>(
       onListen: () {

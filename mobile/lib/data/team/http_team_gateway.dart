@@ -203,7 +203,11 @@ class HttpTeamGateway implements TeamGateway {
   }
 
   @override
-  Stream<TeamEvent> projectEvents(String projectId, {int afterGlobalId = 0}) {
+  Stream<TeamEvent> projectEvents(
+    String projectId, {
+    int afterGlobalId = 0,
+    void Function()? onConnected,
+  }) {
     var cancelled = false;
     var last = afterGlobalId;
     StreamSubscription<SseMessage>? current;
@@ -266,6 +270,8 @@ class HttpTeamGateway implements TeamGateway {
             fail(Unexpected('${response.statusCode}'));
           } else {
             final done = connection = Completer<void>();
+            // Bağlantı açıldı: ekran şeridi olay beklemeden kalkabilir.
+            if (!controller.isClosed) onConnected?.call();
             // Ping 15 sn'de bir gelir; çok daha uzun sessizlik kopuk bağlantıdır.
             final messages = parseSse(
               response.stream.timeout(

@@ -328,6 +328,29 @@ void main() {
       },
     );
 
+    test('onConnected her 200 yanıtında çağrılır (olay gelmese de)', () async {
+      var connected = 0;
+      final g = buildStream((attempt) {
+        final c = StreamController<List<int>>();
+        if (attempt == 1) {
+          c.close(); // olaysız kopma
+        } else {
+          c.add(bytes(': ping\n\n'));
+        }
+        return c;
+      });
+      final errors = <Object>[];
+      final sub = g
+          .projectEvents('p1', onConnected: () => connected++)
+          .listen((_) {}, onError: errors.add);
+      while (headers.length < 2) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      await Future<void>.delayed(Duration.zero);
+      await sub.cancel();
+      expect(connected, 2);
+    });
+
     test('afterGlobalId ilk bağlantıda Last-Event-ID olur', () async {
       final g = buildStream((_) {
         final c = StreamController<List<int>>();

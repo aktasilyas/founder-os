@@ -51,6 +51,19 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
   bool _userScrolled = false;
   bool _newEvents = false;
 
+  /// Açık alt sayfa (ret gerekçesi, menü onayı): çift dokunuş ikinciyi açmaz.
+  bool _sheetOpen = false;
+
+  Future<T?> _guardSheet<T>(Future<T> Function() open) async {
+    if (_sheetOpen) return null;
+    _sheetOpen = true;
+    try {
+      return await open();
+    } finally {
+      _sheetOpen = false;
+    }
+  }
+
   ProjectDetailNotifier get _notifier =>
       ref.read(projectDetailProvider(widget.projectId).notifier);
 
@@ -148,12 +161,14 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
 
   Future<void> _reject() async {
     final l = AppLocalizations.of(context);
-    final note = await showReasonSheet(
-      context,
-      title: l.gateRejectTitle,
-      body: l.gateRejectBody,
-      reasonLabel: l.gateRejectReason,
-      confirmLabel: l.gateReject,
+    final note = await _guardSheet(
+      () => showReasonSheet(
+        context,
+        title: l.gateRejectTitle,
+        body: l.gateRejectBody,
+        reasonLabel: l.gateRejectReason,
+        confirmLabel: l.gateReject,
+      ),
     );
     if (note == null || !mounted) return;
     _handle(await _notifier.reject(note));
@@ -165,22 +180,28 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     final l = AppLocalizations.of(context);
     switch (item) {
       case _MenuItem.cancelJob:
-        final ok = await showConfirmSheet(
-          context,
-          title: l.projectCancelJob,
-          body: l.projectCancelJobBody,
-          confirmLabel: l.projectCancelJob,
+        final ok = await _guardSheet(
+          () => showConfirmSheet(
+            context,
+            title: l.projectCancelJob,
+            body: l.projectCancelJobBody,
+            confirmLabel: l.projectCancelJob,
+          ),
         );
-        if (!ok || !mounted) return;
+        if (ok != true || !mounted) return;
+        // Notifier gönderim anındaki durumdan koşan işi yeniden seçer; iş
+        // sayfa açıkken bittiyse istek gitmez.
         _handle(await _notifier.cancel());
       case _MenuItem.archive:
-        final ok = await showConfirmSheet(
-          context,
-          title: l.projectArchive,
-          body: l.projectArchiveBody,
-          confirmLabel: l.projectArchive,
+        final ok = await _guardSheet(
+          () => showConfirmSheet(
+            context,
+            title: l.projectArchive,
+            body: l.projectArchiveBody,
+            confirmLabel: l.projectArchive,
+          ),
         );
-        if (!ok || !mounted) return;
+        if (ok != true || !mounted) return;
         final outcome = await _notifier.archive();
         if (!mounted) return;
         if (outcome is ActionDone) {

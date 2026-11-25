@@ -26,7 +26,12 @@ abstract interface class TeamGateway {
 
   /// Projenin canlı akışı. Bağlantı kopunca kendisi yeniden bağlanır
   /// (`Last-Event-ID`); akış `globalId` > [afterGlobalId] olaylarını verir.
-  Stream<TeamEvent> projectEvents(String projectId, {int afterGlobalId = 0});
+  /// [onConnected] her bağlantı açıldığında (olay gelmese de) çağrılır.
+  Stream<TeamEvent> projectEvents(
+    String projectId, {
+    int afterGlobalId = 0,
+    void Function()? onConnected,
+  });
 
   Future<bool> health();
 

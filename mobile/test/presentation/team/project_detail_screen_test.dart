@@ -282,6 +282,54 @@ void main() {
     await h.dispose(t);
   });
 
+  testWidgets('yeniden bağlanınca olay gelmese de şerit kalkar', (t) async {
+    final h = await open(t, scopeGateProject(), history: many(2));
+    h.team.emitError(const Unreachable());
+    await t.pumpAndSettle();
+    expect(find.text(l.feedReconnecting), findsOneWidget);
+    h.team.connect();
+    await t.pumpAndSettle();
+    expect(find.text(l.feedReconnecting), findsNothing);
+    await h.dispose(t);
+  });
+
+  testWidgets('Reddet çift dokunuş: tek gerekçe sayfası', (t) async {
+    final h = await open(t, scopeGateProject());
+    final reject = find.widgetWithText(FilledButton, l.gateReject);
+    await t.ensureVisible(reject);
+    await t.pumpAndSettle();
+    await t.tap(reject);
+    await t.tap(reject, warnIfMissed: false);
+    await t.pumpAndSettle();
+    expect(find.text(l.gateRejectTitle), findsOneWidget);
+    await h.dispose(t);
+  });
+
+  testWidgets('kaldırma onayı açıkken iş başladıysa istek gitmez', (t) async {
+    final h = await open(
+      t,
+      project(
+        phase: TeamPhase.stopped,
+        stage: TeamStage.scope,
+        jobs: [job('j-scope', TeamStage.scope, TeamJobStatus.rejected)],
+      ),
+      history: [event(1, stage: TeamStage.scope, agent: 'sef')],
+    );
+    await t.tap(find.byTooltip(l.projectMenu));
+    await t.pumpAndSettle();
+    await t.tap(find.text(l.projectArchive));
+    await t.pumpAndSettle();
+    // Sayfa açıkken köprüde yeni iş başladı.
+    h.team.details['not-defteri'] = workingProject();
+    h.team.emit(event(9, type: TeamEventType.status, stage: TeamStage.develop));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('confirm-sheet-ok')));
+    await t.pumpAndSettle();
+    expect(h.team.archiveCalls, isEmpty);
+    expect(routerLocation(t), '/proje/not-defteri');
+    await h.dispose(t);
+  });
+
   testWidgets('menü: "İşi iptal et" yalnız süren iş varken, onaydan sonra', (
     t,
   ) async {
