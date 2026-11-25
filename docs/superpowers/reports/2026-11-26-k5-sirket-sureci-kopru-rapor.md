@@ -31,6 +31,12 @@ Sürüyor. Görev 1-3 bitti.
 - Kırmızı: testler yazıldıktan sonra (üretim kodu geçici olarak kaldırılıp) `dotnet build -c Release` 13 derleme hatası verdi (`BridgeOptions.Models`/`EscalationModel`, `ModelPolicy`, `AgentRunSpec.Model`, `ParsedLine.Usage`, `JobWorker` kurucusu). Yeşil: 540 test geçti, 0 başarısız; `dotnet format --verify-no-changes` ve `dotnet build -warnaserror -c Release` temiz.
 - Sözleşmesi değişen mevcut test (silinmedi): `JobWorkerTests.CreateWorker` kurucuya `new ModelPolicy(_options)` verir. `basit.jsonl` sonuç satırı gerçek değerleri verdi (2 / 410 / 17425 / 20627 / 0,176709 / 5036 / 1 / `claude-opus-5-5`).
 
+### Görev 4
+- Saf alan koduna eklendi: `Domain/Docs/` (`Markdown.Section`/`Backticked`, `PlanDocuments.Parse` + `PlanDocument`, `ReviewDocuments.Mergeable`/`BlockingFindings`, `Pubspec.Packages`), `QualityGate` (+ `QualityInput`), `FixBudget` (+ `ReviewOutcome`), `DecisionLog.Render`. Yeni paket yok. Metinler ve sıra planla birebir.
+- Kırmızı: testler yazıldıktan sonra `dotnet build -c Release` 20 derleme hatası verdi (`Domain.Docs` ad alanı, `QualityInput`, `ReviewOutcome` yok). Yeşil: 600 test geçti, 0 başarısız; `dotnet format --verify-no-changes` ve `dotnet build -warnaserror -c Release` temiz.
+- Fixture'lar: `plan-ornek.md`, `gorev-ornek.md`, `inceleme-ornek.md` rol iskeletlerine göre elle yazıldı; `pubspec-ornek.yaml` gerçek `flutter create` çıktısıdır (`cupertino_icons` dahil). Gerçek `mimar-plan-ornek.md` (4 madde) de `PlanDocuments.Parse` testinden geçer; test projesine `Fixtures\*.md`, `pubspec-ornek.yaml` ve `spike\samples\*.md` çıktıya kopyalanır.
+- Kararlar: (1) `DecisionLog` tarihi işin `UpdatedAt` alanından alır (kararın yazıldığı an; ayrı karar zamanı alanı yok); kapı adı eşlemesi `DecisionLog` içinde (`StageProfiles.Of` `Plan` için henüz tanımsız). (2) Mimarın kararları `Revised` ve `Rejected` Plan/Spec işlerinden alınmaz (yeniden yazılan sürüm kararları zaten devralır). (3) Çelişen iki `Hüküm:` satırı varsa `Mergeable` temkinli olarak `false` döner. (4) `QualityGate` `cikti/` yollarını kendisi ayıklamaz; çağıran (Görev 6) `ChangedFiles`'ı süzer. (5) İstek satırındaki `<no>` ham `Seq`'dir (iki haneli değil).
+
 ## Plandan sapmalar
 - Yok.
 

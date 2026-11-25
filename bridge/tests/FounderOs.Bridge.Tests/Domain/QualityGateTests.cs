@@ -1,0 +1,202 @@
+using FounderOs.Bridge.Domain;
+
+namespace FounderOs.Bridge.Tests.Domain;
+
+public sealed class QualityGateTests
+{
+    private const string GoodReview = "## Hüküm\nHüküm: birleştirilebilir\n\n## Bulgular\n- [küçük] a:1: ad\n";
+    private const string BadReview = "## Hüküm\nHüküm: düzeltme gerekli\n\n## Bulgular\n- [küçük] a:1: ad\n";
+
+    private const string Architecture = "# Mimari\n\n## Bağımlılıklar\n- `path_provider`: belge klasörü\n- `cupertino_icons`: varsayılan\n\n## Kararlar\nYok\n";
+
+    private const string Pubspec = "name: x\ndependencies:\n  flutter:\n    sdk: flutter\n  path_provider: ^2.0.0\n  cupertino_icons: ^1.0.8\ndev_dependencies:\n  flutter_test:\n    sdk: flutter\n  flutter_lints: ^6.0.0\n";
+
+    private static string Task(string places, string newDeps = "Yok") =>
+        $"# Görev: x\n\n## Dokunulacak yerler\n{places}\n\n## Yeni bağımlılık\n{newDeps}\n\n## Notlar\nYok\n";
+
+    private static QualityInput Clean(
+        bool verifyRan = true,
+        string? review = null,
+        string? task = null,
+        string[]? files = null,
+        string? pubspec = Pubspec) =>
+        new(verifyRan, review ?? GoodReview, task ?? Task("- `lib/a/`\n- `pubspec.yaml`"), Architecture,
+            files ?? ["lib/a/x.dart", "pubspec.yaml", "pubspec.lock"], pubspec);
+
+    [Fact]
+    public void Clean_input_passes()
+    {
+        var verdict = QualityGate.Evaluate(Clean());
+
+        Assert.True(verdict.Passed);
+        Assert.Empty(verdict.Issues);
+        Assert.False(verdict.Fixable);
+    }
+
+    [Fact]
+    public void Verification_not_run_fails_and_is_not_fixable()
+    {
+        var verdict = QualityGate.Evaluate(Clean(verifyRan: false));
+
+        Assert.False(verdict.Passed);
+        Assert.Equal(["Doğrulama koşulmadı."], verdict.Issues);
+        Assert.False(verdict.Fixable);
+    }
+
+    [Fact]
+    public void Fix_verdict_fails_and_is_fixable()
+    {
+        var verdict = QualityGate.Evaluate(Clean(review: BadReview));
+
+        Assert.False(verdict.Passed);
+        Assert.Equal(["İnceleyicinin hükmü: düzeltme gerekli."], verdict.Issues);
+        Assert.True(verdict.Fixable);
+    }
+
+    [Fact]
+    public void Unreadable_verdict_fails_and_is_not_fixable()
+    {
+        var verdict = QualityGate.Evaluate(Clean(review: "## Bulgular\nBulgu yok\n"));
+
+        Assert.Equal(["İnceleyicinin hükmü okunamadı."], verdict.Issues);
+        Assert.False(verdict.Fixable);
+    }
+
+    [Fact]
+    public void Blocking_findings_fail_even_with_a_mergeable_verdict()
+    {
+        var review = "Hüküm: birleştirilebilir\n\n## Bulgular\n- [KRİTİK] a:1: x\n- [Önemli] b:2: y\n- [küçük] c:3: z\n";
+
+        var verdict = QualityGate.Evaluate(Clean(review: review));
+
+        Assert.Equal(["Kritik ya da önemli bulgu var: 2."], verdict.Issues);
+        Assert.True(verdict.Fixable);
+    }
+
+    [Fact]
+    public void A_single_file_outside_the_scope_fails()
+    {
+        var verdict = QualityGate.Evaluate(Clean(files: ["lib/a/x.dart", "lib/b.dart"]));
+
+        Assert.Equal(["Görev tanımı dışında değişen dosya: lib/b.dart"], verdict.Issues);
+        Assert.True(verdict.Fixable);
+    }
+
+    [Fact]
+    public void Five_files_outside_the_scope_list_three_and_count_the_rest()
+    {
+        var verdict = QualityGate.Evaluate(Clean(files: ["z1", "z2", "z3", "z4", "z5"]));
+
+        Assert.Equal(["Görev tanımı dışında değişen dosya: z1, z2, z3 (+2 dosya)"], verdict.Issues);
+    }
+
+    [Fact]
+    public void Star_allows_everything()
+    {
+        var verdict = QualityGate.Evaluate(Clean(task: Task("- `*`"), files: ["lib/a.dart", "android/x.gradle"]));
+
+        Assert.True(verdict.Passed);
+    }
+
+    [Fact]
+    public void Directory_prefix_needs_the_trailing_slash_boundary()
+    {
+        var verdict = QualityGate.Evaluate(Clean(files: ["lib/ab.dart"]));
+
+        Assert.Equal(["Görev tanımı dışında değişen dosya: lib/ab.dart"], verdict.Issues);
+    }
+
+    [Fact]
+    public void Exact_file_match_is_case_sensitive_and_lock_file_is_always_allowed()
+    {
+        Assert.Equal(
+            ["Görev tanımı dışında değişen dosya: Pubspec.yaml"],
+            QualityGate.Evaluate(Clean(files: ["Pubspec.yaml", "pubspec.lock"])).Issues);
+    }
+
+    [Fact]
+    public void Empty_places_section_makes_every_file_out_of_scope_except_the_lock_file()
+    {
+        var verdict = QualityGate.Evaluate(Clean(task: Task("Yok"), files: ["lib/a.dart", "pubspec.lock"]));
+
+        Assert.Equal(["Görev tanımı dışında değişen dosya: lib/a.dart"], verdict.Issues);
+    }
+
+    [Fact]
+    public void Backslash_paths_are_normalised()
+    {
+        Assert.True(QualityGate.Evaluate(Clean(files: [@"lib\a\x.dart"])).Passed);
+    }
+
+    [Fact]
+    public void Unapproved_package_fails_and_is_fixable()
+    {
+        var pubspec = Pubspec.Replace("  path_provider: ^2.0.0\n", "  path_provider: ^2.0.0\n  zeta: ^1.0.0\n  alfa: ^1.0.0\n");
+
+        var verdict = QualityGate.Evaluate(Clean(pubspec: pubspec));
+
+        Assert.Equal(["Onaylı olmayan paket: alfa, zeta."], verdict.Issues);
+        Assert.True(verdict.Fixable);
+    }
+
+    [Fact]
+    public void Package_declared_in_the_task_waits_for_approval_and_is_not_fixable()
+    {
+        var pubspec = Pubspec.Replace("  path_provider: ^2.0.0\n", "  path_provider: ^2.0.0\n  uuid: ^4.0.0\n");
+        var task = Task("- `lib/a/`\n- `pubspec.yaml`", "- `uuid`: kimlik için");
+
+        var verdict = QualityGate.Evaluate(Clean(task: task, pubspec: pubspec));
+
+        Assert.Equal(["Yeni paket İlyas'ın onayını bekliyor: uuid."], verdict.Issues);
+        Assert.False(verdict.Fixable);
+    }
+
+    [Fact]
+    public void Declared_and_undeclared_new_packages_report_both_reasons()
+    {
+        var pubspec = Pubspec.Replace("  path_provider: ^2.0.0\n", "  path_provider: ^2.0.0\n  uuid: ^4.0.0\n  zeta: ^1.0.0\n");
+        var task = Task("- `lib/a/`\n- `pubspec.yaml`", "- `uuid`: kimlik için");
+
+        var verdict = QualityGate.Evaluate(Clean(task: task, pubspec: pubspec));
+
+        Assert.Equal(["Onaylı olmayan paket: zeta.", "Yeni paket İlyas'ın onayını bekliyor: uuid."], verdict.Issues);
+        Assert.True(verdict.Fixable);
+    }
+
+    [Fact]
+    public void Task_fixture_defines_scope_and_declared_package()
+    {
+        var task = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "gorev-ornek.md"));
+        var pubspec = Pubspec.Replace("  path_provider: ^2.0.0\n", "  path_provider: ^2.0.0\n  uuid: ^4.0.0\n");
+
+        var verdict = QualityGate.Evaluate(Clean(task: task, files: ["lib/src/data/store.dart", "test/data/store_test.dart", "pubspec.yaml"], pubspec: pubspec));
+
+        Assert.Equal(["Yeni paket İlyas'ın onayını bekliyor: uuid."], verdict.Issues);
+    }
+
+    [Fact]
+    public void Null_pubspec_skips_the_package_check()
+    {
+        Assert.True(QualityGate.Evaluate(Clean(pubspec: null)).Passed);
+    }
+
+    [Fact]
+    public void Reasons_come_in_the_documented_order()
+    {
+        var verdict = QualityGate.Evaluate(Clean(
+            verifyRan: false,
+            review: BadReview + "- [önemli] b:1: y\n",
+            files: ["x.dart"],
+            pubspec: Pubspec.Replace("  path_provider", "  zeta: ^1.0.0\n  path_provider")));
+
+        Assert.Equal(
+            [
+                "Doğrulama koşulmadı.",
+                "İnceleyicinin hükmü: düzeltme gerekli.",
+                "Kritik ya da önemli bulgu var: 1.",
+                "Görev tanımı dışında değişen dosya: x.dart",
+                "Onaylı olmayan paket: zeta.",
+            ],
+            verdict.Issues);
+    }
+}
