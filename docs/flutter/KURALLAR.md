@@ -179,3 +179,14 @@ Kök `AGENTS.md` içindeki protokol geçerlidir:
 7. iOS, tablet düzeni ve koyu tema için kod yazılmaz.
 8. Web uygulamasının (`src/`) koduna dokunulmaz; yalnızca okunur.
 9. `ACIK-KONULAR.md` ve mimarın plan dosyaları değiştirilmez.
+
+## 15. Köprü dönemi (K3, 25 Kasım 2026): yukarıdaki kuralların değişen yerleri
+
+Yön değişikliğiyle uygulama İlyas'ın bilgisayarındaki köprüye bağlanır. Bu bölüm çelişen eski maddelerin yerini alır; diğer her şey geçerlidir.
+
+1. **Ağ (§14.1, §14.4 yerine).** Ana manifestte `INTERNET` izni ve `android:usesCleartextTraffic="true"` vardır: köprü Tailscale ağı içinde düz HTTP ile dinler, trafiği Tailscale şifreler. Uygulama yalnız kullanıcının Ayarlar'da girdiği köprü adresine istek atar; başka hiçbir alan adına, analitik ya da hata raporlama servisine bağlanmaz. Denetim: `grep -rnE "https?://" lib --include=*.dart | grep -v "^lib/l10n/"` boş (adres koda yazılmaz).
+2. **Paketler (§6'ya ek).** Onaylı: `http` (köprü istekleri ve SSE), `flutter_secure_storage` (köprü belirteci), bir Markdown gösterici (`flutter_markdown_plus`; pub.dev'de bakımı sürmüyorsa güncel resmî ardılı, seçim rapora yazılır). `http` yasak listesinden çıkar; `dio`, Firebase, analitik, reklam yasağı sürer.
+3. **Katman (§3'e ek).** Yeni alan `team`. `lib/domain/team/**` saf Dart'tır (§3 domain satırı aynen). `lib/data/team/**` ek olarak `package:http` ve `flutter_secure_storage` içe aktarabilir. Köprü belirteci yalnız güvenli depoda durur; günlüğe, hata metnine ve Drift veritabanına yazılmaz.
+4. **Karar (§14.5 aynen, köprü için de).** Onay, ret, yeniden deneme, iptal ve sınır aşma isteği yalnız kullanıcı dokunuşundan çıkar; uygulama hiçbirini kendiliğinden göndermez.
+5. **Tasarım (§14.6 yerine, yalnız K3 ekranları için).** Projeler, proje detayı, belge, yeni proje ve Ayarlar ekranları Figma'da çizilmedi; `docs/flutter/K3-EKRANLAR.md` çizilmiş sayılır. Yalnız mevcut tema değerleri (`AppColors`, yazı stilleri, `app_metrics`) ve `presentation/common/` bileşenleri kullanılır; yeni renk ve yazı stili eklenmez. Her ekran için 390 × 844 golden üretilir; İlyas görüntüleri profesyonel bulmazsa Figma'ya dönülür.
+6. **Eski akış.** Fikirler sekmesi (M1, M2) bu planda değişmez. "Ajana ver" ve içe aktarma akışının kaldırılması ayrı bir planın işidir.
