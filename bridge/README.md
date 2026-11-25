@@ -1,6 +1,6 @@
 # Founder OS köprüsü
 
-Windows bilgisayarda çalışan küçük bir .NET servisi. Bir fikirden proje açar ve onu altı aşamalı bir hattan geçirir: araştırma → kapsam → geliştirme → doğrulama → inceleme → birleştirme. Her ajan aşaması `claude -p` ile koşar; doğrulama ve birleştirmeyi köprü kendisi yapar; olaylar canlı akar (SSE), çıktılar proje klasörüne yazılır ve git'e commit edilir. İki kapıda senin kararın beklenir: kapsam onayı ve birleştirme onayı. Ajan kuralları: `AGENTS.md`. Tasarım: `../docs/superpowers/specs/2026-11-25-ajan-takimi-ilk-dilim-design.md`. Plan: `../docs/superpowers/plans/2026-11-25-k2-takim-ve-asamalar.md`.
+Windows bilgisayarda çalışan küçük bir .NET servisi. Bir fikirden proje açar ve onu bir şirket sürecinden geçirir: araştırma → kapsam (kapı) → mimari ve yol haritası (kapı) → yol haritasındaki her iş için görev tanımı → geliştirme → doğrulama → inceleme → birleştirme. Her ajan aşaması `claude -p` ile koşar; doğrulama ve birleştirmeyi köprü kendisi yapar; olaylar canlı akar (SSE), çıktılar proje klasörüne yazılır ve git'e commit edilir. Senin kararın üç kapıda beklenir: `kapsam`, `plan` ve (yalnız kalite eşiği geçilemeyince) `birlestirme`. Ajan kuralları: `AGENTS.md`. Tasarım: `../docs/superpowers/specs/2026-11-25-ajan-takimi-ilk-dilim-design.md` ve `../docs/superpowers/specs/2026-11-25-sirket-sureci-design.md`. Plan: `../docs/superpowers/plans/2026-11-26-k5-sirket-sureci-kopru.md`.
 
 ## Gerekenler
 
@@ -15,10 +15,12 @@ Windows bilgisayarda çalışan küçük bir .NET servisi. Bir fikirden proje a�
 |---|---|---|---|
 | `Bridge__Token` | evet | — | En az 32 karakter. İstekler `Authorization: Bearer <değer>` taşır. Repoya ve günlüklere yazılmaz. |
 | `Bridge__ProjectsRoot` | evet | — | Proje klasörlerinin kökü, ör. `C:\FounderOS\projeler`. Her proje `<kök>\<projectId>` içinde bir git deposudur. |
-| `Bridge__DbPath` | hayır | `%LOCALAPPDATA%\FounderOS\bridge.db` | SQLite dosyası. Eski dosya (K1: v1, K2: v2) ilk açılışta v3'e geçer; eski işler ve olaylar korunur. |
+| `Bridge__DbPath` | hayır | `%LOCALAPPDATA%\FounderOS\bridge.db` | SQLite dosyası. Eski dosya (K1: v1, K2: v2, K3-K4: v3) ilk açılışta v4'e geçer (bkz. v4 geçişi); eski işler ve olaylar korunur. |
 | `Bridge__ClaudePath` | hayır | `claude` | PATH'te `claude.exe`, sonra `claude.cmd` aranır; npm sarmalayıcısıysa yanındaki `claude.exe` kullanılır. |
 | `Bridge__Urls` | hayır | `http://127.0.0.1:5080` | Birden çok adres `;` ile. |
-| `Bridge__RolesDir` | hayır | repo içindeki `bridge/roles` | Beş rol dosyası (`degismez-kurallar.md`, `arastirmaci.md`, `sef.md`, `gelistirici.md`, `inceleyici.md`) buradan okunur. |
+| `Bridge__RolesDir` | hayır | repo içindeki `bridge/roles` | Yedi rol dosyası (`degismez-kurallar.md`, `arastirmaci.md`, `sef.md`, `mimar-plan.md`, `mimar-gorev.md`, `gelistirici.md`, `inceleyici.md`) buradan okunur. |
+| `Bridge__Models__<ajan>` | hayır | `arastirmaci`: `sonnet`, `sef`: `sonnet`, `mimar`: `opus`, `gelistirici`: `sonnet`, `inceleyici`: `opus` | Ajanın koşusuna `--model` ile verilen takma ad (`sonnet`, `opus`, `haiku`, `fable` ya da tam model adı), ör. `Bridge__Models__mimar=sonnet`. Tanımsız ajan için `--model` yazılmaz (abonelik varsayılanı). Geçersiz değer servisi açtırmaz. |
+| `Bridge__EscalationModel` | hayır | `opus` | İkinci inceleme düzeltmesinde geliştiricinin kullandığı model. |
 | `Bridge__TemplatesDir` | hayır | repo içindeki `bridge/templates/proje` | Yeni proje klasörünün şablonu. |
 
 Belirteci bir kez üretip kullanıcı ortamına yazmak (değeri ekrana basmadan):
@@ -59,20 +61,47 @@ Gövdeye `overrideReason` (kırpılmış, boş değil, en çok 500 karakter) ekl
 
 ## Aşamalar ve kapılar
 
-| Aşama | Ajan (olaylarda) | Araçlar | Çıktı (proje klasöründe) | Commit | Sonra |
-|---|---|---|---|---|---|
-| `research` | `arastirmaci` | `Read,Glob,Grep,WebSearch,WebFetch` | `cikti/arastirma.md` | `docs: arastirma` | kendiliğinden `scope` |
-| `scope` | `sef` | `Read,Glob,Grep,WebSearch,WebFetch` | `cikti/kapsam.md` | `docs: kapsam` | **kapı `kapsam`** |
-| `develop` | `gelistirici` | `Read,Glob,Grep,Edit,Write,Bash` (Bash yalnız `flutter`, `dart`; `pub publish` reddedilir) | kod + `cikti/gelistirme.md`, `cikti/degisiklik.patch` | `feat: ilk özellik`, `docs: degisiklik` (dal `ozellik/<işin ilk 8 hanesi>`) | kendiliğinden `verify` |
-| `verify` | `kopru` (ajan yok) | — (köprü `flutter pub get`, `flutter analyze`, `flutter test` koşar; her biri en çok 10 dakika, biri düşerse sonrakiler koşmaz) | `cikti/dogrulama.md` | `chore: dogrulama` (aynı dalda; komutların değiştirdiği `pubspec.lock` gibi dosyalar da girer) | geçerse kendiliğinden `review`; düşerse iş `failed` ("Doğrulama başarısız: <komut>" + çıktının sonu), `retry` doğrulamayı yeniden koşar. Proje kökünde `pubspec.yaml` yoksa komut koşmaz, "Doğrulama komutu tanımlı değil; testler koşulmadı." olayıyla geçer |
-| `review` | `inceleyici` | `Read,Glob,Grep` | `cikti/inceleme.md` | `docs: inceleme` (aynı dalda) | **kapı `birlestirme`** |
-| `merge` | `kopru` (ajan yok) | — | — | `merge: ilk özellik` (`--no-ff`, `main`'e) | biter |
+`<klasör>` = maddenin klasörü: `cikti/ozellikler/<iki haneli no>-<ad>` (ör. `cikti/ozellikler/03-not-silme`). Ajan dosya yazmaz (geliştirici hariç); `plan` ve `spec` çıktısını köprü ajanın son iletisinden bölüp kaydeder.
 
-Süre sınırı: `develop` 45 dakika, diğerleri 30. Aynı anda tek koşu çalışır. Her aşama başında proje klasörünün ağacı temiz olmalıdır; değilse iş "Proje klasöründe commit edilmemiş değişiklik var; aşama başlatılmadı." ile düşer.
+| Aşama | Ajan (olaylarda) | Araçlar | Model | Çıktı (proje klasöründe) | Commit | Sonra |
+|---|---|---|---|---|---|---|
+| `research` | `arastirmaci` | `Read,Glob,Grep,WebSearch,WebFetch` | `sonnet` | `cikti/arastirma.md` | `docs: arastirma` | kendiliğinden `scope` |
+| `scope` | `sef` | aynı | `sonnet` | `cikti/kapsam.md` | `docs: kapsam` | **kapı `kapsam`** |
+| `plan` | `mimar` | `Read,Glob,Grep` | `opus` | `cikti/mimari.md`, `cikti/yol-haritasi.md`, `cikti/kararlar.md` | `docs: plan` | **kapı `plan`** |
+| `spec` | `mimar` | `Read,Glob,Grep` | `opus` | `<klasör>/gorev.md` | `docs: gorev <no>` | kendiliğinden `develop` |
+| `develop` | `gelistirici` | `Read,Glob,Grep,Edit,Write,Bash` (Bash yalnız `flutter`, `dart`; `pub publish` reddedilir) | `sonnet`; ikinci inceleme düzeltmesinde `Bridge__EscalationModel` | kod + `<klasör>/gelistirme.md`, `<klasör>/degisiklik.patch` | `feat: <madde adı>` (düzeltmede `fix: <madde adı>`), `docs: degisiklik` (dal `ozellik/<no>-<işin ilk 8 hanesi>`) | kendiliğinden `verify` |
+| `verify` | `kopru` (ajan yok) | — (köprü `flutter pub get`, `flutter analyze`, `flutter test` koşar; her biri en çok 10 dakika, biri düşerse sonrakiler koşmaz) | — | `<klasör>/dogrulama.md` | `chore: dogrulama` (aynı dalda) | geçerse kendiliğinden `review`; düşerse bkz. Düzeltme turları |
+| `review` | `inceleyici` | `Read,Glob,Grep` | `opus` | `<klasör>/inceleme.md` | `docs: inceleme` (aynı dalda) | kalite eşiği geçerse kendiliğinden `merge`; geçmezse düzeltme turu ya da **kapı `birlestirme`** |
+| `merge` | `kopru` (ajan yok) | — | — | — | `merge: <madde adı>` (`--no-ff`, yalnız `main`'e) | sıradaki bekleyen maddenin `spec` işi; madde kalmadıysa proje `merged` |
 
-Proje evresi (`phase`): `working` (bir aşama sırada ya da koşuyor), `awaitingDecision` (kapıda; `gate` alanı hangi kapı), `stopped` (bir kapı reddedildi), `failed` (son iş hata verdi ya da iptal edildi; `retry` ile sürer), `merged` (birleştirme bitti).
+Süre sınırı: `develop` 45 dakika, diğerleri 30. Aynı anda tek koşu çalışır. Her aşama başında proje klasörünün ağacı temiz olmalıdır; değilse iş "Proje klasöründe commit edilmemiş değişiklik var; aşama başlatılmadı." ile düşer. Uzak depo yoktur, hiçbir şey gönderilmez.
 
-İş durumları: `queued` → `running` → `done` (kapısız aşama) ya da `waitingGate` → `approved`/`rejected`; ayrıca `failed`, `cancelled`. Olay türleri: `status`, `message`, `tool`, `gate`, `result`, `error`. Ajan adları: `arastirmaci`, `sef`, `gelistirici`, `inceleyici`, `kopru` (köprü), `kullanici` (karar ve iptal); alt ajan çıkarsa kendi adıyla görünür.
+**Yol haritası.** `plan` işi bitince mimarın `# Yol haritası` bölümü en çok 12 numaralı maddeye ayrıştırılır ve kaydedilir; bölüm yoksa, numaralı satır yoksa ya da 12'den çok madde varsa iş anlaşılır bir hatayla `failed` olur, yol haritası yazılmaz ve `retry` plan işini yeniden koşar. Plan kapısını onaylayınca zincir maddeleri sırayla işler (`fix` türü maddeler önce, sonra `feature` ve `request`, Seq artan). Madde durumu saklanmaz, işlerinden türetilir: `pending` (işi yok), `active` (işi var), `merged` (birleştirme bitti), `dropped` (çıkarıldı).
+
+**Kapılar.** Yalnız `POST /api/jobs/{id}/decision` ile geçilir; ajan çıktısı hiçbir kapıyı geçirmez. `kapsam` ve `plan` kapılarında onay, ret ya da düzelt; `birlestirme` kapısında onay, ret ya da düzelt (yalnız yol haritası maddesine bağlı işte). Aynı kapıya ikinci karar `409`.
+
+**Düzelt.** `{"action":"revise","note":"…"}`: not boş olamaz. `kapsam` ya da `plan` kapısında aynı aşama notla yeniden koşar (`reason: "revise"`); `birlestirme` kapısında geliştirici aynı dalda notla yeniden çalışır (`reason: "userFix"`) ve düzeltme sayaçları sıfırlanır. Maddesiz eski (K4) inceleme kapısında düzelt `409 "Bu kapıda düzeltme istenemez."` verir.
+
+**Düzeltme turları.** Doğrulama düşerse ve sorun düzeltilebilirse geliştirici art arda en çok 1 kez daha çalışır (`reason: "verifyFix"`). İnceleme eşiği geçemezse en çok 2 düzeltme turu yapılır (`reason: "reviewFix"`; ikincisi `Bridge__EscalationModel` ile). Sonrası ya da düzeltilemeyen sorun İlyas'a gelir. Elle `retry` bu sayaçları sıfırlamaz; yalnız İlyas'ın düzelt kararı sıfırlar. Yarım kalan düzeltme koşusu dalda saklanır, `retry` aynı dalda sürer.
+
+## Kendiliğinden birleştirme
+
+İnceleme bitince köprü kalite eşiğini kendisi hesaplar; hepsi sağlanırsa iş kapıya uğramadan `main`'e birleşir (yalnız proje deposunun `main` dalı, uzak depo yok). Koşullar:
+
+- Doğrulama gerçekten koşmuş ve geçmiş olmalı (proje kökünde `pubspec.yaml` yoksa doğrulama koşmaz, bu da eşiği geçirmez; kapatılmış `skip` test varsa doğrulama düşer).
+- İnceleme belgesinde `Hüküm: birleştirilebilir` satırı olmalı; satır yoksa ya da okunamıyorsa birleşmez. `## Bulgular` altında `- [kritik]` ya da `- [önemli]` ile başlayan her satır birleşmeyi engeller (büyük/küçük harf ve `I`/`İ` farkı gözetilmez).
+- Değişen dosyaların hepsi görev tanımındaki "Dokunulacak yerler" içinde olmalı (`cikti/` yolları sayılmaz; `pubspec.lock` her zaman serbest).
+- `pubspec.yaml`'a eklenen her paket mimarideki "Bağımlılıklar" ya da (onay bekleyen) görevdeki "Yeni bağımlılık" listesinde olmalı. Görevde bildirilmiş ama mimaride olmayan paket İlyas'ın onayını bekler (kapı `birlestirme`); hiç bildirilmemiş paket düzeltme turu doğurur. `main`'de zaten olan paketler yeniden sorulmaz.
+
+Eşik geçilemezse sorun düzeltilebilirse düzeltme turu (yukarıdaki sınırlar), değilse ya da hak bittiyse `birlestirme` kapısı. Kapıda onay birleştirir. Eski (K4) maddesiz işlerde inceleme her zaman kapıya gelir.
+
+Proje evresi (`phase`): `working` (bir aşama sırada ya da koşuyor), `awaitingDecision` (kapıda; `gate` alanı hangi kapı: `kapsam`, `plan` ya da `birlestirme`), `stopped` (bir kapı reddedildi), `failed` (son iş hata verdi ya da iptal edildi; `retry` ile sürer), `merged` (bütün maddeler birleşti; yeni istek zinciri yeniden başlatır).
+
+İş durumları: `queued` → `running` → `done` (kapısız aşama) ya da `waitingGate` → `approved`/`rejected`/`revised`; ayrıca `failed`, `cancelled`. İş nedenleri (`reason`): `initial`, `verifyFix`, `reviewFix`, `userFix`, `revise`. Olay türleri: `status`, `message`, `tool`, `gate`, `result`, `error`. Ajan adları: `arastirmaci`, `sef`, `mimar`, `gelistirici`, `inceleyici`, `kopru` (köprü), `kullanici` (karar ve iptal); alt ajan çıkarsa kendi adıyla görünür.
+
+## v4 geçişi
+
+Köprü ilk açılışta v1-v3 veritabanını tek transaction'da v4'e geçirir: `plan` ve `spec` aşamaları, `revised` durumu, işe `feature_seq`, `reason`, `note`, `model`, `usage`, `quality` sütunları ve `features` tablosu eklenir; eski işler ve olaylar aynen kalır. Süren eski proje çalışmayı sürdürür: K4'ten kalan maddesiz `develop`/`verify`/`review`/`merge` işleri K4 kurallarıyla koşar (çıktı `cikti/` köküne, inceleme her zaman kapıya, kendiliğinden düzeltme yok). Birleştirme kapısında bekleyen K4 projesi onaylanınca birleşir ve `merged` olur. Daha yeni bir sürümün veritabanını bu köprü açmaz.
 
 ## Uçlar
 
@@ -81,16 +110,18 @@ Proje evresi (`phase`): `working` (bir aşama sırada ya da koşuyor), `awaiting
 | `GET /api/health` | belirteçsiz; `{"status":"ok","activeProjectLimit":2}` (sayı `ProjectLimits.MaxActiveProjects` sabitinden) |
 | `POST /api/pair` | belirteçsiz; `{"code":"123456"}` → `200 {"token":"…"}` ya da `403 {"error":"Kod yanlış ya da süresi dolmuş."}` (bkz. Telefon eşleştirmesi) |
 | `POST /api/projects` | `{"id","name","idea"}` → `201`, `Location: /api/projects/{id}`; klasörü şablondan kurar, ilk commit'i atar, `research` işini sıraya koyar. `id`: küçük harf, rakam ve `-`, en çok 40 karakter, harf ya da rakamla başlar. `name` en çok 80, `idea` en çok 8000 karakter. İsteğe bağlı `overrideReason` (en çok 500 karakter) aktif proje sınırını aşar (bkz. Aktif proje sınırı). Hatalar: `400 {"error":"…"}`; aynı kimlik `409 {"error":"Bu kimlikle bir proje zaten var.","rule":"projectIdTaken"}`; dolu klasör ya da sınır da `409` |
-| `GET /api/projects` | arşivlenmemiş projeler, yeni → eski: `id, name, idea, createdAt, archivedAt, phase, stage, gate, branch, lastEventAt, lastActivity` (`lastEventAt` = projenin son olayının zamanı; `lastActivity` = `message` dışındaki son olay `{"agent","type","text","ts","stage"}`, olay yoksa `null`; ayrıntı yanıtında da vardır); `?archived=true` ile yalnız arşivliler |
-| `GET /api/projects/{id}` | aynı alanlar + `jobs` (eski → yeni); arşivli proje de okunur; bilinmeyen proje `404` |
+| `GET /api/projects` | arşivlenmemiş projeler, yeni → eski: `id, name, idea, createdAt, archivedAt, phase, stage, gate, branch, lastEventAt, lastActivity, roadmap` (`roadmap` = `{"total","merged","current":{"seq","title","kind"}|null}`; çıkarılanlar `total`'a girmez, `current` = koşan madde; maddesiz projede `{"total":0,"merged":0,"current":null}`) (`lastEventAt` = projenin son olayının zamanı; `lastActivity` = `message` dışındaki son olay `{"agent","type","text","ts","stage"}`, olay yoksa `null`; ayrıntı yanıtında da vardır); `?archived=true` ile yalnız arşivliler |
+| `GET /api/projects/{id}` | aynı alanlar + `jobs` (eski → yeni), `features` (`[{"seq","kind","title","summary","refSeq","state"}]`, Seq artan; `kind`: `feature`, `fix`, `request`; `state`: `pending`, `active`, `merged`, `dropped`) ve `usage` (`{"total":{…},"byAgent":{"mimar":{…},…}}`; her kutu `inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, costUsd, durationMs, turns` toplamı, model yok; ajan = işin aşamasının ajanı, `plan` ve `spec` → `mimar`). Her işte ek olarak `featureSeq, reason, note, branch, model, usage, quality`. Arşivli proje de okunur; bilinmeyen proje `404`. K4'teki bütün alanlar aynı adla durur |
+| `POST /api/projects/{id}/requests` | `{"text","refSeq","overrideReason"}` → `201` madde (`FeatureView`). `text` kırpılmış 1-500 karakter (`400 "İstek metni boş olamaz."`, `400 "İstek metni en çok 500 karakter olabilir."`). `refSeq` varsa birleşmiş bir maddeyi göstermeli (`400 "Düzeltme yalnız birleşmiş bir iş için istenebilir."`) ve tür `fix` olur (düzeltmeler sırada öne geçer); yoksa `request`. Madde adı metnin ilk 40 karakteri (kelime ortasında kesilmez, kesildiyse sonuna `…`), özet metnin kendisi. `409 "Bu proje durduruldu."` (proje `stopped` ya da arşivli); `409 "Yol haritası henüz onaylanmadı."` (onaylı `plan` işi yok). Proje `merged` ise zincir yeniden başlar (tek `spec` işi, eşzamanlı iki istek de tek iş açar); o anda iki aktif proje varsa `409` ve `{"rule":"activeProjects",…}` (bkz. Aktif proje sınırı), `overrideReason` ile aşılır ve son işe `kullanici` ajanıyla `Sınır aşıldı: …` olayı yazılır |
+| `DELETE /api/projects/{id}/features/{seq}` | bekleyen maddeyi yol haritasından çıkarır → `204`. `409 "Yol haritası henüz onaylanmadı."`; işi olan ya da birleşmiş madde `409 "Başlamış iş yol haritasından çıkarılamaz."`; yok ya da zaten çıkarılmış madde `404 "Yol haritasında böyle bir iş yok."`. Çıkarılan madde `features`'ta `dropped` görünür |
 | `DELETE /api/projects/{id}` | projeyi arşivler → `204` (zaten arşivliyse de `204`); bilinmeyen proje `404 "Proje bulunamadı."`; koşan ya da sıradaki işi varsa `409 "Projenin süren işi var; önce iptal et."`. Yalnız `archivedAt` yazılır; işler, olaylar ve proje klasörü kalır. Arşivli projenin kimliğiyle yeni proje açılamaz (`409`), zinciri ilerlemez |
-| `GET /api/projects/{id}/events` | SSE, projenin bütün işleri (sonradan açılanlar dahil): `id: <globalId>`, `event: <tür>`, `data: {"jobId","seq","ts","agent","type","text","stage","globalId"}`; `Last-Event-ID` = son görülen `globalId`; 15 sn'de bir `: ping` |
+| `GET /api/projects/{id}/events` | SSE, projenin bütün işleri (sonradan açılanlar dahil): `id: <globalId>`, `event: <tür>`, `data: {"jobId","seq","ts","agent","type","text","stage","globalId","featureSeq"}` (`featureSeq` kuruluş işlerinde `null`); `Last-Event-ID` = son görülen `globalId`; 15 sn'de bir `: ping` |
 | `GET /api/jobs?projectId=` | iş listesi, yeni → eski |
 | `GET /api/jobs/{id}` | iş (`result`, `error`, `decisionNote` dahil) |
 | `GET /api/jobs/{id}/events` | SSE, yalnız o iş: `id: <seq>`, `Last-Event-ID` = `seq` |
-| `POST /api/jobs/{id}/decision` | `{"approve":true|false,"note":"…"}` (ret için `note` zorunlu); iş `waitingGate` değilse `409`. Onay hattı ilerletir (kapsam → geliştirme, inceleme → birleştirme); ret durdurur |
+| `POST /api/jobs/{id}/decision` | `{"action":"approve"|"revise"|"reject","note":"…"}` (eski istemci `{"approve":true|false,"note":"…"}` de gönderebilir; `action` varsa o geçerli). Ret ve düzelt için `note` zorunlu (`400`); iş `waitingGate` değilse `409`. Onay hattı ilerletir (kapsam → plan → maddeler, birleştirme kapısı → birleştirme); düzelt aynı aşamayı ya da geliştirmeyi notla yeniden açar; ret durdurur |
 | `POST /api/jobs/{id}/cancel` | `queued`/`running` → `cancelled`; değilse `409` |
-| `POST /api/jobs/{id}/retry` | projenin son işi `failed`/`cancelled` ise aynı aşamayı yeni bir işle sıraya koyar → `201` + yeni iş; değilse `409 "Bu iş yeniden denenemez."`. Proje klasöründe commit edilmemiş değişiklik varsa iş açılmaz: `409 "Proje klasöründe commit edilmemiş değişiklik var. Önce klasörü temizle ya da commit et."` |
+| `POST /api/jobs/{id}/retry` | projenin son işi `failed`/`cancelled` ise aynı aşamayı yeni bir işle sıraya koyar → `201` + yeni iş (`featureSeq`, `reason`, `note`, `model` ve dal taşınır; tur sayaçları sıfırlanmaz); değilse `409 "Bu iş yeniden denenemez."`. Proje klasöründe commit edilmemiş değişiklik varsa iş açılmaz: `409 "Proje klasöründe commit edilmemiş değişiklik var. Önce klasörü temizle ya da commit et."` |
 | `POST /api/jobs` | kalktı: `404 "İş doğrudan açılamaz; proje oluşturun (POST /api/projects)."` |
 
 ## curl ile kullanım
@@ -125,7 +156,7 @@ Kopan bağlantıyı kaldığı yerden sürdür (son görülen `id:` değeriyle):
 curl.exe -N "$B/projects/not-defteri/events" -H "Authorization: Bearer $T" -H "Last-Event-ID: 79"
 ```
 
-Projenin evresini ve işlerini oku (`phase`, `stage`, `gate`, `branch`; kapıdaki işin kimliği `jobs` listesinin sonundadır):
+Projenin evresini, yol haritasını, kullanımını ve işlerini oku (`phase`, `stage`, `gate`, `branch`, `roadmap`, `features`, `usage`; kapıdaki işin kimliği `jobs` listesinin sonundadır):
 
 ```powershell
 curl.exe "$B/projects/not-defteri" -H "Authorization: Bearer $T"
@@ -145,6 +176,18 @@ Ret (`note` zorunlu; hat durur, proje `stopped` olur):
 
 ```powershell
 [IO.File]::WriteAllText("$PWD\karar.json", '{"approve":false,"note":"önce kapsam daralsın"}'); curl.exe -X POST "$B/jobs/<id>/decision" -H "Authorization: Bearer $T" -H "Content-Type: application/json; charset=utf-8" --data-binary "@karar.json"
+```
+
+Yol haritasına istek ekle (proje `merged` ise zinciri yeniden başlatır; `refSeq` birleşmiş bir maddenin düzeltmesini ister):
+
+```powershell
+[IO.File]::WriteAllText("$PWD\istek.json", '{"text":"Notları etikete göre süzme ekle"}'); curl.exe -X POST "$B/projects/not-defteri/requests" -H "Authorization: Bearer $T" -H "Content-Type: application/json; charset=utf-8" --data-binary "@istek.json"
+```
+
+Bekleyen maddeyi yol haritasından çıkar:
+
+```powershell
+curl.exe -X DELETE "$B/projects/not-defteri/features/3" -H "Authorization: Bearer $T"
 ```
 
 İptal (`queued` ya da `running` iş):

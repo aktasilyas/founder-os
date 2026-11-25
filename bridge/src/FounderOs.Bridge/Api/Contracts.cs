@@ -19,20 +19,76 @@ public sealed record DecisionRequest(bool? Approve, string? Note, string? Action
 
 public sealed record ErrorResponse(string Error);
 
+/// <summary>Yeni yol haritası isteği. <see cref="RefSeq"/> varsa birleşmiş bir maddenin düzeltmesidir.</summary>
+public sealed record RequestBody(string? Text, int? RefSeq = null, string? OverrideReason = null);
+
 /// <summary>Kural kodlu hata: <see cref="Rule"/> istemcinin makine okunur ayrımı.</summary>
 public sealed record RuleErrorResponse(string Error, string Rule);
+
+/// <summary>Yol haritasının şu anki durumu: çıkarılanlar <see cref="Total"/>'a girmez; <see cref="Current"/> koşan madde (yoksa null).</summary>
+public sealed record Roadmap(int Total, int Merged, RoadmapCurrent? Current)
+{
+    public static Roadmap Of(IReadOnlyList<Feature> features, IReadOnlyList<Job> jobs)
+    {
+        var live = features.Where(f => f.DroppedAt is null).ToList();
+        var current = live.FirstOrDefault(f => Features.StateOf(f, jobs) == FeatureState.Active);
+        return new Roadmap(live.Count, live.Count(f => Features.StateOf(f, jobs) == FeatureState.Merged),
+            current is null ? null : new RoadmapCurrent(current.Seq, current.Title, current.Kind));
+    }
+}
+
+public sealed record RoadmapCurrent(int Seq, string Title, FeatureKind Kind);
+
+/// <summary>Yol haritası maddesinin API görünümü; <see cref="State"/> işlerinden türetilir.</summary>
+public sealed record FeatureView(int Seq, FeatureKind Kind, string Title, string Summary, int? RefSeq, FeatureState State)
+{
+    public static FeatureView Of(Feature f, IReadOnlyList<Job> jobs) => new(f.Seq, f.Kind, f.Title, f.Summary, f.RefSeq, Features.StateOf(f, jobs));
+}
+
+/// <summary><see cref="RunUsage"/> alanlarının toplamı (model yok).</summary>
+public sealed record UsageTotals(long InputTokens, long OutputTokens, long CacheReadTokens, long CacheWriteTokens, decimal CostUsd,
+    long DurationMs, int Turns)
+{
+    public static readonly UsageTotals Zero = new(0, 0, 0, 0, 0m, 0, 0);
+
+    public UsageTotals Add(RunUsage u) => new(InputTokens + u.InputTokens, OutputTokens + u.OutputTokens, CacheReadTokens + u.CacheReadTokens,
+        CacheWriteTokens + u.CacheWriteTokens, CostUsd + u.CostUsd, DurationMs + u.DurationMs, Turns + u.Turns);
+}
+
+/// <summary>Projenin ölçülen kullanımı: toplam ve ajan başına (ajan = işin aşamasının ajanı). Kullanımı olmayan iş toplamı bozmaz.</summary>
+public sealed record UsageReport(UsageTotals Total, IReadOnlyDictionary<string, UsageTotals> ByAgent)
+{
+    public static UsageReport Of(IEnumerable<Job> jobs)
+    {
+        var total = UsageTotals.Zero;
+        var byAgent = new SortedDictionary<string, UsageTotals>(StringComparer.Ordinal);
+        foreach (var job in jobs)
+        {
+            if (job.Usage is not { } usage)
+            {
+                continue;
+            }
+            var agent = StageProfiles.Of(job.Stage).Agent;
+            total = total.Add(usage);
+            byAgent[agent] = byAgent.GetValueOrDefault(agent, UsageTotals.Zero).Add(usage);
+        }
+        return new UsageReport(total, byAgent);
+    }
+}
 
 /// <summary>
 /// Proje özeti (<c>GET /api/projects</c>). Durum saklanmaz, son işten türetilir: <see cref="Phase"/> ve <see cref="Stage"/>
 /// son işin; <see cref="Gate"/> karar bekleniyorsa kapının adı; <see cref="Branch"/> son geliştirme işinin dalı;
-/// <see cref="LastEventAt"/> projenin son olayının zamanı; <see cref="LastActivity"/> mesaj dışındaki son olay (yoksa null).
+/// <see cref="LastEventAt"/> projenin son olayının zamanı; <see cref="LastActivity"/> mesaj dışındaki son olay (yoksa null);
+/// <see cref="Roadmap"/> yol haritasının özeti (K5; maddesiz projede 0/0/null).
 /// </summary>
 public sealed record ProjectSummary(string Id, string Name, string Idea, DateTimeOffset CreatedAt, DateTimeOffset? ArchivedAt,
-    ProjectPhase? Phase, Stage? Stage, string? Gate, string? Branch, DateTimeOffset? LastEventAt, LastActivity? LastActivity);
+    ProjectPhase? Phase, Stage? Stage, string? Gate, string? Branch, DateTimeOffset? LastEventAt, LastActivity? LastActivity, Roadmap Roadmap);
 
-/// <summary>Proje ayrıntısı (<c>GET /api/projects/{id}</c>): özet + işler, eski → yeni.</summary>
+/// <summary>Proje ayrıntısı (<c>GET /api/projects/{id}</c>): özet + işler (eski → yeni), maddeler (Seq artan) ve kullanım.</summary>
 public sealed record ProjectDetail(string Id, string Name, string Idea, DateTimeOffset CreatedAt, DateTimeOffset? ArchivedAt,
-    ProjectPhase? Phase, Stage? Stage, string? Gate, string? Branch, DateTimeOffset? LastEventAt, LastActivity? LastActivity, IReadOnlyList<Job> Jobs)
+    ProjectPhase? Phase, Stage? Stage, string? Gate, string? Branch, DateTimeOffset? LastEventAt, LastActivity? LastActivity, IReadOnlyList<Job> Jobs,
+    Roadmap Roadmap, IReadOnlyList<FeatureView> Features, UsageReport Usage)
 {
     /// <param name="newestFirst">Projenin işleri, yeni → eski (<see cref="IJobStore.ListAsync"/> sırası).</param>
     /// <param name="features">Projenin yol haritası (<see cref="IJobStore.ListFeaturesAsync"/>); evre buna da bakar.</param>
@@ -47,10 +103,13 @@ public sealed record ProjectDetail(string Id, string Name, string Idea, DateTime
             JobWorker.LatestDevelopBranch(newestFirst),
             lastEventAt,
             lastActivity,
-            [.. newestFirst.Reverse()]);
+            [.. newestFirst.Reverse()],
+            Roadmap.Of(features, newestFirst),
+            [.. features.OrderBy(f => f.Seq).Select(f => FeatureView.Of(f, newestFirst))],
+            UsageReport.Of(newestFirst));
     }
 
-    public ProjectSummary ToSummary() => new(Id, Name, Idea, CreatedAt, ArchivedAt, Phase, Stage, Gate, Branch, LastEventAt, LastActivity);
+    public ProjectSummary ToSummary() => new(Id, Name, Idea, CreatedAt, ArchivedAt, Phase, Stage, Gate, Branch, LastEventAt, LastActivity, Roadmap);
 }
 
 public static class ApiMessages
@@ -84,5 +143,14 @@ public static class ApiMessages
     public const string NotCancellable = "Bu iş iptal edilemez.";
     public const string NotRetryable = "Bu iş yeniden denenemez.";
     public const string DirtyTree = "Proje klasöründe commit edilmemiş değişiklik var. Önce klasörü temizle ya da commit et.";
+    public const int MaxRequestLength = 500;
+    public const int MaxTitleLength = 40;
+    public const string EmptyRequest = "İstek metni boş olamaz.";
+    public const string RequestTooLong = "İstek metni en çok 500 karakter olabilir.";
+    public const string FixNeedsMerged = "Düzeltme yalnız birleşmiş bir iş için istenebilir.";
+    public const string RoadmapNotApproved = "Yol haritası henüz onaylanmadı.";
+    public const string ProjectStopped = "Bu proje durduruldu.";
+    public const string FeatureStarted = "Başlamış iş yol haritasından çıkarılamaz.";
+    public const string FeatureNotFound = "Yol haritasında böyle bir iş yok.";
     public const string JobCreationRemoved = "İş doğrudan açılamaz; proje oluşturun (POST /api/projects).";
 }

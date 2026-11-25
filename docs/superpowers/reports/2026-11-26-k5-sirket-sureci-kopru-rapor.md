@@ -1,11 +1,11 @@
 # K5 şirket süreci (köprü) — rapor
 
 ## Durum
-Sürüyor. Görev 1-6 bitti.
+Sürüyor. Görev 1-7 bitti.
 
 ## Kaldığı yer
-- Son biten görev: Görev 6 (`feat(bridge): base pubspec and local dates in quality gate and decision log`, `feat(bridge): feature loop with fix rounds and automatic merge`, `fix(bridge): quality gate reads task and architecture from main`).
-- Sıradaki görev: Görev 7 (API).
+- Son biten görev: Görev 7 (`feat(bridge): roadmap, requests and usage in the api`).
+- Sıradaki görev: Görev 8 (gerçek uçtan uca koşu).
 - Yarım kalan iş: yok.
 
 ## Görev notları
@@ -56,6 +56,12 @@ Sürüyor. Görev 1-6 bitti.
 - Kararlar: (1) Kapatılmış test kuralı eski (K4) doğrulamaya da uygulanır (Verifier ortak). (2) İnceleme `Done` olayları: "Kalite eşiği geçti." / "Kalite eşiği geçilemedi; düzeltme turu açılıyor.". (3) Maddesi olan her iş (yalnız `spec` değil) maddesi yoksa "Yol haritasında bu iş bulunamadı." ile düşer. (4) `ReadAtMergeBaseAsync` planın arayüz listesinde yoktu; eki uygulamak için eklendi.
 - Kapatılmış test kuralı eski (K4) projelerin doğrulamasına da uygulanır: daha sıkı, güvenli yön.
 - İnceleme düzeltmesi: eşik `gorev.md` ve `cikti/mimari.md`'yi daldan değil, dalın ayrıldığı `main` commit'inden okur (`ReadAtMergeBaseAsync`). `cikti/` farka girmediği için geliştirici dalda görev alanını ya da onaylı paketleri genişletip kendi eşiğini gevşetebiliyordu; test: dalda `gorev.md`'ye `android/` ve `mimari.md`'ye `uuid` eklenince inceleme yine neden 4 ve 5'i verir, kendiliğinden birleşmez. Ayrıca incelemenin dalı `BranchOfAsync` ile alınır; eşik olay metinleri sabitlere taşındı.
+
+### Görev 7
+- `GET /api/projects` özetine `roadmap` (`total`, `merged`, `current`), ayrıntıya ayrıca `features` ve `usage` (`total` + `byAgent`; ajan = işin aşamasının ajanı) eklendi; işler aynı `Job` kaydıyla dönüyor (`featureSeq`, `reason`, `note`, `branch`, `model`, `usage`, `quality`), bütün uçlarda tutarlı. Proje olay akışının `data`'sına `featureSeq` eklendi (kuruluş işlerinde `null`). `POST /api/projects/{id}/requests` ve `DELETE /api/projects/{id}/features/{seq}` brief'teki metinlerle yazıldı; README yeni aşamalar, kapılar, düzelt, istek ve çıkarma uçları, model ayarları, kendiliğinden birleştirme koşulları ve v4 geçişiyle güncellendi.
+- Kırmızı: testler yazıldıktan sonra (üretim kodu geçici olarak geri alınıp) 727 testten 18'i başarısız (hepsi yeni API testi; yeni uç ya da alan eksikliğinden), 709'u geçti. Yeşil: 727 test geçti, 0 başarısız; `dotnet format --verify-no-changes` ve `dotnet build -warnaserror -c Release` temiz.
+- Kararlar: (1) İstek ucu proje oluşturmayla aynı kilidi kullanır (sınır denetimi ile ekleme arasına başka proje girmez); sınır yalnız proje `merged` iken denetlenir, aşılırsa `Sınır aşıldı: …` olayı projenin son işine `kullanici` ajanıyla yazılır. (2) Doğrulama sırası: gövde ve metin (400) → proje durdu ya da arşivli (409) → onaylı plan yok (409) → sınır (409). (3) Zaten çıkarılmış madde `404` döner (işi yok ve çıkarılabilir değil). (4) Madde adında boşluk ve satır sonları tek boşluğa indirilir. (5) Ölçüm satırı olmayan koşu da sıfır kullanım yazdığından `byAgent` o ajanı sıfırlarla gösterir; toplam bozulmaz.
+- Sözleşmesi değişen mevcut test: yok (hiçbiri silinmedi). `ApproveUntilReview` yardımcısına başa `WaitForGate("kapsam")` eklendi (yarış). Yeni testler `ProjectEndpointsTests`'te, K4 alan sözleşmesi testi dahil.
 
 ## Plandan sapmalar
 - Yok.

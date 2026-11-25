@@ -19,6 +19,8 @@ public static class ProjectEndpoints
         projects.MapGet("{id}", GetAsync);
         projects.MapDelete("{id}", ArchiveAsync);
         projects.MapGet("{id}/events", StreamAsync);
+        projects.MapPost("{id}/requests", RequestAsync);
+        projects.MapDelete("{id}/features/{seq:int}", DropFeatureAsync);
     }
 
     private static IResult Error(int status, string message) => Results.Json(new ErrorResponse(message), statusCode: status);
@@ -176,6 +178,138 @@ public static class ProjectEndpoints
                 await store.LastActivityAsync(id, ct)))
             : NotFound();
 
+    /// <summary>
+    /// Yol haritasına istek (<c>request</c>) ya da birleşmiş maddenin düzeltmesi (<c>fix</c>) ekler. Sıra: doğrulama → proje durdu mu (409)
+    /// → onaylı plan var mı (409) → proje <c>merged</c> ise aktif proje sınırı (409, <c>overrideReason</c> ile aşılır; gerekçe son işe
+    /// <c>kullanici</c> olayı olur) → madde yazılır → zincir ilerletilir (boştaysa tek <c>spec</c> işi). Hepsi proje oluşturmayla aynı
+    /// kilidin altındadır: sınır denetimi ile ekleme arasına başka proje açılamaz.
+    /// </summary>
+    private static async Task<IResult> RequestAsync(string id, RequestBody? body, IJobStore store, PipelineService pipeline, EventHub hub,
+        ILoggerFactory loggers, CancellationToken ct)
+    {
+        if (body is null)
+        {
+            return Error(StatusCodes.Status400BadRequest, ApiMessages.EmptyBody);
+        }
+        if (await store.GetProjectAsync(id, ct) is not { } project)
+        {
+            return NotFound();
+        }
+        var text = body.Text?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            return Error(StatusCodes.Status400BadRequest, ApiMessages.EmptyRequest);
+        }
+        if (text.Length > ApiMessages.MaxRequestLength)
+        {
+            return Error(StatusCodes.Status400BadRequest, ApiMessages.RequestTooLong);
+        }
+        var overrideReason = body.OverrideReason?.Trim();
+        if (overrideReason is { Length: > ApiMessages.MaxOverrideReasonLength })
+        {
+            return Error(StatusCodes.Status400BadRequest, ApiMessages.OverrideReasonTooLong);
+        }
+
+        await CreateLock.WaitAsync(ct);
+        try
+        {
+            var jobs = await store.ListAsync(id, ct);
+            var features = await store.ListFeaturesAsync(id, ct);
+            if (body.RefSeq is { } refSeq
+                && !features.Any(f => f.Seq == refSeq && Features.StateOf(f, jobs) == FeatureState.Merged))
+            {
+                return Error(StatusCodes.Status400BadRequest, ApiMessages.FixNeedsMerged);
+            }
+            var phase = jobs.Count == 0 ? (ProjectPhase?)null : ProjectPhases.Of(jobs, features);
+            if (project.ArchivedAt is not null || phase is ProjectPhase.Stopped)
+            {
+                return Error(StatusCodes.Status409Conflict, ApiMessages.ProjectStopped);
+            }
+            if (!PlanApproved(jobs))
+            {
+                return Error(StatusCodes.Status409Conflict, ApiMessages.RoadmapNotApproved);
+            }
+            string? recordedOverride = null;
+            if (phase == ProjectPhase.Merged
+                && await ActiveProjectsAsync(store, ct) is { Count: >= ProjectLimits.MaxActiveProjects } active)
+            {
+                if (string.IsNullOrEmpty(overrideReason))
+                {
+                    return Results.Json(new ActiveLimitResponse(ApiMessages.ActiveLimitReached, ApiMessages.ActiveLimitRule, active),
+                        statusCode: StatusCodes.Status409Conflict);
+                }
+                recordedOverride = overrideReason;
+            }
+
+            // İstek kalıcı: istemci bağlantıyı kapatsa da yazılır ve zincir ilerler.
+            var feature = await store.AddFeatureAsync(id, body.RefSeq is null ? FeatureKind.Request : FeatureKind.Fix,
+                RequestTitle(text), text, body.RefSeq, CancellationToken.None);
+            if (recordedOverride is not null)
+            {
+                hub.Publish(await store.AppendEventAsync(jobs[0].Id, JobEndpoints.UserAgent, EventType.Status,
+                    $"Sınır aşıldı: {recordedOverride}", CancellationToken.None));
+            }
+            try
+            {
+                if (await pipeline.AdvanceAsync(id, CancellationToken.None) is { } next)
+                {
+                    await hub.PublishStoredAsync(next.Id, CancellationToken.None);
+                }
+            }
+            catch (Exception ex)
+            {
+                loggers.CreateLogger(typeof(ProjectEndpoints)).LogError(ex, "Proje {ProjectId}: istekten sonra zincir ilerletilemedi.", id);
+            }
+            return Results.Created($"/api/projects/{id}", FeatureView.Of(feature, await store.ListAsync(id, CancellationToken.None)));
+        }
+        finally
+        {
+            CreateLock.Release();
+        }
+    }
+
+    /// <summary>Metnin ilk 40 karakteri (boşluklar tek aralığa indirilir); kelime ortasında kesilmez, kesildiyse sonuna <c>…</c> gelir.</summary>
+    internal static string RequestTitle(string text)
+    {
+        var flat = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (flat.Length <= ApiMessages.MaxTitleLength)
+        {
+            return flat;
+        }
+        var cut = flat[..ApiMessages.MaxTitleLength];
+        if (flat[ApiMessages.MaxTitleLength] != ' ')
+        {
+            var space = cut.LastIndexOf(' ');
+            if (space > 0)
+            {
+                cut = cut[..space];
+            }
+        }
+        return cut.TrimEnd() + "\u2026";
+    }
+
+    private static bool PlanApproved(IReadOnlyList<Job> jobs) => jobs.Any(j => j.Stage == Stage.Plan && j.Status == JobStatus.Approved);
+
+    /// <summary>Bekleyen maddeyi yol haritasından çıkarır. Onaylı plan yoksa 409; işi olan ya da birleşmiş madde 409; yok ya da zaten çıkarılmış 404.</summary>
+    private static async Task<IResult> DropFeatureAsync(string id, int seq, IJobStore store, CancellationToken ct)
+    {
+        if (await store.GetProjectAsync(id, ct) is null)
+        {
+            return NotFound();
+        }
+        if (!PlanApproved(await store.ListAsync(id, ct)))
+        {
+            return Error(StatusCodes.Status409Conflict, ApiMessages.RoadmapNotApproved);
+        }
+        if ((await store.ListFeaturesAsync(id, ct)).FirstOrDefault(f => f.Seq == seq) is not { DroppedAt: null })
+        {
+            return Error(StatusCodes.Status404NotFound, ApiMessages.FeatureNotFound);
+        }
+        return await store.DropFeatureAsync(id, seq, ct)
+            ? Results.NoContent()
+            : Error(StatusCodes.Status409Conflict, ApiMessages.FeatureStarted);
+    }
+
     private static async Task<IResult> StreamAsync(string id, HttpContext context, IJobStore store, EventHub hub,
         IOptions<JsonOptions> jsonOptions, CancellationToken ct)
     {
@@ -184,20 +318,21 @@ public static class ProjectEndpoints
             return NotFound();
         }
         var serializer = jsonOptions.Value.SerializerOptions;
-        var stages = (await store.ListAsync(id, ct)).ToDictionary(j => j.Id, j => j.Stage);
+        var stages = (await store.ListAsync(id, ct)).ToDictionary(j => j.Id, j => (j.Stage, j.FeatureSeq));
         await ServerSentEvents.WriteAsync(context, hub.SubscribeProjectAsync(id, ServerSentEvents.LastEventId(context), ct), async e =>
         {
-            if (!stages.TryGetValue(e.JobId, out var stage))
+            if (!stages.TryGetValue(e.JobId, out var job))
             {
-                stage = (await store.GetAsync(e.JobId, ct))!.Stage;
-                stages[e.JobId] = stage;
+                var stored = (await store.GetAsync(e.JobId, ct))!;
+                job = (stored.Stage, stored.FeatureSeq);
+                stages[e.JobId] = job;
             }
-            return Format(e, stage, serializer);
+            return Format(e, job.Stage, job.FeatureSeq, serializer);
         }, ct);
         return Results.Empty;
     }
 
-    private static string Format(BridgeEvent e, Stage stage, JsonSerializerOptions options)
+    private static string Format(BridgeEvent e, Stage stage, int? featureSeq, JsonSerializerOptions options)
     {
         var data = JsonSerializer.Serialize(new
         {
@@ -209,6 +344,7 @@ public static class ProjectEndpoints
             text = e.Text,
             stage,
             globalId = e.GlobalId,
+            featureSeq,
         }, options);
         return $"id: {e.GlobalId}\nevent: {Names.Of(e.Type)}\ndata: {data}\n\n";
     }

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using FounderOs.Bridge.Application;
 using FounderOs.Bridge.Tests.Support;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FounderOs.Bridge.Tests.Api;
 
@@ -84,6 +85,7 @@ public sealed class ProjectEndpointsTests : IDisposable
     /// <summary>Kapsam kapısındaki projeyi onaylar, plan kapısını da onaylar; birleştirme kapısına dek bekler.</summary>
     private static async Task<JsonElement> ApproveUntilReview(HttpClient client, string id = "fatura-takip")
     {
+        await WaitForGate(client, "kapsam", id);
         Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(await GetProject(client, id)), true)).StatusCode);
         var atPlan = await WaitForGate(client, "plan", id);
         Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(atPlan), true)).StatusCode);
@@ -832,5 +834,455 @@ public sealed class ProjectEndpointsTests : IDisposable
             Assert.False(string.IsNullOrEmpty(activity.GetProperty("agent").GetString()));
             Assert.True(activity.GetProperty("ts").TryGetDateTimeOffset(out _));
         }
+    }
+
+    // ---- K5 Görev 7: yol haritası, istekler, kullanım ----
+
+    private const string TwoItemPlan = """
+        # Mimari
+
+        ## Teknoloji
+        - Flutter.
+
+        ## Kararlar
+        - Tek ekran: ilk dilim için yeterli.
+
+        # Yol haritası
+
+        ## Özellikler
+        1. İlk ekran: Uygulama açılınca ilk ekran görünür.
+        2. İkinci ekran: Listeye geçiş.
+        """;
+
+    /// <summary>Sonuç satırı ölçüm taşır; köprü bunu işin <c>usage</c> alanına yazar.</summary>
+    private static IReadOnlyList<string> UsageLines(string result, long input, long output, decimal cost) =>
+    [
+        JsonSerializer.Serialize(new { type = "system", subtype = "init", session_id = "oturum-sahte" }),
+        JsonSerializer.Serialize(new
+        {
+            type = "result",
+            subtype = "success",
+            is_error = false,
+            result,
+            session_id = "oturum-sahte",
+            total_cost_usd = cost,
+            duration_ms = 1000,
+            num_turns = 2,
+            usage = new { input_tokens = input, output_tokens = output, cache_read_input_tokens = 5, cache_creation_input_tokens = 7 },
+        }),
+    ];
+
+    private static Task<HttpResponseMessage> PostRequest(HttpClient client, string text, int? refSeq = null, string? overrideReason = null,
+        string id = "fatura-takip") =>
+        client.PostAsJsonAsync($"/api/projects/{id}/requests", new { text, refSeq, overrideReason });
+
+    /// <summary>Tek maddelik projeyi birleştirir; sonra gelen <c>spec</c> işleri tutulur (zincir kendiliğinden koşmasın).</summary>
+    private async Task<(HttpClient Client, TaskCompletionSource Hold)> MergedProject(string id = "fatura-takip")
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client, id);
+        var atReview = await ApproveUntilReview(client, id);
+        Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(atReview), true)).StatusCode);
+        await WaitForPhase(client, "merged", id);
+        var hold = new TaskCompletionSource();
+        _factory.Runner.Script = spec => FakeAgentRunner.RoleOf(spec) == "mimar-gorev.md"
+            ? new RunScript(FakeAgentRunner.ResultLines(OneTask), HoldAfterFirstLine: hold.Task)
+            : WriteFileInDevelop(spec);
+        return (client, hold);
+    }
+
+    private static IEnumerable<JsonElement> SpecJobs(JsonElement project) =>
+        project.GetProperty("jobs").EnumerateArray().Where(j => j.GetProperty("stage").GetString() == "spec");
+
+    [Fact]
+    public async Task K4_fields_stay_in_list_and_detail_with_the_same_names_and_types()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client);
+        var detail = await WaitForPhase(client, "awaitingDecision");
+        var summary = (await Json(await client.GetAsync("/api/projects"))).EnumerateArray().Single();
+
+        var strings = new[] { "id", "name", "idea", "createdAt", "phase", "stage", "gate", "lastEventAt" };
+        foreach (var item in new[] { summary, detail })
+        {
+            foreach (var name in strings)
+            {
+                Assert.Equal(JsonValueKind.String, item.GetProperty(name).ValueKind);
+            }
+            Assert.Equal(JsonValueKind.Null, item.GetProperty("archivedAt").ValueKind);
+            Assert.Equal(JsonValueKind.Null, item.GetProperty("branch").ValueKind);
+            Assert.Equal(JsonValueKind.Object, item.GetProperty("lastActivity").ValueKind);
+            foreach (var name in new[] { "agent", "type", "text", "ts", "stage" })
+            {
+                Assert.Equal(JsonValueKind.String, item.GetProperty("lastActivity").GetProperty(name).ValueKind);
+            }
+        }
+        Assert.Equal(JsonValueKind.Array, detail.GetProperty("jobs").ValueKind);
+        var job = detail.GetProperty("jobs")[0];
+        foreach (var name in new[] { "id", "projectId", "stage", "input", "status", "createdAt", "updatedAt" })
+        {
+            Assert.Equal(JsonValueKind.String, job.GetProperty(name).ValueKind);
+        }
+        foreach (var name in new[] { "sessionId", "result", "error", "decisionNote" })
+        {
+            Assert.True(job.TryGetProperty(name, out _), name);
+        }
+        Assert.Equal("scope", detail.GetProperty("stage").GetString());
+        Assert.Equal("kapsam", detail.GetProperty("gate").GetString());
+        // K5 alanları eklenmiş; kuruluş aşamasında yol haritası boş.
+        Assert.Equal(0, summary.GetProperty("roadmap").GetProperty("total").GetInt32());
+        Assert.Equal(JsonValueKind.Null, summary.GetProperty("roadmap").GetProperty("current").ValueKind);
+        Assert.False(summary.TryGetProperty("features", out _));
+        Assert.Equal(JsonValueKind.Array, detail.GetProperty("features").ValueKind);
+    }
+
+    [Fact]
+    public async Task Detail_carries_roadmap_features_job_fields_usage_and_events_carry_feature_seq()
+    {
+        _factory.Runner.Script = spec => FakeAgentRunner.RoleOf(spec) switch
+        {
+            "mimar-plan.md" => new RunScript(UsageLines(OneItemPlan, 100, 10, 0.5m)),
+            "mimar-gorev.md" => new RunScript(UsageLines(OneTask, 200, 20, 0.25m)),
+            "gelistirici.md" => new RunScript(UsageLines("Bitti.", 1000, 100, 1.5m), Act: dir =>
+            {
+                Directory.CreateDirectory(Path.Combine(dir, "lib"));
+                File.WriteAllText(Path.Combine(dir, "lib", "ozellik.dart"), "void main() {}\n");
+                File.WriteAllText(Path.Combine(dir, "pubspec.yaml"), "name: deneme\ndependencies:\n  uuid: ^4.0.0\n");
+            }),
+            // Araştırma ve kapsam koşuları ölçüm taşımaz: toplam yalnız ölçülen işlerden gelir.
+            "arastirmaci.md" or "sef.md" => new RunScript(FakeAgentRunner.ResultLines("Belge.")),
+            _ => WriteFileInDevelop(spec),
+        };
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client);
+        var atReview = await ApproveUntilReview(client);
+
+        // Birleştirme kapısı: madde koşuyor, kapı üç değerden biri.
+        Assert.Equal("birlestirme", atReview.GetProperty("gate").GetString());
+        var roadmap = atReview.GetProperty("roadmap");
+        Assert.Equal(1, roadmap.GetProperty("total").GetInt32());
+        Assert.Equal(0, roadmap.GetProperty("merged").GetInt32());
+        Assert.Equal(1, roadmap.GetProperty("current").GetProperty("seq").GetInt32());
+        Assert.Equal("İlk ekran", roadmap.GetProperty("current").GetProperty("title").GetString());
+        Assert.Equal("feature", roadmap.GetProperty("current").GetProperty("kind").GetString());
+        var listed = (await Json(await client.GetAsync("/api/projects"))).EnumerateArray().Single();
+        Assert.Equal(roadmap.ToString(), listed.GetProperty("roadmap").ToString());
+
+        var feature = Assert.Single(atReview.GetProperty("features").EnumerateArray());
+        Assert.Equal(1, feature.GetProperty("seq").GetInt32());
+        Assert.Equal("feature", feature.GetProperty("kind").GetString());
+        Assert.Equal("İlk ekran", feature.GetProperty("title").GetString());
+        Assert.Equal("Uygulama açılınca ilk ekran görünür.", feature.GetProperty("summary").GetString());
+        Assert.Equal(JsonValueKind.Null, feature.GetProperty("refSeq").ValueKind);
+        Assert.Equal("active", feature.GetProperty("state").GetString());
+
+        // Her işte yeni alanlar var; kuruluş işleri maddesiz.
+        var jobs = atReview.GetProperty("jobs").EnumerateArray().ToList();
+        foreach (var job in jobs)
+        {
+            foreach (var name in new[] { "featureSeq", "reason", "note", "branch", "model", "usage", "quality" })
+            {
+                Assert.True(job.TryGetProperty(name, out _), name);
+            }
+        }
+        Assert.Equal(JsonValueKind.Null, jobs[0].GetProperty("featureSeq").ValueKind);
+        Assert.Equal("initial", jobs[0].GetProperty("reason").GetString());
+        var develop = jobs.Single(j => j.GetProperty("stage").GetString() == "develop");
+        Assert.Equal(1, develop.GetProperty("featureSeq").GetInt32());
+        Assert.Equal(1000, develop.GetProperty("usage").GetProperty("inputTokens").GetInt64());
+        var review = jobs.Single(j => j.GetProperty("stage").GetString() == "review");
+        Assert.Equal(JsonValueKind.Object, review.GetProperty("quality").ValueKind);
+
+        // Kullanım: ajan = aşamanın ajanı (plan ve spec → mimar); ölçümü olmayan işler (kopru, sef...) toplamı bozmaz.
+        var usage = atReview.GetProperty("usage");
+        var byAgent = usage.GetProperty("byAgent");
+        var mimar = byAgent.GetProperty("mimar");
+        Assert.Equal(300, mimar.GetProperty("inputTokens").GetInt64());
+        Assert.Equal(30, mimar.GetProperty("outputTokens").GetInt64());
+        Assert.Equal(10, mimar.GetProperty("cacheReadTokens").GetInt64());
+        Assert.Equal(14, mimar.GetProperty("cacheWriteTokens").GetInt64());
+        Assert.Equal(0.75m, mimar.GetProperty("costUsd").GetDecimal());
+        Assert.Equal(2000, mimar.GetProperty("durationMs").GetInt64());
+        Assert.Equal(4, mimar.GetProperty("turns").GetInt32());
+        Assert.False(mimar.TryGetProperty("model", out _));
+        Assert.Equal(1000, byAgent.GetProperty("gelistirici").GetProperty("inputTokens").GetInt64());
+        Assert.False(byAgent.TryGetProperty("kopru", out _));
+        var total = usage.GetProperty("total");
+        Assert.Equal(1300, total.GetProperty("inputTokens").GetInt64());
+        Assert.Equal(2.25m, total.GetProperty("costUsd").GetDecimal());
+        Assert.False(total.TryGetProperty("model", out _));
+
+        // Olaylar: kuruluş olaylarında featureSeq null, madde işlerinde 1.
+        var events = await ReadProjectEvents(client, "fatura-takip", r => IsGate(r, "birlestirme") && r.Stage == "review");
+        Assert.All(events.Where(r => r.Stage is "research" or "scope" or "plan"), r =>
+            Assert.Equal(JsonValueKind.Null, r.Data.GetProperty("featureSeq").ValueKind));
+        Assert.All(events.Where(r => r.Stage is "spec" or "develop" or "verify" or "review"), r =>
+            Assert.Equal(1, r.Data.GetProperty("featureSeq").GetInt32()));
+
+        Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(atReview), true)).StatusCode);
+        var merged = await WaitForPhase(client, "merged");
+        Assert.Equal(1, merged.GetProperty("roadmap").GetProperty("merged").GetInt32());
+        Assert.Equal(JsonValueKind.Null, merged.GetProperty("roadmap").GetProperty("current").ValueKind);
+        Assert.Equal("merged", merged.GetProperty("features")[0].GetProperty("state").GetString());
+    }
+
+    [Fact]
+    public async Task Usage_is_zero_without_measurements()
+    {
+        _factory.Runner.Script = _ => new RunScript(FakeAgentRunner.ResultLines("Belge."));
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client);
+
+        var detail = await WaitForPhase(client, "awaitingDecision");
+
+        Assert.Equal(0, detail.GetProperty("usage").GetProperty("total").GetProperty("inputTokens").GetInt64());
+        Assert.Equal(0, detail.GetProperty("usage").GetProperty("total").GetProperty("costUsd").GetDecimal());
+        // Ölçüm satırı olmayan koşu sıfır kullanım yazar; ajan satırı yine toplamı bozmaz.
+        Assert.All(detail.GetProperty("usage").GetProperty("byAgent").EnumerateObject(), a =>
+            Assert.Equal(0, a.Value.GetProperty("inputTokens").GetInt64() + a.Value.GetProperty("turns").GetInt32()));
+    }
+
+    [Fact]
+    public async Task Request_on_a_merged_project_adds_an_item_and_opens_one_spec_job()
+    {
+        var (client, _) = await MergedProject();
+
+        var response = await PostRequest(client, "  Bildirimleri kapatma ayarı ekle  ");
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var item = await Json(response);
+        Assert.Equal(2, item.GetProperty("seq").GetInt32());
+        Assert.Equal("request", item.GetProperty("kind").GetString());
+        Assert.Equal("Bildirimleri kapatma ayarı ekle", item.GetProperty("title").GetString());
+        Assert.Equal("Bildirimleri kapatma ayarı ekle", item.GetProperty("summary").GetString());
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("refSeq").ValueKind);
+        var project = await GetProject(client);
+        Assert.Equal("working", project.GetProperty("phase").GetString());
+        var spec = SpecJobs(project).Last();
+        Assert.Equal(2, spec.GetProperty("featureSeq").GetInt32());
+        Assert.Equal(2, SpecJobs(project).Count());
+        Assert.Equal(2, project.GetProperty("roadmap").GetProperty("total").GetInt32());
+        Assert.Equal(1, project.GetProperty("roadmap").GetProperty("merged").GetInt32());
+        Assert.Equal(2, project.GetProperty("roadmap").GetProperty("current").GetProperty("seq").GetInt32());
+    }
+
+    [Fact]
+    public async Task Fix_request_needs_a_merged_item_and_goes_by_kind_fix()
+    {
+        var (client, _) = await MergedProject();
+
+        var bad = await PostRequest(client, "Düzelt", refSeq: 99);
+        var fix = await PostRequest(client, "İlk ekran açılışta takılıyor", refSeq: 1);
+
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+        Assert.Equal("Düzeltme yalnız birleşmiş bir iş için istenebilir.", await Error(bad));
+        Assert.Equal(HttpStatusCode.Created, fix.StatusCode);
+        var item = await Json(fix);
+        Assert.Equal("fix", item.GetProperty("kind").GetString());
+        Assert.Equal(1, item.GetProperty("refSeq").GetInt32());
+        Assert.Single((await GetProject(client)).GetProperty("features").EnumerateArray().Where(f => f.GetProperty("kind").GetString() == "fix"));
+    }
+
+    [Fact]
+    public async Task Fix_request_on_an_unmerged_item_is_400()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client);
+        await ApproveUntilReview(client);
+
+        var response = await PostRequest(client, "Düzelt", refSeq: 1);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("Düzeltme yalnız birleşmiş bir iş için istenebilir.", await Error(response));
+    }
+
+    [Fact]
+    public async Task Request_text_is_trimmed_and_limited_to_1_to_500_characters()
+    {
+        var (client, _) = await MergedProject();
+
+        var empty = await PostRequest(client, "   ");
+        var missing = await client.PostAsJsonAsync("/api/projects/fatura-takip/requests", new { });
+        var tooLong = await PostRequest(client, new string('ş', 501));
+        var padded = await PostRequest(client, " " + new string('ş', 500) + " ");
+        var unknown = await PostRequest(client, "x", id: "yok");
+
+        Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
+        Assert.Equal("İstek metni boş olamaz.", await Error(empty));
+        Assert.Equal("İstek metni boş olamaz.", await Error(missing));
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+        Assert.Equal("İstek metni en çok 500 karakter olabilir.", await Error(tooLong));
+        Assert.Equal(HttpStatusCode.Created, padded.StatusCode);
+        Assert.Equal(500, (await Json(padded)).GetProperty("summary").GetString()!.Length);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Single((await GetProject(client)).GetProperty("features").EnumerateArray().Where(f => f.GetProperty("seq").GetInt32() > 1));
+    }
+
+    [Theory]
+    [InlineData("Bildirimleri kapatma ayarı ekle lütfen şimdi acilen", "Bildirimleri kapatma ayarı ekle lütfen…")]
+    [InlineData("Kısa  istek\nikinci satır", "Kısa istek ikinci satır")]
+    [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…")]
+    [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa kalan", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…")]
+    [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    public async Task Request_title_is_the_first_40_characters_without_cutting_a_word(string text, string title)
+    {
+        var (client, _) = await MergedProject();
+
+        var response = await PostRequest(client, text);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var item = await Json(response);
+        Assert.Equal(title, item.GetProperty("title").GetString());
+        Assert.Equal(text.Trim(), item.GetProperty("summary").GetString());
+    }
+
+    [Fact]
+    public async Task Request_before_plan_approval_is_409_and_after_stop_or_archive_is_409()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client, "once");
+        await WaitForGate(client, "kapsam", "once");
+        var early = await PostRequest(client, "Erken istek", id: "once");
+        Assert.Equal(HttpStatusCode.Conflict, early.StatusCode);
+        Assert.Equal("Yol haritası henüz onaylanmadı.", await Error(early));
+
+        // Kapsam reddedilince proje durur.
+        await CreateProject(client, "durdu");
+        var atScope = await WaitForGate(client, "kapsam", "durdu");
+        Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(atScope), false, "olmaz")).StatusCode);
+        await WaitForPhase(client, "stopped", "durdu");
+        var stopped = await PostRequest(client, "İstek", id: "durdu");
+        Assert.Equal(HttpStatusCode.Conflict, stopped.StatusCode);
+        Assert.Equal("Bu proje durduruldu.", await Error(stopped));
+        Assert.Empty((await GetProject(client, "durdu")).GetProperty("features").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Request_on_an_archived_project_is_409()
+    {
+        var (client, _) = await MergedProject();
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/projects/fatura-takip")).StatusCode);
+
+        var response = await PostRequest(client, "İstek");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("Bu proje durduruldu.", await Error(response));
+    }
+
+    [Fact]
+    public async Task Request_on_a_merged_project_is_409_at_the_active_limit_and_override_records_a_user_event()
+    {
+        var (client, _) = await MergedProject();
+        await CreateProject(client, "ikinci");
+        await CreateProject(client, "ucuncu");
+
+        var refused = await PostRequest(client, "İstek");
+
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        var body = await Json(refused);
+        Assert.Equal("En çok 2 aktif proje olabilir.", body.GetProperty("error").GetString());
+        Assert.Equal("activeProjects", body.GetProperty("rule").GetString());
+        Assert.Equal(["ikinci", "ucuncu"], body.GetProperty("active").EnumerateArray().Select(a => a.GetProperty("id").GetString()).Order());
+        var untouched = await GetProject(client);
+        Assert.Equal("merged", untouched.GetProperty("phase").GetString());
+        Assert.Single(untouched.GetProperty("features").EnumerateArray());
+
+        var blank = await PostRequest(client, "İstek", overrideReason: "  ");
+        Assert.Equal(HttpStatusCode.Conflict, blank.StatusCode);
+        var tooLong = await PostRequest(client, "İstek", overrideReason: new string('x', 501));
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+
+        var allowed = await PostRequest(client, "İstek", overrideReason: " acil müşteri talebi ");
+        Assert.Equal(HttpStatusCode.Created, allowed.StatusCode);
+        var project = await GetProject(client);
+        Assert.Equal("working", project.GetProperty("phase").GetString());
+        var mergeJobId = project.GetProperty("jobs").EnumerateArray().Single(j => j.GetProperty("stage").GetString() == "merge").GetProperty("id").GetGuid();
+        var events = await _factory.Services.GetRequiredService<IJobStore>().ReadEventsAsync(mergeJobId, 0, CancellationToken.None);
+        var recorded = Assert.Single(events, e => e.Text.StartsWith("Sınır aşıldı"));
+        Assert.Equal("kullanici", recorded.Agent);
+        Assert.Equal("Sınır aşıldı: acil müşteri talebi", recorded.Text);
+    }
+
+    [Fact]
+    public async Task Request_on_a_working_project_does_not_need_the_limit_and_adds_only_the_item()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client);
+        await ApproveUntilReview(client);
+        await CreateProject(client, "ikinci");
+
+        var response = await PostRequest(client, "Sonraya kalsın");
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var project = await GetProject(client);
+        Assert.Equal("awaitingDecision", project.GetProperty("phase").GetString());
+        Assert.Single(SpecJobs(project));
+        Assert.Equal(2, project.GetProperty("features").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Two_concurrent_requests_add_two_items_and_open_a_single_spec_job()
+    {
+        var (client, _) = await MergedProject();
+
+        var responses = await Task.WhenAll(PostRequest(client, "Birinci istek"), PostRequest(client, "İkinci istek"));
+
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.Created, r.StatusCode));
+        var seqs = (await Task.WhenAll(responses.Select(Json))).Select(i => i.GetProperty("seq").GetInt32()).Order().ToList();
+        Assert.Equal([2, 3], seqs);
+        var project = await GetProject(client);
+        Assert.Equal(2, SpecJobs(project).Count());
+        Assert.Equal(3, project.GetProperty("features").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Drop_removes_a_pending_item_and_refuses_started_merged_unknown_and_unapproved()
+    {
+        var hold = new TaskCompletionSource();
+        _factory.Runner.Script = spec => FakeAgentRunner.RoleOf(spec) switch
+        {
+            "mimar-plan.md" => new RunScript(FakeAgentRunner.ResultLines(TwoItemPlan)),
+            "mimar-gorev.md" => new RunScript(FakeAgentRunner.ResultLines(OneTask), HoldAfterFirstLine: hold.Task),
+            _ => WriteFileInDevelop(spec),
+        };
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client);
+        await WaitForGate(client, "kapsam", "fatura-takip");
+        Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(await GetProject(client)), true)).StatusCode);
+        var atPlan = await WaitForGate(client, "plan", "fatura-takip");
+
+        var unapproved = await client.DeleteAsync("/api/projects/fatura-takip/features/2");
+        Assert.Equal(HttpStatusCode.Conflict, unapproved.StatusCode);
+        Assert.Equal("Yol haritası henüz onaylanmadı.", await Error(unapproved));
+
+        Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(atPlan), true)).StatusCode);
+        var started = await client.DeleteAsync("/api/projects/fatura-takip/features/1");
+        Assert.Equal(HttpStatusCode.Conflict, started.StatusCode);
+        Assert.Equal("Başlamış iş yol haritasından çıkarılamaz.", await Error(started));
+
+        var dropped = await client.DeleteAsync("/api/projects/fatura-takip/features/2");
+        Assert.Equal(HttpStatusCode.NoContent, dropped.StatusCode);
+        var project = await GetProject(client);
+        Assert.Equal("dropped", project.GetProperty("features")[1].GetProperty("state").GetString());
+        Assert.Equal(1, project.GetProperty("roadmap").GetProperty("total").GetInt32());
+        Assert.Equal(1, project.GetProperty("roadmap").GetProperty("current").GetProperty("seq").GetInt32());
+
+        foreach (var seq in new[] { 2, 99 })
+        {
+            var gone = await client.DeleteAsync($"/api/projects/fatura-takip/features/{seq}");
+            Assert.Equal(HttpStatusCode.NotFound, gone.StatusCode);
+            Assert.Equal("Yol haritasında böyle bir iş yok.", await Error(gone));
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await client.DeleteAsync("/api/projects/yok/features/1")).StatusCode);
+
+        // Çıkarılan madde birleşmeden proje biter: zincir ona hiç gelmez.
+        hold.SetResult();
+        await WaitForGate(client, "birlestirme", "fatura-takip");
+        Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(await GetProject(client)), true)).StatusCode);
+        var merged = await WaitForPhase(client, "merged");
+        Assert.Single(SpecJobs(merged));
+        var mergedDrop = await client.DeleteAsync("/api/projects/fatura-takip/features/1");
+        Assert.Equal(HttpStatusCode.Conflict, mergedDrop.StatusCode);
+        Assert.Equal("Başlamış iş yol haritasından çıkarılamaz.", await Error(mergedDrop));
     }
 }
