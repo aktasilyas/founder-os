@@ -395,4 +395,27 @@ public sealed class SqliteJobStoreTests : IDisposable
         Assert.Empty(await store.ReadProjectEventsAsync("a", last.GlobalId, Ct));
         Assert.Empty(await store.ReadProjectEventsAsync("yok", 0, Ct));
     }
+
+    [Fact]
+    public async Task Last_activity_is_latest_non_message_event_with_stage_and_null_for_unknown_project()
+    {
+        var store = _db.CreateStore();
+        Assert.Null(await store.LastActivityAsync("yok", Ct));
+        var research = (await store.CreateProjectAsync("not-defteri", "Not Defteri", "fikir", Ct))!.Value.FirstJob;
+        await store.TryMoveAsync(research.Id, JobStatus.Queued, JobStatus.Running, new JobPatch(), "kopru", EventType.Status, "Koşu başlıyor", Ct);
+        _db.Clock.UtcNow += TimeSpan.FromSeconds(5);
+        await store.AppendEventAsync(research.Id, "arastirmaci", EventType.Tool, "WebSearch", Ct);
+        var toolTime = _db.Clock.UtcNow;
+        _db.Clock.UtcNow += TimeSpan.FromSeconds(5);
+        await store.AppendEventAsync(research.Id, "arastirmaci", EventType.Message, "Düşünüyorum", Ct);
+
+        var activity = await store.LastActivityAsync("not-defteri", Ct);
+
+        Assert.NotNull(activity);
+        Assert.Equal("arastirmaci", activity.Agent);
+        Assert.Equal(EventType.Tool, activity.Type);
+        Assert.Equal("WebSearch", activity.Text);
+        Assert.Equal(Stage.Research, activity.Stage);
+        Assert.Equal(toolTime, activity.Ts);
+    }
 }

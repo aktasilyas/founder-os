@@ -105,7 +105,9 @@ public sealed class JobEndpointsTests : IDisposable
         var response = await _factory.CreateClient().GetAsync("/api/health");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("ok", (await Json(response)).GetProperty("status").GetString());
+        var body = await Json(response);
+        Assert.Equal("ok", body.GetProperty("status").GetString());
+        Assert.Equal(2, body.GetProperty("activeProjectLimit").GetInt32());
     }
 
     [Fact]

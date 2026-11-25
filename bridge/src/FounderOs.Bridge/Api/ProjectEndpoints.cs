@@ -23,6 +23,9 @@ public static class ProjectEndpoints
 
     private static IResult Error(int status, string message) => Results.Json(new ErrorResponse(message), statusCode: status);
 
+    private static IResult IdTaken() =>
+        Results.Json(new RuleErrorResponse(ApiMessages.ProjectExists, ApiMessages.ProjectExistsRule), statusCode: StatusCodes.Status409Conflict);
+
     private static IResult NotFound() => Error(StatusCodes.Status404NotFound, ApiMessages.ProjectNotFound);
 
     /// <summary>
@@ -73,7 +76,7 @@ public static class ProjectEndpoints
         {
             if (await store.GetProjectAsync(id, ct) is not null)
             {
-                return Error(StatusCodes.Status409Conflict, ApiMessages.ProjectExists);
+                return IdTaken();
             }
             string? recordedOverride = null;
             if (await ActiveProjectsAsync(store, ct) is { Count: >= ProjectLimits.MaxActiveProjects } active)
@@ -112,10 +115,11 @@ public static class ProjectEndpoints
             if (created is not { } pair)
             {
                 ProjectScaffolder.TryDelete(workDir);
-                return Error(StatusCodes.Status409Conflict, ApiMessages.ProjectExists);
+                return IdTaken();
             }
             queue.Enqueue(pair.FirstJob.Id);
-            return Results.Created($"/api/projects/{id}", ProjectDetail.Of(pair.Project, [pair.FirstJob], await store.LastEventAtAsync(id, CancellationToken.None)));
+            return Results.Created($"/api/projects/{id}", ProjectDetail.Of(pair.Project, [pair.FirstJob], await store.LastEventAtAsync(id, CancellationToken.None),
+                await store.LastActivityAsync(id, CancellationToken.None)));
         }
         finally
         {
@@ -159,14 +163,15 @@ public static class ProjectEndpoints
         var summaries = new List<ProjectSummary>();
         foreach (var project in archived == true ? await store.ListArchivedProjectsAsync(ct) : await store.ListProjectsAsync(ct))
         {
-            summaries.Add(ProjectDetail.Of(project, await store.ListAsync(project.Id, ct), await store.LastEventAtAsync(project.Id, ct)).ToSummary());
+            summaries.Add(ProjectDetail.Of(project, await store.ListAsync(project.Id, ct), await store.LastEventAtAsync(project.Id, ct),
+                await store.LastActivityAsync(project.Id, ct)).ToSummary());
         }
         return Results.Ok(summaries);
     }
 
     private static async Task<IResult> GetAsync(string id, IJobStore store, CancellationToken ct) =>
         await store.GetProjectAsync(id, ct) is { } project
-            ? Results.Ok(ProjectDetail.Of(project, await store.ListAsync(id, ct), await store.LastEventAtAsync(id, ct)))
+            ? Results.Ok(ProjectDetail.Of(project, await store.ListAsync(id, ct), await store.LastEventAtAsync(id, ct), await store.LastActivityAsync(id, ct)))
             : NotFound();
 
     private static async Task<IResult> StreamAsync(string id, HttpContext context, IJobStore store, EventHub hub,

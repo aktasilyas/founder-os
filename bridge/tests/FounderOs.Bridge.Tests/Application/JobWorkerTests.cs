@@ -313,14 +313,29 @@ public sealed class JobWorkerTests : IDisposable
     }
 
     [Fact]
-    public async Task Failed_develop_keeps_partial_work_on_branch_and_main_clean()
+    public async Task Failed_develop_keeps_partial_work_on_branch_and_stays_there_and_retry_opens_new_branch_from_main()
     {
         var git = new GitCliClient();
+        var developRuns = 0;
         _runner.Lines = Samples.Lines("basit");
-        _runner.Script = spec => FakeAgentRunner.RoleOf(spec) == "gelistirici.md"
-            ? new RunScript(Lines: Samples.Lines("basit").Take(3).ToArray(), ExitCode: 1,
-                Act: dir => File.WriteAllText(Path.Combine(dir, "yarim.dart"), "// yarım\n"))
-            : null;
+        _runner.Script = spec =>
+        {
+            if (FakeAgentRunner.RoleOf(spec) != "gelistirici.md")
+            {
+                return null;
+            }
+            return Interlocked.Increment(ref developRuns) == 1
+                ? new RunScript(Lines: Samples.Lines("basit").Take(3).ToArray(), ExitCode: 1,
+                    Act: dir =>
+                    {
+                        // Geliştirici dalda .gitignore ekler ve yok sayılan bir dosya üretir: main'de izlenmeyen dosya olarak kalırdı.
+                        File.WriteAllText(Path.Combine(dir, ".gitignore"), "build/\n");
+                        Directory.CreateDirectory(Path.Combine(dir, "build"));
+                        File.WriteAllText(Path.Combine(dir, "build", "cikti.txt"), "uretildi");
+                        File.WriteAllText(Path.Combine(dir, "yarim.dart"), "// yarım\n");
+                    })
+                : WriteFileInDevelop(spec);
+        };
         var worker = CreateWorker(git);
         await worker.StartAsync(Ct);
         try
@@ -330,12 +345,22 @@ public sealed class JobWorkerTests : IDisposable
 
             Assert.Equal(JobStatus.Failed, develop.Status);
             Assert.StartsWith("Koşu sonuç vermeden bitti (çıkış kodu 1).", develop.Error);
-            Assert.Equal("main", await git.CurrentBranchAsync(dir, Ct));
+            Assert.Equal(BranchOf(develop), await git.CurrentBranchAsync(dir, Ct));
             Assert.True(await git.IsCleanAsync(dir, Ct));
-            Assert.False(File.Exists(Path.Combine(dir, "yarim.dart")));
+            Assert.Equal("// yarım\n", File.ReadAllText(Path.Combine(dir, "yarim.dart")));
             Assert.Equal("// yarım\n", GitRaw.Run(dir, "show", $"{BranchOf(develop)}:yarim.dart"));
             Assert.Equal(WipMessage, GitRaw.Run(dir, "log", "-1", "--format=%s", BranchOf(develop)).Trim());
             Assert.Equal(develop.Id, (await _store.ListAsync("deneme", Ct))[0].Id);
+
+            var retried = (await _store.CreateNextAsync(develop.Id, Stage.Develop, develop.Input, Ct))!;
+            _queue.Enqueue(retried.Id);
+            retried = await WaitForStatus(retried.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+
+            Assert.Equal(JobStatus.Done, retried.Status);
+            Assert.NotEqual(BranchOf(develop), BranchOf(retried));
+            Assert.Equal(BranchOf(retried), await git.CurrentBranchAsync(dir, Ct));
+            // Yeni dal main'den açılır: eski dalın yarım işi taşınmaz.
+            Assert.Throws<InvalidOperationException>(() => GitRaw.Run(dir, "show", $"{BranchOf(retried)}:yarim.dart"));
         }
         finally
         {
@@ -344,7 +369,7 @@ public sealed class JobWorkerTests : IDisposable
     }
 
     [Fact]
-    public async Task Cancelled_develop_saves_wip_on_branch_and_returns_to_main()
+    public async Task Cancelled_develop_saves_wip_on_branch_and_stays_there()
     {
         var hold = new TaskCompletionSource();
         _runner.Lines = Samples.Lines("basit");
@@ -365,7 +390,7 @@ public sealed class JobWorkerTests : IDisposable
             Assert.True(_queue.TryCancel(develop.Id));
 
             Assert.Equal(JobStatus.Cancelled, (await WaitForStatus(develop.Id, s => s != JobStatus.Running)).Status);
-            Assert.Equal("main", _git.Branch);
+            Assert.Equal(BranchOf(develop), _git.Branch);
             Assert.Equal((BranchOf(develop), WipMessage), _git.Commits[^1]);
         }
         finally
@@ -854,7 +879,7 @@ public sealed class JobWorkerTests : IDisposable
     }
 
     [Fact]
-    public async Task Startup_saves_interrupted_develop_on_branch_and_returns_to_main()
+    public async Task Startup_saves_interrupted_develop_on_branch_and_stays_there()
     {
         var research = await NewProject(enqueue: false);
         await Move(research, JobStatus.Running, JobStatus.Done);
@@ -873,8 +898,8 @@ public sealed class JobWorkerTests : IDisposable
 
             Assert.Equal(JobStatus.Failed, failed.Status);
             Assert.Equal("Köprü yeniden başladı, koşu yarıda kaldı.", failed.Error);
-            await WaitUntil(() => _git.Branch == "main");
-            Assert.Contains((BranchOf(develop), WipMessage), _git.Commits);
+            await WaitUntil(() => _git.Commits.Contains((BranchOf(develop), WipMessage)));
+            Assert.Equal(BranchOf(develop), _git.Branch);
             Assert.Empty(_runner.Specs);
         }
         finally

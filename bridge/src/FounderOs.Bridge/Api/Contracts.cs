@@ -18,20 +18,23 @@ public sealed record DecisionRequest(bool? Approve, string? Note);
 
 public sealed record ErrorResponse(string Error);
 
+/// <summary>Kural kodlu hata: <see cref="Rule"/> istemcinin makine okunur ayrımı.</summary>
+public sealed record RuleErrorResponse(string Error, string Rule);
+
 /// <summary>
 /// Proje özeti (<c>GET /api/projects</c>). Durum saklanmaz, son işten türetilir: <see cref="Phase"/> ve <see cref="Stage"/>
 /// son işin; <see cref="Gate"/> karar bekleniyorsa kapının adı; <see cref="Branch"/> son geliştirme işinin dalı;
-/// <see cref="LastEventAt"/> projenin son olayının zamanı.
+/// <see cref="LastEventAt"/> projenin son olayının zamanı; <see cref="LastActivity"/> mesaj dışındaki son olay (yoksa null).
 /// </summary>
 public sealed record ProjectSummary(string Id, string Name, string Idea, DateTimeOffset CreatedAt, DateTimeOffset? ArchivedAt,
-    ProjectPhase? Phase, Stage? Stage, string? Gate, string? Branch, DateTimeOffset? LastEventAt);
+    ProjectPhase? Phase, Stage? Stage, string? Gate, string? Branch, DateTimeOffset? LastEventAt, LastActivity? LastActivity);
 
 /// <summary>Proje ayrıntısı (<c>GET /api/projects/{id}</c>): özet + işler, eski → yeni.</summary>
 public sealed record ProjectDetail(string Id, string Name, string Idea, DateTimeOffset CreatedAt, DateTimeOffset? ArchivedAt,
-    ProjectPhase? Phase, Stage? Stage, string? Gate, string? Branch, DateTimeOffset? LastEventAt, IReadOnlyList<Job> Jobs)
+    ProjectPhase? Phase, Stage? Stage, string? Gate, string? Branch, DateTimeOffset? LastEventAt, LastActivity? LastActivity, IReadOnlyList<Job> Jobs)
 {
     /// <param name="newestFirst">Projenin işleri, yeni → eski (<see cref="IJobStore.ListAsync"/> sırası).</param>
-    public static ProjectDetail Of(Project project, IReadOnlyList<Job> newestFirst, DateTimeOffset? lastEventAt)
+    public static ProjectDetail Of(Project project, IReadOnlyList<Job> newestFirst, DateTimeOffset? lastEventAt, LastActivity? lastActivity)
     {
         var latest = newestFirst.Count > 0 ? newestFirst[0] : null;
         return new ProjectDetail(project.Id, project.Name, project.Idea, project.CreatedAt, project.ArchivedAt,
@@ -40,10 +43,11 @@ public sealed record ProjectDetail(string Id, string Name, string Idea, DateTime
             latest is { Status: JobStatus.WaitingGate } ? StageProfiles.Of(latest.Stage).Gate : null,
             JobWorker.LatestDevelopBranch(newestFirst),
             lastEventAt,
+            lastActivity,
             [.. newestFirst.Reverse()]);
     }
 
-    public ProjectSummary ToSummary() => new(Id, Name, Idea, CreatedAt, ArchivedAt, Phase, Stage, Gate, Branch, LastEventAt);
+    public ProjectSummary ToSummary() => new(Id, Name, Idea, CreatedAt, ArchivedAt, Phase, Stage, Gate, Branch, LastEventAt, LastActivity);
 }
 
 public static class ApiMessages
@@ -62,6 +66,7 @@ public static class ApiMessages
     public const string EmptyInput = "Fikir metni boş olamaz.";
     public const string InputTooLong = "Fikir metni en çok 8000 karakter olabilir.";
     public const string ProjectExists = "Bu kimlikle bir proje zaten var.";
+    public const string ProjectExistsRule = "projectIdTaken";
     public const string FolderExists = ProjectScaffolder.FolderExistsMessage;
     public const string ScaffoldFailed = "Proje klasörü kurulamadı";
     public const string ProjectNotFound = "Proje bulunamadı.";

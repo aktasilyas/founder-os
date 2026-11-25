@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using FounderOs.Bridge.Api;
 using FounderOs.Bridge.Application;
+using FounderOs.Bridge.Domain;
 using FounderOs.Bridge.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -51,7 +52,7 @@ if (errors.Count > 0)
 Console.WriteLine($"Eşleştirme kodu: {app.Services.GetRequiredService<PairingService>().CurrentCode} ({PairingService.Validity.TotalMinutes:0} dakika geçerli)");
 
 app.UseMiddleware<BearerTokenMiddleware>();
-app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
+app.MapGet("/api/health", () => Results.Ok(new { status = "ok", activeProjectLimit = ProjectLimits.MaxActiveProjects }));
 app.MapPairEndpoints();
 app.MapJobEndpoints();
 app.MapProjectEndpoints();

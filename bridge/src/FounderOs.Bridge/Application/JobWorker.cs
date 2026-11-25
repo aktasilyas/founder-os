@@ -101,7 +101,7 @@ public sealed class JobWorker(
     }
 
     /// <summary>
-    /// Köprü geliştirme ya da doğrulama koşusunun ortasında öldüyse yarım iş geliştirme dalında saklanır, `main`'e dönülür.
+    /// Köprü geliştirme ya da doğrulama koşusunun ortasında öldüyse yarım iş geliştirme dalında saklanır ve dalda kalınır.
     /// </summary>
     private async Task SaveInterruptedAsync(Job job)
     {
@@ -440,7 +440,7 @@ public sealed class JobWorker(
         return new AgentOutcome(false, sessionId, null, failure);
     }
 
-    /// <summary>Yarım değişiklikleri dalda commit eder ve `main`'e döner; git hatasında iletiyi döner.</summary>
+    /// <summary>Yarım değişiklikleri dalda commit eder ve dalda kalır; git hatasında iletiyi döner.</summary>
     private async Task<string?> TrySaveWipAsync(Job job, string workDir, string branch)
     {
         try
@@ -458,11 +458,12 @@ public sealed class JobWorker(
     private async Task SaveWipAsync(string workDir, string branch)
     {
         // Yalnız geliştirme dalındaysak commit edilir; başka dalda (ör. main) yarım iş commit'lenmez.
+        // Dalda kalınır: `main`'e dönmek, dalda eklenen .gitignore yüzünden yok sayılan dosyaları `main`'de izlenmeyen bırakırdı
+        // ve retry'ı kirli ağaçla engellerdi. Yeniden deneme yeni dalı zaten `main`'den açar (bkz. IGitClient.CreateBranchAsync).
         if (await git.CurrentBranchAsync(workDir, None) == branch)
         {
             await git.CommitAllAsync(workDir, WipCommitMessage, None);
         }
-        await git.CheckoutAsync(workDir, MainBranch, None);
     }
 
     private async Task<string?> DevelopBranchAsync(string projectId) => LatestDevelopBranch(await store.ListAsync(projectId, None));

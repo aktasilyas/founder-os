@@ -78,10 +78,10 @@ Proje evresi (`phase`): `working` (bir aşama sırada ya da koşuyor), `awaiting
 
 | Uç | Ne yapar |
 |---|---|
-| `GET /api/health` | belirteçsiz; `{"status":"ok"}` |
+| `GET /api/health` | belirteçsiz; `{"status":"ok","activeProjectLimit":2}` (sayı `ProjectLimits.MaxActiveProjects` sabitinden) |
 | `POST /api/pair` | belirteçsiz; `{"code":"123456"}` → `200 {"token":"…"}` ya da `403 {"error":"Kod yanlış ya da süresi dolmuş."}` (bkz. Telefon eşleştirmesi) |
-| `POST /api/projects` | `{"id","name","idea"}` → `201`, `Location: /api/projects/{id}`; klasörü şablondan kurar, ilk commit'i atar, `research` işini sıraya koyar. `id`: küçük harf, rakam ve `-`, en çok 40 karakter, harf ya da rakamla başlar. `name` en çok 80, `idea` en çok 8000 karakter. İsteğe bağlı `overrideReason` (en çok 500 karakter) aktif proje sınırını aşar (bkz. Aktif proje sınırı). Hatalar: `400 {"error":"…"}`; aynı kimlik, dolu klasör ya da sınır `409` |
-| `GET /api/projects` | arşivlenmemiş projeler, yeni → eski: `id, name, idea, createdAt, archivedAt, phase, stage, gate, branch, lastEventAt` (`lastEventAt` = projenin son olayının zamanı); `?archived=true` ile yalnız arşivliler |
+| `POST /api/projects` | `{"id","name","idea"}` → `201`, `Location: /api/projects/{id}`; klasörü şablondan kurar, ilk commit'i atar, `research` işini sıraya koyar. `id`: küçük harf, rakam ve `-`, en çok 40 karakter, harf ya da rakamla başlar. `name` en çok 80, `idea` en çok 8000 karakter. İsteğe bağlı `overrideReason` (en çok 500 karakter) aktif proje sınırını aşar (bkz. Aktif proje sınırı). Hatalar: `400 {"error":"…"}`; aynı kimlik `409 {"error":"Bu kimlikle bir proje zaten var.","rule":"projectIdTaken"}`; dolu klasör ya da sınır da `409` |
+| `GET /api/projects` | arşivlenmemiş projeler, yeni → eski: `id, name, idea, createdAt, archivedAt, phase, stage, gate, branch, lastEventAt, lastActivity` (`lastEventAt` = projenin son olayının zamanı; `lastActivity` = `message` dışındaki son olay `{"agent","type","text","ts","stage"}`, olay yoksa `null`; ayrıntı yanıtında da vardır); `?archived=true` ile yalnız arşivliler |
 | `GET /api/projects/{id}` | aynı alanlar + `jobs` (eski → yeni); arşivli proje de okunur; bilinmeyen proje `404` |
 | `DELETE /api/projects/{id}` | projeyi arşivler → `204` (zaten arşivliyse de `204`); bilinmeyen proje `404 "Proje bulunamadı."`; koşan ya da sıradaki işi varsa `409 "Projenin süren işi var; önce iptal et."`. Yalnız `archivedAt` yazılır; işler, olaylar ve proje klasörü kalır. Arşivli projenin kimliğiyle yeni proje açılamaz (`409`), zinciri ilerlemez |
 | `GET /api/projects/{id}/events` | SSE, projenin bütün işleri (sonradan açılanlar dahil): `id: <globalId>`, `event: <tür>`, `data: {"jobId","seq","ts","agent","type","text","stage","globalId"}`; `Last-Event-ID` = son görülen `globalId`; 15 sn'de bir `: ping` |
@@ -186,7 +186,7 @@ Abonelik girişi süresi dolarsa ya da çıkış yapılırsa koşan aşama `fail
 
 - Köprünün bütün commit'leri (birleştirme dahil) makinenin git ayarından bağımsız olarak `Founder OS <kopru@founder-os.local>` kimliğiyle atılır.
 - Ajanın izni olmayan bir araç çağrısı akışta kısa bir `tool` olayı olarak görünür: `Reddedildi: <araç>` (alt ajandaysa alt ajanın adıyla).
-- `retry` yalnız projenin **son** işi `failed` ya da `cancelled` ise çalışır. `develop` yeniden denenirse yeni işin kimliğinden yeni bir dal açılır; eski dal (yarım kalan iş `wip: yarım kalan geliştirme` commit'iyle) olduğu gibi durur, `main` temiz kalır.
+- `retry` yalnız projenin **son** işi `failed` ya da `cancelled` ise çalışır. `develop` yeniden denenirse yeni işin kimliğinden yeni bir dal açılır; eski dal (yarım kalan iş `wip: yarım kalan geliştirme` commit'iyle) olduğu gibi durur. Düşen ya da iptal edilen `develop` koşusunda köprü `main`'e dönmez, dalda kalır (dalda eklenen `.gitignore` yüzünden yok sayılan dosyalar `main`'de izlenmeyen dosya olarak kalıp `retry`'ı kirli ağaçla engellemesin diye); yeni dal yine `main`'den açılır.
 - Proje klasöründe commit edilmemiş değişiklik varsa `retry` yine `201` döner ama yeni iş hemen düşer; önce klasörü elle temizle ya da commit et (`git status`), sonra yeniden dene.
 - Köprü koşu sırasında kapanırsa yeniden açılışta o iş "Köprü yeniden başladı, koşu yarıda kaldı." ile `failed` olur (yarım geliştirme dalda saklanır, klasör `main`'e döner); sıradaki işler kuyruğa geri girer, işi bitmiş ya da onaylanmış projeler kaldıkları yerden ilerler. Yarıda kalan işi `retry` ile yeniden başlat.
 - Geliştirici hiçbir dosya değiştirmezse iş "Geliştirici hiçbir değişiklik yapmadı." ile düşer ve inceleme açılmaz.

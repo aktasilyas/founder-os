@@ -188,7 +188,9 @@ public sealed class ProjectEndpointsTests : IDisposable
         var again = await PostProject(client, "fatura-takip", "Başka", "başka fikir");
 
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
-        Assert.Equal("Bu kimlikle bir proje zaten var.", await Error(again));
+        var body = await Json(again);
+        Assert.Equal("Bu kimlikle bir proje zaten var.", body.GetProperty("error").GetString());
+        Assert.Equal("projectIdTaken", body.GetProperty("rule").GetString());
         var project = await GetProject(client);
         Assert.Equal("Fatura Takip", project.GetProperty("name").GetString());
         Assert.Single(project.GetProperty("jobs").EnumerateArray());
@@ -727,5 +729,24 @@ public sealed class ProjectEndpointsTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("", await response.Content.ReadAsStringAsync());
         Assert.False(Directory.Exists(Path.Combine(ProjectsRoot, "fatura-takip")));
+    }
+
+    [Fact]
+    public async Task Summary_and_detail_carry_last_activity_of_latest_non_message_event()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client);
+
+        var detail = await WaitForPhase(client, "awaitingDecision");
+        var summary = (await Json(await client.GetAsync("/api/projects"))).EnumerateArray().Single();
+
+        foreach (var activity in new[] { detail.GetProperty("lastActivity"), summary.GetProperty("lastActivity") })
+        {
+            Assert.Equal("gate", activity.GetProperty("type").GetString());
+            Assert.Equal("scope", activity.GetProperty("stage").GetString());
+            Assert.Equal("kapsam", activity.GetProperty("text").GetString());
+            Assert.False(string.IsNullOrEmpty(activity.GetProperty("agent").GetString()));
+            Assert.True(activity.GetProperty("ts").TryGetDateTimeOffset(out _));
+        }
     }
 }

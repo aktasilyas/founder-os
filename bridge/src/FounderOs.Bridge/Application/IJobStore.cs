@@ -37,6 +37,9 @@ public interface IJobStore
     /// <summary>Projenin son olayının zamanı; olayı yoksa null.</summary>
     Task<DateTimeOffset?> LastEventAtAsync(string projectId, CancellationToken ct);
 
+    /// <summary>Projenin <see cref="EventType.Message"/> dışındaki son olayı; yoksa null.</summary>
+    Task<LastActivity?> LastActivityAsync(string projectId, CancellationToken ct);
+
     /// <summary>
     /// Sonraki işi yalnız <paramref name="after"/> projenin son işiyse, ardından iş yoksa ve proje arşivli değilse oluşturur; aksi hâlde null.
     /// Denetim ve yazma aynı yazma transaction'ındadır.

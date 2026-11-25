@@ -105,6 +105,25 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
         return await cmd.ExecuteScalarAsync(ct) is long ms ? FromMs(ms) : null;
     }
 
+    public async Task<LastActivity?> LastActivityAsync(string projectId, CancellationToken ct)
+    {
+        await using var conn = await OpenAsync(ct);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT e.agent, e.type, e.text, e.ts, j.stage
+            FROM events e JOIN jobs j ON j.id = e.job_id
+            WHERE j.project_id = $p AND e.type <> 'message'
+            ORDER BY e.rowid DESC
+            LIMIT 1
+            """;
+        cmd.Parameters.AddWithValue("$p", projectId);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        return await r.ReadAsync(ct)
+            ? new LastActivity(r.GetString(0), Names.Parse<EventType>(r.GetString(1)), r.GetString(2), FromMs(r.GetInt64(3)),
+                Names.Parse<Stage>(r.GetString(4)))
+            : null;
+    }
+
     public async Task<Job?> CreateNextAsync(Guid after, Stage stage, string input, CancellationToken ct)
     {
         await using var conn = await OpenAsync(ct);
