@@ -1,10 +1,10 @@
 # M2 mobil araştırma dosyası — rapor
 
 ## Durum
-takıldı — telefon bağlı değil; İlyas'ın telefonu bağlaması ve kabulü bekleniyor
+sürüyor — İlyas'ın telefon kabulünü bekliyor
 
 ## Kaldığı yer
-Görev 1-8 bitti (son kod commit'i 83ace53); Görev 9 yedek/kurulum adımında: telefon bağlı değil. Release APK derlendi, kurulmadı.
+Görev 1-8 bitti (son kod commit'i 83ace53). Görev 9: yedek alındı, release APK 25 Kasım 09:52'de `adb install -r` ile kuruldu, uygulama açıldı ve M1 verisi yerinde (ana ekranda 2 karar; yedekte 2 fikir, 2 karar, 9 olay). Sıradaki: İlyas'ın kabul listesi, sonra dalın son incelemesi.
 
 Görev 9 (kısmi; telefon yok):
 - Adım 1 doğrulama (`mobile/`): `dart format --set-exit-if-changed lib test` 0 değişiklik; `flutter analyze` sorun yok; `flutter test` **315 test geçti**; `bash tool/audit.sh` "Denetim: temiz"; `flutter build apk --debug` başarılı.
@@ -189,6 +189,7 @@ Görev 1 çıktıları:
 - Yeni paket yok (drift 2.35.4, drift_dev 2.35.3, sqlite3 3.9.2 aynı).
 
 ## Plandan sapmalar
+- Görev 9: Yedek komutu çalışmadı: telefondaki M1 sürümü release (hata ayıklamaya kapalı), `run-as` "package not debuggable" verdi; `adb backup` hedef SDK 31+ uygulamalarda veriyi almaz. Yerine aynı anahtarla imzalı debug APK `adb install -r` ile kuruldu, uygulama açılmadan (şema geçişi yalnız açılışta çalışır) `adb exec-out run-as com.aktasilyas.founder_os cat app_flutter/founder_os.sqlite` ile kopyalandı, sonra release APK `adb install -r` ile kuruldu. Veritabanı yolu `databases/` değil `app_flutter/founder_os.sqlite`. Yedek: `C:\Users\aktas\founder_os_yedek\founder_os_v1_yedek_2026-11-25.sqlite` (49152 bayt, SHA-1 `cc5c662070f38322d6a343d258c3ceac63e3fb18`, `integrity_check` ok, `user_version` 1); repoya girmez.
 - Görev 8: Detay (A3/A5/A7) ve A8'de eylem çubuğu `Scaffold.bottomNavigationBar`'a taşındı: "Dosya kabul edildi" bildirimi gövdedeki çubuğun üstüne açılıp "Karar ver"i örtüyordu (test `tap` uyarısı). A9'da çubuk yerinde kaldı (klavye açıkken "Kararı kaydet" görünür kalmalı); bunun yerine "Karar ver" A9'u açmadan önce açık bildirimi kapatır. Detaydaki `_ActionBar` ortak `IssueActionBar` oldu. `BriefStatusCard` kalktı (yerine `BriefSummaryCard`); `_BriefCardFrame` → `BriefCardFrame(onTap:)`. `acceptBriefFlow`/`rejectBriefFlow` `Future<bool>` döner (başarı; A8 retten sonra kendini kapatır — brifte yok, ret sonrası adımlar kartı detayda). `ShareListener` navigator'ın üstünde olduğu için `router` alır ve kök navigator bağlamını `routerDelegate.navigatorKey`'den okur. A8'e erişim tarihi ve trend yönü eklendi (KAPSAM A8, web). Odak kartında dosya durumu bilinmezken birincil düğme "İncele". Paylaşımda beklenmeyen depo hatası için yeni metin `shareImportFailed`.
 - Görev 7: Başarıda brif `context.go('/fikir/<ideaId>')` diyor; `/fikir/:id` kök düzeyde bir yol olduğundan `go` yığını tek sayfaya indirir ve detaydaki geri düğmesi (`context.pop`) düşer. Yerine `openImportedIdea`: zaten o fikrin detayındaysa yerinde kalır, değilse `push` (başka fikrin dosyasında geri, açık olan fikre döner). Pano ve dosya okuma `importBrief`'in önüne `importFromSource(ref, via)` olarak eklendi (vazgeçme `null`); beklenmeyen depo hatası `ImportProblem`'e eklenmedi, sayfada `LoadFailure('brief-import')` gösterilir. Bekleyen/kabul edilmiş dosyada alt çubuk da şimdilik ikincil "Karar ver" (Görev 8 A7 eylemlerini koyar).
 - Görev 6 (inceleme düzeltmesi 1): **`receive_sharing_intent` çıkarıldı** (brif ve KURALLAR §6 onu seçiyordu). Neden: gelen dosyayı gönderenin verdiği adla, temizlemeden önbelleğe yazıyordu; `../` içeren ad uygulama verisinin (veritabanı dahil) üzerine yazabilirdi. Yerine `MainActivity.kt`'de bellek içi, 1 MB sınırlı yerel paylaşım hedefi. `AgentBridge` arayüzü korundu; `SharedTooLarge` ve `PickedFileTooLarge` eklendi. Aşağıdaki `compileSdk 37` sapması geri alındı.
@@ -234,11 +235,7 @@ Görev 1 çıktıları:
 - Görev 1: Yok. (İlk raporda yazılan yarıda kalan geçiş riski yanlış yeri gösteriyordu ve ertelenmedi; düzeltildi, bkz. Sorunlar.)
 
 ## İlyas'tan beklenen
-- Telefonu USB hata ayıklamayla bağla.
-- Güncelleme (veri korunarak; yalnızca `adb install -r`), sırayla:
-  - (a) Yedek: `adb exec-out run-as com.aktasilyas.founder_os cat databases/founder_os.sqlite > founder_os_v1_yedek.sqlite` (yol `drift_flutter`'ın kullandığı konumdur; farklıysa `adb shell run-as com.aktasilyas.founder_os ls -R` ile bulunur; kopya repoya girmez).
-  - (b) Kurulum: `adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk`.
-  - (c) Uygulamayı aç; M1'de girilen fikirler yerinde olmalı. Değilse dur ve yedeği koru.
+- Güncelleme yapıldı (25 Kasım 09:52; yedek ve yol için bkz. Plandan sapmalar, Görev 9). Uygulama açıldı, M1 verisi yerinde.
 - Kabul listesi:
   1. Güncellemeden sonra M1'deki fikirler duruyor mu?
   2. Araştırmadaki gerçek bir fikirde "Ajana ver" → telefondaki Claude uygulamasını seç; istem eksiksiz geldi mi?
