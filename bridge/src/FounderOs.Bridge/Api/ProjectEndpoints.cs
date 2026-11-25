@@ -215,15 +215,15 @@ public static class ProjectEndpoints
         {
             var jobs = await store.ListAsync(id, ct);
             var features = await store.ListFeaturesAsync(id, ct);
-            if (body.RefSeq is { } refSeq
-                && !features.Any(f => f.Seq == refSeq && Features.StateOf(f, jobs) == FeatureState.Merged))
-            {
-                return Error(StatusCodes.Status400BadRequest, ApiMessages.FixNeedsMerged);
-            }
             var phase = jobs.Count == 0 ? (ProjectPhase?)null : ProjectPhases.Of(jobs, features);
             if (project.ArchivedAt is not null || phase is ProjectPhase.Stopped)
             {
                 return Error(StatusCodes.Status409Conflict, ApiMessages.ProjectStopped);
+            }
+            if (body.RefSeq is { } refSeq
+                && !features.Any(f => f.Seq == refSeq && Features.StateOf(f, jobs) == FeatureState.Merged))
+            {
+                return Error(StatusCodes.Status400BadRequest, ApiMessages.FixNeedsMerged);
             }
             if (!PlanApproved(jobs))
             {

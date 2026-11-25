@@ -164,6 +164,20 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
             await tx.RollbackAsync(ct);
             return null;
         }
+        // Madde, zincir onu bekleyen sayıp işi oluşturana dek çıkarıldıysa iş açılmaz (çıkarma ile iş açma arasındaki yarış).
+        if (next.FeatureSeq is { } featureSeq)
+        {
+            await using var dropped = conn.CreateCommand();
+            dropped.Transaction = tx;
+            dropped.CommandText = "SELECT 1 FROM features WHERE project_id = $p AND seq = $seq AND dropped_at IS NOT NULL";
+            dropped.Parameters.AddWithValue("$p", projectId);
+            dropped.Parameters.AddWithValue("$seq", featureSeq);
+            if (await dropped.ExecuteScalarAsync(ct) is not null)
+            {
+                await tx.RollbackAsync(ct);
+                return null;
+            }
+        }
         // Saat geri gitse bile yeni iş projenin son işi olur.
         var now = clock.UtcNow;
         if (now.ToUnixTimeMilliseconds() < latestCreated)

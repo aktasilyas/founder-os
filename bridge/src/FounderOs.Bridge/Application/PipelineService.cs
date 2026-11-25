@@ -14,15 +14,31 @@ public sealed class PipelineService(IJobStore store, JobQueue queue, BridgeOptio
     /// </summary>
     public async Task<Job?> AdvanceAsync(string projectId, CancellationToken ct)
     {
+        // Sıradaki madde okunurken çıkarılırsa depo iş açmaz; zincir takılmasın diye sıradaki maddeyle yeniden denenir.
+        for (var attempt = 0; attempt < MaxAdvanceAttempts; attempt++)
+        {
+            var (job, droppedMeanwhile) = await TryAdvanceAsync(projectId, ct);
+            if (!droppedMeanwhile)
+            {
+                return job;
+            }
+        }
+        return null;
+    }
+
+    private const int MaxAdvanceAttempts = 5;
+
+    private async Task<(Job? Job, bool DroppedMeanwhile)> TryAdvanceAsync(string projectId, CancellationToken ct)
+    {
         var jobs = await store.ListAsync(projectId, ct);
         if (jobs.Count == 0)
         {
-            return null;
+            return (null, false);
         }
         var features = await store.ListFeaturesAsync(projectId, ct);
         if (Pipeline.Next(jobs, features) is not { } step)
         {
-            return null;
+            return (null, false);
         }
         var latest = jobs[0];
         var input = (await store.GetProjectAsync(projectId, ct))?.Idea ?? latest.Input;
@@ -40,8 +56,11 @@ public sealed class PipelineService(IJobStore store, JobQueue queue, BridgeOptio
         if (job is not null)
         {
             queue.Enqueue(job.Id);
+            return (job, false);
         }
-        return job;
+        var dropped = step.FeatureSeq is { } seq2
+            && (await store.ListFeaturesAsync(projectId, ct)).Any(f => f.Seq == seq2 && f.DroppedAt is not null);
+        return (null, dropped);
     }
 
     /// <summary>

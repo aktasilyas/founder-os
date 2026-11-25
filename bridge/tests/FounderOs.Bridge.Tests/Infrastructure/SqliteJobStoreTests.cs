@@ -581,6 +581,20 @@ public sealed class SqliteJobStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task Create_next_for_a_dropped_item_creates_nothing()
+    {
+        var store = _db.CreateStore();
+        var (_, first) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
+        await store.ReplaceRoadmapAsync("a", [("Birinci", "b1")], Ct);
+        Assert.True(await store.DropFeatureAsync("a", 1, Ct));
+
+        var job = await store.CreateNextAsync(first.Id, new NextJob(Stage.Spec, "x", FeatureSeq: 1), Ct);
+
+        Assert.Null(job);
+        Assert.Single(await store.ListAsync("a", Ct));
+    }
+
+    [Fact]
     public async Task Drop_feature_succeeds_once_for_a_pending_item_and_fails_when_it_has_a_job()
     {
         var store = _db.CreateStore();
