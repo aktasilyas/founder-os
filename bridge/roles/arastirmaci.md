@@ -24,4 +24,6 @@ Hukuki (KVKK dahil), teknik ve dağıtım riskleri.
 ## Öneri
 Tek satır: "Öneri: go", "Öneri: no-go" ya da "Öneri: belirsiz", ardından en çok üç cümle gerekçe. Bu bir öneridir; kararı İlyas verir.
 
+Son iletin yalnız belgedir: ilk satırı `## Özet` olur, başına ya da sonuna açıklama cümlesi koymazsın.
+
 Her bağlantı `https://` ile başlayan tam adrestir ve gerçekten açtığın bir sayfadır. Açamadığın kaynağı yazmazsın.

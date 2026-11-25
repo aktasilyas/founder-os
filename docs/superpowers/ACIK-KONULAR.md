@@ -2,7 +2,7 @@
 
 Bu dosyayı mimar (sohbet tarafındaki Claude) tutar. Uygulayan ajan değiştirmez; yeni bulguyu kendi raporuna yazar, mimar buraya taşır.
 
-Son güncelleme: 25 Kasım 2026, 15:15 (K1 bitti; K2 planı yazıldı)
+Son güncelleme: 25 Kasım 2026, 17:50 (K2 bitti, rapor okundu)
 
 ## Açık
 
@@ -11,12 +11,12 @@ Son güncelleme: 25 Kasım 2026, 15:15 (K1 bitti; K2 planı yazıldı)
 | A12 | Fikir yakalamada kaynak alanı ve ajan komutu yok. İlk üç fikir İlyas'ın isteğiyle tek seferlik betikle eklenir ve açıklama önekiyle ("[Mimar önerisi, …]") işaretlenir | İlyas'ın isteği, 24 Kasım | Ertelendi: fikir öneren ajan bir ürün özelliği olacaksa `ideas` tablosuna kaynak alanı ve yalnızca öneri yazan bir komut tasarıma girer. Karar ilk kullanımdan sonra |
 | A17 | Figma bağlantısı ayda 20 çağrıyla sınırlı (İlyas'ın koltuğu Collab) | Mimar, 24 Kasım | Çerçeveler PNG olarak `docs/flutter/ekranlar/` altında; mimar ve uygulayan ajan oradan çalışır. A8'in son iki parçası PNG'de doğrulandı. Figma değişirse PNG'ler yeniden dışa aktarılır. Kalıcı çözüm: koltuğu Dev ya da Full yapmak |
 | A22 | Tailscale bilgisayarda ve telefonda kurulu değil; köprüye telefondan erişim buna bağlı | Tasarım, 25 Kasım | İlyas kurar (K1 Görev 7 sonundaki adımlar). K3'ten önce bitmeli |
-| A23 | Köprü sert biçimde ölürse (çökme, süreç öldürme) çocuk `claude` süreci yaşamaya devam ediyor; aboneliği kullanmayı sürdürür | K1 raporu, Sorunlar ve soru 3 | Evet: K2'nin ilk görevi. Çocuk süreçler Windows Job Object (`KILL_ON_JOB_CLOSE`) ile köprüye bağlanır; test sert kapatmayla doğrular |
-| A24 | Çocuk koşuya kullanıcının global eklentileri, hook'ları ve MCP sunucuları giriyor (superpowers `SessionStart` çıktısı sistem istemine karışıyor) | K1 raporu, soru 2 | Evet: K2'nin ilk görevi koşuyu yalıtır. `--strict-mcp-config` ve `--setting-sources` bayrakları önce makinede denenir (belgeden doğrulanmadı); `--bare` yine yok |
-| A25 | `--allowedTools` listesi `Agent` ve `ToolSearch` araçlarını dışarıda tutmuyor; alt ajan aynı izin listesine tabi, dosya yazamıyor | K1 raporu, soru 1 | Kabul: alt ajan serbest, çünkü izinleri üst koşuyla aynı ve takım tasarımı alt ajan bekliyor. `bridge/AGENTS.md` ve plan metni "liste izin ister araçları sınırlar" diye düzeltilir. K2 her rol için yazma/komut reddini testle sabitler |
-| A26 | `SessionId` işe koşu bitince yazılıyor | K1 raporu, soru 4 | K2'de aşamalar arası bağlam dosyayla taşınır (`cikti/`), `--resume` kullanılmaz; erken yazma şimdilik gerekmez. `--resume` gündeme gelirse eklenir |
-| A27 | `claude` abonelik girişi kendiliğinden düşebiliyor (K1'de bir kez: OAuth yenilenemedi) | K1 raporu | Köprü bu hatayı tanıyıp telefona "Bilgisayarda yeniden giriş gerekli" diye ayrı bir durumla bildirir (K2); çözüm yine elle `claude auth login` |
 | A28 | Eski sert sınırlar (tek araştırma, en çok iki aktif proje, gerekçeli aşma) köprü akışında yok; köprü yalnız "aynı anda tek koşu" uygular. Kapıda ret projeyi durdurur, "düzeltip yeniden yaz" yolu yok | Mimar, K2 planı yazılırken | İlyas'a sorulacak: sınırlar köprüye mi taşınsın, telefonda mı kalsın. K3'ten önce karar |
+| A29 | Birleştirme kapısında testlerin geçtiğini kimse doğrulamıyor: inceleyici komut çalıştıramıyor, telefondaki İlyas da çalıştıramaz. K2 denemesinde Code elle koştu | K2 raporu, soru 15 | Köprü, inceleme aşamasından önce geliştirme dalında `flutter analyze` ve `flutter test`'i kendisi koşar, sonucu olay ve `cikti/dogrulama.md` olarak yazar; kırmızıysa iş `failed` olur, kapıya gelmez. K2b planı |
+| A30 | Reddedilen araç çağrıları olay akışında görünmüyor (yalnız Claude'un yerel oturum kaydında) | K2 raporu, soru 15 | Ayrıştırıcı `system/permission_denied` satırını `tool` olayı "Reddedildi: …" olarak yazar. K2b planı |
+| A31 | Köprünün attığı commit'ler makinenin kimliğiyle (`aktasilyas`) atılıyor; İlyas'ın kendi commit'lerinden ayırt edilemiyor | K2 raporu, soru 6 | Köprü her zaman "Founder OS" kimliğiyle commit atar. K2b planı |
+| A32 | Kirli ağaçta `retry` `201` dönüp yeni iş hemen düşüyor | K2 raporu, soru 11 | Uç önceden denetler, `409` ve açıklama döner. K2b planı |
+| A33 | K1'den kalma deneme kayıtları (`deneme`, `k2-surec-deneme`; biri bozuk karakterli, biri kapısız `awaitingDecision`) ve `not-defteri` telefondaki listede görünecek; silme ucu yok | K2 raporu | K2b: `DELETE /api/projects/{id}` yalnız kaydı arşivler (olaylar silinmez), klasöre dokunmaz. Klasörü İlyas siler |
 
 ## Web dondurulduğu için bekleyen (24 Kasım)
 
@@ -38,6 +38,11 @@ Web uygulamasına ara verildi. Bu konular web kodunda düzeltilmez; mobilde kar�
 
 | # | Konu | Neden kapandı |
 |---|---|---|
+| A23 | Köprü sert ölünce çocuk `claude` yaşıyordu | K2 Görev 1: Windows Job Object; ölçüm 148 ms |
+| A24 | Kullanıcı eklenti, hook ve MCP'leri koşuya sızıyordu | K2 Görev 1: `--safe-mode --restricted --setting-sources "" --strict-mcp-config --disable-slash-commands`. Klasör dışına yazmayı yalnız `--restricted` durdurdu (Code buldu; plandaki bayraklar yetmiyordu) |
+| A25 | `Agent` ve `ToolSearch` listede olmadan kullanılabiliyordu | K2 Görev 1: `--tools` ile koşuda yoklar |
+| A26 | `SessionId` koşu bitince yazılıyor | `--resume` kullanılmıyor, bağlam `cikti/` ile taşınıyor; gerek kalmadı |
+| A27 | Giriş düşünce anlaşılır ileti yoktu | K2 Görev 4-5: `LoginExpired` iletisi ve `retry` ucu |
 | A21 | `claude -p` koşularının Max aboneliğiyle çalıştığı doğrulanmamıştı | K1 Görev 1 ve 7: `apiKeySource: "none"`, `subscriptionType: "max"`, gerçek araştırma koşusu 1 dk 37 sn, sınıra takılmadı. Uzun kullanımda sınır davranışı K2 koşularında izlenir |
 | A16 | Proje şablonlarının içeriği (`web-saas.v1`, `mobile-app.v1`) | Yön değişikliğiyle düştü (25 Kasım): M3 iptal. Proje iskeleti K2'de şablon depo olarak ele alınır |
 | A18 | Domain taşımasında saat hassasiyeti | M1'de çözüldü (`INTEGER` + `UtcMillisConverter`) |

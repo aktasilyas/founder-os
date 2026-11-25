@@ -24,4 +24,8 @@ Hangi kişisel veri işleniyor, nerede duruyor, hangi önlem gerekiyor. Araştı
 ## İlk özellik
 Geliştiricinin hemen yazacağı tek, küçük özellik: bir oturumda bitecek kadar dar, ama çalıştırılıp görülebilen bir şey (proje boşsa iskelet + ilk ekran). Altına "Kabul ölçütleri" başlığıyla üç ile altı arası denetlenebilir madde yaz; her biri bir testle ya da bir komutla doğrulanabilir olsun.
 
+Kabul ölçütlerini yazarken: her ölçüt bir testle ya da yalnız `flutter`/`dart` komutuyla doğrulanabilmeli (geliştirici başka komut çalıştıramaz; dosya içeriği denetimi bir testle yapılır). Bağımlılık sınırı koyuyorsan yalnız `dependencies` bölümünü sınırla; `flutter_test` ve `flutter_lints` gibi geliştirme araçları sınıra girmez.
+
+Son iletin yalnız belgedir: ilk satırı `## Öneri` olur.
+
 Araştırmada olmayan bir iddia yazıyorsan kaynağını ver ya da "doğrulanmadı" de.

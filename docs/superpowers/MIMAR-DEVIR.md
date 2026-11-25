@@ -1,6 +1,6 @@
 # Mimar devir notu
 
-Yeni bir mimar oturumu (sohbet tarafındaki Claude) buradan başlar. Son güncelleme: 25 Kasım 2026, ajan takımı tasarımı onaylandı, K1 planı yazıldı.
+Yeni bir mimar oturumu (sohbet tarafındaki Claude) buradan başlar. Son güncelleme: 25 Kasım 2026, 17:50: K1 ve K2 bitti; sırada K2b ve K3.
 
 ## Rol
 
@@ -59,8 +59,10 @@ Dilim üç kısa plana bölündü: K1 köprü çekirdeği, K2 takım ve aşamala
 - K1 bitti (25 Kasım 15:03, `4c3961c`): 7 görev, gerçek araştırma koşusu uçtan uca çalıştı, abonelikle. Rapor okundu, kod satır satır incelenmedi (yalnız koşu komutu, ortam temizliği ve gizli değer taraması). İlyas'ın kabulü ve Tailscale kurulumu bekleniyor.
 - K2 planı yazıldı (25 Kasım, İlyas uzaktayken "sen ilerlet" dedi): `docs/superpowers/plans/2026-11-25-k2-takim-ve-asamalar.md` (6 görev). Rapor: `docs/superpowers/reports/2026-11-25-k2-takim-ve-asamalar-rapor.md`. Code'a verilecek komut İlyas'a iletildi; başlayıp başlamadığını rapordan anla. Mimarın yazdığı yeni dosyalar: `bridge/roles/sef.md`, `gelistirici.md`, `inceleyici.md`, `bridge/templates/proje/`.
 - K2'deki mimar kararları: "şef" kapsam aşamasının rolüdür, aşama sırasını ajan değil köprü yönetir (`Pipeline`); bağlam `cikti/*.md` ile taşınır; git işlemlerini köprü yapar; yalıtım `--safe-mode --strict-mcp-config --tools` (belgeden doğrulandı, makinede Görev 1 dener); ret = proje durur (yeniden iş isteme yok, sonraya).
-- Sıradaki: K2 raporunu izle (önce Görev 1: klasör dışına yazma reddediliyor mu). Sonra K3 (mobil): sözleşme K2 Görev 5 tablosu. K3 için yeni ekranların tasarımı gerekir (Projeler, canlı akış, karar); Figma çağrı sınırı A17.
-- Açık: A12, A17, A22 (Tailscale, İlyas'ta), A23-A27 (K1 bulguları, K2'ye girdi), A28 (eski sınırlar yeni akışta).
+- K2 bitti (25 Kasım 16:25, `737d4ec`): 6 görev, 343 test, `not-defteri` deneme projesi fikirden `merged`'e 8 dk 31 sn'de geldi (ajan koşusu 4 dk 42 sn), abonelik sınırına takılmadı. Rapor okundu; kod incelenmedi (yalnız yalıtım bayrakları, geliştirici izin kuralları, gizli değer taraması). Code'un 15 sorusunun yanıtları ACIK-KONULAR A29-A33'te; kalanlar "uygun" (yabancı anahtar kalsın, salt-okunur git zararsız, liste özeti yeterli, gövdeli 404 uygun).
+- Mimarın K2 sonrası düzeltmeleri: şablona Flutter `.gitignore` ve `.gitattributes`; `arastirmaci.md`, `sef.md`, `gelistirici.md` rol düzeltmeleri (Code'un önerileri); `bridge/AGENTS.md` kural 10'a `--restricted`.
+- Sıradaki: (1) K2b kısa plan: A29-A33 (köprü). (2) K3 mobil: sözleşme `bridge/README.md` ve K2 raporu "Görev 5 sonuçları". K3'ten önce İlyas'tan: A28 kararı, yeni ekranların tasarım yolu (Figma A17 sınırı), Tailscale (A22).
+- Açık: A12, A17, A22 (Tailscale, İlyas'ta), A28 (eski sınırlar), A29-A33 (K2 bulguları, K2b).
 
 ## Sıradaki (eski, beklemede)
 

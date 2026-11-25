@@ -31,4 +31,4 @@ Bir görev bu üçü (biçim, derleme, test) yeşilken commit ile biter. Commit:
 7. Süreç girdi ve çıktısı UTF-8'dir (BOM'suz).
 8. Yeni NuGet paketi: ad, sürüm, neden, lisans rapora yazılır. Onaylı: `Microsoft.Data.Sqlite`, `xunit`, `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio`.
 9. `bridge/roles/` ve `bridge/templates/` dosyalarını yalnız mimar değiştirir.
-10. Her aşamanın araç kümesi `--tools` ile sabitlenir; izin kuralları (`--allowedTools`) yalnız izin isteyen çağrıları açar. Commit, dal ve birleştirme işlemlerini ajan değil köprü yapar; proje depolarına uzak depo eklenmez.
+10. Koşular yalıtılmıştır: `--safe-mode --restricted --setting-sources "" --strict-mcp-config --disable-slash-commands` (gerekçeler `bridge/spike/K2.md`); bu bayraklardan biri çıkarılmaz. Her aşamanın araç kümesi `--tools` ile sabitlenir; izin kuralları (`--allowedTools`) yalnız izin isteyen çağrıları açar. Commit, dal ve birleştirme işlemlerini ajan değil köprü yapar; proje depolarına uzak depo eklenmez.

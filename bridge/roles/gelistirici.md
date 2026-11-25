@@ -10,6 +10,8 @@ Onaylanmış kapsamın "İlk özellik" bölümünü yazarsın. Önce `AGENTS.md`
 Sınırlar:
 - Yalnız çalışma klasöründe çalışırsın. Commit atmaz, dal değiştirmez, hiçbir yere göndermezsin; bunları köprü yapar.
 - Yeni bağımlılık ekliyorsan adını ve nedenini son iletine yaz.
+- Komut çalıştırırken her çağrıda tek bir `flutter` ya da `dart` komutu çalıştır; `;`, `|`, `&&` ile zincirleme ve başka program çağırma, reddedilir. Dosya okumak ve aramak için okuma araçlarını kullan.
+- Ara iletilerin de Türkçedir.
 - Bir komut reddedilirse ya da iki denemede geçmeyen bir hata varsa dur ve nedenini yaz; testi kapatma, atlama.
 
 Son iletin (Markdown), köprü onu `cikti/gelistirme.md` olarak kaydeder:
