@@ -1,7 +1,48 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using FounderOs.Bridge.Api;
+using FounderOs.Bridge.Application;
+using FounderOs.Bridge.Infrastructure;
+
 var builder = WebApplication.CreateBuilder(args);
+
+var urls = builder.Configuration[$"{BridgeOptions.SectionName}:Urls"];
+builder.WebHost.UseUrls((string.IsNullOrWhiteSpace(urls) ? new BridgeOptions().Urls : urls)
+    .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
+builder.Services.AddSingleton(sp =>
+{
+    var options = new BridgeOptions();
+    sp.GetRequiredService<IConfiguration>().GetSection(BridgeOptions.SectionName).Bind(options);
+    return options;
+});
+builder.Services.AddSingleton<IClock, SystemClock>();
+builder.Services.AddSingleton<IJobStore>(sp =>
+{
+    var store = new SqliteJobStore(sp.GetRequiredService<BridgeOptions>().DbPath, sp.GetRequiredService<IClock>());
+    store.Initialize();
+    return store;
+});
+builder.Services.AddSingleton<EventHub>();
+builder.Services.AddSingleton<JobQueue>();
+builder.Services.AddSingleton<IAgentRunner, ClaudeCliRunner>();
+builder.Services.AddHostedService<JobWorker>();
+builder.Services.ConfigureHttpJsonOptions(o =>
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
+
 var app = builder.Build();
 
+var errors = app.Services.GetRequiredService<BridgeOptions>().Validate();
+if (errors.Count > 0)
+{
+    var message = "Köprü ayarları geçersiz, servis açılmadı:\n- " + string.Join("\n- ", errors);
+    Console.Error.WriteLine(message);
+    throw new InvalidOperationException(message);
+}
+
+app.UseMiddleware<BearerTokenMiddleware>();
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
+app.MapJobEndpoints();
 
 app.Run();
 

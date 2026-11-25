@@ -4,12 +4,12 @@ Plan: `docs/superpowers/plans/2026-11-25-k1-kopru-cekirdegi.md`
 
 ## Durum
 
-**Sürüyor** — Görev 1–5 bitti.
+**Sürüyor** — Görev 1–6 bitti.
 
 ## Kaldığı yer
 
-- Son biten: Görev 5 (koşucu ve iş işçisi). Commit: `feat(bridge): claude runner and single-slot job worker`. Önceki: Görev 4 `3d32b93`, Görev 3 `a4c3bf1`, Görev 2 `8460e15`, Görev 1 `ee14f95`.
-- Sıradaki: Görev 6 (API, SSE ve belirteç).
+- Son biten: Görev 6 (API, SSE ve belirteç). Commit: `feat(bridge): job api, sse stream and bearer token`. Önceki: Görev 5 `0249c26`, Görev 4 `3d32b93`, Görev 3 `a4c3bf1`, Görev 2 `8460e15`, Görev 1 `ee14f95`.
+- Sıradaki: Görev 7 (gerçek koşu ve kabul).
 - Yarım kalan: yok.
 
 ## Plandan sapmalar
@@ -32,6 +32,15 @@ Plan: `docs/superpowers/plans/2026-11-25-k1-kopru-cekirdegi.md`
   - `JobQueue`'ya işçinin kullandığı `BeginRun`/`EndRun`/`DequeueAsync` (internal) eklendi. İşçi geçersiz `projectId`'yi ve `ProjectsRoot` dışına çıkan yolu ikinci kez denetler ("Proje kimliği geçersiz.").
   - `BridgeOptions`'a `TempDir` ve `RunTimeout` (30 dk) eklendi; `Validate()` Görev 6'da kullanılacak. `RolesDir` varsayılanı: çalışan dosyadan yukarı doğru `roles/degismez-kurallar.md` taşıyan ilk klasör (repo içindeki `bridge/roles`).
 - Görev 5 Step 4 (elle, `dotnet test` dışında): `ClaudeCliRunner` scratchpad'deki atılabilir bir konsoldan, rol dosyalarıyla ve "İki cümleyle Ankara'yı anlat." istemiyle çalıştırıldı: çıkış 0, `Status` 3090 ms'de, `Message` 6548 ms'de, `Result` 6585 ms'de geldi (akış canlı), atlanan satır 0, stderr boş, Türkçe karakterler doğru. Bu, ajanın masaüstü uygulamasındaki oturumunun içinden başlatıldı; ortam temizliği sayesinde çocuk süreç kendi abonelik girişini kullandı.
+
+- Görev 6:
+  - Ayarlar `app.Build()` sonrasında DI'daki `BridgeOptions` üzerinden doğrulanır (test sunucusunun ayarları da görülsün diye); geçersizse nedenler stderr'e Türkçe yazılır ve `InvalidOperationException` ("Köprü ayarları geçersiz, servis açılmadı: …") fırlatılır. Rol dosyalarının varlığı da denetlenir.
+  - Belirteç karşılaştırması iki tarafın SHA-256 özeti üzerinden `CryptographicOperations.FixedTimeEquals` ile (uzunluk da sızmaz).
+  - Ek doğrulama iletileri (planda yoktu): boş gövde "İstek gövdesi boş olamaz.", `approve` alanı yoksa "Karar (approve) belirtilmeli.", iptal edilemeyen iş "Bu iş iptal edilemez." (409), bulunamayan iş `404 {"error":"İş bulunamadı."}`.
+  - Karar ve iptal olaylarının ajanı `kullanici`; metin "Onaylandı." / "Onaylandı: <not>" / "Reddedildi: <not>" / "İptal edildi.". Onayda not isteğe bağlı.
+  - Koşan işin iptali: `JobQueue.TryCancel` ile süreç durdurulur, uç durum `Running`'den çıkana dek en çok 10 sn bekleyip işi döner (`200`, `cancelled`).
+  - SSE `Content-Type: text/event-stream; charset=utf-8`, `Cache-Control: no-cache`; `Last-Event-ID` başlığı; akış istemci kapatana dek açık kalır (iş bitince kapanmaz).
+- Paket: `Microsoft.AspNetCore.Mvc.Testing` 8.0.11 (onaylı listede; MIT; `WebApplicationFactory` ile API testleri için; yalnız test projesinde).
 
 ## Sorunlar
 

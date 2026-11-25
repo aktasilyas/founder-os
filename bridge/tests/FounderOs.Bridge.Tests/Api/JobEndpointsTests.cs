@@ -1,0 +1,255 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using FounderOs.Bridge.Tests.Support;
+
+namespace FounderOs.Bridge.Tests.Api;
+
+public sealed class JobEndpointsTests : IDisposable
+{
+    private readonly BridgeFactory _factory = new();
+
+    public void Dispose() => _factory.Dispose();
+
+    private static object NewJob(string input = "Serbest çalışanlar için fatura takibi") =>
+        new { projectId = "not-defteri", stage = "research", input };
+
+    private static async Task<JsonElement> Json(HttpResponseMessage response) =>
+        JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
+
+    private static async Task<string> Error(HttpResponseMessage response) => (await Json(response)).GetProperty("error").GetString()!;
+
+    private async Task<Guid> CreateJob(HttpClient client)
+    {
+        var response = await client.PostAsJsonAsync("/api/jobs", NewJob());
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await Json(response)).GetProperty("id").GetGuid();
+    }
+
+    private static async Task<string> GetStatus(HttpClient client, Guid id) =>
+        (await Json(await client.GetAsync($"/api/jobs/{id}"))).GetProperty("status").GetString()!;
+
+    private static async Task WaitForStatus(HttpClient client, Guid id, string status)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (await GetStatus(client, id) != status)
+        {
+            Assert.True(DateTime.UtcNow < deadline, $"Durum {status} olmadı.");
+            await Task.Delay(20);
+        }
+    }
+
+    /// <summary>SSE akışını okur; <paramref name="until"/> doğru dönen kayda dek kayıtları toplar.</summary>
+    private static async Task<List<(long Id, string Event, JsonElement Data)>> ReadEvents(
+        HttpClient client, Guid id, Func<(long Id, string Event, JsonElement Data), bool> until, long? lastEventId = null)
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/jobs/{id}/events");
+        if (lastEventId is not null)
+        {
+            request.Headers.Add("Last-Event-ID", lastEventId.ToString());
+        }
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/event-stream", response.Content.Headers.ContentType?.MediaType);
+        using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(cts.Token));
+        var records = new List<(long, string, JsonElement)>();
+        long recordId = 0;
+        string recordEvent = "";
+        while (await reader.ReadLineAsync(cts.Token) is { } line)
+        {
+            if (line.StartsWith("id: "))
+            {
+                recordId = long.Parse(line[4..]);
+            }
+            else if (line.StartsWith("event: "))
+            {
+                recordEvent = line[7..];
+            }
+            else if (line.StartsWith("data: "))
+            {
+                var record = (recordId, recordEvent, JsonDocument.Parse(line[6..]).RootElement.Clone());
+                records.Add(record);
+                if (until(record))
+                {
+                    break;
+                }
+            }
+        }
+        return records;
+    }
+
+    [Fact]
+    public async Task Health_needs_no_token()
+    {
+        var response = await _factory.CreateClient().GetAsync("/api/health");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("ok", (await Json(response)).GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Missing_or_wrong_token_is_401_without_body()
+    {
+        var anonymous = _factory.CreateClient();
+        var wrong = _factory.CreateClient();
+        wrong.DefaultRequestHeaders.Authorization = new("Bearer", BridgeFactory.Token + "x");
+
+        var r1 = await anonymous.PostAsJsonAsync("/api/jobs", NewJob());
+        var r2 = await wrong.GetAsync("/api/jobs");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, r1.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, r2.StatusCode);
+        Assert.Equal("", await r1.Content.ReadAsStringAsync());
+    }
+
+    [Theory]
+    [InlineData("../x", "research", "fikir", "Proje kimliği geçersiz.")]
+    [InlineData("not-defteri", "research", "   ", "Fikir metni boş olamaz.")]
+    [InlineData("not-defteri", "build", "fikir", "Bilinmeyen aşama.")]
+    public async Task Invalid_requests_are_400_with_turkish_message(string projectId, string stage, string input, string message)
+    {
+        var response = await _factory.CreateAuthorizedClient().PostAsJsonAsync("/api/jobs", new { projectId, stage, input });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(message, await Error(response));
+    }
+
+    [Fact]
+    public async Task Input_over_8000_characters_is_400()
+    {
+        var client = _factory.CreateAuthorizedClient();
+
+        var tooLong = await client.PostAsJsonAsync("/api/jobs", NewJob(new string('ş', 8001)));
+        var justRight = await client.PostAsJsonAsync("/api/jobs", NewJob(new string('ş', 8000)));
+
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+        Assert.Equal("Fikir metni en çok 8000 karakter olabilir.", await Error(tooLong));
+        Assert.Equal(HttpStatusCode.Created, justRight.StatusCode);
+    }
+
+    [Fact]
+    public async Task Job_runs_to_gate_and_approval_is_final()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        var id = await CreateJob(client);
+
+        var events = await ReadEvents(client, id, r => r.Event == "gate");
+        var job = await Json(await client.GetAsync($"/api/jobs/{id}"));
+
+        Assert.Equal("waitingGate", job.GetProperty("status").GetString());
+        Assert.Equal("research", job.GetProperty("stage").GetString());
+        Assert.False(string.IsNullOrEmpty(job.GetProperty("result").GetString()));
+        Assert.Equal(Enumerable.Range(1, events.Count).Select(i => (long)i), events.Select(e => e.Id));
+        var gate = events[^1].Data;
+        Assert.Equal(id, gate.GetProperty("jobId").GetGuid());
+        Assert.Equal("gate", gate.GetProperty("type").GetString());
+        Assert.Equal("kapsam", gate.GetProperty("text").GetString());
+        Assert.Equal("kopru", gate.GetProperty("agent").GetString());
+        Assert.Contains(events, e => e.Event == "message" && e.Data.GetProperty("text").GetString()!.Contains("Ankara"));
+
+        var approve = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { approve = true, note = "devam" });
+        Assert.Equal(HttpStatusCode.OK, approve.StatusCode);
+        Assert.Equal("approved", (await Json(approve)).GetProperty("status").GetString());
+
+        var again = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { approve = false, note = "vazgeçtim" });
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Equal("Bu iş karar beklemiyor.", await Error(again));
+        var after = await Json(await client.GetAsync($"/api/jobs/{id}"));
+        Assert.Equal("approved", after.GetProperty("status").GetString());
+        Assert.Equal("devam", after.GetProperty("decisionNote").GetString());
+    }
+
+    [Fact]
+    public async Task Rejection_requires_a_note()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        var id = await CreateJob(client);
+        await WaitForStatus(client, id, "waitingGate");
+
+        var empty = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { approve = false, note = " " });
+        var withNote = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { approve = false, note = "pazar küçük" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
+        Assert.Equal("Ret gerekçesi boş olamaz.", await Error(empty));
+        Assert.Equal("rejected", (await Json(withNote)).GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Last_event_id_resumes_without_gaps_or_duplicates()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        var id = await CreateJob(client);
+        await WaitForStatus(client, id, "waitingGate");
+        var all = await ReadEvents(client, id, r => r.Event == "gate");
+
+        var resumed = await ReadEvents(client, id, r => r.Event == "gate", lastEventId: 2);
+
+        Assert.Equal(3, resumed[0].Id);
+        Assert.Equal(all.Skip(2).Select(r => r.Id), resumed.Select(r => r.Id));
+    }
+
+    [Fact]
+    public async Task Unknown_job_is_404()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        var unknown = Guid.NewGuid();
+
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/jobs/{unknown}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/jobs/{unknown}/events")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync($"/api/jobs/{unknown}/decision", new { approve = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync($"/api/jobs/{unknown}/cancel", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Decision_on_running_job_is_409_and_cancel_stops_it()
+    {
+        var hold = new TaskCompletionSource();
+        _factory.Runner.HoldAfterFirstLine = hold.Task;
+        var client = _factory.CreateAuthorizedClient();
+        var id = await CreateJob(client);
+        await WaitForStatus(client, id, "running");
+
+        var decision = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { approve = true });
+        var cancel = await client.PostAsync($"/api/jobs/{id}/cancel", null);
+        var cancelAgain = await client.PostAsync($"/api/jobs/{id}/cancel", null);
+
+        Assert.Equal(HttpStatusCode.Conflict, decision.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, cancel.StatusCode);
+        Assert.Equal("cancelled", (await Json(cancel)).GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.Conflict, cancelAgain.StatusCode);
+    }
+
+    [Fact]
+    public async Task List_is_newest_first_and_filters_by_project()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        var first = await CreateJob(client);
+        await Task.Delay(5);
+        var other = await client.PostAsJsonAsync("/api/jobs", new { projectId = "baska", stage = "research", input = "x" });
+        await Task.Delay(5);
+        var third = await CreateJob(client);
+
+        var all = await Json(await client.GetAsync("/api/jobs"));
+        var filtered = await Json(await client.GetAsync("/api/jobs?projectId=not-defteri"));
+
+        Assert.Equal(3, all.GetArrayLength());
+        Assert.Equal(third, all[0].GetProperty("id").GetGuid());
+        Assert.Equal([third, first], filtered.EnumerateArray().Select(j => j.GetProperty("id").GetGuid()));
+        Assert.Equal(HttpStatusCode.Created, other.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Bridge:Token", "kisa")]
+    [InlineData("Bridge:Token", "")]
+    [InlineData("Bridge:ProjectsRoot", "")]
+    public void Startup_fails_with_invalid_settings(string key, string value)
+    {
+        using var factory = new BridgeFactory();
+        factory.Settings[key] = value;
+
+        var ex = Assert.ThrowsAny<Exception>(() => factory.CreateClient());
+
+        Assert.Contains("Köprü ayarları geçersiz", ex.ToString());
+    }
+}
