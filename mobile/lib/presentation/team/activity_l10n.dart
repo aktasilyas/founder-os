@@ -37,6 +37,7 @@ String _sentence(AppLocalizations l, ActivityText a) {
       now ? l.activityProjectCreatedNow : l.activityProjectCreated,
     ActivityKind.packagesFetched =>
       now ? l.activityPackagesFetchedNow : l.activityPackagesFetched,
+    ActivityKind.packagesVerified => l.activityPackagesVerified,
     ActivityKind.codeFormatted =>
       now ? l.activityCodeFormattedNow : l.activityCodeFormatted,
     ActivityKind.commandRun => _command(l, arg, now),

@@ -68,6 +68,12 @@ void main() {
       'Paketleri indiriyor',
     ),
     (
+      ActivityKind.packagesVerified,
+      null,
+      'Paketler indirildi',
+      'Paketler indirildi',
+    ),
+    (
       ActivityKind.codeFormatted,
       null,
       'Kodu biçimlendirdi',

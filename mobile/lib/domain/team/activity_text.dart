@@ -24,6 +24,10 @@ enum ActivityKind {
   analyzeRun,
   projectCreated,
   packagesFetched,
+
+  /// Köprünün doğrulama satırı (`flutter pub get: geçti`); ajanın komutundan
+  /// ayrı metin ister.
+  packagesVerified,
   codeFormatted,
 
   /// arg: komutun ilk 40 karakteri.
@@ -145,7 +149,7 @@ _Parsed? _tool(String raw) {
       'analyze' => _of(
         passed ? ActivityKind.analyzePassed : ActivityKind.analyzeFailed,
       ),
-      _ => passed ? _of(ActivityKind.packagesFetched) : null,
+      _ => passed ? _of(ActivityKind.packagesVerified) : null,
     };
   }
   final colon = text.indexOf(':');

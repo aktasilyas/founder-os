@@ -1103,6 +1103,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get activityPackagesFetched => 'Paketleri indirdi';
 
   @override
+  String get activityPackagesVerified => 'Paketler indirildi';
+
+  @override
   String get activityPackagesFetchedNow => 'Paketleri indiriyor';
 
   @override

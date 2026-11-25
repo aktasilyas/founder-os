@@ -73,7 +73,7 @@ void main() {
       'flutter test: başarısız (çıkış 1)': ActivityKind.testsFailed,
       'flutter analyze: geçti': ActivityKind.analyzePassed,
       'flutter analyze: başarısız (çıkış 2)': ActivityKind.analyzeFailed,
-      'flutter pub get: geçti': ActivityKind.packagesFetched,
+      'flutter pub get: geçti': ActivityKind.packagesVerified,
     };
     cases.forEach((text, kind) {
       test(text, () {

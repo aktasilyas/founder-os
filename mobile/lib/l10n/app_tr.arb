@@ -1508,6 +1508,10 @@
   "@activityPackagesFetched": {
     "description": "İnsan diliyle etkinlik (geçmiş zaman): PackagesFetched."
   },
+  "activityPackagesVerified": "Paketler indirildi",
+  "@activityPackagesVerified": {
+    "description": "Etkinlik: köprünün paket doğrulama satırı."
+  },
   "activityPackagesFetchedNow": "Paketleri indiriyor",
   "@activityPackagesFetchedNow": {
     "description": "İnsan diliyle etkinlik (şimdiki zaman): PackagesFetched."

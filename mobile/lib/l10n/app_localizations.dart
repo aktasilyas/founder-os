@@ -1918,6 +1918,12 @@ abstract class AppLocalizations {
   /// **'Paketleri indirdi'**
   String get activityPackagesFetched;
 
+  /// Etkinlik: köprünün paket doğrulama satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Paketler indirildi'**
+  String get activityPackagesVerified;
+
   /// İnsan diliyle etkinlik (şimdiki zaman): PackagesFetched.
   ///
   /// In tr, this message translates to:
