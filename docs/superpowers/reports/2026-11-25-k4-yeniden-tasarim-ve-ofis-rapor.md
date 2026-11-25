@@ -1,12 +1,12 @@
 # K4 yeniden tasarım ve ofis — rapor
 
 ## Durum
-Takıldı: Görev 1-6 bitti ve push edildi; Görev 7 Step 1 yapıldı. Step 2'de telefonda başka biri eşleştirme sayfasını açıp eski bir kod girdi; koşuyu İlyas'la çakışmamak için durdurdum.
+Bitti — İlyas'ın kabulünü bekliyor. Görev 1-7 commit'li ve push edildi. "Alışveriş Listesi" projesi birleştirme kapısında; **birleştirme kararı verilmedi, İlyas'ın**.
 
 ## Kaldığı yer
-- Son biten görev: Görev 6 ve son inceleme düzeltmeleri (`refactor(mobile-ui): final review fixes for today polling and shared gate rules`).
-- Sıradaki görev: Görev 7 Step 2 ("Alışveriş Listesi" projesi, ofisi izleme), Step 3 (ekran görüntüleri), Step 4-5.
-- Yarım kalan iş: Görev 7. Telefona K4 release kuruldu, köprü yeni kodla çalışıyor; proje henüz açılmadı.
+- Son biten görev: Görev 7 (`docs(mobile): K4 device run`).
+- Sıradaki görev: yok (İlyas'ın kabulü ve "Alışveriş Listesi" birleştirme kararı).
+- Yarım kalan iş: yok.
 
 ## Görev notları
 
@@ -110,6 +110,29 @@ Takıldı: Görev 1-6 bitti ve push edildi; Görev 7 Step 1 yapıldı. Step 2'de
 - Çalışan köprü Görev 1'den önceki koddu (iş yoktu); durduruldu, yeni kodla başlatıldı. `GET /api/health` → `{"status":"ok","activeProjectLimit":2}`; ortamdaki belirteçle `GET /api/projects` → 200.
 - Köprü yeniden başlarken telefonda Ayarlar'da eşleştirme sayfası açıldı ve eski köprünün kodu girildi ("Kod yanlış ya da süresi dolmuş…"); bu dokunuşlar benim değil. Telefonun kendi belirteci yeni köprüde denenmedi. İlyas'la çakışmamak için koşu durduruldu.
 
+### Görev 7 (Step 2-4)
+- İlyas "sen koş" dedi. Telefonun eski belirteci yeni köprüde geçerliydi ("Bağlantıyı dene" → "Köprüye bağlı"); yeniden eşleştirme gerekmedi. Önceki eşleştirme sayfasındaki eski kod gönderilmedi.
+- Proje telefondan açıldı: Bugün → "Yeni proje" → Ad "Alışveriş Listesi", Fikir "Ürün ekle, işaretle, sil; liste cihazda kalsın." → "Ekibe ver". Türkçe harfler `adb input text` ile yazılamadığı için klavyenin uzun basma menüsünden girildi.
+- Zaman çizelgesi (köprü saatiyle): 23:36 açıldı → 23:37 araştırma bitti, şef başladı → 23:38 kapsam kapısı → 23:39 kapsam onaylandı (telefondan "Onayla") → 23:40 geliştirme ve doğrulama bitti → 23:41 birleştirme kapısı. Ofis her aşamada değişti: araştırmacı çalışıyor (balon "Web'de arama yapıy…") → şef çalışıyor ("README.md dosyası…") → şef "Kararını bekliyorum" → geliştirici çalışıyor → "Köprü çalışıyor" (bütün masalar `bitti`) → inceleyici "Kararını bekliyorum". Gecikme gözlenmedi; değişim en geç bir yoklama (15 sn) ya da akış olayıyla geldi.
+- Kapsam kararı: şefin önerisi **no-go** idi (gerekçe ticari: pazar dolu, gelir potansiyeli düşük; belge "amaç kişisel kullanım ya da öğrenmeyse kapsam uygun; karar İlyas'ın" diyor). Plan bu koşuda kapsam kararının ekrandan verilmesini istediği için onaylandı. Bu bir deneme projesidir.
+- Birleştirme kapısı: inceleyici "Birleştirilebilir", doğrulama "Geçti", bulgu satırı var (`test/pubspec_test.dart` ile ilgili). **Karar verilmedi.**
+- Ham görünen (çevrilemeyen) olay metni: yok. Koşudaki bütün `tool` olayları tabloya göre çevrildi (`Glob`, `WebSearch`, `WebFetch`, `Read`, `Write`, `Grep`, `Bash: flutter create/test/analyze`, `dart format`, köprünün `flutter pub get/analyze/test: geçti` satırları). `status` olayları spec gereği köprünün metniyle görünür ("Sıraya alındı", "Koşu başladı", "Geliştirme koşusu başladı." …).
+- Özet kutusu: D4 ve D5'te çıktı; çıkmayan belge olmadı.
+- Ekran görüntüleri: `docs/flutter/ekranlar/d/cihaz/` (D1-calisiyor, D1-karar-bekliyor, D1-karar-bekliyor-birlestirme, D2, D3-calisiyor, D4, D5, D10). D9 (Ayarlar) köprü adresini gösterdiği için konmadı.
+- Köprü bu oturumdan arka planda başlatıldı (Görev 1 öncesi kodla çalışan süreç durduruldu). Oturum kapanırsa köprü de durabilir; gerekirse kendi pencerende yeniden başlat.
+
+### Cihazda gözlenenler (düzeltme adayı)
+| Ekran | Gözlem | Not |
+|---|---|---|
+| D3 | Proje açıldıktan hemen sonra "Şu an" kartında etkinlik satırı yoktu ve akış "Henüz olay yok." gösterdi, oysa "Tüm adımlar (3)"; ~20 sn içinde düzeldi | ilk okumada koşan işin olayları öne çıkanlara girmiyor olabilir |
+| D3 | Etkinlik uzunsa (WebSearch sorgusu) "Şu an" satırı üç noktayla kesiliyor ve " · <süre>" görünmüyor | süre ayrı tutulmalı |
+| D1 | Doğrulama sırasında durum satırı "Köprü çalışıyor" / yalnız "Alışveriş Listesi"; spec "<Proje> · <etkinlik>" diyor | köprünün doğrulama satırları henüz gelmemiş olabilir |
+| D1 | "Senden beklenen" cümlesi "…öneriyor. az önce" (nokta sonrası küçük harf) | göreli zaman ayrı yazılmalı ya da büyük harfle |
+| D2 | Projeler açıkken kartın son durum satırı eski kaldı ("Köprü araştırma koşusu başladı.") | Projeler ekranı yoklamıyor (K3 davranışı, ertelenen bulgularda) |
+| D5 | "Yazılan" ve "Bulgu" satırlarında Markdown ters tırnakları ham görünüyor (`` `lib/main.dart` ``) | özet satırından satır içi Markdown temizlenmeli |
+| D1 | Geliştiricinin `bitti` pozu (elleri başında) takıldı gibi okunabiliyor | İlyas'ın görsel kararı |
+| — | Kapsam kapısında bir an proje detayı kendiliğinden açık göründü; geri tuşu Bugün'e döndü. Telefonda başka dokunuş olmuş olabilir, yeniden üretilemedi | doğrulanmadı |
+
 ## Ekranlar: D çerçevelerinden farklar
 | Çerçeve | Fark | Neden |
 |---|---|---|
@@ -178,7 +201,7 @@ Yok.
 - Detayda onay ya da yeniden denemeden sonra Projeler listesi yenilenmez (K3 davranışı).
 
 ## İlyas'tan beklenen
-- Telefonu şu an sen mi kullanıyorsun? Köprü yeni kodla yeniden başladı, yeni eşleştirme kodu yalnız köprü çıktısında. Ya telefonu bana bırak (Görev 7 Step 2-3'ü ben koşarım; birleştirme kararı sende), ya da koşuyu kendin yap: Projeler → Yeni proje ("Alışveriş Listesi", "Ürün ekle, işaretle, sil; liste cihazda kalsın."), Bugün ekranında ofisi izle, kapsam kararını ver, birleştirmeye karar verme aşamasında karar senin.
+- **"Alışveriş Listesi" birleştirme kararı senin**: Bugün → "Kararı ver" → "Birleştir" ya da "Reddet". Şefin kapsam önerisi no-go idi (ticari gerekçe); deneme için onaylandı.
 - Telefonda yeni görünümü denemek; ofis ve ekranların beğenilip beğenilmediği.
 - Geliştiricinin "bekliyor" pozundaki endişeli yüz için yeniden çizim istenip istenmediği.
 
