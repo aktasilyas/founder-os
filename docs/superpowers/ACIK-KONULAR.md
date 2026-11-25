@@ -2,16 +2,16 @@
 
 Bu dosyayı mimar (sohbet tarafındaki Claude) tutar. Uygulayan ajan değiştirmez; yeni bulguyu kendi raporuna yazar, mimar buraya taşır.
 
-Son güncelleme: 24 Kasım 2026 (M1 telefonda kabul edildi; M2 planı yazıldı)
+Son güncelleme: 25 Kasım 2026 (yön değişikliği: ajan takımı; K1 planı yazıldı)
 
 ## Açık
 
 | # | Konu | Kaynak | Karar |
 |---|---|---|---|
 | A12 | Fikir yakalamada kaynak alanı ve ajan komutu yok. İlk üç fikir İlyas'ın isteğiyle tek seferlik betikle eklenir ve açıklama önekiyle ("[Mimar önerisi, …]") işaretlenir | İlyas'ın isteği, 24 Kasım | Ertelendi: fikir öneren ajan bir ürün özelliği olacaksa `ideas` tablosuna kaynak alanı ve yalnızca öneri yazan bir komut tasarıma girer. Karar ilk kullanımdan sonra |
-| A16 | Proje şablonlarının içeriği repoda yok (`web-saas.v1`, `mobile-app.v1`): fazlar, adımlar, bitiş kriterleri | Flutter kapsam raporu, S7 | Mimar iki şablonu M3 planından önce JSON olarak yazar; mobil şablonu İlyas kendi deneyimiyle düzeltir |
 | A17 | Figma bağlantısı ayda 20 çağrıyla sınırlı (İlyas'ın koltuğu Collab) | Mimar, 24 Kasım | Çerçeveler PNG olarak `docs/flutter/ekranlar/` altında; mimar ve uygulayan ajan oradan çalışır. A8'in son iki parçası PNG'de doğrulandı. Figma değişirse PNG'ler yeniden dışa aktarılır. Kalıcı çözüm: koltuğu Dev ya da Full yapmak |
-| A18 | Domain taşımasında saat hassasiyeti: Drift'in `DateTime` sütunu saniye hassasiyetinde ve yerel saatle çalışıyor, web milisaniye UTC saklıyor | M1 planı yazılırken | M1'de `INTEGER` sütun + `UtcMillisConverter`; şema testi ham değeri denetler. KAPSAM §4 düzeltildi |
+| A21 | `claude -p` koşularının Max aboneliğiyle, API anahtarı olmadan çalıştığı ve sınırlarının köprü kullanımına yettiği İlyas'ın makinesinde doğrulanmadı | Tasarım, 25 Kasım | K1 Görev 1 dener; tutmazsa iş durur ve tasarım yeniden ele alınır. Görev 7 kullanım gözlemini rapora yazar |
+| A22 | Tailscale bilgisayarda ve telefonda kurulu değil; köprüye telefondan erişim buna bağlı | Tasarım, 25 Kasım | İlyas kurar (K1 Görev 7 sonundaki adımlar). K3'ten önce bitmeli |
 
 ## Web dondurulduğu için bekleyen (24 Kasım)
 
@@ -33,6 +33,8 @@ Web uygulamasına ara verildi. Bu konular web kodunda düzeltilmez; mobilde kar�
 
 | # | Konu | Neden kapandı |
 |---|---|---|
+| A16 | Proje şablonlarının içeriği (`web-saas.v1`, `mobile-app.v1`) | Yön değişikliğiyle düştü (25 Kasım): M3 iptal. Proje iskeleti K2'de şablon depo olarak ele alınır |
+| A18 | Domain taşımasında saat hassasiyeti | M1'de çözüldü (`INTEGER` + `UtcMillisConverter`), M2'de korundu |
 | A19 | M1 raporundaki mimar soruları (kural sayfası metni, Park satırı, şema geçişi, denetim komutları) | M2 planı Görev 1 ve 2'ye girdi |
 | A20 | M1 son incelemesinden ertelenenler | M2 planı Görev 2'ye girdi |
 | A15 | Uygulama telefonda kullanılacak; mobil tasarım ve kapsam | Ekranların tamamı Figma'da (`Mobil v1`, `TASARIM.md`); KAPSAM onaylandı ve web uygulamasına ara verildi (İlyas, 24 Kasım); M1 planı: `docs/superpowers/plans/2026-11-24-m1-mobil-fikir-kapisi.md` |

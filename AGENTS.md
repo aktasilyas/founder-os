@@ -61,7 +61,9 @@ Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API 
 ## Dokümanlar
 - Açık konular: `docs/superpowers/ACIK-KONULAR.md`
 - Raporlar: `docs/superpowers/reports/`
-- Sıradaki plan: `docs/superpowers/plans/2026-11-25-m2-mobil-arastirma-dosyasi.md` (Flutter M2: araştırma dosyası). Rapor: `docs/superpowers/reports/2026-11-25-m2-mobil-arastirma-dosyasi-rapor.md`
+- Sıradaki plan: `docs/superpowers/plans/2026-11-25-k1-kopru-cekirdegi.md` (K1: köprü çekirdeği, .NET). Rapor: `docs/superpowers/reports/2026-11-25-k1-kopru-cekirdegi-rapor.md`
+- Yön değişikliği (25 Kasım): ajan takımı. Tasarım: `docs/superpowers/specs/2026-11-25-ajan-takimi-ilk-dilim-design.md`. Köprü kodu `bridge/` altında, kuralları `bridge/AGENTS.md`. Bu dosyadaki "yalnızca localhost", "ücretli API çağrısı yok" ve "ajanı uygulamanın başlatması" satırları dondurulmuş web uygulaması içindir; köprüye uygulanmaz
+- M2 planı (uygulandı, telefona kuruldu; akış İlyas'ın kararıyla köprüye bırakılıyor, M3/M4 iptal): `docs/superpowers/plans/2026-11-25-m2-mobil-arastirma-dosyasi.md`
 - M1 planı (bitti, telefonda kabul edildi): `docs/superpowers/plans/2026-11-24-m1-mobil-fikir-kapisi.md`
 - Web uygulaması (`src/`, `drizzle/`, `fos`): şimdilik donduruldu (İlyas, 24 Kasım). Yalnızca okunur; kuralları ve testleri Dart taşımasının referansıdır
 - Dilim 2 düzeltme planı (bitti): `docs/superpowers/plans/2026-11-24-dilim-2-duzeltmeler.md`

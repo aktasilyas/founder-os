@@ -1,6 +1,6 @@
 # Mimar devir notu
 
-Yeni bir mimar oturumu (sohbet tarafındaki Claude) buradan başlar. Son güncelleme: 24 Kasım 2026, M2 planı yazıldı.
+Yeni bir mimar oturumu (sohbet tarafındaki Claude) buradan başlar. Son güncelleme: 25 Kasım 2026, ajan takımı tasarımı onaylandı, K1 planı yazıldı.
 
 ## Rol
 
@@ -48,7 +48,16 @@ Araştırma raporu geldi (sohbette; özet: az ajanla başla, olay akışı önce
 - Sonraki dilimler: tasarımcı ajan (ilhamı İlyas link ve ekran görüntüsüyle verir; Dribbble kazınmaz) ve ofis görünümü; mağaza yayını; sosyal medya ve video.
 - Süreç hafif: bir sayfalık tasarım, kısa plan, önce uçtan uca ince dilim.
 
-Yeni oturumun ilk işi: bu dilimin bir sayfalık tasarımını yazıp İlyas'a onaylatmak; onaydan önce Code'a görev yok.
+Tasarım yazıldı ve İlyas onayladı (25 Kasım): `docs/superpowers/specs/2026-11-25-ajan-takimi-ilk-dilim-design.md`. Onaylanan özetten tek fark: olay kaynağı hook değil, koşunun `stream-json` çıktısı (hook yedek). Claude Code belgelerinden doğrulananlar: `-p` kipinde `--output-format stream-json --verbose`, alt ajan iletilerinde `parent_tool_use_id`, `--permission-mode dontAsk` + `--allowedTools`, `--append-system-prompt-file`; `--bare` abonelik girişini okumaz (kullanılmıyor). İlyas'ın makinesinde henüz denenmedi.
+
+## Durum (25 Kasım, öğleden sonra)
+
+Dilim üç kısa plana bölündü: K1 köprü çekirdeği, K2 takım ve aşamalar (şef, geliştirici, inceleyici, şablon depo, birleştirme kapısı), K3 mobil (Projeler, canlı akış, onay; eski "Ajana ver" akışı kalkar, `INTERNET` izni ve bir HTTP istemcisi girer, `mobile/AGENTS.md` buna göre güncellenir).
+
+- K1 planı: `docs/superpowers/plans/2026-11-25-k1-kopru-cekirdegi.md` (7 görev; ilki atılabilir deneme, dur kuralı var). Rapor: `docs/superpowers/reports/2026-11-25-k1-kopru-cekirdegi-rapor.md`. Code'a verildi.
+- Mimarın yazdığı dosyalar: `bridge/AGENTS.md`, `bridge/roles/degismez-kurallar.md`, `bridge/roles/arastirmaci.md`.
+- Sıradaki: K1 raporunu izle, önce Görev 1 bulguları (`bridge/spike/README.md`). Deneme tutarsa K2 ve K3 planlarını yaz; K3'ten önce API sözleşmesini (K1 Görev 6 tablosu) gerçek çıktıyla karşılaştır. Tutmazsa tasarımı İlyas'la yeniden ele al.
+- Açık: A12, A17, A21 (abonelikle programatik kullanım), A22 (Tailscale kurulumu İlyas'ta). A16 ve A18 yeni yönle düştü.
 
 ## Sıradaki (eski, beklemede)
 

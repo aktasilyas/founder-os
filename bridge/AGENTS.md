@@ -1,0 +1,33 @@
+# Founder OS köprü — ajan kuralları
+
+`bridge/` altında çalışan her ajan bu kurallara uyar; kök `AGENTS.md` içindeki çalışma protokolü (rapor, takılınca dur, bağlam kuralı) de geçerlidir. Tasarım: `docs/superpowers/specs/2026-11-25-ajan-takimi-ilk-dilim-design.md`.
+
+## Komutlar (`bridge/` içinde)
+
+| Ne | Komut |
+|---|---|
+| Biçim | `dotnet format --verify-no-changes` |
+| Derleme | `dotnet build -warnaserror` |
+| Test | `dotnet test` |
+| Çalıştır | `dotnet run --project src/FounderOs.Bridge` |
+
+Bir görev bu üçü (biçim, derleme, test) yeşilken commit ile biter. Commit: `tür(bridge): özet`, İngilizce, küçük harf.
+
+## Katmanlar (tek proje, klasörle ayrılır)
+
+- `Domain/` saf C#: kayıtlar, durum geçişleri. ASP.NET, SQLite, `Process`, saat bilmez; zamanı parametre alır.
+- `Application/` arayüzler (`IJobStore`, `IAgentRunner`, `IClock`) ve iş akışı (`JobWorker`, `EventHub`, `StreamJsonParser`).
+- `Infrastructure/` gerçeklemeler: SQLite, `claude` süreci.
+- `Api/` uç noktalar; yalnız `Application` çağırır.
+
+## Kurallar
+
+1. Her durum değişikliği ile olay kaydı aynı transaction'dadır. `events` güncellenmez, silinmez.
+2. Durum yazması okuduğu durumu yeniden denetler (`WHERE status = @from`); 0 satır etkilenirse çakışma döner, üzerine yazılmaz.
+3. Karar (onay, ret) yalnız `POST /api/jobs/{id}/decision` isteğinden gelir. Ajan çıktısı durumu kapıdan öteye taşımaz.
+4. Çocuk sürece `ANTHROPIC_API_KEY` geçirilmez; koşular abonelik girişiyle çalışır. `--bare` ve `bypassPermissions` kullanılmaz.
+5. Belirteç, anahtar ve parola repoya, olay kaydına ve günlüklere yazılmaz.
+6. `projectId` dosya yoluna girmeden önce doğrulanır; çalışma klasörü `ProjectsRoot` dışına çıkamaz.
+7. Süreç girdi ve çıktısı UTF-8'dir (BOM'suz).
+8. Yeni NuGet paketi: ad, sürüm, neden, lisans rapora yazılır. Onaylı: `Microsoft.Data.Sqlite`, `xunit`, `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio`.
+9. `bridge/roles/` dosyalarını yalnız mimar değiştirir.
