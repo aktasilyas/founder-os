@@ -22,6 +22,8 @@ Plan: `docs/superpowers/plans/2026-11-25-k1-kopru-cekirdegi.md`
 Açık:
 - `claude -p` çıkış kodu 1, sonuç satırı: `"is_error":true,"result":"Failed to authenticate: OAuth session expired and could not be refreshed"`. `claude auth status` → `"loggedIn": false, "authMethod": "none"`. `~/.claude/.credentials.json` içindeki `claudeAiOauth.expiresAt` = 0 (`subscriptionType: max`).
 
+- 2. deneme (İlyas "giriş yaptım" dedikten sonra, 14:36): sonuç aynı. `claude auth status` yine `loggedIn: false`; `~/.claude/.credentials.json` son değişiklik 14:33, `claudeAiOauth` içinde erişim ve yenileme belirteci yok, `expiresAt: 0`. Giriş bu dosyaya yazılmamış görünüyor (başka bir yapılandırma klasörüne ya da masaüstü uygulamasına girilmiş olabilir). Masaüstü uygulaması bu dosyayı yeniden yazıyor olabilir; doğrulanmadı.
+
 ## Ertelenen bulgular
 
 - Çocuk koşuya kullanıcının global eklentileri, hook'ları ve MCP sunucuları giriyor (init'te 61 araç, 15 MCP sunucusu, `SessionStart` hook çıktısı). `--allowedTools` kullanımı sınırlar ama eklenti metinleri sistem istemine karışıyor. Görev 5'te `--strict-mcp-config`, `--setting-sources` gibi bayraklarla yalıtım düşünülebilir; sabit komut satırı plan kuralı olduğu için mimara soruldu.
