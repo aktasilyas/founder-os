@@ -1,6 +1,6 @@
 # Ofis görünümü: kararlar ve parçalar
 
-Durum: tasarım aşaması (25 Kasım 2026). Kod K3'ten sonra, ayrı bir planla.
+Durum: tasarım onaylandı, kod K4 planında (25 Kasım 2026). Yerleşim ve durum kuralları: `docs/flutter/D-EKRANLAR.md` "D1 Bugün (ofis)".
 
 ## İlyas'ın kararları
 
@@ -24,11 +24,18 @@ Her karakter çizimi tek satırda dört poz içerir, soldan sağa: çalışıyor
 
 Kaba birleştirme denemesi: `docs/flutter/ofis/taslak.png` (ekran görüntülerinden, arka plan kabaca silinerek; son görsel değil).
 
+## Dışa aktarılan parçalar (`docs/flutter/ofis/parcalar/`)
+
+Figma'dan saydam zeminli PNG olarak alındı (25 Kasım). Kaynak her zaman Figma'dır; parça değişirse yeniden dışa aktarılır.
+
+- `<rol>_<poz>.png` (512 × 640): rol `arastirmaci`, `sef`, `gelistirici`, `inceleyici`; poz `calisiyor`, `bitti`, `takildi`, `bekliyor`. Dört poz aynı çizimden kesildi; masa ve sandalye her pozda aynı yerde.
+- `avatar_<rol>.png` (192 × 192): `calisiyor` pozunun baş bölgesi.
+- `oda.png` (1170 × 1400): boş oda.
+
+Figma'da saydam zeminli kopyalar: çerçeve `Ofis parçaları (dışa aktarım)` (`parça/arastirmaci` `39:5238`, `parça/sef` `39:5507`, `parça/gelistirici` `39:5803`, `parça/inceleyici` `39:6065`, `parça/oda` `39:6350`).
+
 ## Açık
 
-- Parçaların repoya aktarımı: Figma'dan SVG olarak dışa aktarılmalı (mimarın ortamı Figma indirme adreslerine ulaşamıyor; İlyas elle dışa aktarır ya da başka yol bulunur).
-- Masa yerleri: zemin ızgarasında kaç yer, hangi koordinatlar; telefonda oda mı kayar, sahne mi küçülür.
-- Konuşma balonu (son `tool` olayı) ve durum geçişlerinin hareketi.
-- Yeri: "Bugün" sekmesi (şu an boş).
-- Köprü aynı anda tek ajan çalıştırıyor; ofisin canlı durması için projeler arası paralel koşu ayrıca konuşulacak.
-- Figma çağrı sınırı (A17): 25 Kasım'da bu iş için 13 çağrı harcandı.
+- `gelistirici_bekliyor.png` pozunda yüz endişeli; İlyas isterse yeniden çizilir (tek karakterin dört pozu yeniden üretilir).
+- Köprü aynı anda tek ajan çalıştırıyor; ofiste aynı anda en çok bir karakter çalışır. Projeler arası paralel koşu ayrıca konuşulacak.
+- Yeni rol (tasarımcı ajan) gelince: dört pozluk tek çizim + `OfficeLayout.slots` içine bir satır.

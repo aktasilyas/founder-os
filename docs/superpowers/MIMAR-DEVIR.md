@@ -86,3 +86,11 @@ Dilim üç kısa plana bölündü: K1 köprü çekirdeği, K2 takım ve aşamala
 - Tasarım kararları (mimar): aşama ilerlemesi 6 parçalı çubuk; akış ham araç adları yerine insan diliyle cümleler ve ajan avatarları ("Tüm adımlar" ayrı); karar kartında belgeden özet (v1 kapsamı, ilk özellik); Bugün sekmesi = ofis sahnesi + "Senden beklenen" + aktif projeler. İnsan diliyle cümleler için köprünün ya da telefonun araç olaylarını çevirmesi gerekir (K4'te karar verilecek).
 - Eksik çerçeveler (onaydan sonra): birleştirme kararı, takıldı durumu, belge ekranı, yeni proje sayfası, Ayarlar/eşleştirme, boş ve hata durumları.
 - Sıradaki: onay → kalan çerçeveler → K4 planı (genel kontrol bulguları + yeniden tasarım + ofis). Ofis parçalarının SVG dışa aktarımı hâlâ açık (OFIS.md).
+
+## Durum (25 Kasım, 21:45): K4 planı yazıldı
+
+- İlyas D1-D4'ü onayladı ("böyle güzel"). Kalan çerçeveler çizildi: D5 birleştirme kararı `38:607`, D6 takıldı `38:1514`, D7 belge `38:1844`, D8 yeni proje `39:618`, D9 ayarlar `39:2382`, D10 tüm adımlar `39:2451`. Bunları İlyas henüz tek tek görmedi; toplu görüntü `docs/flutter/ekranlar/d/D-tumu.png`.
+- Ekran belgesi: `docs/flutter/D-EKRANLAR.md`. Ofis parçaları saydam PNG olarak repoda: `docs/flutter/ofis/parcalar/` (Figma indirme adreslerine kabuktan ulaşılamıyor; `get_screenshot` + `enableBase64Response` ile alınan dosya `/tmp` altına düşüyor, oradan kopyalanıyor).
+- K4 planı: `docs/superpowers/plans/2026-11-25-k4-yeniden-tasarim-ve-ofis.md` (7 görev). Komut İlyas'a verildi; Code yeni oturumda başlamalı.
+- Genel kontrol (K2b ve K3 raporlarının Plandan sapmalar, Sorunlar, Ertelenen, Mimara sorular bölümleri okundu; kod incelenmedi): K2b'nin `SaveWipAsync` sorusu → evet, dalda kalsın (K4 Görev 1); K3 ertelenenleri (liste yenilenmesi, `rule` kodu) K4 Görev 1 ve 4'te; K3'ün eklediği metinler D-EKRANLAR ile yeniden tanımlandı. Yeni açık konular A34-A37.
+- Sıradaki: K4 raporunu izle (golden farkları, çevrilemeyen olay metinleri). Sonra: fikir havuzunu projelere bağlama (A37), köprüyü Windows servisi yapma, tasarımcı ajan.

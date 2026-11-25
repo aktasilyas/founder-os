@@ -61,8 +61,9 @@ Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API 
 ## Dokümanlar
 - Açık konular: `docs/superpowers/ACIK-KONULAR.md`
 - Raporlar: `docs/superpowers/reports/`
-- Sıradaki plan: `docs/superpowers/plans/2026-11-25-k2b-kopru-duzeltmeleri.md` (K2b: köprü düzeltmeleri). Rapor: `docs/superpowers/reports/2026-11-25-k2b-kopru-duzeltmeleri-rapor.md`
-- Ondan sonraki plan (K2b bitmeden başlanmaz): `docs/superpowers/plans/2026-11-25-k3-mobil-kumanda.md` (K3: mobil kumanda). Ekran tarifi `docs/flutter/K3-EKRANLAR.md`, kural değişiklikleri `mobile/AGENTS.md` §15. Rapor: `docs/superpowers/reports/2026-11-25-k3-mobil-kumanda-rapor.md`
+- Sıradaki plan: `docs/superpowers/plans/2026-11-25-k4-yeniden-tasarim-ve-ofis.md` (K4: yeniden tasarım ve ofis). Ekranlar `docs/flutter/D-EKRANLAR.md` ve `docs/flutter/ekranlar/d/`, ofis parçaları `docs/flutter/ofis/parcalar/`. Rapor: `docs/superpowers/reports/2026-11-25-k4-yeniden-tasarim-ve-ofis-rapor.md`
+- K3 planı (bitti; ekranları K4'te yeniden yazılıyor): `docs/superpowers/plans/2026-11-25-k3-mobil-kumanda.md`. Rapor: `docs/superpowers/reports/2026-11-25-k3-mobil-kumanda-rapor.md`
+- K2b planı (bitti): `docs/superpowers/plans/2026-11-25-k2b-kopru-duzeltmeleri.md`. Rapor: `docs/superpowers/reports/2026-11-25-k2b-kopru-duzeltmeleri-rapor.md`
 - K2 planı (bitti): `docs/superpowers/plans/2026-11-25-k2-takim-ve-asamalar.md`. Rapor: `docs/superpowers/reports/2026-11-25-k2-takim-ve-asamalar-rapor.md`
 - K1 planı (bitti; İlyas'ın kabulü bekleniyor): `docs/superpowers/plans/2026-11-25-k1-kopru-cekirdegi.md`. Rapor: `docs/superpowers/reports/2026-11-25-k1-kopru-cekirdegi-rapor.md`
 - Yön değişikliği (25 Kasım): ajan takımı. Tasarım: `docs/superpowers/specs/2026-11-25-ajan-takimi-ilk-dilim-design.md`. Köprü kodu `bridge/` altında, kuralları `bridge/AGENTS.md`. Bu dosyadaki "yalnızca localhost", "ücretli API çağrısı yok" ve "ajanı uygulamanın başlatması" satırları dondurulmuş web uygulaması içindir; köprüye uygulanmaz

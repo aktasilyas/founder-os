@@ -2,19 +2,13 @@
 
 Bu dosyayı mimar (sohbet tarafındaki Claude) tutar. Uygulayan ajan değiştirmez; yeni bulguyu kendi raporuna yazar, mimar buraya taşır.
 
-Son güncelleme: 25 Kasım 2026, 17:50 (K2 bitti, rapor okundu)
+Son güncelleme: 25 Kasım 2026, 21:40 (K2b ve K3 bitti; K4 planı yazıldı)
 
 ## Açık
 
 | # | Konu | Kaynak | Karar |
 |---|---|---|---|
 | A12 | Fikir yakalamada kaynak alanı ve ajan komutu yok. İlk üç fikir İlyas'ın isteğiyle tek seferlik betikle eklenir ve açıklama önekiyle ("[Mimar önerisi, …]") işaretlenir | İlyas'ın isteği, 24 Kasım | Ertelendi: fikir öneren ajan bir ürün özelliği olacaksa `ideas` tablosuna kaynak alanı ve yalnızca öneri yazan bir komut tasarıma girer. Karar ilk kullanımdan sonra |
-| A17 | Figma bağlantısı ayda 20 çağrıyla sınırlı (İlyas'ın koltuğu Collab) | Mimar, 24 Kasım | Çerçeveler PNG olarak `docs/flutter/ekranlar/` altında; mimar ve uygulayan ajan oradan çalışır. A8'in son iki parçası PNG'de doğrulandı. Figma değişirse PNG'ler yeniden dışa aktarılır. Kalıcı çözüm: koltuğu Dev ya da Full yapmak |
-| A29 | Birleştirme kapısında testlerin geçtiğini kimse doğrulamıyor: inceleyici komut çalıştıramıyor, telefondaki İlyas da çalıştıramaz. K2 denemesinde Code elle koştu | K2 raporu, soru 15 | Köprü, inceleme aşamasından önce geliştirme dalında `flutter analyze` ve `flutter test`'i kendisi koşar, sonucu olay ve `cikti/dogrulama.md` olarak yazar; kırmızıysa iş `failed` olur, kapıya gelmez. K2b planı |
-| A30 | Reddedilen araç çağrıları olay akışında görünmüyor (yalnız Claude'un yerel oturum kaydında) | K2 raporu, soru 15 | Ayrıştırıcı `system/permission_denied` satırını `tool` olayı "Reddedildi: …" olarak yazar. K2b planı |
-| A31 | Köprünün attığı commit'ler makinenin kimliğiyle (`aktasilyas`) atılıyor; İlyas'ın kendi commit'lerinden ayırt edilemiyor | K2 raporu, soru 6 | Köprü her zaman "Founder OS" kimliğiyle commit atar. K2b planı |
-| A32 | Kirli ağaçta `retry` `201` dönüp yeni iş hemen düşüyor | K2 raporu, soru 11 | Uç önceden denetler, `409` ve açıklama döner. K2b planı |
-| A33 | K1'den kalma deneme kayıtları (`deneme`, `k2-surec-deneme`; biri bozuk karakterli, biri kapısız `awaitingDecision`) ve `not-defteri` telefondaki listede görünecek; silme ucu yok | K2 raporu | K2b: `DELETE /api/projects/{id}` yalnız kaydı arşivler (olaylar silinmez), klasöre dokunmaz. Klasörü İlyas siler |
 
 ## Web dondurulduğu için bekleyen (24 Kasım)
 
@@ -32,10 +26,17 @@ Web uygulamasına ara verildi. Bu konular web kodunda düzeltilmez; mobilde kar�
 | A13 | Arayüz varsayılan bileşen görünümünde kaldı: renk ve durum işareti yok, açıklama metni kısaltılmadan gri bir duvar gibi duruyor, mobilde (390 px) başlık sütunu sağdaki bilgi yüzünden daralıyor, uygulama kodunda hiç geçiş ya da hareket yok. Neden: planlar davranışı tarif etti, görünümü etmedi; tasarım skill'leri kuruluydu ama planlar çağırmadı; görsel doğrulama yapılmadı | İlyas'ın geri bildirimi ve mimarın ekran görüntüsü incelemesi, 24 Kasım | Mobil arayüz Figma'dan yazılır (A15, `TASARIM.md`) |
 | A14 | Fikir detay sayfasının yükleme metni liste sayfasınınki: "Fikirler yükleniyor…" | Ekran görüntüsü, 24 Kasım | Yok |
 
+| A34 | K3 ekranları önceki tasarım diline benzemiyor, akış ham araç adlarını gösteriyor | İlyas, 25 Kasım (telefonda kronometre koşusundan sonra) | Figma'da D bölümü çizildi ve onaylandı; K4 planı ekranları yeniden yazar |
+| A35 | Akıştaki cümleler ve karar özetleri telefonda, köprü metninden ve belge başlıklarından türetiliyor; rol dosyası biçimi değişirse özet sessizce kaybolur | Mimar, K4 planı | Kabul: özet çıkmazsa kart özetsiz çalışır. K4 Görev 7 çıkmayan belgeleri raporlar; sık oluyorsa özet köprüye (yapılandırılmış alan) taşınır |
+| A36 | Rapor dosyalarında İlyas'ın Tailscale adresi ve kullanıcı klasörü yolu açık yazıyor (K3 raporu) | Genel kontrol, 25 Kasım | Depo özel kaldıkça risk düşük (adres yalnız tailnet içinde geçerli). Depo açılırsa geçmişten temizlenmeli; Code'a raporlara adres ve kişisel yol yazmaması söylenecek |
+| A37 | Fikirler sekmesi hâlâ eski akışta ("Ajana ver", içe aktarma); fikir havuzu projelere bağlı değil | K3 kararı | K4'ten sonraki plan: fikirden "Ekibe ver", eski akışın kaldırılması |
+
 ## Kapatılan
 
 | # | Konu | Neden kapandı |
 |---|---|---|
+| A17 | Figma bağlantısı ayda 20 çağrıyla sınırlıydı (Collab koltuğu) | 25 Kasım: `whoami` koltuğu Full (pro) gösteriyor; sınır geçerli değil |
+| A29-A33 | K2 bulguları (test doğrulaması, ret olayları, commit kimliği, retry denetimi, arşivleme) | K2b'de yapıldı (rapor: bitti); gerçek koşuda `verify` aşaması çalıştı |
 | A28 | Eski sert sınırlar köprü akışında yoktu | İlyas'ın kararı (25 Kasım): köprü üçüncü aktif projeyi reddeder, gerekçeyle aşılır. K3 Görev 1. "Tek araştırma" kuralı kalktı (kuyruk aynı anda tek koşu sağlıyor). "Ret = proje durur, yeniden yazdırma yok" şimdilik böyle kalıyor |
 | A22 | Tailscale kurulumu | İlyas bilgisayara ve telefona kurdu; telefondan `/api/health` `ok` döndü (25 Kasım 18:34) |
 | A23 | Köprü sert ölünce çocuk `claude` yaşıyordu | K2 Görev 1: Windows Job Object; ölçüm 148 ms |
