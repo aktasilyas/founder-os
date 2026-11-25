@@ -11,7 +11,7 @@ public class ProjectPhasesTests
 
     private static ProjectPhase Expected(Stage stage, JobStatus status) => status switch
     {
-        JobStatus.Queued or JobStatus.Running => ProjectPhase.Working,
+        JobStatus.Queued or JobStatus.Running or JobStatus.Revised => ProjectPhase.Working,
         JobStatus.WaitingGate => ProjectPhase.AwaitingDecision,
         JobStatus.Rejected => ProjectPhase.Stopped,
         JobStatus.Failed or JobStatus.Cancelled => ProjectPhase.Failed,
@@ -40,6 +40,7 @@ public class ProjectPhasesTests
     [InlineData(Stage.Review, JobStatus.Rejected, ProjectPhase.Stopped)]
     [InlineData(Stage.Develop, JobStatus.Cancelled, ProjectPhase.Failed)]
     [InlineData(Stage.Scope, JobStatus.Approved, ProjectPhase.Working)]
+    [InlineData(Stage.Plan, JobStatus.Revised, ProjectPhase.Working)]
     public void Spot_checks(Stage stage, JobStatus status, ProjectPhase phase)
     {
         Assert.Equal(phase, ProjectPhases.Of(JobAt(stage, status)));

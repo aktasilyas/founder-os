@@ -126,7 +126,7 @@ public sealed class EventHubTests : IDisposable
         });
 
         await WaitUntil(() => hub.ProjectSubscriberCount("a") == 1);
-        var second = (await store.CreateNextAsync(first.Id, Stage.Scope, "x", default))!;
+        var second = (await store.CreateNextAsync(first.Id, new NextJob(Stage.Scope, "x"), default))!;
         hub.Publish(await store.AppendEventAsync(second.Id, "sef", EventType.Message, "4", default));
         // Aynı olay iki kez yayınlansa da bir kez gelir.
         var five = await store.AppendEventAsync(second.Id, "sef", EventType.Message, "5", default);

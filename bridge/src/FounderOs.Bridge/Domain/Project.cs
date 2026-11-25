@@ -19,7 +19,7 @@ public static class ProjectPhases
 {
     public static ProjectPhase Of(Job latest) => latest.Status switch
     {
-        JobStatus.Queued or JobStatus.Running => ProjectPhase.Working,
+        JobStatus.Queued or JobStatus.Running or JobStatus.Revised => ProjectPhase.Working,
         JobStatus.WaitingGate => ProjectPhase.AwaitingDecision,
         JobStatus.Rejected => ProjectPhase.Stopped,
         JobStatus.Failed or JobStatus.Cancelled => ProjectPhase.Failed,

@@ -2,7 +2,12 @@ using FounderOs.Bridge.Domain;
 
 namespace FounderOs.Bridge.Application;
 
-public sealed record JobPatch(string? SessionId = null, string? Result = null, string? Error = null, string? DecisionNote = null);
+public sealed record JobPatch(string? SessionId = null, string? Result = null, string? Error = null, string? DecisionNote = null,
+    RunUsage? Usage = null, QualityVerdict? Quality = null);
+
+/// <summary>Zincirdeki sonraki işin alanları. <see cref="Model"/> yalnız varsayılandan sapınca doldurulur.</summary>
+public sealed record NextJob(Stage Stage, string Input, int? FeatureSeq = null, JobReason Reason = JobReason.Initial,
+    string? Note = null, string? Branch = null, string? Model = null);
 
 public interface IJobStore
 {
@@ -44,7 +49,25 @@ public interface IJobStore
     /// Sonraki işi yalnız <paramref name="after"/> projenin son işiyse, ardından iş yoksa ve proje arşivli değilse oluşturur; aksi hâlde null.
     /// Denetim ve yazma aynı yazma transaction'ındadır.
     /// </summary>
-    Task<Job?> CreateNextAsync(Guid after, Stage stage, string input, CancellationToken ct);
+    Task<Job?> CreateNextAsync(Guid after, NextJob next, CancellationToken ct);
+
+    /// <summary>Projenin yol haritası maddeleri, Seq artan; çıkarılanlar dahil.</summary>
+    Task<IReadOnlyList<Feature>> ListFeaturesAsync(string projectId, CancellationToken ct);
+
+    /// <summary>
+    /// Projenin bütün maddelerini siler ve verilenleri Seq 1..n, Kind Feature olarak yazar (tek transaction).
+    /// Projede <c>FeatureSeq</c>'li bir iş varsa <see cref="InvalidOperationException"/> fırlatır ve hiçbir şey değişmez.
+    /// </summary>
+    Task ReplaceRoadmapAsync(string projectId, IReadOnlyList<(string Title, string Summary)> items, CancellationToken ct);
+
+    /// <summary>Yol haritasının sonuna madde ekler; Seq = en büyük + 1 (çıkarılanlar dahil, Seq yeniden kullanılmaz).</summary>
+    Task<Feature> AddFeatureAsync(string projectId, FeatureKind kind, string title, string summary, int? refSeq, CancellationToken ct);
+
+    /// <summary>
+    /// Yalnız işi olmayan ve çıkarılmamış maddeyi çıkarır (<c>dropped_at</c> yazılır); denetim ve yazma tek ifadededir.
+    /// Aksi hâlde false.
+    /// </summary>
+    Task<bool> DropFeatureAsync(string projectId, int seq, CancellationToken ct);
 
     /// <summary>Projenin bütün işlerinin olayları, <see cref="BridgeEvent.GlobalId"/> sırasıyla.</summary>
     Task<IReadOnlyList<BridgeEvent>> ReadProjectEventsAsync(string projectId, long afterGlobalId, CancellationToken ct);

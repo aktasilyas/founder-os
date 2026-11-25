@@ -100,7 +100,7 @@ public static class JobEndpoints
             return Conflict(ApiMessages.DirtyTree);
         }
         if (job.Status is not (JobStatus.Failed or JobStatus.Cancelled)
-            || await store.CreateNextAsync(id, job.Stage, job.Input, CancellationToken.None) is not { } retried)
+            || await store.CreateNextAsync(id, new NextJob(job.Stage, job.Input), CancellationToken.None) is not { } retried)
         {
             return Conflict(ApiMessages.NotRetryable);
         }

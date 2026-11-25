@@ -46,8 +46,18 @@ public sealed class SlowReadStore(IJobStore inner, Task gate) : IJobStore
 
     public Task<LastActivity?> LastActivityAsync(string projectId, CancellationToken ct) => inner.LastActivityAsync(projectId, ct);
 
-    public Task<Job?> CreateNextAsync(Guid after, Stage stage, string input, CancellationToken ct) =>
-        inner.CreateNextAsync(after, stage, input, ct);
+    public Task<Job?> CreateNextAsync(Guid after, NextJob next, CancellationToken ct) =>
+        inner.CreateNextAsync(after, next, ct);
+
+    public Task<IReadOnlyList<Feature>> ListFeaturesAsync(string projectId, CancellationToken ct) => inner.ListFeaturesAsync(projectId, ct);
+
+    public Task ReplaceRoadmapAsync(string projectId, IReadOnlyList<(string Title, string Summary)> items, CancellationToken ct) =>
+        inner.ReplaceRoadmapAsync(projectId, items, ct);
+
+    public Task<Feature> AddFeatureAsync(string projectId, FeatureKind kind, string title, string summary, int? refSeq, CancellationToken ct) =>
+        inner.AddFeatureAsync(projectId, kind, title, summary, refSeq, ct);
+
+    public Task<bool> DropFeatureAsync(string projectId, int seq, CancellationToken ct) => inner.DropFeatureAsync(projectId, seq, ct);
 
     public async Task<IReadOnlyList<BridgeEvent>> ReadProjectEventsAsync(string projectId, long afterGlobalId, CancellationToken ct)
     {

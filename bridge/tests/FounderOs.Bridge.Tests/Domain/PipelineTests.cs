@@ -19,11 +19,11 @@ public class PipelineTests
         select new object[] { s, j };
 
     [Fact]
-    public void Covers_all_48_pairs()
+    public void Covers_all_72_pairs()
     {
-        Assert.Equal(6, Enum.GetValues<Stage>().Length);
-        Assert.Equal(8, Enum.GetValues<JobStatus>().Length);
-        Assert.Equal(48, AllPairs().Count());
+        Assert.Equal(8, Enum.GetValues<Stage>().Length);
+        Assert.Equal(9, Enum.GetValues<JobStatus>().Length);
+        Assert.Equal(72, AllPairs().Count());
     }
 
     [Theory]
@@ -38,7 +38,8 @@ public class PipelineTests
     [Fact]
     public void Stage_and_status_names_are_camel_case()
     {
-        Assert.Equal(["research", "scope", "develop", "verify", "review", "merge"], Enum.GetValues<Stage>().Select(Names.Of));
+        Assert.Equal(["research", "scope", "plan", "spec", "develop", "verify", "review", "merge"], Enum.GetValues<Stage>().Select(Names.Of));
+        Assert.Equal("revised", Names.Of(JobStatus.Revised));
         Assert.Equal("done", Names.Of(JobStatus.Done));
     }
 }

@@ -352,7 +352,7 @@ public sealed class JobWorkerTests : IDisposable
             Assert.Equal(WipMessage, GitRaw.Run(dir, "log", "-1", "--format=%s", BranchOf(develop)).Trim());
             Assert.Equal(develop.Id, (await _store.ListAsync("deneme", Ct))[0].Id);
 
-            var retried = (await _store.CreateNextAsync(develop.Id, Stage.Develop, develop.Input, Ct))!;
+            var retried = (await _store.CreateNextAsync(develop.Id, new NextJob(Stage.Develop, develop.Input), Ct))!;
             _queue.Enqueue(retried.Id);
             retried = await WaitForStatus(retried.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
 
@@ -524,7 +524,7 @@ public sealed class JobWorkerTests : IDisposable
 
             // Yeniden deneme aynı aşamayı (verify) açar; testler artık geçiyor.
             testsPass = true;
-            var retried = (await _store.CreateNextAsync(verify.Id, Stage.Verify, verify.Input, Ct))!;
+            var retried = (await _store.CreateNextAsync(verify.Id, new NextJob(Stage.Verify, verify.Input), Ct))!;
             _queue.Enqueue(retried.Id);
             await WaitForLatest("sayac", Is(Stage.Review, JobStatus.WaitingGate));
             Assert.Equal(JobStatus.Done, (await _store.GetAsync(retried.Id, Ct))!.Status);
@@ -859,7 +859,7 @@ public sealed class JobWorkerTests : IDisposable
     {
         var research = await NewProject(enqueue: false);
         await Move(research, JobStatus.Running, JobStatus.Done);
-        var scope = (await _store.CreateNextAsync(research.Id, Stage.Scope, "fikir", Ct))!;
+        var scope = (await _store.CreateNextAsync(research.Id, new NextJob(Stage.Scope, "fikir"), Ct))!;
         await Move(scope, JobStatus.Running, JobStatus.WaitingGate, JobStatus.Approved);
         _runner.Lines = Samples.Lines("basit");
         _runner.Script = WriteFileInDevelop;
@@ -883,9 +883,9 @@ public sealed class JobWorkerTests : IDisposable
     {
         var research = await NewProject(enqueue: false);
         await Move(research, JobStatus.Running, JobStatus.Done);
-        var scope = (await _store.CreateNextAsync(research.Id, Stage.Scope, "fikir", Ct))!;
+        var scope = (await _store.CreateNextAsync(research.Id, new NextJob(Stage.Scope, "fikir"), Ct))!;
         await Move(scope, JobStatus.Running, JobStatus.WaitingGate, JobStatus.Approved);
-        var develop = (await _store.CreateNextAsync(scope.Id, Stage.Develop, "fikir", Ct))!;
+        var develop = (await _store.CreateNextAsync(scope.Id, new NextJob(Stage.Develop, "fikir"), Ct))!;
         await Move(develop, JobStatus.Running);
         _git.SetBranch(BranchOf(develop));
         File.WriteAllText(Path.Combine(Dir("deneme"), "yarim.dart"), "x");

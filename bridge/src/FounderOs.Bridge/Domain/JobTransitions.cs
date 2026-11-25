@@ -12,6 +12,7 @@ public static class JobTransitions
         (JobStatus.Running, JobStatus.Cancelled) => true,
         (JobStatus.WaitingGate, JobStatus.Approved) => true,
         (JobStatus.WaitingGate, JobStatus.Rejected) => true,
+        (JobStatus.WaitingGate, JobStatus.Revised) => true,
         _ => false,
     };
 }

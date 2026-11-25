@@ -4,12 +4,12 @@ namespace FounderOs.Bridge.Infrastructure;
 
 /// <summary>
 /// Şema sürümü <c>PRAGMA user_version</c> ile tutulur. K1 (v1) sürüm yazmadı: <c>user_version = 0</c> ve <c>jobs</c> tablosu
-/// varsa veritabanı v1 sayılır; v1 → v2 → v3 sırayla tek transaction'da uygulanır. Boş veritabanı doğrudan güncel sürümle
+/// varsa veritabanı v1 sayılır; v1 → v2 → v3 → v4 sırayla tek transaction'da uygulanır. Boş veritabanı doğrudan güncel sürümle
 /// kurulur. Güncel sürümde hiçbir şey yazılmaz.
 /// </summary>
 internal static class Migrations
 {
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     private const string V1ToV2 = """
         CREATE TABLE projects (
@@ -82,13 +82,61 @@ internal static class Migrations
         CREATE INDEX jobs_status_created ON jobs (status, created_at);
         """;
 
+    // v4: `plan` ve `spec` aşamaları, `revised` durumu, işe yeni sütunlar (tablo yeniden kurulur) ve yol haritası tablosu.
+    // Mevcut `develop` işlerinin dalı, K4'ün kullandığı adla doldurulur.
+    private const string V3ToV4 = """
+        CREATE TABLE jobs_v4 (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects (id),
+            stage TEXT NOT NULL CHECK (stage IN ('research', 'scope', 'plan', 'spec', 'develop', 'verify', 'review', 'merge')),
+            input TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('queued', 'running', 'waitingGate', 'approved', 'rejected', 'revised', 'failed', 'cancelled', 'done')),
+            session_id TEXT,
+            result TEXT,
+            error TEXT,
+            decision_note TEXT,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            feature_seq INTEGER,
+            reason TEXT NOT NULL DEFAULT 'initial' CHECK (reason IN ('initial', 'verifyFix', 'reviewFix', 'userFix', 'revise')),
+            note TEXT,
+            branch TEXT,
+            model TEXT,
+            usage TEXT,
+            quality TEXT
+        );
+
+        INSERT INTO jobs_v4 (rowid, id, project_id, stage, input, status, session_id, result, error, decision_note, created_at, updated_at, branch)
+        SELECT rowid, id, project_id, stage, input, status, session_id, result, error, decision_note, created_at, updated_at,
+               CASE WHEN stage = 'develop' THEN 'ozellik/' || substr(id, 1, 8) END
+        FROM jobs;
+
+        DROP TABLE jobs;
+        ALTER TABLE jobs_v4 RENAME TO jobs;
+
+        CREATE INDEX jobs_project_created ON jobs (project_id, created_at);
+        CREATE INDEX jobs_status_created ON jobs (status, created_at);
+
+        CREATE TABLE features (
+            project_id TEXT NOT NULL REFERENCES projects (id),
+            seq INTEGER NOT NULL,
+            kind TEXT NOT NULL CHECK (kind IN ('feature', 'fix', 'request')),
+            title TEXT NOT NULL,
+            summary TEXT NOT NULL,
+            ref_seq INTEGER,
+            created_at INTEGER NOT NULL,
+            dropped_at INTEGER,
+            PRIMARY KEY (project_id, seq)
+        );
+        """;
+
     public static void Apply(SqliteConnection conn, string freshSchema)
     {
         // journal_mode transaction içinde değiştirilemez.
         Execute(conn, null, "PRAGMA journal_mode = WAL");
 
         var version = Convert.ToInt32(Scalar(conn, null, "PRAGMA user_version"));
-        if (version is not (0 or 2 or CurrentVersion))
+        if (version is not (0 or 2 or 3 or CurrentVersion))
         {
             throw new InvalidOperationException(
                 version > CurrentVersion
@@ -118,7 +166,11 @@ internal static class Migrations
                 {
                     Execute(conn, tx, V1ToV2);
                 }
-                Execute(conn, tx, V2ToV3);
+                if (version < 3)
+                {
+                    Execute(conn, tx, V2ToV3);
+                }
+                Execute(conn, tx, V3ToV4);
             }
             using (var check = conn.CreateCommand())
             {

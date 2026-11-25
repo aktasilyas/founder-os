@@ -18,6 +18,13 @@ Sürüyor. Görev 1 (deneme) bitti; dur kuralı tetiklenmedi.
 - `flutter test` bir test `skip: true` iken çıkış 0, son satır `00:00 +2 ~1: All tests passed!` (planda beklenen biçim).
 - Biçimi tutmayan nokta yok; Görev 5 mimarın yanıtını beklemeden başlayabilir.
 
+### Görev 2
+- Şema v4 (`PRAGMA user_version = 4`): `jobs` yeniden kuruldu (`plan`, `spec`, `revised`; `feature_seq`, `reason`, `note`, `branch`, `model`, `usage`, `quality`), `features` tablosu eklendi, eski `develop` işlerinin dalı `ozellik/<ilk 8 hane>` ile dolduruldu. Alan modeli: `Feature`, `Features`, `Slug`, `RunUsage`, `QualityVerdict`, `NextJob`, depoda yol haritası yöntemleri; `WaitingGate → Revised` geçişi (81 çiftten 9'u izinli), `ProjectPhases.Of`: `Revised` → `Working`.
+- Kırmızı: testler yazıldıktan sonra `dotnet test -c Release` derlenmedi (10 hata: `Feature`, `FeatureKind`, `NextJob`, `Stage.Plan`, `JobStatus.Revised`, `IJobStore.CreateNextAsync` imzası). Yeşil: 516 test geçti, 0 başarısız; `dotnet format --verify-no-changes` ve `dotnet build -warnaserror -c Release` temiz.
+- `bridge-v3.db` K4 şemasıyla (v3 `Schema.sql`, `user_version 3`) üretildi, `bridge-v3-data.sql` ile yeniden kurulur: 2 proje, 6 iş, 13 olay; biri `review`/`waitingGate`. Fixture'ı Python `sqlite3` ile kurdum (köprü koduna bağlı değil).
+- Kararlar: `Slug.Of` yalnız `a-z0-9` tutar (`é` gibi diğer harfler ayraç sayılır); `ReplaceRoadmapAsync` denetimi aynı transaction'da yapar, işi olan projede istisnadan önce geri alır; `DropFeatureAsync` tek `UPDATE` (işi olmayan ve çıkarılmamış madde); çıkarılan maddenin `Seq`'i yeniden kullanılmaz; `Usage` ve `Quality` JSON (camelCase, Türkçe karakter kaçışsız) ve `TryMoveAsync` yamasında `COALESCE` ile yalnız dolu gelince yazılır.
+- Sözleşmesi değişen mevcut testler (hiçbiri silinmedi): `CreateNextAsync` çağrıları `new NextJob(stage, input)` oldu (`EventHubTests`, `JobWorkerTests`, `PipelineServiceTests`, `MigrationTests`, `SqliteJobStoreTests`, `SlowReadStore`); `JobTransitionsTests` 64/8 → 81/9; `PipelineTests` 6 aşama/8 durum → 8/9 ve aşama adları; `ProjectPhasesTests` `Revised`; `StageProfilesTests.Every_stage_has_a_profile...` `Plan` ve `Spec`'i atlıyor (profilleri Görev 3'te); `MigrationTests` sürüm 3 → 4, taze veritabanı karşılaştırmasına `features` ve `bridge-v3.db` eklendi, "yeni sürüm reddedilir" sınırı 4 → 5.
+
 ## Plandan sapmalar
 - Yok.
 

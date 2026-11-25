@@ -1,3 +1,4 @@
+using FounderOs.Bridge.Application;
 using FounderOs.Bridge.Domain;
 using FounderOs.Bridge.Tests.Support;
 using Microsoft.Data.Sqlite;
@@ -9,6 +10,8 @@ namespace FounderOs.Bridge.Tests.Infrastructure;
 /// Proje "eski-fikir", iki research işi (approved, failed), toplam 8 olay.
 /// Fixtures/bridge-v2.db: K2 şemasıyla (commit 14b06cc'deki Schema.sql, user_version 2) üretildi; içeriği Fixtures/bridge-v2-data.sql.
 /// Proje "eski-proje", bir research (done) ve bir develop (failed) işi, toplam 4 olay.
+/// Fixtures/bridge-v3.db: K4 şemasıyla (Schema.sql, user_version 3) üretildi; içeriği Fixtures/bridge-v3-data.sql.
+/// "kafe-defteri" (review/waitingGate'te) ve "bakkal-takip" (research done) projeleri, 6 iş, 13 olay.
 /// </summary>
 public sealed class MigrationTests : IDisposable
 {
@@ -73,7 +76,7 @@ public sealed class MigrationTests : IDisposable
 
         using (var conn = _db.OpenRaw())
         {
-            Assert.Equal(3, Scalar(conn, "PRAGMA user_version"));
+            Assert.Equal(4, Scalar(conn, "PRAGMA user_version"));
         }
         var jobs = await store.ListAsync("eski-fikir", Ct);
         Assert.Equal([Second, First], jobs.Select(j => j.Id));
@@ -121,7 +124,7 @@ public sealed class MigrationTests : IDisposable
         _db.CopyFixture("bridge-v1.db");
         var store = _db.CreateStore();
 
-        var next = await store.CreateNextAsync(Second, Stage.Research, "yeniden", Ct);
+        var next = await store.CreateNextAsync(Second, new NextJob(Stage.Research, "yeniden"), Ct);
 
         Assert.NotNull(next);
         Assert.Equal("eski-fikir", next!.ProjectId);
@@ -177,7 +180,8 @@ public sealed class MigrationTests : IDisposable
     [Theory]
     [InlineData("bridge-v1.db")]
     [InlineData("bridge-v2.db")]
-    public void Fresh_database_is_created_at_v3_with_the_same_shape_as_a_migrated_one(string fixture)
+    [InlineData("bridge-v3.db")]
+    public void Fresh_database_is_created_at_v4_with_the_same_shape_as_a_migrated_one(string fixture)
     {
         _db.CreateStore();
         using var migrated = new TempDb();
@@ -187,12 +191,12 @@ public sealed class MigrationTests : IDisposable
         using var fresh = _db.OpenRaw();
         using var old = migrated.OpenRaw();
 
-        Assert.Equal(3, Scalar(fresh, "PRAGMA user_version"));
-        Assert.Equal(3, Scalar(old, "PRAGMA user_version"));
+        Assert.Equal(4, Scalar(fresh, "PRAGMA user_version"));
+        Assert.Equal(4, Scalar(old, "PRAGMA user_version"));
         foreach (var sql in new[]
         {
-            "PRAGMA table_info(projects)", "PRAGMA table_info(jobs)", "PRAGMA table_info(events)",
-            "PRAGMA foreign_key_list(jobs)", "PRAGMA foreign_key_list(events)",
+            "PRAGMA table_info(projects)", "PRAGMA table_info(jobs)", "PRAGMA table_info(events)", "PRAGMA table_info(features)",
+            "PRAGMA foreign_key_list(jobs)", "PRAGMA foreign_key_list(events)", "PRAGMA foreign_key_list(features)",
             "SELECT type, name, tbl_name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name",
         })
         {
@@ -208,12 +212,12 @@ public sealed class MigrationTests : IDisposable
         using (var conn = _db.OpenRaw())
         {
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "PRAGMA user_version = 4";
+            cmd.CommandText = "PRAGMA user_version = 5";
             cmd.ExecuteNonQuery();
         }
 
         var ex = Assert.Throws<InvalidOperationException>(() => _db.CreateStore());
-        Assert.Contains("4", ex.Message);
+        Assert.Contains("5", ex.Message);
     }
 
     [Fact]
@@ -229,7 +233,7 @@ public sealed class MigrationTests : IDisposable
     }
 
     [Fact]
-    public async Task V2_database_is_migrated_to_v3_and_old_jobs_and_events_are_read()
+    public async Task V2_database_is_migrated_to_v4_and_old_jobs_and_events_are_read()
     {
         _db.CopyFixture("bridge-v2.db");
 
@@ -237,7 +241,7 @@ public sealed class MigrationTests : IDisposable
 
         using (var conn = _db.OpenRaw())
         {
-            Assert.Equal(3, Scalar(conn, "PRAGMA user_version"));
+            Assert.Equal(4, Scalar(conn, "PRAGMA user_version"));
         }
         var project = Assert.Single(await store.ListProjectsAsync(Ct));
         Assert.Equal(("eski-proje", "Eski proje", "Esnaf için veresiye defteri: ğüşıöç"), (project.Id, project.Name, project.Idea));
@@ -255,7 +259,7 @@ public sealed class MigrationTests : IDisposable
         _db.CopyFixture("bridge-v2.db");
         var store = _db.CreateStore();
 
-        var verify = await store.CreateNextAsync(Guid.Parse("44444444-4444-4444-8444-444444444444"), Stage.Verify, "fikir", Ct);
+        var verify = await store.CreateNextAsync(Guid.Parse("44444444-4444-4444-8444-444444444444"), new NextJob(Stage.Verify, "fikir"), Ct);
         Assert.Equal(Stage.Verify, verify?.Stage);
         Assert.Equal(Stage.Verify, (await store.GetAsync(verify!.Id, Ct))!.Stage);
 
@@ -273,6 +277,120 @@ public sealed class MigrationTests : IDisposable
         Assert.Equal(["events_no_delete", "events_no_update"],
             Rows(conn, "SELECT name FROM sqlite_master WHERE type = 'trigger' ORDER BY name"));
         Assert.Empty(Rows(conn, "PRAGMA foreign_key_check"));
+    }
+
+    [Fact]
+    public void V3_fixture_is_a_v3_database()
+    {
+        _db.CopyFixture("bridge-v3.db");
+        using var conn = _db.OpenRaw();
+
+        Assert.Equal(3, Scalar(conn, "PRAGMA user_version"));
+        Assert.Equal(0, Scalar(conn, "SELECT count(*) FROM sqlite_master WHERE name = 'features'"));
+        Assert.Equal(2, Scalar(conn, "SELECT count(*) FROM projects"));
+        Assert.Equal(6, Scalar(conn, "SELECT count(*) FROM jobs"));
+        Assert.Equal(13, Scalar(conn, "SELECT count(*) FROM events"));
+        Assert.Equal(1, Scalar(conn, "SELECT count(*) FROM jobs WHERE stage = 'review' AND status = 'waitingGate'"));
+    }
+
+    [Fact]
+    public async Task V3_database_is_migrated_to_v4_and_jobs_and_events_are_kept()
+    {
+        _db.CopyFixture("bridge-v3.db");
+        const string jobsSql = "SELECT rowid, id, project_id, stage, input, status, session_id, result, error, decision_note, created_at, updated_at FROM jobs ORDER BY rowid";
+        List<string> jobsBefore, eventsBefore;
+        using (var before = _db.OpenRaw())
+        {
+            jobsBefore = Rows(before, jobsSql);
+            eventsBefore = Rows(before, "SELECT rowid, * FROM events ORDER BY rowid");
+        }
+
+        var store = _db.CreateStore();
+
+        using var conn = _db.OpenRaw();
+        Assert.Equal(4, Scalar(conn, "PRAGMA user_version"));
+        Assert.Equal(jobsBefore, Rows(conn, jobsSql));
+        Assert.Equal(eventsBefore, Rows(conn, "SELECT rowid, * FROM events ORDER BY rowid"));
+        Assert.Equal(0, Scalar(conn, "SELECT count(*) FROM features"));
+        Assert.Equal(["events_no_delete", "events_no_update"],
+            Rows(conn, "SELECT name FROM sqlite_master WHERE type = 'trigger' ORDER BY name"));
+        Assert.Empty(Rows(conn, "PRAGMA foreign_key_check"));
+        Assert.Equal(2, (await store.ListProjectsAsync(Ct)).Count);
+        Assert.Equal(11, (await store.ReadProjectEventsAsync("kafe-defteri", 0, Ct)).Count);
+        Assert.Equal(2, (await store.ReadProjectEventsAsync("bakkal-takip", 0, Ct)).Count);
+    }
+
+    [Fact]
+    public async Task V3_migration_backfills_branch_for_develop_jobs_and_defaults_the_new_columns()
+    {
+        _db.CopyFixture("bridge-v3.db");
+
+        var store = _db.CreateStore();
+
+        var jobs = await store.ListAsync("kafe-defteri", Ct);
+        var develop = Assert.Single(jobs, j => j.Stage == Stage.Develop);
+        Assert.Equal("ozellik/aaaaaaa3", develop.Branch);
+        Assert.All(jobs.Where(j => j.Stage != Stage.Develop), j => Assert.Null(j.Branch));
+        Assert.All(await store.ListAsync(null, Ct), j =>
+        {
+            Assert.Equal(JobReason.Initial, j.Reason);
+            Assert.Null(j.FeatureSeq);
+            Assert.Null(j.Note);
+            Assert.Null(j.Model);
+            Assert.Null(j.Usage);
+            Assert.Null(j.Quality);
+        });
+        var review = Assert.Single(jobs, j => j.Stage == Stage.Review);
+        Assert.Equal(JobStatus.WaitingGate, review.Status);
+    }
+
+    [Fact]
+    public async Task Migrated_v3_project_waiting_at_the_merge_gate_still_continues_the_chain()
+    {
+        _db.CopyFixture("bridge-v3.db");
+        var store = _db.CreateStore();
+        var review = Guid.Parse("aaaaaaa5-5555-4555-8555-555555555555");
+
+        Assert.NotNull(await store.TryMoveAsync(review, JobStatus.WaitingGate, JobStatus.Approved, new JobPatch(), "kullanici", EventType.Gate, "Onay", Ct));
+        var merge = await store.CreateNextAsync(review, new NextJob(Stage.Merge, "fikir"), Ct);
+
+        Assert.Equal(Stage.Merge, merge?.Stage);
+    }
+
+    [Fact]
+    public void Migrated_v3_database_accepts_new_stage_status_and_reason_and_keeps_the_checks()
+    {
+        _db.CopyFixture("bridge-v3.db");
+        _db.CreateStore();
+        using var conn = _db.OpenRaw();
+
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "UPDATE jobs SET stage = 'plan', status = 'revised' WHERE id = 'aaaaaaa1-1111-4111-8111-111111111111'";
+            Assert.Equal(1, cmd.ExecuteNonQuery());
+        }
+        foreach (var bad in new[]
+        {
+            "UPDATE jobs SET stage = 'dogrulama'", "UPDATE jobs SET status = 'bitti'", "UPDATE jobs SET reason = 'baska'",
+            "INSERT INTO features (project_id, seq, kind, title, summary, created_at) VALUES ('bakkal-takip', 1, 'baska', 't', 's', 1)",
+        })
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = bad;
+            Assert.Throws<SqliteException>(() => cmd.ExecuteNonQuery());
+        }
+    }
+
+    [Fact]
+    public void Second_open_of_migrated_v3_changes_nothing()
+    {
+        _db.CopyFixture("bridge-v3.db");
+        _db.CreateStore();
+        var before = Snapshot();
+
+        _db.CreateStore();
+
+        Assert.Equal(before, Snapshot());
     }
 
     [Fact]

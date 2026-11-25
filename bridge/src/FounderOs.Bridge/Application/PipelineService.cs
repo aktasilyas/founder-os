@@ -18,7 +18,7 @@ public sealed class PipelineService(IJobStore store, JobQueue queue)
             return null;
         }
         var input = (await store.GetProjectAsync(projectId, ct))?.Idea ?? latest.Input;
-        var job = await store.CreateNextAsync(latest.Id, next, input, ct);
+        var job = await store.CreateNextAsync(latest.Id, new NextJob(next, input), ct);
         if (job is not null)
         {
             queue.Enqueue(job.Id);

@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 using FounderOs.Bridge.Application;
 using FounderOs.Bridge.Domain;
 using Microsoft.Data.Sqlite;
@@ -8,7 +9,14 @@ namespace FounderOs.Bridge.Infrastructure;
 public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
 {
     private const string JobColumns =
-        "id, project_id, stage, input, status, session_id, result, error, decision_note, created_at, updated_at";
+        "id, project_id, stage, input, status, session_id, result, error, decision_note, created_at, updated_at, " +
+        "feature_seq, reason, note, branch, model, usage, quality";
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        // Türkçe karakterler olduğu gibi saklanır (\uXXXX kaçışı yok).
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
 
     private readonly string _connectionString = new SqliteConnectionStringBuilder
     {
@@ -39,7 +47,7 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
         await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
         // K1 yolu: proje kaydı yoksa geçişteki kuralla açılır (ad = kimlik, fikir = girdi).
         await InsertProjectAsync(conn, tx, projectId, projectId, input, now, ct);
-        var job = await InsertJobAsync(conn, tx, projectId, stage, input, now, ct);
+        var job = await InsertJobAsync(conn, tx, projectId, new NextJob(stage, input), now, ct);
         await tx.CommitAsync(ct);
         return job;
     }
@@ -87,7 +95,7 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
             await tx.RollbackAsync(ct);
             return null;
         }
-        var job = await InsertJobAsync(conn, tx, id, Stage.Research, idea, now, ct);
+        var job = await InsertJobAsync(conn, tx, id, new NextJob(Stage.Research, idea), now, ct);
         if (overrideReason is not null)
         {
             await InsertEventAsync(conn, tx, job.Id, "kullanici", EventType.Status, "Sınır aşıldı: " + overrideReason, now, ct);
@@ -124,7 +132,7 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
             : null;
     }
 
-    public async Task<Job?> CreateNextAsync(Guid after, Stage stage, string input, CancellationToken ct)
+    public async Task<Job?> CreateNextAsync(Guid after, NextJob next, CancellationToken ct)
     {
         await using var conn = await OpenAsync(ct);
         // BEGIN IMMEDIATE: yazma kilidi baştan alınır; denetim ile yazma arasına başka yazıcı giremez.
@@ -162,10 +170,109 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
         {
             now = FromMs(latestCreated);
         }
-        var job = await InsertJobAsync(conn, tx, projectId, stage, input, now, ct);
+        var job = await InsertJobAsync(conn, tx, projectId, next, now, ct);
         await tx.CommitAsync(ct);
         return job;
     }
+
+    public async Task<IReadOnlyList<Feature>> ListFeaturesAsync(string projectId, CancellationToken ct)
+    {
+        await using var conn = await OpenAsync(ct);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = FeatureSelect + " WHERE project_id = $p ORDER BY seq";
+        cmd.Parameters.AddWithValue("$p", projectId);
+        var list = new List<Feature>();
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            list.Add(ReadFeature(r));
+        }
+        return list;
+    }
+
+    public async Task ReplaceRoadmapAsync(string projectId, IReadOnlyList<(string Title, string Summary)> items, CancellationToken ct)
+    {
+        var now = clock.UtcNow;
+        await using var conn = await OpenAsync(ct);
+        await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
+        await using (var check = conn.CreateCommand())
+        {
+            check.Transaction = tx;
+            check.CommandText = "SELECT EXISTS (SELECT 1 FROM jobs WHERE project_id = $p AND feature_seq IS NOT NULL)";
+            check.Parameters.AddWithValue("$p", projectId);
+            if (Convert.ToInt64(await check.ExecuteScalarAsync(ct)) != 0)
+            {
+                await tx.RollbackAsync(ct);
+                throw new InvalidOperationException("Yol haritasında işi olan madde var; harita değiştirilemez.");
+            }
+        }
+        await using (var delete = conn.CreateCommand())
+        {
+            delete.Transaction = tx;
+            delete.CommandText = "DELETE FROM features WHERE project_id = $p";
+            delete.Parameters.AddWithValue("$p", projectId);
+            await delete.ExecuteNonQueryAsync(ct);
+        }
+        for (var i = 0; i < items.Count; i++)
+        {
+            await using var insert = conn.CreateCommand();
+            insert.Transaction = tx;
+            insert.CommandText = """
+                INSERT INTO features (project_id, seq, kind, title, summary, ref_seq, created_at, dropped_at)
+                VALUES ($p, $seq, 'feature', $title, $summary, NULL, $now, NULL)
+                """;
+            insert.Parameters.AddWithValue("$p", projectId);
+            insert.Parameters.AddWithValue("$seq", i + 1);
+            insert.Parameters.AddWithValue("$title", items[i].Title);
+            insert.Parameters.AddWithValue("$summary", items[i].Summary);
+            insert.Parameters.AddWithValue("$now", now.ToUnixTimeMilliseconds());
+            await insert.ExecuteNonQueryAsync(ct);
+        }
+        await tx.CommitAsync(ct);
+    }
+
+    public async Task<Feature> AddFeatureAsync(string projectId, FeatureKind kind, string title, string summary, int? refSeq, CancellationToken ct)
+    {
+        var now = clock.UtcNow;
+        await using var conn = await OpenAsync(ct);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = $"""
+            INSERT INTO features (project_id, seq, kind, title, summary, ref_seq, created_at, dropped_at)
+            VALUES ($p, (SELECT COALESCE(MAX(seq), 0) + 1 FROM features WHERE project_id = $p), $kind, $title, $summary, $ref, $now, NULL)
+            RETURNING {FeatureColumns}
+            """;
+        cmd.Parameters.AddWithValue("$p", projectId);
+        cmd.Parameters.AddWithValue("$kind", Names.Of(kind));
+        cmd.Parameters.AddWithValue("$title", title);
+        cmd.Parameters.AddWithValue("$summary", summary);
+        cmd.Parameters.AddWithValue("$ref", (object?)refSeq ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$now", now.ToUnixTimeMilliseconds());
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        await r.ReadAsync(ct);
+        return ReadFeature(r);
+    }
+
+    public async Task<bool> DropFeatureAsync(string projectId, int seq, CancellationToken ct)
+    {
+        await using var conn = await OpenAsync(ct);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            UPDATE features SET dropped_at = $now
+            WHERE project_id = $p AND seq = $seq AND dropped_at IS NULL
+              AND NOT EXISTS (SELECT 1 FROM jobs WHERE project_id = $p AND feature_seq = $seq)
+            """;
+        cmd.Parameters.AddWithValue("$p", projectId);
+        cmd.Parameters.AddWithValue("$seq", seq);
+        cmd.Parameters.AddWithValue("$now", clock.UtcNow.ToUnixTimeMilliseconds());
+        return await cmd.ExecuteNonQueryAsync(ct) == 1;
+    }
+
+    private const string FeatureColumns = "project_id, seq, kind, title, summary, ref_seq, created_at, dropped_at";
+    private const string FeatureSelect = "SELECT " + FeatureColumns + " FROM features";
+
+    private static Feature ReadFeature(SqliteDataReader r) => new(
+        r.GetString(0), r.GetInt32(1), Names.Parse<FeatureKind>(r.GetString(2)), r.GetString(3), r.GetString(4),
+        r.IsDBNull(5) ? null : r.GetInt32(5), FromMs(r.GetInt64(6)), r.IsDBNull(7) ? null : FromMs(r.GetInt64(7)));
 
     public async Task<IReadOnlyList<BridgeEvent>> ReadProjectEventsAsync(string projectId, long afterGlobalId, CancellationToken ct)
     {
@@ -189,18 +296,25 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
     }
 
     private static async Task<Job> InsertJobAsync(SqliteConnection conn, SqliteTransaction tx,
-        string projectId, Stage stage, string input, DateTimeOffset now, CancellationToken ct)
+        string projectId, NextJob next, DateTimeOffset now, CancellationToken ct)
     {
-        var job = new Job(Guid.NewGuid(), projectId, stage, input, JobStatus.Queued, null, null, null, null, now, now);
+        var job = new Job(Guid.NewGuid(), projectId, next.Stage, next.Input, JobStatus.Queued, null, null, null, null, now, now,
+            next.FeatureSeq, next.Reason, next.Note, next.Branch, next.Model);
         await using (var cmd = conn.CreateCommand())
         {
             cmd.Transaction = tx;
-            cmd.CommandText = $"INSERT INTO jobs ({JobColumns}) VALUES ($id, $p, $stage, $input, $status, NULL, NULL, NULL, NULL, $now, $now)";
+            cmd.CommandText = $"INSERT INTO jobs ({JobColumns}) VALUES ($id, $p, $stage, $input, $status, NULL, NULL, NULL, NULL, $now, $now, " +
+                "$feature, $reason, $note, $branch, $model, NULL, NULL)";
             cmd.Parameters.AddWithValue("$id", Key(job.Id));
             cmd.Parameters.AddWithValue("$p", projectId);
-            cmd.Parameters.AddWithValue("$stage", Names.Of(stage));
-            cmd.Parameters.AddWithValue("$input", input);
+            cmd.Parameters.AddWithValue("$stage", Names.Of(next.Stage));
+            cmd.Parameters.AddWithValue("$input", next.Input);
             cmd.Parameters.AddWithValue("$status", Names.Of(JobStatus.Queued));
+            cmd.Parameters.AddWithValue("$feature", (object?)next.FeatureSeq ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$reason", Names.Of(next.Reason));
+            cmd.Parameters.AddWithValue("$note", (object?)next.Note ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$branch", (object?)next.Branch ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$model", (object?)next.Model ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$now", now.ToUnixTimeMilliseconds());
             await cmd.ExecuteNonQueryAsync(ct);
         }
@@ -266,6 +380,8 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
                     result = COALESCE($result, result),
                     error = COALESCE($error, error),
                     decision_note = COALESCE($note, decision_note),
+                    usage = COALESCE($usage, usage),
+                    quality = COALESCE($quality, quality),
                     updated_at = $now
                 WHERE id = $id AND status = $from
                 """;
@@ -276,6 +392,8 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
             cmd.Parameters.AddWithValue("$result", (object?)patch.Result ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$error", (object?)patch.Error ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$note", (object?)patch.DecisionNote ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$usage", patch.Usage is null ? DBNull.Value : JsonSerializer.Serialize(patch.Usage, Json));
+            cmd.Parameters.AddWithValue("$quality", patch.Quality is null ? DBNull.Value : JsonSerializer.Serialize(patch.Quality, Json));
             cmd.Parameters.AddWithValue("$now", now.ToUnixTimeMilliseconds());
             if (await cmd.ExecuteNonQueryAsync(ct) == 0)
             {
@@ -368,7 +486,14 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
                 r.IsDBNull(7) ? null : r.GetString(7),
                 r.IsDBNull(8) ? null : r.GetString(8),
                 FromMs(r.GetInt64(9)),
-                FromMs(r.GetInt64(10))));
+                FromMs(r.GetInt64(10)),
+                r.IsDBNull(11) ? null : r.GetInt32(11),
+                Names.Parse<JobReason>(r.GetString(12)),
+                r.IsDBNull(13) ? null : r.GetString(13),
+                r.IsDBNull(14) ? null : r.GetString(14),
+                r.IsDBNull(15) ? null : r.GetString(15),
+                r.IsDBNull(16) ? null : JsonSerializer.Deserialize<RunUsage>(r.GetString(16), Json),
+                r.IsDBNull(17) ? null : JsonSerializer.Deserialize<QualityVerdict>(r.GetString(17), Json)));
         }
         return list;
     }

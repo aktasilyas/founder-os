@@ -14,6 +14,7 @@ public class JobTransitionsTests
         (JobStatus.Running, JobStatus.Cancelled),
         (JobStatus.WaitingGate, JobStatus.Approved),
         (JobStatus.WaitingGate, JobStatus.Rejected),
+        (JobStatus.WaitingGate, JobStatus.Revised),
     ];
 
     public static IEnumerable<object[]> AllPairs() =>
@@ -22,10 +23,10 @@ public class JobTransitionsTests
         select new object[] { f, t };
 
     [Fact]
-    public void Covers_all_64_pairs_with_8_allowed()
+    public void Covers_all_81_pairs_with_9_allowed()
     {
-        Assert.Equal(64, AllPairs().Count());
-        Assert.Equal(8, AllPairs().Count(p => JobTransitions.CanMove((JobStatus)p[0], (JobStatus)p[1])));
+        Assert.Equal(81, AllPairs().Count());
+        Assert.Equal(9, AllPairs().Count(p => JobTransitions.CanMove((JobStatus)p[0], (JobStatus)p[1])));
     }
 
     [Theory]

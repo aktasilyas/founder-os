@@ -97,7 +97,7 @@ public sealed class PipelineServiceTests : IDisposable
     public async Task Chain_follows_pipeline(Stage stage, JobStatus status, Stage expected)
     {
         var first = await Finish(await NewProject(), JobStatus.Done);
-        var job = (await _store.CreateNextAsync(first.Id, stage, "fikir", Ct))!;
+        var job = (await _store.CreateNextAsync(first.Id, new NextJob(stage, "fikir"), Ct))!;
         await Finish(job, status);
 
         var next = await _pipeline.AdvanceAsync("fatura-takip", Ct);
@@ -114,7 +114,7 @@ public sealed class PipelineServiceTests : IDisposable
     public async Task Stops_where_pipeline_has_no_next(Stage stage, JobStatus status)
     {
         var first = await Finish(await NewProject(), JobStatus.Done);
-        var job = (await _store.CreateNextAsync(first.Id, stage, "fikir", Ct))!;
+        var job = (await _store.CreateNextAsync(first.Id, new NextJob(stage, "fikir"), Ct))!;
         await Finish(job, status);
 
         Assert.Null(await _pipeline.AdvanceAsync("fatura-takip", Ct));

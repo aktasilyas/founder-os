@@ -284,7 +284,7 @@ public sealed class SqliteJobStoreTests : IDisposable
         await Finish(store, job);
         Assert.True(await store.ArchiveProjectAsync("a", Ct));
 
-        Assert.Null(await store.CreateNextAsync(job.Id, Stage.Research, "1", Ct));
+        Assert.Null(await store.CreateNextAsync(job.Id, new NextJob(Stage.Research, "1"), Ct));
         Assert.Single(await store.ListAsync("a", Ct));
     }
 
@@ -309,8 +309,8 @@ public sealed class SqliteJobStoreTests : IDisposable
         var store = _db.CreateStore();
         var (_, first) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
 
-        var next = await store.CreateNextAsync(first.Id, Stage.Scope, "fikir", Ct);
-        var again = await store.CreateNextAsync(first.Id, Stage.Scope, "fikir", Ct);
+        var next = await store.CreateNextAsync(first.Id, new NextJob(Stage.Scope, "fikir"), Ct);
+        var again = await store.CreateNextAsync(first.Id, new NextJob(Stage.Scope, "fikir"), Ct);
 
         Assert.NotNull(next);
         Assert.Null(again);
@@ -328,7 +328,7 @@ public sealed class SqliteJobStoreTests : IDisposable
         var (_, first) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
 
         var results = await Task.WhenAll(Enumerable.Range(0, 8)
-            .Select(_ => Task.Run(() => store.CreateNextAsync(first.Id, Stage.Scope, "fikir", Ct))));
+            .Select(_ => Task.Run(() => store.CreateNextAsync(first.Id, new NextJob(Stage.Scope, "fikir"), Ct))));
 
         Assert.Single(results, r => r is not null);
         Assert.Equal(2, (await store.ListAsync("a", Ct)).Count);
@@ -339,10 +339,10 @@ public sealed class SqliteJobStoreTests : IDisposable
     {
         var store = _db.CreateStore();
         var (_, first) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
-        await store.CreateNextAsync(first.Id, Stage.Scope, "fikir", Ct);
+        await store.CreateNextAsync(first.Id, new NextJob(Stage.Scope, "fikir"), Ct);
 
-        Assert.Null(await store.CreateNextAsync(first.Id, Stage.Develop, "fikir", Ct));
-        Assert.Null(await store.CreateNextAsync(Guid.NewGuid(), Stage.Scope, "fikir", Ct));
+        Assert.Null(await store.CreateNextAsync(first.Id, new NextJob(Stage.Develop, "fikir"), Ct));
+        Assert.Null(await store.CreateNextAsync(Guid.NewGuid(), new NextJob(Stage.Scope, "fikir"), Ct));
         Assert.Equal(2, (await store.ListAsync("a", Ct)).Count);
     }
 
@@ -353,11 +353,11 @@ public sealed class SqliteJobStoreTests : IDisposable
         var (_, first) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
         _db.Clock.UtcNow = _db.Clock.UtcNow.AddMinutes(-5);
 
-        var next = await store.CreateNextAsync(first.Id, Stage.Scope, "fikir", Ct);
+        var next = await store.CreateNextAsync(first.Id, new NextJob(Stage.Scope, "fikir"), Ct);
 
         Assert.Equal(next!.Id, (await store.ListAsync("a", Ct))[0].Id);
-        Assert.Null(await store.CreateNextAsync(first.Id, Stage.Scope, "fikir", Ct));
-        Assert.NotNull(await store.CreateNextAsync(next.Id, Stage.Develop, "fikir", Ct));
+        Assert.Null(await store.CreateNextAsync(first.Id, new NextJob(Stage.Scope, "fikir"), Ct));
+        Assert.NotNull(await store.CreateNextAsync(next.Id, new NextJob(Stage.Develop, "fikir"), Ct));
     }
 
     [Fact]
@@ -381,7 +381,7 @@ public sealed class SqliteJobStoreTests : IDisposable
         var store = _db.CreateStore();
         var (_, first) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
         var (_, other) = (await store.CreateProjectAsync("b", "B", "başka", Ct))!.Value;
-        var second = (await store.CreateNextAsync(first.Id, Stage.Scope, "fikir", Ct))!;
+        var second = (await store.CreateNextAsync(first.Id, new NextJob(Stage.Scope, "fikir"), Ct))!;
         await store.AppendEventAsync(other.Id, "arastirmaci", EventType.Message, "b", Ct);
         var last = await store.AppendEventAsync(first.Id, "arastirmaci", EventType.Message, "geç", Ct);
 
@@ -417,5 +417,185 @@ public sealed class SqliteJobStoreTests : IDisposable
         Assert.Equal("WebSearch", activity.Text);
         Assert.Equal(Stage.Research, activity.Stage);
         Assert.Equal(toolTime, activity.Ts);
+    }
+
+    [Fact]
+    public async Task Create_next_writes_and_reads_the_new_job_fields()
+    {
+        var store = _db.CreateStore();
+        var (_, first) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
+
+        var next = await store.CreateNextAsync(first.Id,
+            new NextJob(Stage.Develop, "girdi", FeatureSeq: 3, Reason: JobReason.ReviewFix, Note: "Önce testleri düzelt", Branch: "ozellik/03-not-silme", Model: "opus"), Ct);
+
+        Assert.Equal(3, next!.FeatureSeq);
+        Assert.Equal(JobReason.ReviewFix, next.Reason);
+        Assert.Equal("Önce testleri düzelt", next.Note);
+        Assert.Equal("ozellik/03-not-silme", next.Branch);
+        Assert.Equal("opus", next.Model);
+        Assert.Null(next.Usage);
+        Assert.Null(next.Quality);
+        Assert.Equal(next, await store.GetAsync(next.Id, Ct));
+        Assert.Equal(next, (await store.ListByStatusAsync(JobStatus.Queued, Ct)).Single(j => j.Id == next.Id));
+    }
+
+    [Fact]
+    public async Task Create_next_defaults_new_fields_for_plain_next_job()
+    {
+        var store = _db.CreateStore();
+        var (_, first) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
+
+        var next = (await store.CreateNextAsync(first.Id, new NextJob(Stage.Scope, "fikir"), Ct))!;
+
+        Assert.Null(next.FeatureSeq);
+        Assert.Equal(JobReason.Initial, next.Reason);
+        Assert.Null(next.Note);
+        Assert.Null(next.Branch);
+        Assert.Null(next.Model);
+    }
+
+    [Fact]
+    public async Task Usage_and_quality_round_trip_through_a_move_with_turkish_issues()
+    {
+        var store = _db.CreateStore();
+        var job = await store.CreateAsync("a", Stage.Review, "x", Ct);
+        var usage = new RunUsage("opus", 1200, 340, 5000, 80, 0.4271m, 91234, 7);
+        var quality = new QualityVerdict(false, ["Çok büyük fark: ğüşıöç", "Test eksik"], true);
+
+        await store.TryMoveAsync(job.Id, JobStatus.Queued, JobStatus.Running, new JobPatch(), "kopru", EventType.Status, "başladı", Ct);
+        await store.TryMoveAsync(job.Id, JobStatus.Running, JobStatus.Done, new JobPatch(Usage: usage, Quality: quality), "kopru", EventType.Result, "bitti", Ct);
+
+        var read = (await store.GetAsync(job.Id, Ct))!;
+        Assert.Equal(usage, read.Usage);
+        Assert.Equal(quality.Passed, read.Quality!.Passed);
+        Assert.Equal(quality.Fixable, read.Quality.Fixable);
+        Assert.Equal(quality.Issues, read.Quality.Issues);
+    }
+
+    [Fact]
+    public async Task Move_without_usage_keeps_the_stored_usage_and_waiting_gate_can_become_revised()
+    {
+        var store = _db.CreateStore();
+        var job = await store.CreateAsync("a", Stage.Plan, "x", Ct);
+        var usage = new RunUsage(null, 1, 2, 3, 4, 0m, 5, 1);
+        await store.TryMoveAsync(job.Id, JobStatus.Queued, JobStatus.Running, new JobPatch(Usage: usage), "kopru", EventType.Status, "a", Ct);
+        await store.TryMoveAsync(job.Id, JobStatus.Running, JobStatus.WaitingGate, new JobPatch(), "mimar", EventType.Gate, "b", Ct);
+
+        var moved = await store.TryMoveAsync(job.Id, JobStatus.WaitingGate, JobStatus.Revised, new JobPatch(DecisionNote: "Üçüncü maddeyi çıkar"), "kullanici", EventType.Status, "Düzeltme istendi", Ct);
+
+        Assert.NotNull(moved);
+        var read = (await store.GetAsync(job.Id, Ct))!;
+        Assert.Equal(JobStatus.Revised, read.Status);
+        Assert.Equal(usage, read.Usage);
+        Assert.Null(read.Usage!.Model);
+    }
+
+    [Fact]
+    public async Task Roadmap_is_empty_for_a_new_project()
+    {
+        var store = _db.CreateStore();
+        await store.CreateProjectAsync("a", "A", "fikir", Ct);
+
+        Assert.Empty(await store.ListFeaturesAsync("a", Ct));
+        Assert.Empty(await store.ListFeaturesAsync("yok", Ct));
+    }
+
+    [Fact]
+    public async Task Replace_roadmap_twice_keeps_only_the_second_list()
+    {
+        var store = _db.CreateStore();
+        await store.CreateProjectAsync("a", "A", "fikir", Ct);
+
+        await store.ReplaceRoadmapAsync("a", [("Birinci", "b1"), ("İkinci", "b2"), ("Üçüncü", "b3")], Ct);
+        await store.ReplaceRoadmapAsync("a", [("Yeni ilk", "y1"), ("Yeni iki", "y2")], Ct);
+
+        var list = await store.ListFeaturesAsync("a", Ct);
+        Assert.Equal([1, 2], list.Select(f => f.Seq));
+        Assert.Equal(["Yeni ilk", "Yeni iki"], list.Select(f => f.Title));
+        Assert.Equal(["y1", "y2"], list.Select(f => f.Summary));
+        Assert.All(list, f =>
+        {
+            Assert.Equal(FeatureKind.Feature, f.Kind);
+            Assert.Equal("a", f.ProjectId);
+            Assert.Null(f.RefSeq);
+            Assert.Null(f.DroppedAt);
+            Assert.Equal(_db.Clock.UtcNow, f.CreatedAt);
+        });
+    }
+
+    [Fact]
+    public async Task Replace_roadmap_only_touches_its_own_project()
+    {
+        var store = _db.CreateStore();
+        await store.CreateProjectAsync("a", "A", "fikir", Ct);
+        await store.CreateProjectAsync("b", "B", "fikir", Ct);
+        await store.ReplaceRoadmapAsync("b", [("B maddesi", "s")], Ct);
+
+        await store.ReplaceRoadmapAsync("a", [("A maddesi", "s")], Ct);
+
+        Assert.Equal(["B maddesi"], (await store.ListFeaturesAsync("b", Ct)).Select(f => f.Title));
+    }
+
+    [Fact]
+    public async Task Replace_roadmap_throws_and_changes_nothing_when_a_job_carries_a_feature_seq()
+    {
+        var store = _db.CreateStore();
+        var (_, first) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
+        await store.ReplaceRoadmapAsync("a", [("Birinci", "b1"), ("İkinci", "b2")], Ct);
+        await store.CreateNextAsync(first.Id, new NextJob(Stage.Spec, "x", FeatureSeq: 1), Ct);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => store.ReplaceRoadmapAsync("a", [("Yeni", "y")], Ct));
+
+        Assert.Equal(["Birinci", "İkinci"], (await store.ListFeaturesAsync("a", Ct)).Select(f => f.Title));
+    }
+
+    [Fact]
+    public async Task Add_feature_takes_the_next_seq_and_keeps_kind_and_ref()
+    {
+        var store = _db.CreateStore();
+        await store.CreateProjectAsync("a", "A", "fikir", Ct);
+        await store.ReplaceRoadmapAsync("a", [("Birinci", "b1"), ("İkinci", "b2")], Ct);
+
+        var fix = await store.AddFeatureAsync("a", FeatureKind.Fix, "Çökme düzelt", "Kaydederken çöküyor", 2, Ct);
+        var request = await store.AddFeatureAsync("a", FeatureKind.Request, "Koyu tema", "İstek", null, Ct);
+
+        Assert.Equal(3, fix.Seq);
+        Assert.Equal(4, request.Seq);
+        Assert.Equal((FeatureKind.Fix, 2), (fix.Kind, fix.RefSeq));
+        Assert.Equal([1, 2, 3, 4], (await store.ListFeaturesAsync("a", Ct)).Select(f => f.Seq));
+        Assert.Equal(fix, (await store.ListFeaturesAsync("a", Ct))[2]);
+    }
+
+    [Fact]
+    public async Task Add_feature_to_an_empty_roadmap_starts_at_one_and_dropped_seqs_are_not_reused()
+    {
+        var store = _db.CreateStore();
+        await store.CreateProjectAsync("a", "A", "fikir", Ct);
+
+        var first = await store.AddFeatureAsync("a", FeatureKind.Request, "İlk", "s", null, Ct);
+        await store.DropFeatureAsync("a", 1, Ct);
+        var second = await store.AddFeatureAsync("a", FeatureKind.Request, "İkinci", "s", null, Ct);
+
+        Assert.Equal(1, first.Seq);
+        Assert.Equal(2, second.Seq);
+    }
+
+    [Fact]
+    public async Task Drop_feature_succeeds_once_for_a_pending_item_and_fails_when_it_has_a_job()
+    {
+        var store = _db.CreateStore();
+        var (_, first) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
+        await store.ReplaceRoadmapAsync("a", [("Birinci", "b1"), ("İkinci", "b2")], Ct);
+        await store.CreateNextAsync(first.Id, new NextJob(Stage.Spec, "x", FeatureSeq: 1), Ct);
+
+        Assert.True(await store.DropFeatureAsync("a", 2, Ct));
+        Assert.False(await store.DropFeatureAsync("a", 2, Ct));
+        Assert.False(await store.DropFeatureAsync("a", 1, Ct));
+        Assert.False(await store.DropFeatureAsync("a", 9, Ct));
+        Assert.False(await store.DropFeatureAsync("yok", 1, Ct));
+
+        var list = await store.ListFeaturesAsync("a", Ct);
+        Assert.Null(list[0].DroppedAt);
+        Assert.Equal(_db.Clock.UtcNow, list[1].DroppedAt);
     }
 }
