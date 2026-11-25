@@ -159,6 +159,7 @@ void main() {
       expect(find.text('En çok 2 aktif proje olabilir.'), findsOneWidget);
       expect(find.text('Not Defteri'), findsOneWidget);
       expect(find.text('Sayaç'), findsOneWidget);
+      expect(find.text(l.ruleK2Body), findsNothing);
       final override = find.widgetWithText(FilledButton, l.ruleOverride);
       expect(t.widget<FilledButton>(override).onPressed, isNull);
       expect(h.team.createCalls, hasLength(1));

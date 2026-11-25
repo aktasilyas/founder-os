@@ -180,6 +180,8 @@ void main() {
     await t.tap(find.text(l.navProjects));
     await t.pumpAndSettle();
     expect(find.text(l.bridgeUnreachableHint), findsOneWidget);
+    expect(find.textContaining('ters gitti'), findsNothing);
+    expect(find.text(l.refresh), findsNothing);
     final before = h.team.listCalls;
     h.team
       ..listFailure = null

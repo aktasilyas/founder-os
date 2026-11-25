@@ -567,7 +567,25 @@ void main() {
   });
 
   _golden('P2 · Sınır', (tester) async {
-    final h = await projectsOpen(tester);
+    final h = await projectsOpen(
+      tester,
+      projects: [
+        summary(
+          'not-defteri',
+          name: 'Not Defteri',
+          idea: 'Tek ekranlı basit bir not defteri.',
+          createdAt: _now.subtract(const Duration(hours: 5)),
+          lastEventAt: _now.subtract(const Duration(minutes: 3)),
+        ),
+        summary(
+          'sayac',
+          name: 'Sayaç',
+          idea: 'Tek ekranlı bir sayaç.',
+          createdAt: _now.subtract(const Duration(hours: 3)),
+          lastEventAt: _now.subtract(const Duration(minutes: 12)),
+        ),
+      ],
+    );
     h.team.createFailures.add(
       const Rejected(
         'En çok 2 aktif proje olabilir.',

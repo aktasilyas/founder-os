@@ -93,7 +93,6 @@ class ProjectsScreen extends ConsumerWidget {
 
   Widget _failure(BuildContext context, WidgetRef ref, Object error) {
     final l = AppLocalizations.of(context);
-    final c = AppColors.of(context);
     final failure = error is TeamException ? error.failure : null;
     switch (failure) {
       case NotConfigured():
@@ -109,22 +108,10 @@ class ProjectsScreen extends ConsumerWidget {
           onAction: () => context.go('/ayarlar'),
         );
       case Unreachable():
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            LoadFailure(
-              error: error,
-              code: 'projects',
-              onRefresh: () => _reload(ref),
-            ),
-            const SizedBox(height: AppSpacing.s),
-            Text(
-              l.bridgeUnreachableHint,
-              style: AppTextStyles.body.copyWith(color: c.textSecondary),
-            ),
-            const SizedBox(height: AppSpacing.l),
-            PrimaryButton(label: l.retry, onPressed: () => _reload(ref)),
-          ],
+        return _Message(
+          text: l.bridgeUnreachableHint,
+          action: l.retry,
+          onAction: () => _reload(ref),
         );
       default:
         return LoadFailure(

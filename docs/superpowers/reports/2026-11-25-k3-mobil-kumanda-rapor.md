@@ -51,6 +51,8 @@ Sürüyor.
 - Test desteği: `FakeTeamGateway` (`projects`, `createCalls`, `createFailures`), `test/support/team_projects.dart`, `router_location.dart` (itilen rota dahil en üstteki yol).
 - `/proje/:id` için yer tutucu rota (NotReady) `router.dart`'ta; Görev 6 gerçek ekranla değiştirir.
 
+- Görev 5 düzeltmesi (`fix(mobile-ui): projects error state and limit sheet`): ulaşılamadı durumu tek ileti + tek düğme; `showRuleSheet` `titleOverride` verilince kural gövdesini göstermez (K2 metinleri Fikirler sekmesi için aynen duruyor).
+
 ## Ekranlar: K3-EKRANLAR'dan farklar
 | Ekran | Fark | Neden |
 |---|---|---|
@@ -58,9 +60,9 @@ Sürüyor.
 | P5-eslestir (alt sayfa) | Başlık yok, yönerge metni alt sayfanın başında; kod alanı "Kod" etiketli, 6 hane ile sınırlı | eskiz yalnız yönerge, alan ve düğme sayıyor |
 | P1 Projeler | Başlık `ScreenHeader` değil düz `titleXl` (sekme ekranı, geri düğmesi yok; Ayarlar ile aynı); artı düğmesi 48×48 beyaz yuvarlak | ScreenHeader geri düğmeli |
 | P1-bos | Birincil düğme ortalı, içeriğe göre dar | tarif genişlik vermiyor |
-| P1-ulasilamadi | `LoadFailure` kendi "Yenile" düğmesini taşır; altında ipucu ve "Yeniden dene" olduğundan iki yeniden deneme düğmesi görünür; `LoadFailure` metni "Bir şey ters gitti (projects)." | tarif LoadFailure + ipucu + "Yeniden dene" diyor; LoadFailure ortak bileşen. Fazlalık sonra sadeleştirilebilir (mimar kararı) |
+| P1-ulasilamadi | Tek ileti (köprü ipucu) ve tek "Yeniden dene" düğmesi, boş durumla aynı ortalı blok; teknik "Bir şey ters gitti" metni yok (401 ve ayarsız durumlar da tek ileti + tek düğme) | denetçi geri bildirimi; tarifteki LoadFailure yalnız beklenmeyen hatalarda kaldı |
 | P2 Yeni proje | Alan etiketleri kayan etiket (Ad, Fikir); sayaç sağa yaslı | tema `InputDecoration` |
-| P2-sinir | Başlık köprü iletisi ("En çok 2 aktif proje olabilir."), gövde K2 metni ("Yeni proje için birini duraklat…"), altında adlar; düğmeler "Vazgeç" / "Gerekçeyle aş" | kural sayfası kalıbı; gövde metni tarifte yok |
+| P2-sinir | Başlık köprü iletisi ("En çok 2 aktif proje olabilir."), altında aktif proje adları; K2 gövde metni yok (köprüde duraklatma yok, yanıltıcıydı); düğmeler "Vazgeç" / "Gerekçeyle aş"; arka planda iki aktif proje listesi | K3-EKRANLAR yalnız başlık ve adları belirtiyor |
 
 ## Paketler
 | Paket | Sürüm | Neden | Lisans | Ağ |

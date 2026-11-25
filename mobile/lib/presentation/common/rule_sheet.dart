@@ -178,11 +178,14 @@ class _RuleCard extends StatelessWidget {
             titleOverride ?? ruleTitle(l, violation),
             style: AppTextStyles.titleM.copyWith(color: c.textPrimary),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            ruleBody(l, violation),
-            style: AppTextStyles.body.copyWith(color: c.textSecondary),
-          ),
+          // Köprü kendi iletisini verdiyse (titleOverride) kural gövdesi yok.
+          if (titleOverride == null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              ruleBody(l, violation),
+              style: AppTextStyles.body.copyWith(color: c.textSecondary),
+            ),
+          ],
           if (details.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.s),
             for (final name in details)
