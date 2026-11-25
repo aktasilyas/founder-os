@@ -12,7 +12,7 @@ Plan: `docs/superpowers/plans/2026-11-25-k2-takim-ve-asamalar.md`
 - Görev 2 (aşamalar, proje kaydı ve şema v2). Commit'ler: `d30bcc9` `feat(bridge): stages, projects and schema v2 migration`; `672079b` `test(bridge): add v1 database fixture` (ilk commit'te `bridge/.gitignore`'daki `*.db` kuralı test verisini dışarıda bırakmıştı; `!tests/FounderOs.Bridge.Tests/Fixtures/*.db` istisnası eklendi); rapor `3ff3d0d`.
 - Görev 3 (git istemcisi ve proje iskeleti). Commit `d49dd3c` `feat(bridge): git client and project scaffolder`; rapor `f80ca83`.
 - Görev 4 (aşama işçisi ve zincir). Commit `b5cf284` `feat(bridge): staged worker and pipeline chaining`; rapor `4e7ca70`.
-- Son biten: Görev 5 (proje API'si). Commit `<GOREV5>` `feat(bridge): project api, project event stream and retry` (kod, testler, rapor); hash bu satıra ayrı bir rapor commit'iyle yazıldı.
+- Son biten: Görev 5 (proje API'si). Commit `c256615` `feat(bridge): project api, project event stream and retry` (kod, testler, rapor); hash bu satıra ayrı bir rapor commit'iyle yazıldı.
 - Sıradaki: Görev 6 (gerçek uçtan uca koşu, `bridge/README.md`). README hâlâ K1 uçlarını (`POST /api/jobs`) anlatıyor; Görev 6 güncelleyecek.
 - Yarım kalan: yok.
 
