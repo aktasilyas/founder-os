@@ -23,7 +23,7 @@ Plan: `docs/superpowers/plans/2026-11-25-k1-kopru-cekirdegi.md`
 - Paket: `Microsoft.Data.Sqlite` 8.0.11 (onaylı listede; MIT; SQLite deposu için).
 - Görev 5:
   - `ClaudeCliRunner` ortamdan iki `ANTHROPIC_*` değişkeni yerine bütün `ANTHROPIC_*`, `CLAUDE_CODE_*` ve `CLAUDECODE` değişkenlerini çıkarır (Görev 1'deki neden: köprü bir Claude oturumunun içinden başlatılırsa ana oturumun `ANTHROPIC_BASE_URL` gibi değişkenleri çocuk koşuyu bozar).
-  - `Bridge__ClaudePath` varsayılanı `claude`: PATH'te önce `claude.exe`, sonra `claude.cmd` aranır; npm `claude.cmd` bulunursa yanındaki `node_modules\@anthropic-ai\claude-codein\claude.exe` doğrudan başlatılır.
+  - `Bridge__ClaudePath` varsayılanı `claude`: PATH'te önce `claude.exe`, sonra `claude.cmd` aranır; npm `claude.cmd` bulunursa yanındaki `node_modules\@anthropic-ai\claude-code\bin\claude.exe` doğrudan başlatılır.
   - İstem = fikir metninin kendisi (ek sarmalama yok); rol talimatları sistem istemi dosyasında. Sistem istemi dosyası koşudan sonra silinir.
   - Çıkış kodu 0 değil ama sonuç satırı hatasızsa: "Koşu hata koduyla bitti (çıkış kodu N)." (planda bu durum tanımlı değildi). `is_error` sonucu çıkış kodu 0 olsa da `Failed`.
   - Koşu başlatılamazsa (ör. `claude` bulunamadı): `Failed`, "Koşu başlatılamadı: <istisna iletisi>".
