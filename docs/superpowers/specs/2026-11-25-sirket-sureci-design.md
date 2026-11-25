@@ -25,7 +25,7 @@ Mağazaya yükleme, sosyal medya ve video bu tanımın dışında, sonraki adım
 | Araştırmacı | pazar araştırması | `cikti/arastirma.md` | okuma, web |
 | Şef | ürün yöneticisi | `cikti/kapsam.md`: ne yapılacak, ne yapılmayacak, kime | okuma, web |
 | Mimar (yeni) | teknik lider | `cikti/mimari.md` (teknik kararlar), `cikti/yol-haritasi.md` (sıralı özellik listesi), her iş için `cikti/ozellikler/<no>-<ad>/gorev.md` (görev tanımı, kabul ölçütleri, dokunulacak yerler); işin geliştirme özeti, doğrulama ve inceleme raporu da aynı klasörde durur | okuma |
-| Tasarımcı (yeni, K6) | ürün tasarımcısı | `cikti/tasarim.md` (yön: renk, yazı, bileşenler), özellik başına ekran tarifi; denenirse Figma çerçeveleri | okuma, web; Figma yalnız bu rolde ve denendikten sonra |
+| Tasarımcı (yeni, K6) | ürün tasarımcısı | `cikti/tasarim.md` (yön: renk, yazı, bileşenler), özellik başına ekran tarifi; denenirse Figma çerçeveleri | okuma; Figma ve isteğe bağlı Stitch yalnız bu rolde ve denendikten sonra; web yok (kurallar: `2026-11-26-ekip-ve-tasarimci-design.md`) |
 | Geliştirici | yazılımcı | kod ve testler, `cikti/gelistirme.md` | okuma, yazma, `flutter`/`dart` |
 | İnceleyici | kod inceleme | `cikti/inceleme.md` | okuma |
 | Köprü (ajan değil) | CI ve sürüm yönetimi | doğrulama raporu, git işlemleri, birleştirme, sürüm derlemesi | — |
@@ -78,7 +78,7 @@ Ajanlar koşular arasında bir şey hatırlamaz; bağlam projedeki belgelerle ta
 | Geliştirici | orta (`sonnet`); aynı özellikte ikinci düzeltme turunda en güçlü | hacmin çoğu burada; zorlandığında yükseltmek her zaman güçlü modelden ucuz | görev tanımı, ekran tarifi, mimari |
 | İnceleyici | en güçlü (`opus`) | bağımsız göz; girdi küçük (fark ve görev tanımı) | görev tanımı, fark, geliştirme özeti |
 
-Model adları Claude Code'un takma adlarıdır; hangilerinin İlyas'ın planında ve makinesinde çalıştığı K5'in ilk görevinde denenir. Model, rol başına köprü ayarıdır; İlyas telefondan değiştirmez, mimar (sohbet) ölçüme bakarak ayarlar.
+Model adları Claude Code'un takma adlarıdır; hangilerinin İlyas'ın planında ve makinesinde çalıştığı K5'in ilk görevinde denenir. Model K5'te rol başına köprü ayarıdır. K6'dan itibaren çalışan başına telefondan değişir (`2026-11-26-ekip-ve-tasarimci-design.md`; 26 Kasım kararı, önceki "İlyas telefondan değiştirmez" cümlesinin yerini alır).
 
 Ek önlemler:
 
@@ -118,7 +118,7 @@ Beş özellikli bir uygulamada sorunsuz akışta İlyas üç karar verir: kapsam
 | K4 (bitti, 25 Kasım) | yeniden tasarım, ofis | ekranlar ve ofis telefonda |
 | K5 (köprü) | mimar rolü, yol haritası, özellik döngüsü, düzeltme turları, kendiliğinden birleştirme, "düzelt" kapı seçeneği, istek ve düzeltme ekleme, rol başına model, token ölçümü. Plan: `docs/superpowers/plans/2026-11-26-k5-sirket-sureci-kopru.md` | çok özellikli bir uygulama köprüde baştan sona yürür |
 | K5b (telefon) | plan kapısı ve yol haritası ekranı, "düzelt", düzeltme iste, kalite eşiği nedenleri, harcama görünümü, K4 cihaz kusurları; önce Figma | aynı akış telefondan yönetilir |
-| K6 | proje açarken tasarım yönü ve örnek görsel, tasarımcı rolü, ekran tarifleri, Figma denemesi | tasarım İlyas'ın yönüyle çıkar |
+| K6 | ekip yönetimi (katalog, çalışan ekleme, isim, ayarlar, dinamik ofis) ve tasarımcı: proje açarken tasarım yönü ve örnek görsel, ekran tarifleri, Figma ve isteğe bağlı Stitch. Tasarım: `2026-11-26-ekip-ve-tasarimci-design.md` (onay ve makinede deneme bekliyor) | ekip telefondan yönetilir, tasarım İlyas'ın yönüyle çıkar |
 | K7 | sürüm aşaması, fikir havuzunun projelere bağlanması, eski akışın kaldırılması, köprünün Windows servisi olması | "bitti" denemesi yapılır |
 | sonra | mağaza yükleme, sosyal medya, video, bulut | — |
 

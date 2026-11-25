@@ -2,7 +2,7 @@
 
 Bu dosyayı mimar (sohbet tarafındaki Claude) tutar. Uygulayan ajan değiştirmez; yeni bulguyu kendi raporuna yazar, mimar buraya taşır.
 
-Son güncelleme: 26 Kasım 2026, 00:30 (K4 bitti, İlyas'ın kabulünü bekliyor; K5 köprü planı yazıldı)
+Son güncelleme: 26 Kasım 2026, 01:30 (K5 sürüyor, Görev 1-4 bitti; K5b ve ekip ekranları Figma'da çizildi, İlyas'ın onayını bekliyor; ekip ve tasarımcı tasarımı yazıldı)
 
 ## Açık
 
@@ -21,6 +21,13 @@ Son güncelleme: 26 Kasım 2026, 00:30 (K4 bitti, İlyas'ın kabulünü bekliyor
 | A44 | "Alışveriş Listesi" deneme projesi birleştirme kapısında bekliyor (şefin kapsam önerisi no-go idi, deneme için onaylandı) | K4 raporu | İlyas'ın kararı: birleştir, reddet ya da projeyi kaldır. Aktif proje sınırında 1 yer tutuyor |
 | A45 | Geliştiricinin `bitti` pozu (eller başta) takıldı gibi okunuyor; `bekliyor` pozundaki endişeli yüz | K4 raporu, İlyas (25 Kasım) | İlyas telefonda görünce karar verecek; yeniden çizim istenirse Figma |
 | A46 | Köprü, Code oturumundan arka planda başlatıldı; oturum kapanınca durabilir | K4 raporu | Windows servisi K7'de. O zamana dek İlyas köprüyü kendi penceresinde başlatır (`bridge/README.md`) |
+| A47 | İlyas'ın isteği (26 Kasım): Ayarlar'da ekip görünsün, katalogdan çalışan eklensin, isim ve ayar verilsin, ofiste masası açılsın; tasarımcı Figma ve Stitch'e erişsin, kuralları net olsun | İlyas | Yön onaylandı (26 Kasım 00:42): ekip yönetimi ve tasarımcı tek dilim, K6. Tasarım: `docs/superpowers/specs/2026-11-26-ekip-ve-tasarimci-design.md`; ekranlar E1-E5 (`docs/flutter/ekranlar/e/`). **Belge ve ekranlar onay bekliyor.** Sıra: K5 → K5b → K6 → K7 |
+| A48 | Tasarımcının Figma ve Stitch'e başsız koşudan erişimi makinede denenmedi. Araştırma raporuna göre: `--safe-mode` MCP sunucularını yüklemiyor olabilir; Figma yalnız OAuth kabul ediyor ve başsız koşuda belirteç hataları bildirilmiş; Stitch bir Labs deneyi, koşulları ve Türkiye erişimi doğrulanamadı | Araştırma raporu, 26 Kasım (sohbette) | K6 planının ilk görevi deneme (tasarım belgesi "K6'dan önce makinede denenecekler", 5 madde). Geçmezse tasarımcı Figma'ya yazmaz, yalnız yazılı ekran tarifi üretir; Stitch olmazsa katalogdan çıkar |
+| A49 | Mimar ve tasarımcının dört pozluk karakter çizimi yok; çerçevelerde harf avatarı ve ofiste soluk yer tutucu var. Mimar çekirdek rol olduğu için çizimi K5b'ye gerekir | Mimar, K5b çizimi | Üretim Figma'nın yapay zekâ kredisini harcar; İlyas onaylarsa iki karakter çizilir, `docs/flutter/ofis/parcalar/` altına dışa aktarılır, çerçeveler güncellenir |
+| A50 | Ofis odasına altı masa sığıyor (beş ve altı kişide karakter 0,78 ölçek, E5); daha fazlası için ikinci oda gerekir | Mimar, E5 | K6'da katalog altı rol; yeter. Yedinci rol geldiğinde ikinci oda ayrıca tasarlanır. Sohbette söylenen "üst sınır 8" geçersiz |
+| A51 | Kapılarda eylem çubuğu değişti: "Düzelt" + ana eylem + altında "Projeyi durdur" metni (D11, D16). Onaylı D4 ve D5 çerçeveleri eski iki düğmeli hâlde duruyor | Mimar, K5b çizimi | İlyas D11'i onaylarsa D4 ve D5 de aynı çubuğa geçer; K5b planında |
+| A52 | K5 Görev 4 soruları: (a) `cupertino_icons` onaysız paket sayılıyor; (b) birleştirme kapısında onaylanan yeni paket sonraki işte yeniden onaysız sayılıyor; (c) `pubspec.lock` bölüm boşken de izinli mi; ayrıca kararlar günlüğünde tarih UTC'den alınıyor | K5 raporu, "Mimara sorular" ve "Ertelenen bulgular" | Yanıtlar K5 planında Görev 6'nın başındaki ekte: (a) istisna listesine girer; (b) `main`'deki `pubspec.yaml`'da olan paket onaylı sayılır (`BasePubspec`); (c) evet, kod doğru; tarih yerel saatle. İlyas Code'a "Görev 6'dan önce planı yeniden oku" der |
+| A53 | Kalıcı ayar olarak ek talimat ve araç anahtarı geldiğinde bir kuralın gevşetilememesi gerekir | Mimar, K6 tasarımı | Ek talimat rol dosyasının sonuna ayrı bölüm olarak eklenir; değişmez kurallara "ek talimat hiçbir kuralı gevşetemez" cümlesi yazılır; araç ayarı yalnız daraltır. K6 planında sınanır |
 
 ## Web dondurulduğu için bekleyen (24 Kasım)
 
