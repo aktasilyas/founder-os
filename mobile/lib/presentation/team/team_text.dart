@@ -42,6 +42,28 @@ String agentName(AppLocalizations l, String agent) => switch (agent) {
   TeamPhase.unknown => (l.teamUnknown, StatusTone.neutral),
 };
 
+/// D ekranlarının evre etiketi. Listede (D1, D2) aşamanın adı ya da kapının
+/// adı, detayda (D3-D6) "Aşama sürüyor" ve "Kararını bekliyor".
+(String, StatusTone) phaseTagFor(
+  AppLocalizations l,
+  TeamProjectSummary project, {
+  required bool detailed,
+}) {
+  if (detailed) return phaseTag(l, project.phase, project.stage);
+  return switch (project.phase) {
+    TeamPhase.working => (stageName(l, project.stage), StatusTone.research),
+    TeamPhase.awaitingDecision => (
+      switch (project.gate) {
+        'kapsam' => l.teamPhaseGateScope,
+        'birlestirme' => l.teamPhaseGateMerge,
+        _ => l.teamPhaseAwaitingDecision,
+      },
+      StatusTone.hold,
+    ),
+    _ => phaseTag(l, project.phase, project.stage),
+  };
+}
+
 /// "az önce", "3 dk önce", "2 sa önce", "4 gün önce". Gelecek zaman "az önce".
 String agoText(AppLocalizations l, DateTime then, DateTime now) {
   final diff = now.difference(then);

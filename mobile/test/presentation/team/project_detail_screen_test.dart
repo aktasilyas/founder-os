@@ -393,7 +393,6 @@ void main() {
         ],
       ),
     );
-    expect(find.text(l.teamMemberRejected), findsNothing);
     expect(find.text(l.teamPhaseStopped), findsOneWidget);
     expect(find.text(l.gateApprove), findsNothing);
     await h.dispose(t);

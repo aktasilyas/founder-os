@@ -1267,10 +1267,6 @@
   "@teamMemberFailed": {
     "description": "Takım kartı: rolün işi düştü."
   },
-  "teamMemberRejected": "reddedildi",
-  "@teamMemberRejected": {
-    "description": "Takım kartı: rolün kapısı reddedildi."
-  },
   "gateReadDocument": "Belgeyi oku",
   "@gateReadDocument": {
     "description": "Karar kartı: belgeyi P4'te aç."
@@ -1382,6 +1378,280 @@
     "description": "Birleştirme kapısı: belgedeki Hüküm satırı.",
     "placeholders": {
       "value": {
+        "type": "String"
+      }
+    }
+  },
+  "activityWebSearch": "Web'de arama yaptı: {query}",
+  "@activityWebSearch": {
+    "description": "İnsan diliyle etkinlik (geçmiş zaman): WebSearch.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "activityWebSearchNow": "Web'de arama yapıyor: {query}",
+  "@activityWebSearchNow": {
+    "description": "İnsan diliyle etkinlik (şimdiki zaman): WebSearch.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "activityWebFetch": "Sayfa okudu: {domain}",
+  "@activityWebFetch": {
+    "description": "İnsan diliyle etkinlik (geçmiş zaman): WebFetch.",
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "activityWebFetchNow": "Sayfa okuyor: {domain}",
+  "@activityWebFetchNow": {
+    "description": "İnsan diliyle etkinlik (şimdiki zaman): WebFetch.",
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "activityFileRead": "{file} dosyasını okudu",
+  "@activityFileRead": {
+    "description": "İnsan diliyle etkinlik (geçmiş zaman): FileRead.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "activityFileReadNow": "{file} dosyasını okuyor",
+  "@activityFileReadNow": {
+    "description": "İnsan diliyle etkinlik (şimdiki zaman): FileRead.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "activityFileWrite": "{file} dosyasını yazdı",
+  "@activityFileWrite": {
+    "description": "İnsan diliyle etkinlik (geçmiş zaman): FileWrite.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "activityFileWriteNow": "{file} dosyasını yazıyor",
+  "@activityFileWriteNow": {
+    "description": "İnsan diliyle etkinlik (şimdiki zaman): FileWrite.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "activityFileEdit": "{file} dosyasını düzenledi",
+  "@activityFileEdit": {
+    "description": "İnsan diliyle etkinlik (geçmiş zaman): FileEdit.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "activityFileEditNow": "{file} dosyasını düzenliyor",
+  "@activityFileEditNow": {
+    "description": "İnsan diliyle etkinlik (şimdiki zaman): FileEdit.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "activityFileSearch": "Dosyalarda arama yaptı",
+  "@activityFileSearch": {
+    "description": "İnsan diliyle etkinlik (geçmiş zaman): FileSearch."
+  },
+  "activityFileSearchNow": "Dosyalarda arama yapıyor",
+  "@activityFileSearchNow": {
+    "description": "İnsan diliyle etkinlik (şimdiki zaman): FileSearch."
+  },
+  "activityTestsRun": "Testleri çalıştırdı",
+  "@activityTestsRun": {
+    "description": "İnsan diliyle etkinlik (geçmiş zaman): TestsRun."
+  },
+  "activityTestsRunNow": "Testleri çalıştırıyor",
+  "@activityTestsRunNow": {
+    "description": "İnsan diliyle etkinlik (şimdiki zaman): TestsRun."
+  },
+  "activityAnalyzeRun": "Kodu denetledi",
+  "@activityAnalyzeRun": {
+    "description": "İnsan diliyle etkinlik (geçmiş zaman): AnalyzeRun."
+  },
+  "activityAnalyzeRunNow": "Kodu denetliyor",
+  "@activityAnalyzeRunNow": {
+    "description": "İnsan diliyle etkinlik (şimdiki zaman): AnalyzeRun."
+  },
+  "activityProjectCreated": "Flutter projesini kurdu",
+  "@activityProjectCreated": {
+    "description": "İnsan diliyle etkinlik (geçmiş zaman): ProjectCreated."
+  },
+  "activityProjectCreatedNow": "Flutter projesini kuruyor",
+  "@activityProjectCreatedNow": {
+    "description": "İnsan diliyle etkinlik (şimdiki zaman): ProjectCreated."
+  },
+  "activityPackagesFetched": "Paketleri indirdi",
+  "@activityPackagesFetched": {
+    "description": "İnsan diliyle etkinlik (geçmiş zaman): PackagesFetched."
+  },
+  "activityPackagesFetchedNow": "Paketleri indiriyor",
+  "@activityPackagesFetchedNow": {
+    "description": "İnsan diliyle etkinlik (şimdiki zaman): PackagesFetched."
+  },
+  "activityCodeFormatted": "Kodu biçimlendirdi",
+  "@activityCodeFormatted": {
+    "description": "İnsan diliyle etkinlik (geçmiş zaman): CodeFormatted."
+  },
+  "activityCodeFormattedNow": "Kodu biçimlendiriyor",
+  "@activityCodeFormattedNow": {
+    "description": "İnsan diliyle etkinlik (şimdiki zaman): CodeFormatted."
+  },
+  "activityCommandRun": "Komut çalıştırdı: {command}",
+  "@activityCommandRun": {
+    "description": "İnsan diliyle etkinlik (geçmiş zaman): CommandRun.",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "activityCommandRunNow": "Komut çalıştırıyor: {command}",
+  "@activityCommandRunNow": {
+    "description": "İnsan diliyle etkinlik (şimdiki zaman): CommandRun.",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "activityDenied": "Bir komut reddedildi: {tool}",
+  "@activityDenied": {
+    "description": "Etkinlik: reddedilen araç (soluk gösterilir).",
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
+  "activityTestsPassed": "Testler geçti",
+  "@activityTestsPassed": {
+    "description": "Etkinlik: köprünün doğrulama satırı."
+  },
+  "activityTestsFailed": "Testler başarısız",
+  "@activityTestsFailed": {
+    "description": "Etkinlik: köprünün doğrulama satırı."
+  },
+  "activityAnalyzePassed": "Kod denetimi temiz",
+  "@activityAnalyzePassed": {
+    "description": "Etkinlik: köprünün doğrulama satırı."
+  },
+  "activityAnalyzeFailed": "Kod denetimi başarısız",
+  "@activityAnalyzeFailed": {
+    "description": "Etkinlik: köprünün doğrulama satırı."
+  },
+  "activityResearchFinished": "Araştırmayı bitirdi",
+  "@activityResearchFinished": {
+    "description": "Etkinlik: araştırma aşaması bitti."
+  },
+  "activityScopeFinished": "Kapsamı yazdı",
+  "@activityScopeFinished": {
+    "description": "Etkinlik: kapsam aşaması bitti."
+  },
+  "activityDevelopFinished": "Geliştirmeyi bitirdi",
+  "@activityDevelopFinished": {
+    "description": "Etkinlik: geliştirme aşaması bitti."
+  },
+  "activityReviewFinished": "İncelemeyi bitirdi",
+  "@activityReviewFinished": {
+    "description": "Etkinlik: inceleme aşaması bitti."
+  },
+  "activityAwaitingScope": "Kararını bekliyor: kapsam",
+  "@activityAwaitingScope": {
+    "description": "Etkinlik: kapsam kapısı açıldı."
+  },
+  "activityAwaitingMerge": "Kararını bekliyor: birleştirme",
+  "@activityAwaitingMerge": {
+    "description": "Etkinlik: birleştirme kapısı açıldı."
+  },
+  "activityApprovedScope": "Kapsamı onayladın",
+  "@activityApprovedScope": {
+    "description": "Etkinlik: kullanıcı kapsamı onayladı."
+  },
+  "activityApprovedMerge": "Birleştirmeyi onayladın",
+  "@activityApprovedMerge": {
+    "description": "Etkinlik: kullanıcı birleştirmeyi onayladı."
+  },
+  "activityRejectedScope": "Kapsamı reddettin",
+  "@activityRejectedScope": {
+    "description": "Etkinlik: kullanıcı kapsamı reddetti."
+  },
+  "activityRejectedMerge": "Birleştirmeyi reddettin",
+  "@activityRejectedMerge": {
+    "description": "Etkinlik: kullanıcı birleştirmeyi reddetti."
+  },
+  "activityTruncated": "{command}…",
+  "@activityTruncated": {
+    "description": "Kısaltılmış olabilecek komut metninin sonuna üç nokta.",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "activityWithRole": "{role} {sentence}",
+  "@activityWithRole": {
+    "description": "Etkinlik cümlesinin önüne rolün adı.",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "sentence": {
+        "type": "String"
+      }
+    }
+  },
+  "teamPhaseGateScope": "Kapsam kararı",
+  "@teamPhaseGateScope": {
+    "description": "Liste etiketi: kapsam kapısı bekliyor."
+  },
+  "teamPhaseGateMerge": "Birleştirme kararı",
+  "@teamPhaseGateMerge": {
+    "description": "Liste etiketi: birleştirme kapısı bekliyor."
+  },
+  "teamStageCaption": "{n}/6 · {stage}",
+  "@teamStageCaption": {
+    "description": "Aşama çubuğunun altındaki yazı.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "teamStageSemantics": "Aşama {n}/6: {stage}",
+  "@teamStageSemantics": {
+    "description": "Aşama çubuğu ekran okuyucu etiketi.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "stage": {
         "type": "String"
       }
     }

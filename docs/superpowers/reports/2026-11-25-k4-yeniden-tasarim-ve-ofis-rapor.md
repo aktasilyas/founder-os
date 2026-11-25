@@ -4,8 +4,8 @@
 Sürüyor.
 
 ## Kaldığı yer
-- Son biten görev: Görev 2 (saf türetmeler); commit'i `feat(mobile-domain): activity text, document summaries, stage progress, office state`.
-- Sıradaki görev: Görev 3 (varlıklar ve ortak parçalar).
+- Son biten görev: Görev 3 (varlıklar ve ortak parçalar); commit'i `feat(mobile-ui): office assets, agent avatar, stage segments, activity sentences`.
+- Sıradaki görev: Görev 4.
 - Yarım kalan iş: yok.
 
 ## Görev notları
@@ -32,6 +32,19 @@ Sürüyor.
 - `MemberState` yeniden biçimlendi: `done, working, queued, stuck, awaitingYou`. `rejected` → `done`, `waitingGate` → `awaitingYou`, `failed`/`cancelled` → `stuck`, iş yok ve `queued` → `queued`. `lastJobOfStage` (eski `_lastJob`) `team_board.dart`'tan açıldı. Sunum yalnız derlensin diye uyarlandı (`awaitingYou` K3'teki gibi tamam simgesi); Görev 5 bu widget'ı yeniden yazar.
 - Değiştirilen test (silinen yok): `team_board_test` durum adları ve iki beklenti (kapıda bekleyen `awaitingYou`, reddedilen `done`); `project_detail_screen_test` "reddedilen kapı" testi artık "reddedildi" etiketini beklemez (`findsNothing`), çünkü reddedilen rol `done` sayılıyor. `teamMemberRejected` l10n anahtarı kullanılmaz kaldı; Görev 3/5 temizler.
 - İnceleme düzeltmeleri (aynı görevde, önce kırmızı 4 test): çitli kod bloğundaki `#` satırı başlık sayılmaz (çit satırları ve bloğun içi bölümde düz satırdır), büyük/küçük karşılaştırmada `I`, `İ`, `ı` hepsi `i` sayılır, `commandRun` argümanı boşluk daraltıldıktan sonra 40 karakter alınır.
+
+### Görev 3
+- Kırmızı: dört yeni test dosyası (`activity_l10n`, `agent_avatar`, `stage_segments`, `phase_tag`) olmayan kütüphaneler yüzünden yüklenemedi (4 dosya "loading" hatası).
+- Yeşil: `flutter test` 781 geçti, 0 başarısız; `dart format`, `flutter analyze` (0), `tool/audit.sh` (temiz), `flutter build apk --debug` temiz. Golden `test/goldens/D-parcalar.png` (`office_parts_golden_test.dart`) üretildi ve görüldü: yedi ajan x dört boyut + soluk, beş evrede aşama çubuğu, beş etiket (liste ve detay).
+- Varlıklar: `docs/flutter/ofis/parcalar/` içindeki 21 PNG değiştirilmeden `mobile/assets/office/` altına kopyalandı; `pubspec.yaml` `assets/office/` eklendi.
+- `AgentAvatar`: görsel `ResizeImage` ile cihaz yoğunluğuna göre küçültülüyor; yüklenemezse (`errorBuilder`) baş harfe düşer, zemin rengi korunur. Ölçüler (`AppStageBar`, `AppAvatar`) `app_metrics.dart`'a eklendi; yeni renk ya da yazı stili yok.
+- Kullanıcı baş harfleri: Fikirler ekranında profil dairesi yok (kodda "Ad M1'de hep boş: avatar yok" notu), paylaşılacak bir kaynak bulunamadı. `AgentAvatar` isteğe bağlı `userInitials` alır; verilmezse "Sen" adının ilk harfi ("S"). Fikirler kodu değiştirilmedi.
+- `StageSegments` `showCaption` bayrağı ekledi (yazı kartın alt satırında ayrıca verilecekse kapatılır; D2 için); varsayılan açık. Bilinmeyen evre `working` gibi çizilir (Görev 2 ile aynı).
+- `PhaseTag` + `phaseTagFor` (`team_text.dart`): listede aşama adı ya da "Kapsam kararı"/"Birleştirme kararı" (kapı bilinmiyorsa "Kararını bekliyor"), detayda mevcut `phaseTag`.
+- `activitySentence`: `role` verilirse cümlenin ilk harfi Türkçe kurallarla küçülür (`I`→`ı`, `İ`→`i`); cümle dosya adıyla başlıyorsa (okudu/yazdı/düzenledi) dosya adına dokunulmaz; ham metinde ikinci harf de büyükse (kısaltma) dokunulmaz. Şimdiki zaman yalnız `tool` satırlarında ayrışır; `result`, `gate`, kullanıcı kararı, doğrulama satırları ve `denied` iki zamanda aynı metni verir.
+- `commandRun` argümanı tam 40 karaktere ulaştıysa kısaltılmış olabilir diye sonuna "…" eklenir (domain kısaltıldığını bildirmiyor).
+- `teamMemberRejected` l10n anahtarı silindi; `project_detail_screen_test` içindeki ona bağlı `findsNothing` beklentisi (Görev 2'den kalan) çıkarıldı.
+- Yeni metin (D-EKRANLAR'da olmayan): `teamStageCaption` ("{n}/6 · {stage}") ve `teamStageSemantics` ("Aşama {n}/6: {stage}") D-EKRANLAR'daki biçimin anahtarlarıdır; `activityTruncated` ("{command}…"), `activityWithRole` ("{role} {sentence}") yalnız birleştirme kalıbıdır. Tabloda olmayan çeviri: köprünün "pub get: geçti" satırı domain'de `packagesFetched` ile birleştiği için "Paketler indirildi" yerine "Paketleri indirdi" çıkar.
 
 ## Ekranlar: D çerçevelerinden farklar
 | Çerçeve | Fark | Neden |

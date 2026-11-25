@@ -1654,12 +1654,6 @@ abstract class AppLocalizations {
   /// **'takıldı'**
   String get teamMemberFailed;
 
-  /// Takım kartı: rolün kapısı reddedildi.
-  ///
-  /// In tr, this message translates to:
-  /// **'reddedildi'**
-  String get teamMemberRejected;
-
   /// Karar kartı: belgeyi P4'te aç.
   ///
   /// In tr, this message translates to:
@@ -1809,6 +1803,276 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'İnceleyicinin hükmü: {value}'**
   String gateReviewerVerdict(String value);
+
+  /// İnsan diliyle etkinlik (geçmiş zaman): WebSearch.
+  ///
+  /// In tr, this message translates to:
+  /// **'Web\'de arama yaptı: {query}'**
+  String activityWebSearch(String query);
+
+  /// İnsan diliyle etkinlik (şimdiki zaman): WebSearch.
+  ///
+  /// In tr, this message translates to:
+  /// **'Web\'de arama yapıyor: {query}'**
+  String activityWebSearchNow(String query);
+
+  /// İnsan diliyle etkinlik (geçmiş zaman): WebFetch.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfa okudu: {domain}'**
+  String activityWebFetch(String domain);
+
+  /// İnsan diliyle etkinlik (şimdiki zaman): WebFetch.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfa okuyor: {domain}'**
+  String activityWebFetchNow(String domain);
+
+  /// İnsan diliyle etkinlik (geçmiş zaman): FileRead.
+  ///
+  /// In tr, this message translates to:
+  /// **'{file} dosyasını okudu'**
+  String activityFileRead(String file);
+
+  /// İnsan diliyle etkinlik (şimdiki zaman): FileRead.
+  ///
+  /// In tr, this message translates to:
+  /// **'{file} dosyasını okuyor'**
+  String activityFileReadNow(String file);
+
+  /// İnsan diliyle etkinlik (geçmiş zaman): FileWrite.
+  ///
+  /// In tr, this message translates to:
+  /// **'{file} dosyasını yazdı'**
+  String activityFileWrite(String file);
+
+  /// İnsan diliyle etkinlik (şimdiki zaman): FileWrite.
+  ///
+  /// In tr, this message translates to:
+  /// **'{file} dosyasını yazıyor'**
+  String activityFileWriteNow(String file);
+
+  /// İnsan diliyle etkinlik (geçmiş zaman): FileEdit.
+  ///
+  /// In tr, this message translates to:
+  /// **'{file} dosyasını düzenledi'**
+  String activityFileEdit(String file);
+
+  /// İnsan diliyle etkinlik (şimdiki zaman): FileEdit.
+  ///
+  /// In tr, this message translates to:
+  /// **'{file} dosyasını düzenliyor'**
+  String activityFileEditNow(String file);
+
+  /// İnsan diliyle etkinlik (geçmiş zaman): FileSearch.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosyalarda arama yaptı'**
+  String get activityFileSearch;
+
+  /// İnsan diliyle etkinlik (şimdiki zaman): FileSearch.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosyalarda arama yapıyor'**
+  String get activityFileSearchNow;
+
+  /// İnsan diliyle etkinlik (geçmiş zaman): TestsRun.
+  ///
+  /// In tr, this message translates to:
+  /// **'Testleri çalıştırdı'**
+  String get activityTestsRun;
+
+  /// İnsan diliyle etkinlik (şimdiki zaman): TestsRun.
+  ///
+  /// In tr, this message translates to:
+  /// **'Testleri çalıştırıyor'**
+  String get activityTestsRunNow;
+
+  /// İnsan diliyle etkinlik (geçmiş zaman): AnalyzeRun.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kodu denetledi'**
+  String get activityAnalyzeRun;
+
+  /// İnsan diliyle etkinlik (şimdiki zaman): AnalyzeRun.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kodu denetliyor'**
+  String get activityAnalyzeRunNow;
+
+  /// İnsan diliyle etkinlik (geçmiş zaman): ProjectCreated.
+  ///
+  /// In tr, this message translates to:
+  /// **'Flutter projesini kurdu'**
+  String get activityProjectCreated;
+
+  /// İnsan diliyle etkinlik (şimdiki zaman): ProjectCreated.
+  ///
+  /// In tr, this message translates to:
+  /// **'Flutter projesini kuruyor'**
+  String get activityProjectCreatedNow;
+
+  /// İnsan diliyle etkinlik (geçmiş zaman): PackagesFetched.
+  ///
+  /// In tr, this message translates to:
+  /// **'Paketleri indirdi'**
+  String get activityPackagesFetched;
+
+  /// İnsan diliyle etkinlik (şimdiki zaman): PackagesFetched.
+  ///
+  /// In tr, this message translates to:
+  /// **'Paketleri indiriyor'**
+  String get activityPackagesFetchedNow;
+
+  /// İnsan diliyle etkinlik (geçmiş zaman): CodeFormatted.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kodu biçimlendirdi'**
+  String get activityCodeFormatted;
+
+  /// İnsan diliyle etkinlik (şimdiki zaman): CodeFormatted.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kodu biçimlendiriyor'**
+  String get activityCodeFormattedNow;
+
+  /// İnsan diliyle etkinlik (geçmiş zaman): CommandRun.
+  ///
+  /// In tr, this message translates to:
+  /// **'Komut çalıştırdı: {command}'**
+  String activityCommandRun(String command);
+
+  /// İnsan diliyle etkinlik (şimdiki zaman): CommandRun.
+  ///
+  /// In tr, this message translates to:
+  /// **'Komut çalıştırıyor: {command}'**
+  String activityCommandRunNow(String command);
+
+  /// Etkinlik: reddedilen araç (soluk gösterilir).
+  ///
+  /// In tr, this message translates to:
+  /// **'Bir komut reddedildi: {tool}'**
+  String activityDenied(String tool);
+
+  /// Etkinlik: köprünün doğrulama satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Testler geçti'**
+  String get activityTestsPassed;
+
+  /// Etkinlik: köprünün doğrulama satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Testler başarısız'**
+  String get activityTestsFailed;
+
+  /// Etkinlik: köprünün doğrulama satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kod denetimi temiz'**
+  String get activityAnalyzePassed;
+
+  /// Etkinlik: köprünün doğrulama satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kod denetimi başarısız'**
+  String get activityAnalyzeFailed;
+
+  /// Etkinlik: araştırma aşaması bitti.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırmayı bitirdi'**
+  String get activityResearchFinished;
+
+  /// Etkinlik: kapsam aşaması bitti.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapsamı yazdı'**
+  String get activityScopeFinished;
+
+  /// Etkinlik: geliştirme aşaması bitti.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geliştirmeyi bitirdi'**
+  String get activityDevelopFinished;
+
+  /// Etkinlik: inceleme aşaması bitti.
+  ///
+  /// In tr, this message translates to:
+  /// **'İncelemeyi bitirdi'**
+  String get activityReviewFinished;
+
+  /// Etkinlik: kapsam kapısı açıldı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kararını bekliyor: kapsam'**
+  String get activityAwaitingScope;
+
+  /// Etkinlik: birleştirme kapısı açıldı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kararını bekliyor: birleştirme'**
+  String get activityAwaitingMerge;
+
+  /// Etkinlik: kullanıcı kapsamı onayladı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapsamı onayladın'**
+  String get activityApprovedScope;
+
+  /// Etkinlik: kullanıcı birleştirmeyi onayladı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Birleştirmeyi onayladın'**
+  String get activityApprovedMerge;
+
+  /// Etkinlik: kullanıcı kapsamı reddetti.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapsamı reddettin'**
+  String get activityRejectedScope;
+
+  /// Etkinlik: kullanıcı birleştirmeyi reddetti.
+  ///
+  /// In tr, this message translates to:
+  /// **'Birleştirmeyi reddettin'**
+  String get activityRejectedMerge;
+
+  /// Kısaltılmış olabilecek komut metninin sonuna üç nokta.
+  ///
+  /// In tr, this message translates to:
+  /// **'{command}…'**
+  String activityTruncated(String command);
+
+  /// Etkinlik cümlesinin önüne rolün adı.
+  ///
+  /// In tr, this message translates to:
+  /// **'{role} {sentence}'**
+  String activityWithRole(String role, String sentence);
+
+  /// Liste etiketi: kapsam kapısı bekliyor.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapsam kararı'**
+  String get teamPhaseGateScope;
+
+  /// Liste etiketi: birleştirme kapısı bekliyor.
+  ///
+  /// In tr, this message translates to:
+  /// **'Birleştirme kararı'**
+  String get teamPhaseGateMerge;
+
+  /// Aşama çubuğunun altındaki yazı.
+  ///
+  /// In tr, this message translates to:
+  /// **'{n}/6 · {stage}'**
+  String teamStageCaption(int n, String stage);
+
+  /// Aşama çubuğu ekran okuyucu etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aşama {n}/6: {stage}'**
+  String teamStageSemantics(int n, String stage);
 }
 
 class _AppLocalizationsDelegate

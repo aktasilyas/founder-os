@@ -114,3 +114,21 @@ abstract final class AppTeam {
   static const double feedAgent = 84;
   static const int failureLines = 6;
 }
+
+/// D ekranları: aşama çubuğu (altı parça) ve avatar ölçüleri.
+abstract final class AppStageBar {
+  static const int segments = 6;
+  static const double height = 6;
+  static const double gap = 4;
+
+  /// Geçerli parçanın durum renginin saydamlığı (%55).
+  static const double currentAlpha = 0.55;
+}
+
+abstract final class AppAvatar {
+  /// "Sırada" avatarı %50 saydamdır.
+  static const double dimmedOpacity = 0.5;
+
+  /// Baş harfin yazı boyutunun daireye oranı.
+  static const double initialRatio = 0.42;
+}

@@ -945,9 +945,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get teamMemberFailed => 'takıldı';
 
   @override
-  String get teamMemberRejected => 'reddedildi';
-
-  @override
   String get gateReadDocument => 'Belgeyi oku';
 
   @override
@@ -1026,5 +1023,174 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String gateReviewerVerdict(String value) {
     return 'İnceleyicinin hükmü: $value';
+  }
+
+  @override
+  String activityWebSearch(String query) {
+    return 'Web\'de arama yaptı: $query';
+  }
+
+  @override
+  String activityWebSearchNow(String query) {
+    return 'Web\'de arama yapıyor: $query';
+  }
+
+  @override
+  String activityWebFetch(String domain) {
+    return 'Sayfa okudu: $domain';
+  }
+
+  @override
+  String activityWebFetchNow(String domain) {
+    return 'Sayfa okuyor: $domain';
+  }
+
+  @override
+  String activityFileRead(String file) {
+    return '$file dosyasını okudu';
+  }
+
+  @override
+  String activityFileReadNow(String file) {
+    return '$file dosyasını okuyor';
+  }
+
+  @override
+  String activityFileWrite(String file) {
+    return '$file dosyasını yazdı';
+  }
+
+  @override
+  String activityFileWriteNow(String file) {
+    return '$file dosyasını yazıyor';
+  }
+
+  @override
+  String activityFileEdit(String file) {
+    return '$file dosyasını düzenledi';
+  }
+
+  @override
+  String activityFileEditNow(String file) {
+    return '$file dosyasını düzenliyor';
+  }
+
+  @override
+  String get activityFileSearch => 'Dosyalarda arama yaptı';
+
+  @override
+  String get activityFileSearchNow => 'Dosyalarda arama yapıyor';
+
+  @override
+  String get activityTestsRun => 'Testleri çalıştırdı';
+
+  @override
+  String get activityTestsRunNow => 'Testleri çalıştırıyor';
+
+  @override
+  String get activityAnalyzeRun => 'Kodu denetledi';
+
+  @override
+  String get activityAnalyzeRunNow => 'Kodu denetliyor';
+
+  @override
+  String get activityProjectCreated => 'Flutter projesini kurdu';
+
+  @override
+  String get activityProjectCreatedNow => 'Flutter projesini kuruyor';
+
+  @override
+  String get activityPackagesFetched => 'Paketleri indirdi';
+
+  @override
+  String get activityPackagesFetchedNow => 'Paketleri indiriyor';
+
+  @override
+  String get activityCodeFormatted => 'Kodu biçimlendirdi';
+
+  @override
+  String get activityCodeFormattedNow => 'Kodu biçimlendiriyor';
+
+  @override
+  String activityCommandRun(String command) {
+    return 'Komut çalıştırdı: $command';
+  }
+
+  @override
+  String activityCommandRunNow(String command) {
+    return 'Komut çalıştırıyor: $command';
+  }
+
+  @override
+  String activityDenied(String tool) {
+    return 'Bir komut reddedildi: $tool';
+  }
+
+  @override
+  String get activityTestsPassed => 'Testler geçti';
+
+  @override
+  String get activityTestsFailed => 'Testler başarısız';
+
+  @override
+  String get activityAnalyzePassed => 'Kod denetimi temiz';
+
+  @override
+  String get activityAnalyzeFailed => 'Kod denetimi başarısız';
+
+  @override
+  String get activityResearchFinished => 'Araştırmayı bitirdi';
+
+  @override
+  String get activityScopeFinished => 'Kapsamı yazdı';
+
+  @override
+  String get activityDevelopFinished => 'Geliştirmeyi bitirdi';
+
+  @override
+  String get activityReviewFinished => 'İncelemeyi bitirdi';
+
+  @override
+  String get activityAwaitingScope => 'Kararını bekliyor: kapsam';
+
+  @override
+  String get activityAwaitingMerge => 'Kararını bekliyor: birleştirme';
+
+  @override
+  String get activityApprovedScope => 'Kapsamı onayladın';
+
+  @override
+  String get activityApprovedMerge => 'Birleştirmeyi onayladın';
+
+  @override
+  String get activityRejectedScope => 'Kapsamı reddettin';
+
+  @override
+  String get activityRejectedMerge => 'Birleştirmeyi reddettin';
+
+  @override
+  String activityTruncated(String command) {
+    return '$command…';
+  }
+
+  @override
+  String activityWithRole(String role, String sentence) {
+    return '$role $sentence';
+  }
+
+  @override
+  String get teamPhaseGateScope => 'Kapsam kararı';
+
+  @override
+  String get teamPhaseGateMerge => 'Birleştirme kararı';
+
+  @override
+  String teamStageCaption(int n, String stage) {
+    return '$n/6 · $stage';
+  }
+
+  @override
+  String teamStageSemantics(int n, String stage) {
+    return 'Aşama $n/6: $stage';
   }
 }
