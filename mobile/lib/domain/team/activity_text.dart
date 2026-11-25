@@ -193,7 +193,7 @@ _Parsed _command(String command) {
   if (_formatCommand.hasMatch(command)) return _of(ActivityKind.codeFormatted);
   return _of(
     ActivityKind.commandRun,
-    String.fromCharCodes(command.runes.take(_commandMax)),
+    String.fromCharCodes(collapseSpaces(command).runes.take(_commandMax)),
   );
 }
 

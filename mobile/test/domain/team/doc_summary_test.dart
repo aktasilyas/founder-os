@@ -224,6 +224,31 @@ void main() {
     });
   });
 
+  group('düzeltmeler', () {
+    test('çitli kod bloğundaki # satırı başlık sayılmaz', () {
+      const doc = '## Yapılan\n- a\n```sh\n# yorum\n```\n- b\n## Sonraki\n- y';
+      expect(sectionItems(doc, 'Yapılan'), ['a', 'b']);
+    });
+
+    test('çitin içindeki başlık hedef olarak bulunmaz', () {
+      const doc = '```\n## Yapılan\n- x\n```\n';
+      expect(sectionItems(doc, 'Yapılan'), isEmpty);
+    });
+
+    test('büyük ASCII I: noktalı ve noktasız i eşleşir', () {
+      expect(
+        mergeSummary(reviewMarkdown: 'HÜKÜM: BIRLEŞTIRILEBILIR').verdict,
+        Verdict.mergeable,
+      );
+      expect(
+        mergeSummary(reviewMarkdown: '## HÜKÜM\nHüküm: DÜZELTME GEREKLI')
+            .verdict,
+        Verdict.needsFix,
+      );
+      expect(scopeSummary('## ILK ÖZELLIK\nİskelet.').firstFeature, 'İskelet.');
+    });
+  });
+
   group('sectionItems', () {
     test('max parametresi', () {
       expect(sectionItems('## A\n- 1\n- 2\n- 3\n- 4', 'A', max: 2), ['1', '2']);

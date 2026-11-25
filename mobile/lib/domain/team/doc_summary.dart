@@ -94,6 +94,23 @@ List<String> sectionItems(String markdown, String heading, {int max = 3}) {
 final _headingLine = RegExp(r'^\s{0,3}(#{1,6})\s*(.*?)\s*#*\s*$');
 final _bulletLine = RegExp(r'^\s*(?:[-*+]|\d+[.)])\s+(.*)$');
 
+final _fenceLine = RegExp(r'^\s*(```|~~~)');
+
+/// Çitli kod bloğunun içindeki satırlar (çit satırları dahil) true olur.
+List<bool> _fencedRows(List<String> rows) {
+  final result = <bool>[];
+  var inside = false;
+  for (final row in rows) {
+    if (_fenceLine.hasMatch(row)) {
+      inside = !inside;
+      result.add(true);
+    } else {
+      result.add(inside);
+    }
+  }
+  return result;
+}
+
 class _Line {
   const _Line(this.text, {required this.bullet});
 
@@ -101,9 +118,13 @@ class _Line {
   final bool bullet;
 }
 
-/// Türkçe `İ`/`I` doğru küçülsün diye elle eşlenir.
-String _lower(String s) =>
-    s.replaceAll('İ', 'i').replaceAll('I', 'ı').toLowerCase();
+/// Karşılaştırma için küçültür; noktalı ve noktasız i aynı sayılır
+/// (`I`, `İ`, `ı` hepsi `i`).
+String _lower(String s) => s
+    .replaceAll('İ', 'i')
+    .replaceAll('I', 'i')
+    .toLowerCase()
+    .replaceAll('ı', 'i');
 
 String _headingKey(String title) =>
     _lower(title.replaceAll(RegExp(r'[*_`]'), ''))
@@ -117,9 +138,11 @@ String _clean(String text) => collapseSpaces(
 List<_Line> _sectionLines(String markdown, String heading) {
   final wanted = _headingKey(heading);
   final rows = markdown.split(RegExp(r'\r?\n'));
+  final fenced = _fencedRows(rows);
   var start = -1;
   var level = 0;
   for (var i = 0; i < rows.length; i++) {
+    if (fenced[i]) continue;
     final m = _headingLine.firstMatch(rows[i]);
     if (m == null) continue;
     if (_headingKey(m.group(2)!) == wanted) {
@@ -132,7 +155,8 @@ List<_Line> _sectionLines(String markdown, String heading) {
   final out = <_Line>[];
   for (var i = start + 1; i < rows.length; i++) {
     final row = rows[i];
-    final h = _headingLine.firstMatch(row);
+    if (_fenceLine.hasMatch(row)) continue;
+    final h = fenced[i] ? null : _headingLine.firstMatch(row);
     if (h != null) {
       if (h.group(1)!.length <= level) break;
       continue;

@@ -178,6 +178,12 @@ void main() {
     expect(write.arg, 'a.dart');
   });
 
+  test('komut argümanında satır sonu ve fazla boşluk olmaz', () {
+    final a = activityText(ev('tool', 'Bash: git\n  log   --oneline\r\n-5'));
+    expect(a.kind, ActivityKind.commandRun);
+    expect(a.arg, 'git log --oneline -5');
+  });
+
   test('soluk: yalnız reddedilen komut', () {
     expect(activityText(ev('tool', 'Reddedildi: Bash')).muted, isTrue);
     expect(activityText(ev('tool', 'Read: a.dart')).muted, isFalse);

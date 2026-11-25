@@ -31,6 +31,7 @@ Sürüyor.
 - `lastActivity`: `TeamLastActivity` (`team_project.dart`) ve `team_decoding.dart`'ta toleranslı çözümleme: yok, `null` ya da bozuk değer `null` olur (eski köprü ve liste düşmez). Sağlık/`activeProjectLimit` çözümü bu görevde yok (Görev 4/6).
 - `MemberState` yeniden biçimlendi: `done, working, queued, stuck, awaitingYou`. `rejected` → `done`, `waitingGate` → `awaitingYou`, `failed`/`cancelled` → `stuck`, iş yok ve `queued` → `queued`. `lastJobOfStage` (eski `_lastJob`) `team_board.dart`'tan açıldı. Sunum yalnız derlensin diye uyarlandı (`awaitingYou` K3'teki gibi tamam simgesi); Görev 5 bu widget'ı yeniden yazar.
 - Değiştirilen test (silinen yok): `team_board_test` durum adları ve iki beklenti (kapıda bekleyen `awaitingYou`, reddedilen `done`); `project_detail_screen_test` "reddedilen kapı" testi artık "reddedildi" etiketini beklemez (`findsNothing`), çünkü reddedilen rol `done` sayılıyor. `teamMemberRejected` l10n anahtarı kullanılmaz kaldı; Görev 3/5 temizler.
+- İnceleme düzeltmeleri (aynı görevde, önce kırmızı 4 test): çitli kod bloğundaki `#` satırı başlık sayılmaz (çit satırları ve bloğun içi bölümde düz satırdır), büyük/küçük karşılaştırmada `I`, `İ`, `ı` hepsi `i` sayılır, `commandRun` argümanı boşluk daraltıldıktan sonra 40 karakter alınır.
 
 ## Ekranlar: D çerçevelerinden farklar
 | Çerçeve | Fark | Neden |
