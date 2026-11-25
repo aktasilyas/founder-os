@@ -16,8 +16,10 @@ public sealed record ParsedLine(
 /// `claude -p --output-format stream-json` satırlarını olaylara çevirir. Koşu başına bir örnek;
 /// alt ajan eşlemesini tutar. Hiçbir girdi istisna fırlatmaz.
 /// </summary>
-public sealed class StreamJsonParser
+/// <param name="chiefAgent">Koşunun ana ajanının olaylardaki adı (aşamanın rol adı, ör. <c>arastirmaci</c>).</param>
+public sealed class StreamJsonParser(string chiefAgent = StreamJsonParser.ChiefAgent)
 {
+    /// <summary>Varsayılan ana ajan adı (K1).</summary>
     public const string ChiefAgent = "sef";
     public const string UnknownSubagent = "alt-ajan";
     public const int MaxTextLength = 2000;
@@ -67,13 +69,15 @@ public sealed class StreamJsonParser
         };
     }
 
-    private static List<ParsedLine> MapSystem(JsonElement root)
+    public string Agent { get; } = chiefAgent;
+
+    private List<ParsedLine> MapSystem(JsonElement root)
     {
         if (GetString(root, "subtype") != "init")
         {
             return [];
         }
-        return [new ParsedLine(ChiefAgent, EventType.Status, "Koşu başladı", SessionId: GetString(root, "session_id"))];
+        return [new ParsedLine(Agent, EventType.Status, "Koşu başladı", SessionId: GetString(root, "session_id"))];
     }
 
     private List<ParsedLine> MapAssistant(JsonElement root)
@@ -114,14 +118,14 @@ public sealed class StreamJsonParser
         return result;
     }
 
-    private static List<ParsedLine> MapResult(JsonElement root)
+    private List<ParsedLine> MapResult(JsonElement root)
     {
         var isError = root.TryGetProperty("is_error", out var e) && e.ValueKind == JsonValueKind.True;
         var full = GetString(root, "result") ?? "";
         var text = full.Length == 0 ? (isError ? "Ajan hata bildirdi." : "Koşu bitti.") : Cut(full, MaxTextLength);
         return
         [
-            new ParsedLine(ChiefAgent, isError ? EventType.Error : EventType.Result, text,
+            new ParsedLine(Agent, isError ? EventType.Error : EventType.Result, text,
                 SessionId: GetString(root, "session_id"), IsFinal: true, IsError: isError, FullResult: full),
         ];
     }
@@ -131,7 +135,7 @@ public sealed class StreamJsonParser
         var parent = GetString(root, "parent_tool_use_id");
         if (string.IsNullOrEmpty(parent))
         {
-            return ChiefAgent;
+            return Agent;
         }
         var direct = GetString(root, "subagent_type");
         if (!string.IsNullOrWhiteSpace(direct))

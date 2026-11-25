@@ -1,5 +1,6 @@
 using FounderOs.Bridge.Application;
 using FounderOs.Bridge.Domain;
+using FounderOs.Bridge.Infrastructure;
 using FounderOs.Bridge.Tests.Support;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -7,22 +8,27 @@ namespace FounderOs.Bridge.Tests.Application;
 
 public sealed class JobWorkerTests : IDisposable
 {
+    private const string WipMessage = "wip: yarım kalan geliştirme";
     private static readonly CancellationToken Ct = CancellationToken.None;
     private readonly TempDb _db = new();
     private readonly string _root = Path.Combine(Path.GetTempPath(), "founder-os-bridge-tests", "projeler-" + Guid.NewGuid().ToString("N"));
     private readonly FakeAgentRunner _runner = new();
+    private readonly FakeGitClient _git = new();
     private readonly IJobStore _store;
     private readonly JobQueue _queue = new();
+    private readonly PipelineService _pipeline;
     private readonly BridgeOptions _options;
 
     public JobWorkerTests()
     {
         _store = _db.CreateStore();
+        _pipeline = new PipelineService(_store, _queue);
         _options = new BridgeOptions
         {
             Token = new string('t', 32),
             ProjectsRoot = _root,
             RolesDir = Path.Combine(AppContext.BaseDirectory, "roles"),
+            TemplatesDir = Path.Combine(AppContext.BaseDirectory, "templates", "proje"),
             TempDir = Path.Combine(_root, "_tmp"),
         };
     }
@@ -30,17 +36,27 @@ public sealed class JobWorkerTests : IDisposable
     public void Dispose()
     {
         _db.Dispose();
-        try
-        {
-            Directory.Delete(_root, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
+        TempDir.ForceDelete(_root);
     }
 
-    private JobWorker CreateWorker() =>
-        new(_store, new EventHub(_store), _queue, _runner, _options, NullLogger<JobWorker>.Instance);
+    private JobWorker CreateWorker(IGitClient? git = null) =>
+        new(_store, new EventHub(_store), _queue, _runner, git ?? _git, _pipeline, _options, NullLogger<JobWorker>.Instance);
+
+    private string Dir(string projectId) => Path.Combine(_root, projectId);
+
+    private static string BranchOf(Job develop) => "ozellik/" + develop.Id.ToString("N")[..8];
+
+    /// <summary>Klasörü şablondan kurar, projeyi ve ilk (research) işini yazar; istenirse kuyruğa koyar.</summary>
+    private async Task<Job> NewProject(string id = "deneme", string idea = "fikir", IGitClient? git = null, bool enqueue = true)
+    {
+        await new ProjectScaffolder(_options, git ?? _git).CreateAsync(Dir(id), id, idea, Ct);
+        var job = (await _store.CreateProjectAsync(id, id, idea, Ct))!.Value.FirstJob;
+        if (enqueue)
+        {
+            _queue.Enqueue(job.Id);
+        }
+        return job;
+    }
 
     private async Task<Job> RunToEnd(string input = "fikir", string projectId = "deneme")
     {
@@ -48,8 +64,7 @@ public sealed class JobWorkerTests : IDisposable
         await worker.StartAsync(Ct);
         try
         {
-            var job = await _store.CreateAsync(projectId, Stage.Research, input, Ct);
-            _queue.Enqueue(job.Id);
+            var job = await NewProject(projectId, input);
             return await WaitForStatus(job.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
         }
         finally
@@ -60,7 +75,7 @@ public sealed class JobWorkerTests : IDisposable
 
     private async Task<Job> WaitForStatus(Guid id, Func<JobStatus, bool> done)
     {
-        var deadline = DateTime.UtcNow.AddSeconds(10);
+        var deadline = DateTime.UtcNow.AddSeconds(15);
         while (true)
         {
             var job = (await _store.GetAsync(id, Ct))!;
@@ -73,26 +88,414 @@ public sealed class JobWorkerTests : IDisposable
         }
     }
 
+    /// <summary>Projenin son işi koşulu sağlayana dek bekler.</summary>
+    private async Task<Job> WaitForLatest(string projectId, Func<Job, bool> done)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (true)
+        {
+            var latest = (await _store.ListAsync(projectId, Ct)).FirstOrDefault();
+            if (latest is not null && done(latest))
+            {
+                return latest;
+            }
+            Assert.True(DateTime.UtcNow < deadline, $"Proje zamanında ilerlemedi; son iş {latest?.Stage} {latest?.Status}.");
+            await Task.Delay(20);
+        }
+    }
+
+    private static Func<Job, bool> Is(Stage stage, JobStatus status) => j => j.Stage == stage && j.Status == status;
+
+    private async Task Approve(Job job) =>
+        Assert.NotNull(await _store.TryMoveAsync(job.Id, JobStatus.WaitingGate, JobStatus.Approved, new JobPatch(), "kullanici", EventType.Status, "Onaylandı.", Ct));
+
+    private async Task Move(Job job, params JobStatus[] path)
+    {
+        var from = job.Status;
+        foreach (var to in path)
+        {
+            Assert.NotNull(await _store.TryMoveAsync(job.Id, from, to, new JobPatch(), "kopru", EventType.Status, "elle", Ct));
+            from = to;
+        }
+    }
+
+    private static RunScript? WriteFileInDevelop(AgentRunSpec spec) =>
+        FakeAgentRunner.RoleOf(spec) == "gelistirici.md"
+            ? new RunScript(Act: dir =>
+            {
+                Directory.CreateDirectory(Path.Combine(dir, "lib"));
+                File.WriteAllText(Path.Combine(dir, "lib", "ozellik.dart"), "void main() {}\n");
+            })
+            : null;
+
+    /// <summary>Kapsam kapısına dek koşar, onaylar, geliştirmeyi başlatır; son işin oturmasını bekler.</summary>
+    private async Task<Job> RunThroughDevelop(string projectId, IGitClient? git = null)
+    {
+        await NewProject(projectId, "Serbest çalışanlar için fatura takibi", git);
+        var scope = await WaitForLatest(projectId, Is(Stage.Scope, JobStatus.WaitingGate));
+        await Approve(scope);
+        var develop = await _pipeline.AdvanceAsync(projectId, Ct);
+        Assert.Equal(Stage.Develop, develop?.Stage);
+        return await WaitForStatus(develop!.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+    }
+
     [Fact]
-    public async Task Successful_run_waits_at_gate_and_writes_result_file()
+    public async Task Research_is_done_and_chains_to_scope_which_waits_at_kapsam_gate()
     {
         _runner.Lines = Samples.Lines("basit");
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            var research = await NewProject();
+            var scope = await WaitForLatest("deneme", Is(Stage.Scope, JobStatus.WaitingGate));
 
-        var job = await RunToEnd();
+            research = (await _store.GetAsync(research.Id, Ct))!;
+            Assert.Equal(JobStatus.Done, research.Status);
+            Assert.False(string.IsNullOrEmpty(research.Result));
+            Assert.False(string.IsNullOrEmpty(research.SessionId));
+            Assert.Equal(research.Result, File.ReadAllText(Path.Combine(Dir("deneme"), "cikti", "arastirma.md")));
+            Assert.Equal(scope.Result, File.ReadAllText(Path.Combine(Dir("deneme"), "cikti", "kapsam.md")));
+            Assert.Equal("fikir", scope.Input);
 
-        Assert.Equal(JobStatus.WaitingGate, job.Status);
-        Assert.False(string.IsNullOrEmpty(job.Result));
-        Assert.False(string.IsNullOrEmpty(job.SessionId));
-        var file = Path.Combine(_root, "deneme", "cikti", $"arastirma-{job.Id}.md");
-        Assert.True(File.Exists(file));
-        Assert.Equal(job.Result, File.ReadAllText(file));
-        var events = await _store.ReadEventsAsync(job.Id, 0, Ct);
-        var last = events[^1];
-        Assert.Equal(EventType.Gate, last.Type);
-        Assert.Equal("kapsam", last.Text);
-        Assert.Equal("kopru", last.Agent);
-        Assert.Contains(events, e => e.Type == EventType.Message && e.Agent == "sef");
-        Assert.Equal(Enumerable.Range(1, events.Count).Select(i => (long)i), events.Select(e => e.Seq));
+            var researchEvents = await _store.ReadEventsAsync(research.Id, 0, Ct);
+            Assert.DoesNotContain(researchEvents, e => e.Type == EventType.Gate);
+            Assert.Contains(researchEvents, e => e.Type == EventType.Message && e.Agent == "arastirmaci");
+            Assert.DoesNotContain(researchEvents, e => e.Agent == "sef");
+            Assert.Equal(Enumerable.Range(1, researchEvents.Count).Select(i => (long)i), researchEvents.Select(e => e.Seq));
+
+            var scopeEvents = await _store.ReadEventsAsync(scope.Id, 0, Ct);
+            var last = scopeEvents[^1];
+            Assert.Equal(EventType.Gate, last.Type);
+            Assert.Equal("kapsam", last.Text);
+            Assert.Equal("kopru", last.Agent);
+            Assert.Contains(scopeEvents, e => e.Type == EventType.Message && e.Agent == "sef");
+
+            Assert.Equal(["chore: project skeleton", "docs: arastirma", "docs: kapsam"], _git.Commits.Select(c => c.Message));
+            Assert.All(_git.Commits, c => Assert.Equal("main", c.Branch));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Full_chain_reaches_merge_through_two_gates()
+    {
+        _runner.Lines = Samples.Lines("basit");
+        _runner.Script = WriteFileInDevelop;
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            var develop = await RunThroughDevelop("fatura-takip");
+            Assert.Equal(JobStatus.Done, develop.Status);
+            var branch = BranchOf(develop);
+            Assert.StartsWith("ozellik/", branch);
+
+            var review = await WaitForLatest("fatura-takip", Is(Stage.Review, JobStatus.WaitingGate));
+            var dir = Dir("fatura-takip");
+            Assert.Equal(develop.Result, File.ReadAllText(Path.Combine(dir, "cikti", "gelistirme.md")));
+            Assert.Equal($"sahte fark main...{branch}\n", File.ReadAllText(Path.Combine(dir, "cikti", "degisiklik.patch")));
+            Assert.Equal(review.Result, File.ReadAllText(Path.Combine(dir, "cikti", "inceleme.md")));
+            var reviewEvents = await _store.ReadEventsAsync(review.Id, 0, Ct);
+            Assert.Equal((EventType.Gate, "birlestirme"), (reviewEvents[^1].Type, reviewEvents[^1].Text));
+            Assert.Contains($"checkout {branch}", _git.Calls);
+
+            await Approve(review);
+            var merge = await _pipeline.AdvanceAsync("fatura-takip", Ct);
+            Assert.Equal(Stage.Merge, merge?.Stage);
+            merge = await WaitForStatus(merge!.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+
+            Assert.Equal(JobStatus.Done, merge.Status);
+            var mergeEvents = await _store.ReadEventsAsync(merge.Id, 0, Ct);
+            Assert.Contains(mergeEvents, e => e.Agent == "kopru" && e.Text == "Ana dala birleştirildi.");
+            Assert.Equal([(branch, "merge: ilk özellik")], _git.Merges);
+            Assert.Equal("main", _git.Branch);
+            Assert.Equal(
+                ["chore: project skeleton", "docs: arastirma", "docs: kapsam", "feat: ilk özellik", "docs: degisiklik", "docs: inceleme"],
+                _git.Commits.Select(c => c.Message));
+            Assert.Equal(4, _runner.Specs.Count);
+            Assert.Null(await _pipeline.AdvanceAsync("fatura-takip", Ct));
+            Assert.Equal(ProjectPhase.Merged, ProjectPhases.Of((await _store.ListAsync("fatura-takip", Ct))[0]));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Each_stage_gets_its_tools_prompt_and_role_agent()
+    {
+        _runner.Lines = Samples.Lines("basit");
+        var roles = new System.Collections.Concurrent.ConcurrentDictionary<AgentRunSpec, string>();
+        _runner.Script = spec =>
+        {
+            roles[spec] = FakeAgentRunner.RoleOf(spec);
+            return WriteFileInDevelop(spec);
+        };
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await RunThroughDevelop("fatura-takip");
+            var review = await WaitForLatest("fatura-takip", Is(Stage.Review, JobStatus.WaitingGate));
+
+            var byRole = _runner.Specs.ToDictionary(s => roles[s]);
+            Assert.Equal(["arastirmaci.md", "sef.md", "gelistirici.md", "inceleyici.md"], _runner.Specs.Select(s => roles[s]));
+            Assert.Equal("Read,Glob,Grep,WebSearch,WebFetch", string.Join(',', byRole["arastirmaci.md"].Tools));
+            Assert.Equal("Read,Glob,Grep,WebSearch,WebFetch", string.Join(',', byRole["sef.md"].Tools));
+            Assert.Equal("Read,Glob,Grep,Edit,Write,Bash", string.Join(',', byRole["gelistirici.md"].Tools));
+            Assert.Equal("Read,Glob,Grep,Edit,Write,Bash(flutter *),Bash(dart *)", string.Join(',', byRole["gelistirici.md"].AllowedTools));
+            Assert.Equal("Bash(flutter pub publish *),Bash(dart pub publish *)", string.Join(',', byRole["gelistirici.md"].DisallowedTools));
+            Assert.Equal(TimeSpan.FromMinutes(45), byRole["gelistirici.md"].Timeout);
+            Assert.Equal("Read,Glob,Grep", string.Join(',', byRole["inceleyici.md"].Tools));
+            Assert.Equal("Read,Glob,Grep", string.Join(',', byRole["inceleyici.md"].AllowedTools));
+            foreach (var forbidden in new[] { "Edit", "Write", "Bash" })
+            {
+                Assert.DoesNotContain(forbidden, byRole["inceleyici.md"].Tools);
+            }
+            foreach (var role in new[] { "arastirmaci.md", "sef.md", "inceleyici.md" })
+            {
+                Assert.Equal(TimeSpan.FromMinutes(30), byRole[role].Timeout);
+                Assert.Empty(byRole[role].DisallowedTools);
+            }
+            foreach (var spec in _runner.Specs)
+            {
+                Assert.Equal("Serbest çalışanlar için fatura takibi\n\n" + JobWorker.StageDirective, spec.Prompt);
+                Assert.Equal(Path.GetFullPath(Dir("fatura-takip")), spec.WorkingDirectory);
+                Assert.False(File.Exists(spec.SystemPromptFile), "Sistem istemi dosyası koşudan sonra silinmeli.");
+            }
+
+            var jobs = (await _store.ListAsync("fatura-takip", Ct)).Reverse().ToList();
+            var expectedAgents = new[] { "arastirmaci", "sef", "gelistirici", "inceleyici" };
+            for (var i = 0; i < expectedAgents.Length; i++)
+            {
+                var events = await _store.ReadEventsAsync(jobs[i].Id, 0, Ct);
+                var agents = events.Where(e => e.Type is EventType.Message or EventType.Result).Select(e => e.Agent).Distinct();
+                Assert.Equal([expectedAgents[i]], agents);
+            }
+            Assert.Equal(review.Id, jobs[^1].Id);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Develop_without_changes_fails_and_review_is_not_created()
+    {
+        _runner.Lines = Samples.Lines("basit");
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            var develop = await RunThroughDevelop("deneme");
+
+            Assert.Equal(JobStatus.Failed, develop.Status);
+            Assert.Equal("Geliştirici hiçbir değişiklik yapmadı.", develop.Error);
+            Assert.Equal("main", _git.Branch);
+            Assert.Null(await _pipeline.AdvanceAsync("deneme", Ct));
+            Assert.Equal(develop.Id, (await _store.ListAsync("deneme", Ct))[0].Id);
+            Assert.True(await _git.IsCleanAsync(Dir("deneme"), Ct));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Failed_develop_keeps_partial_work_on_branch_and_main_clean()
+    {
+        var git = new GitCliClient();
+        _runner.Lines = Samples.Lines("basit");
+        _runner.Script = spec => FakeAgentRunner.RoleOf(spec) == "gelistirici.md"
+            ? new RunScript(Lines: Samples.Lines("basit").Take(3).ToArray(), ExitCode: 1,
+                Act: dir => File.WriteAllText(Path.Combine(dir, "yarim.dart"), "// yarım\n"))
+            : null;
+        var worker = CreateWorker(git);
+        await worker.StartAsync(Ct);
+        try
+        {
+            var develop = await RunThroughDevelop("deneme", git);
+            var dir = Dir("deneme");
+
+            Assert.Equal(JobStatus.Failed, develop.Status);
+            Assert.StartsWith("Koşu sonuç vermeden bitti (çıkış kodu 1).", develop.Error);
+            Assert.Equal("main", await git.CurrentBranchAsync(dir, Ct));
+            Assert.True(await git.IsCleanAsync(dir, Ct));
+            Assert.False(File.Exists(Path.Combine(dir, "yarim.dart")));
+            Assert.Equal("// yarım\n", GitRaw.Run(dir, "show", $"{BranchOf(develop)}:yarim.dart"));
+            Assert.Equal(WipMessage, GitRaw.Run(dir, "log", "-1", "--format=%s", BranchOf(develop)).Trim());
+            Assert.Equal(develop.Id, (await _store.ListAsync("deneme", Ct))[0].Id);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Cancelled_develop_saves_wip_on_branch_and_returns_to_main()
+    {
+        var hold = new TaskCompletionSource();
+        _runner.Lines = Samples.Lines("basit");
+        _runner.Script = spec => FakeAgentRunner.RoleOf(spec) == "gelistirici.md"
+            ? new RunScript(HoldAfterFirstLine: hold.Task, Act: dir => File.WriteAllText(Path.Combine(dir, "yarim.dart"), "x"))
+            : null;
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await NewProject();
+            var scope = await WaitForLatest("deneme", Is(Stage.Scope, JobStatus.WaitingGate));
+            await Approve(scope);
+            var develop = (await _pipeline.AdvanceAsync("deneme", Ct))!;
+            await WaitForStatus(develop.Id, s => s == JobStatus.Running);
+            await WaitUntil(() => _runner.Running == 1);
+
+            Assert.True(_queue.TryCancel(develop.Id));
+
+            Assert.Equal(JobStatus.Cancelled, (await WaitForStatus(develop.Id, s => s != JobStatus.Running)).Status);
+            Assert.Equal("main", _git.Branch);
+            Assert.Equal((BranchOf(develop), WipMessage), _git.Commits[^1]);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Real_git_end_to_end_merges_the_feature_into_main()
+    {
+        var git = new GitCliClient();
+        _runner.Lines = Samples.Lines("basit");
+        _runner.Script = WriteFileInDevelop;
+        var worker = CreateWorker(git);
+        await worker.StartAsync(Ct);
+        try
+        {
+            var develop = await RunThroughDevelop("not-defteri", git);
+            Assert.Equal(JobStatus.Done, develop.Status);
+            var review = await WaitForLatest("not-defteri", Is(Stage.Review, JobStatus.WaitingGate));
+            var dir = Dir("not-defteri");
+            Assert.Equal(BranchOf(develop), await git.CurrentBranchAsync(dir, Ct));
+            Assert.Contains("lib/ozellik.dart", File.ReadAllText(Path.Combine(dir, "cikti", "degisiklik.patch")));
+
+            await Approve(review);
+            var merge = (await _pipeline.AdvanceAsync("not-defteri", Ct))!;
+            merge = await WaitForStatus(merge.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+
+            Assert.Equal(JobStatus.Done, merge.Status);
+            Assert.Equal("main", await git.CurrentBranchAsync(dir, Ct));
+            Assert.True(await git.IsCleanAsync(dir, Ct));
+            Assert.Equal("void main() {}\n", GitRaw.Run(dir, "show", "main:lib/ozellik.dart"));
+            Assert.Equal("merge: ilk özellik", GitRaw.Run(dir, "log", "-1", "--format=%s", "main").Trim());
+            Assert.Equal(2, GitRaw.Run(dir, "log", "-1", "--format=%P", "main").Trim().Split(' ').Length);
+            foreach (var file in new[] { "arastirma.md", "kapsam.md", "gelistirme.md", "degisiklik.patch", "inceleme.md" })
+            {
+                Assert.True(File.Exists(Path.Combine(dir, "cikti", file)), file);
+            }
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Rejected_scope_does_not_advance()
+    {
+        _runner.Lines = Samples.Lines("basit");
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await NewProject();
+            var scope = await WaitForLatest("deneme", Is(Stage.Scope, JobStatus.WaitingGate));
+            await _store.TryMoveAsync(scope.Id, JobStatus.WaitingGate, JobStatus.Rejected, new JobPatch(DecisionNote: "hayır"), "kullanici", EventType.Status, "Reddedildi: hayır", Ct);
+
+            Assert.Null(await _pipeline.AdvanceAsync("deneme", Ct));
+            Assert.Equal(2, (await _store.ListAsync("deneme", Ct)).Count);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Git_failure_fails_job_with_git_message()
+    {
+        _runner.Lines = Samples.Lines("basit");
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            var job = await NewProject(enqueue: false);
+            _git.FailWhen = method => method == nameof(IGitClient.CommitAllAsync);
+            _queue.Enqueue(job.Id);
+
+            job = await WaitForStatus(job.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+
+            Assert.Equal(JobStatus.Failed, job.Status);
+            Assert.Equal("Git işlemi başarısız: sahte hata", job.Error);
+            Assert.Single((await _store.ListAsync("deneme", Ct)));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Missing_project_folder_fails_without_running()
+    {
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            var job = (await _store.CreateProjectAsync("klasorsuz", "Klasörsüz", "fikir", Ct))!.Value.FirstJob;
+            _queue.Enqueue(job.Id);
+
+            job = await WaitForStatus(job.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+
+            Assert.Equal(JobStatus.Failed, job.Status);
+            Assert.Equal("Proje klasörü bulunamadı ya da git deposu değil.", job.Error);
+            Assert.Empty(_runner.Specs);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Dirty_tree_before_research_fails_without_running()
+    {
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            var job = await NewProject(enqueue: false);
+            File.WriteAllText(Path.Combine(Dir("deneme"), "kirli.txt"), "x");
+            _queue.Enqueue(job.Id);
+
+            job = await WaitForStatus(job.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+
+            Assert.Equal(JobStatus.Failed, job.Status);
+            Assert.Equal("Proje klasöründe commit edilmemiş değişiklik var; aşama başlatılmadı.", job.Error);
+            Assert.Empty(_runner.Specs);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
     }
 
     [Fact]
@@ -111,7 +514,7 @@ public sealed class JobWorkerTests : IDisposable
     }
 
     [Fact]
-    public async Task Error_result_fails_with_cli_message()
+    public async Task Expired_login_fails_with_login_message()
     {
         _runner.Lines = Samples.Lines("giris-yok");
         _runner.ExitCode = 1;
@@ -119,7 +522,8 @@ public sealed class JobWorkerTests : IDisposable
         var job = await RunToEnd();
 
         Assert.Equal(JobStatus.Failed, job.Status);
-        Assert.StartsWith("Ajan hata bildirdi: Failed to authenticate", job.Error);
+        Assert.StartsWith(FailureMessages.LoginExpired + "\n", job.Error);
+        Assert.Contains("Ajan hata bildirdi: Failed to authenticate", job.Error);
         Assert.Null(job.Result);
     }
 
@@ -132,7 +536,7 @@ public sealed class JobWorkerTests : IDisposable
         var job = await RunToEnd();
 
         Assert.Equal(JobStatus.Failed, job.Status);
-        Assert.StartsWith("Ajan hata bildirdi:", job.Error);
+        Assert.Contains("Ajan hata bildirdi:", job.Error);
     }
 
     [Fact]
@@ -171,8 +575,8 @@ public sealed class JobWorkerTests : IDisposable
         await worker.StartAsync(Ct);
         try
         {
-            var first = await _store.CreateAsync("a", Stage.Research, "1", Ct);
-            var second = await _store.CreateAsync("b", Stage.Research, "2", Ct);
+            var first = await NewProject("a", "1", enqueue: false);
+            var second = await NewProject("b", "2", enqueue: false);
             _queue.Enqueue(first.Id);
             _queue.Enqueue(second.Id);
 
@@ -182,8 +586,8 @@ public sealed class JobWorkerTests : IDisposable
             Assert.Equal(1, _runner.Running);
 
             release.SetResult();
-            Assert.Equal(JobStatus.WaitingGate, (await WaitForStatus(first.Id, s => s != JobStatus.Running)).Status);
-            Assert.Equal(JobStatus.WaitingGate, (await WaitForStatus(second.Id, s => s is not (JobStatus.Queued or JobStatus.Running))).Status);
+            Assert.Equal(JobStatus.Done, (await WaitForStatus(first.Id, s => s != JobStatus.Running)).Status);
+            Assert.Equal(JobStatus.Done, (await WaitForStatus(second.Id, s => s is not (JobStatus.Queued or JobStatus.Running))).Status);
         }
         finally
         {
@@ -200,14 +604,14 @@ public sealed class JobWorkerTests : IDisposable
         await worker.StartAsync(Ct);
         try
         {
-            var job = await _store.CreateAsync("a", Stage.Research, "1", Ct);
-            _queue.Enqueue(job.Id);
+            var job = await NewProject("a", "1");
             await WaitForStatus(job.Id, s => s == JobStatus.Running);
 
             Assert.True(_queue.TryCancel(job.Id));
 
             Assert.Equal(JobStatus.Cancelled, (await WaitForStatus(job.Id, s => s != JobStatus.Running)).Status);
             Assert.False(_queue.TryCancel(job.Id));
+            Assert.Null(await _pipeline.AdvanceAsync("a", Ct));
         }
         finally
         {
@@ -218,9 +622,9 @@ public sealed class JobWorkerTests : IDisposable
     [Fact]
     public async Task Startup_fails_running_jobs_and_requeues_queued_jobs()
     {
-        var stale = await _store.CreateAsync("a", Stage.Research, "eski", Ct);
-        await _store.TryMoveAsync(stale.Id, JobStatus.Queued, JobStatus.Running, new JobPatch(), "kopru", EventType.Status, "x", Ct);
-        var waiting = await _store.CreateAsync("b", Stage.Research, "bekleyen", Ct);
+        var stale = await NewProject("a", "eski", enqueue: false);
+        await Move(stale, JobStatus.Running);
+        var waiting = await NewProject("b", "bekleyen", enqueue: false);
         _runner.Lines = Samples.Lines("basit");
 
         var worker = CreateWorker();
@@ -230,7 +634,8 @@ public sealed class JobWorkerTests : IDisposable
             var failed = await WaitForStatus(stale.Id, s => s != JobStatus.Running);
             Assert.Equal(JobStatus.Failed, failed.Status);
             Assert.Equal("Köprü yeniden başladı, koşu yarıda kaldı.", failed.Error);
-            Assert.Equal(JobStatus.WaitingGate, (await WaitForStatus(waiting.Id, s => s is not (JobStatus.Queued or JobStatus.Running))).Status);
+            Assert.Equal(JobStatus.Done, (await WaitForStatus(waiting.Id, s => s is not (JobStatus.Queued or JobStatus.Running))).Status);
+            Assert.Null(await _pipeline.AdvanceAsync("a", Ct));
         }
         finally
         {
@@ -239,35 +644,94 @@ public sealed class JobWorkerTests : IDisposable
     }
 
     [Fact]
-    public async Task Runner_receives_turkish_prompt_tools_and_system_prompt()
+    public async Task Startup_advances_project_whose_research_is_done()
     {
+        var research = await NewProject(enqueue: false);
+        await Move(research, JobStatus.Running, JobStatus.Done);
         _runner.Lines = Samples.Lines("basit");
-        const string input = "Serbest çalışanlar için ğüşıöç İİ takip";
 
-        var job = await RunToEnd(input, "not-defteri");
-
-        var spec = Assert.Single(_runner.Specs);
-        Assert.Equal(input, spec.Prompt);
-        Assert.Equal("Read,Glob,Grep,WebSearch,WebFetch", string.Join(',', spec.Tools));
-        Assert.Equal("Read,Glob,Grep,WebSearch,WebFetch", string.Join(',', spec.AllowedTools));
-        Assert.Empty(spec.DisallowedTools);
-        Assert.Equal(Path.GetFullPath(Path.Combine(_root, "not-defteri")), spec.WorkingDirectory);
-        Assert.Equal(TimeSpan.FromMinutes(30), spec.Timeout);
-        Assert.Equal(JobStatus.WaitingGate, job.Status);
-        Assert.False(File.Exists(spec.SystemPromptFile), "Sistem istemi dosyası koşudan sonra silinmeli.");
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await WaitForLatest("deneme", Is(Stage.Scope, JobStatus.WaitingGate));
+            Assert.Equal(2, (await _store.ListAsync("deneme", Ct)).Count);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
     }
 
     [Fact]
-    public void System_prompt_is_rules_blank_line_researcher_without_bom()
+    public async Task Startup_advances_project_whose_scope_is_approved()
     {
-        var path = JobWorker.WriteSystemPrompt(_options, Guid.NewGuid());
+        var research = await NewProject(enqueue: false);
+        await Move(research, JobStatus.Running, JobStatus.Done);
+        var scope = (await _store.CreateNextAsync(research.Id, Stage.Scope, "fikir", Ct))!;
+        await Move(scope, JobStatus.Running, JobStatus.WaitingGate, JobStatus.Approved);
+        _runner.Lines = Samples.Lines("basit");
+        _runner.Script = WriteFileInDevelop;
+
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await WaitForLatest("deneme", Is(Stage.Review, JobStatus.WaitingGate));
+            var stages = (await _store.ListAsync("deneme", Ct)).Select(j => j.Stage).Reverse();
+            Assert.Equal([Stage.Research, Stage.Scope, Stage.Develop, Stage.Review], stages);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Startup_saves_interrupted_develop_on_branch_and_returns_to_main()
+    {
+        var research = await NewProject(enqueue: false);
+        await Move(research, JobStatus.Running, JobStatus.Done);
+        var scope = (await _store.CreateNextAsync(research.Id, Stage.Scope, "fikir", Ct))!;
+        await Move(scope, JobStatus.Running, JobStatus.WaitingGate, JobStatus.Approved);
+        var develop = (await _store.CreateNextAsync(scope.Id, Stage.Develop, "fikir", Ct))!;
+        await Move(develop, JobStatus.Running);
+        _git.SetBranch(BranchOf(develop));
+        File.WriteAllText(Path.Combine(Dir("deneme"), "yarim.dart"), "x");
+
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            var failed = await WaitForStatus(develop.Id, s => s != JobStatus.Running);
+
+            Assert.Equal(JobStatus.Failed, failed.Status);
+            Assert.Equal("Köprü yeniden başladı, koşu yarıda kaldı.", failed.Error);
+            await WaitUntil(() => _git.Branch == "main");
+            Assert.Contains((BranchOf(develop), WipMessage), _git.Commits);
+            Assert.Empty(_runner.Specs);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Theory]
+    [InlineData("arastirmaci.md")]
+    [InlineData("sef.md")]
+    [InlineData("gelistirici.md")]
+    [InlineData("inceleyici.md")]
+    public void System_prompt_is_rules_blank_line_role_without_bom(string role)
+    {
+        var path = JobWorker.WriteSystemPrompt(_options, Guid.NewGuid(), role);
         try
         {
             var bytes = File.ReadAllBytes(path);
             Assert.False(bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF);
             var rules = File.ReadAllText(Path.Combine(_options.RolesDir, "degismez-kurallar.md"));
-            var researcher = File.ReadAllText(Path.Combine(_options.RolesDir, "arastirmaci.md"));
-            Assert.Equal(rules.TrimEnd() + "\n\n" + researcher, File.ReadAllText(path));
+            var roleText = File.ReadAllText(Path.Combine(_options.RolesDir, role));
+            Assert.Equal(rules.TrimEnd() + "\n\n" + roleText, File.ReadAllText(path));
         }
         finally
         {
@@ -281,11 +745,32 @@ public sealed class JobWorkerTests : IDisposable
     public async Task Invalid_project_id_fails_without_running(string projectId)
     {
         _runner.Lines = Samples.Lines("basit");
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            var job = await _store.CreateAsync(projectId, Stage.Research, "x", Ct);
+            _queue.Enqueue(job.Id);
 
-        var job = await RunToEnd("x", projectId);
+            job = await WaitForStatus(job.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
 
-        Assert.Equal(JobStatus.Failed, job.Status);
-        Assert.Equal("Proje kimliği geçersiz.", job.Error);
-        Assert.Empty(_runner.Specs);
+            Assert.Equal(JobStatus.Failed, job.Status);
+            Assert.Equal("Proje kimliği geçersiz.", job.Error);
+            Assert.Empty(_runner.Specs);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    private static async Task WaitUntil(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "Koşul zamanında sağlanmadı.");
+            await Task.Delay(20);
+        }
     }
 }

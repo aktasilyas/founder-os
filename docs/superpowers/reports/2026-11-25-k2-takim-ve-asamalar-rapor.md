@@ -4,15 +4,54 @@ Plan: `docs/superpowers/plans/2026-11-25-k2-takim-ve-asamalar.md`
 
 ## Durum
 
-**Sürüyor — Görev 1–3 bitti.**
+**Sürüyor — Görev 1–4 bitti.**
 
 ## Kaldığı yer
 
 - Görev 1 (koşu yalıtımı, süreç bağlama, geliştirici izinleri). Commit `9402135` `feat(bridge): isolate runs and bind child processes to the bridge`.
 - Görev 2 (aşamalar, proje kaydı ve şema v2). Commit'ler: `d30bcc9` `feat(bridge): stages, projects and schema v2 migration`; `672079b` `test(bridge): add v1 database fixture` (ilk commit'te `bridge/.gitignore`'daki `*.db` kuralı test verisini dışarıda bırakmıştı; `!tests/FounderOs.Bridge.Tests/Fixtures/*.db` istisnası eklendi); rapor `3ff3d0d`.
-- Son biten: Görev 3 (git istemcisi ve proje iskeleti). Commit `d49dd3c` `feat(bridge): git client and project scaffolder` (kod, testler, rapor); hash bu satıra ayrı bir rapor commit'iyle yazıldı.
-- Sıradaki: Görev 4 (aşama işçisi ve zincir).
+- Görev 3 (git istemcisi ve proje iskeleti). Commit `d49dd3c` `feat(bridge): git client and project scaffolder`; rapor `f80ca83`.
+- Son biten: Görev 4 (aşama işçisi ve zincir). Commit `feat(bridge): staged worker and pipeline chaining` (kod, testler, rapor); hash bu satıra ayrı bir rapor commit'iyle yazılır.
+- Sıradaki: Görev 5 (proje API'si).
 - Yarım kalan: yok.
+
+## Görev 4 sonuçları
+
+- `Application/PipelineService.cs` (`PipelineService(IJobStore, JobQueue)`): `AdvanceAsync(projectId)` projenin son işine `Pipeline.Next` uygular; aşama varsa `CreateNextAsync(sonİş, aşama, projeninFikri)` ile açar ve kuyruğa koyar. Teklik deponun tek yazma transaction'ına dayanır: art arda 3 çağrı ve 6 paralel çağrı → tek iş (Review Focus 3).
+- `Application/FailureMessages.cs`: `LoginExpired`, `NoChanges`, `Describe` ("Failed to authenticate" ya da "OAuth", büyük/küçük harf duyarsız → `LoginExpired + "\n" + ham`; zaten önekliyse ikinci kez eklemez). İşin her hata metni `FailAsync` içinde `Describe`'dan geçer.
+- `StreamJsonParser(string chiefAgent = "sef")`: ana ajan adı kurucudan; işçi aşamanın rol adını verir (`arastirmaci`, `sef`, `gelistirici`, `inceleyici`); alt ajanlar kendi adıyla kalır.
+- `JobWorker` (yeni bağımlılıklar `IGitClient`, `PipelineService`) plandaki tabloyu uygular:
+  - Ortak: klasör `ProjectsRoot` altında ve içinde `.git` olmalı, değilse "Proje klasörü bulunamadı ya da git deposu değil." (koşucu çağrılmaz). Her aşamadan önce `IsCleanAsync`; kirliyse "Proje klasöründe commit edilmemiş değişiklik var; aşama başlatılmadı." (Görev 3'ün ertelenen bulgusu).
+  - İstem: proje fikri + boş satır + "Görevin rol dosyasında tanımlı; çalışma klasöründeki `cikti/` belgelerini oku." Sistem istemi: `degismez-kurallar.md` + boş satır + aşamanın rol dosyası (`WriteSystemPrompt(options, jobId, roleFile)`). Araçlar, izin/ret kuralları ve süre `StageProfiles`'tan.
+  - `research`/`scope`: `main`'de değilse (ağaç temizken) `main`'e geçer; sonucu `cikti/arastirma.md` / `cikti/kapsam.md`'ye yazar; commit `docs: arastirma` / `docs: kapsam`; araştırma `Done` ("Araştırma tamamlandı.") + `AdvanceAsync`, kapsam `WaitingGate` (`kapsam`).
+  - `develop`: `CreateBranchAsync("ozellik/<işin ilk 8 hanesi>")`; başarıda önce `CommitAllAsync("feat: ilk özellik")` (yalnız ajanın değişiklikleri) — `false` ise `main`'e dönüp `Failed` (`NoChanges`), inceleme açılmaz; değilse `DiffAsync("main", dal)` → `cikti/degisiklik.patch`, sonuç → `cikti/gelistirme.md`, commit `docs: degisiklik`, `Done` ("Geliştirme tamamlandı.") + `AdvanceAsync`. Dal açıkta kalır (inceleme onu okur).
+  - Hata/iptal (`develop`): dal açılmışsa ve hâlâ o daldaysak `CommitAllAsync("wip: yarım kalan geliştirme")`, sonra `CheckoutAsync("main")`; iş `Failed`/`Cancelled`. Bu sırada git de hata verirse ileti hataya eklenir (Review Focus 4; gerçek git ile test edildi).
+  - `review`: projenin son `develop` işinin dalına geçer (yoksa "Geliştirme dalı bulunamadı."); sonuç `cikti/inceleme.md`, commit `docs: inceleme`, `WaitingGate` (`birlestirme`).
+  - `merge`: ajan yok; dal projenin son `develop` işinden; `CheckoutAsync("main")`, `MergeNoFfAsync(dal, "merge: ilk özellik")`, `Done` + "Ana dala birleştirildi." (`kopru`). Birleştirme başlamadan iptal istenmişse `Cancelled`.
+  - `GitException` → `Failed`, "Git işlemi başarısız: <ileti>". Beklenmeyen başka hata (ör. çıktı dosyası yazılamadı) → "İş işlenemedi: <ileti>" ile `Failed` (K1'de iş `Running` kalıyordu).
+  - Açılış: `Running` işler K1'deki gibi `Failed`; bunlardan `develop` olanların klasörü o işin dalındaysa yarım iş `wip` commit'iyle saklanıp `main`'e dönülür (köprü koşu ortasında ölürse de `main` temiz kalsın diye). Sonra `Queued` işler kuyruğa, ardından **her proje** için `AdvanceAsync` (son işi `Done`/`Approved` kalanlar ilerler, diğerlerinde etkisiz).
+  - Aynı anda tek koşu ve K1 iptal anlamı değişmedi (kapanışta iş `Running` kalır, açılışta kurtarılır).
+- **İskele nerede kurulur (karar):** işçi klasör açmaz. Görev 5'in `POST /api/projects` ucu `ProjectScaffolder` ile kuracak. Testler klasörü `ProjectScaffolder` ile (sahte ya da gerçek git) kurar. Geçici K1 yolu `POST /api/jobs`: klasör yoksa `ProjectScaffolder.CreateAsync(klasör, ad = kimlik, fikir = girdi)` ile kurar, varsa dokunmaz. K1'den kalma, git deposu olmayan klasörler (ör. `k2-surec-deneme`) bu yolla iş alırsa iş "Proje klasörü bulunamadı ya da git deposu değil." ile `failed` olur.
+- `Program.cs`: `PipelineService` singleton.
+- Testler: **319 yeşil** (283 → 319), iki kez daha koşuldu, ikisi de yeşil (~8 sn). Kırmızı derleme hatasıyla görüldü (`PipelineService` yok); uygulamadan sonra ilk koşuda hepsi yeşil.
+  - Yeni: `PipelineServiceTests` (12), `FailureMessagesTests` (8), `StreamJsonParserTests.Chief_agent_name_comes_from_the_constructor_and_subagents_keep_their_names`; `JobWorkerTests`'e 12 test (+ sistem istemi teorisi 4 satır; yeniden adlandırılanlar aşağıda): `Full_chain_reaches_merge_through_two_gates`, `Develop_without_changes_fails_and_review_is_not_created`, `Failed_develop_keeps_partial_work_on_branch_and_main_clean` (gerçek git), `Cancelled_develop_saves_wip_on_branch_and_returns_to_main`, `Real_git_end_to_end_merges_the_feature_into_main` (gerçek git, sahte koşucunun geliştirme senaryosu `lib/ozellik.dart` yazar; birleştirme commit'i iki ebeveynli, dosya `main`'de, ağaç temiz), `Rejected_scope_does_not_advance`, `Git_failure_fails_job_with_git_message`, `Missing_project_folder_fails_without_running`, `Dirty_tree_before_research_fails_without_running`, `Startup_advances_project_whose_research_is_done`, `Startup_advances_project_whose_scope_is_approved`, `Startup_saves_interrupted_develop_on_branch_and_returns_to_main`.
+  - Destek: `Support/FakeGitClient.cs` (dal, commit ve birleştirme kaydı; değişiklik = klasörün `.git` dışı anlık görüntüsü; `FailWhen` ile `GitException`), `Support/FakeAgentRunner.cs`'e `RunScript` (koşu başına satırlar, çıkış kodu, klasöre yazan `Act`, bekletme) ve `RoleOf(spec)` (sistem istemi hangi rol dosyasıyla bitiyor).
+
+## Görev 4 — plandan sapmalar
+
+- `research`/`scope` "`main`'de ve temiz olmalı": temizse ve başka daldaysa (ör. reddedilmiş incelemeden sonra dal açık kalmış) iş düşürülmez, `main`'e geçilir. Kirliyse düşer.
+- `develop`'ta `NoChanges` denetimi için sıra değişti: plan "sonucu yaz, sonra `CommitAllAsync("feat: ilk özellik")`" diyor; ama `cikti/gelistirme.md` yazılınca commit hiçbir zaman `false` dönmezdi. Önce ajanın değişiklikleri `feat: ilk özellik` ile commit edilir, sonra fark ve `gelistirme.md` + `degisiklik.patch` `docs: degisiklik` ile. Böylece `feat` commit'i yalnız kodu taşır.
+- Her aşamadan önce `IsCleanAsync` (plan yalnız `research`/`scope` için istiyordu); `develop` dalı açmadan önce de denetlenir, çünkü `git switch` çakışmayan yerel değişiklikleri yeni dala taşır.
+- Açılışta yarıda kalmış `develop` için `wip` + `main`'e dönüş (plan yalnız koşu içi hata/iptal için istiyordu).
+- `BridgeOptions.RunTimeout` kaldırıldı: süre artık aşama profilinden (`develop` 45, diğerleri 30 dk); ayar hiçbir yapılandırmada kullanılmıyordu.
+- Karar ucu (`POST /api/jobs/{id}/decision`) henüz `AdvanceAsync` çağırmıyor (plan bunu Görev 5'e koyuyor). Görev 5'e dek onaydan sonra zincir yalnız köprü yeniden açılınca ya da `AdvanceAsync` elle çağrılınca ilerler.
+- Aşama başlangıç/bitiş olay metinleri planda yoktu: "Araştırma/Kapsam/Geliştirme/İnceleme koşusu başladı.", "Birleştirme başladı.", "Araştırma tamamlandı.", "Geliştirme tamamlandı.", "Ana dala birleştirildi.". Commit iletisindeki "<aşama>" Türkçe ad olarak yazıldı: `docs: arastirma`, `docs: kapsam`.
+- `JobWorker.BranchName(job)` ve aşama sabitleri (`StageDirective`, commit iletileri) herkese açık; Görev 5'in `branch` alanı için kullanılabilir.
+
+Sözleşmesi değişen mevcut testler (Görev 4):
+- `JobWorkerTests`: `Successful_run_waits_at_gate_and_writes_result_file` → `Research_is_done_and_chains_to_scope_which_waits_at_kapsam_gate` (araştırma artık `Done`, kapı kapsamda; dosya `cikti/arastirma.md`, ana ajan `arastirmaci`); `Error_result_fails_with_cli_message` → `Expired_login_fails_with_login_message` (hata `LoginExpired` ile başlar, ham ileti içinde); `Error_result_with_zero_exit_still_fails` (`StartsWith` → `Contains`); `Second_job_does_not_start_before_first_finishes` ve `Startup_fails_running_jobs_and_requeues_queued_jobs` (beklenen `WaitingGate` → `Done`; projeler iskeletle kurulur); `Runner_receives_turkish_prompt_tools_and_system_prompt` → `Each_stage_gets_its_tools_prompt_and_role_agent` (istem = fikir + yönerge, dört aşama); `System_prompt_is_rules_blank_line_researcher_without_bom` → `System_prompt_is_rules_blank_line_role_without_bom` (4 rol, teori); `Cancel_during_run_cancels_job`, `Exit_without_result_line_fails_without_gate`, `Timeout_fails_with_timeout_message`, `Stderr_is_appended_to_error_and_cut_to_500`, `Invalid_project_id_fails_without_running` yalnız kurulum yönünden (iskeletli proje; geçersiz kimlik testi K1 `CreateAsync` ile) değişti. İşçi kurucusu ve test kurulumu (`FakeGitClient`, `PipelineService`, `TemplatesDir`) güncellendi.
+- `JobEndpointsTests`: `Job_runs_to_gate_and_approval_is_final` → `Research_is_done_then_scope_waits_at_gate_and_approval_is_final` (araştırma akışı "Araştırma tamamlandı." ile biter, `done`; kapı ve onay kapsam işinde); `Rejection_requires_a_note` ve `Last_event_id_resumes_without_gaps_or_duplicates` kapsam işinde (yeni yardımcı `WaitForScopeGate`); `List_is_newest_first_and_filters_by_project` koşucuyu bekletir (zincir yeni iş açmasın, liste 3 iş kalsın).
+- `Support/BridgeFactory`: temizlik `TempDir.ForceDelete` (proje klasörleri artık git deposu; salt-okunur nesne dosyaları `Directory.Delete`'i düşürüyordu).
 
 ## Görev 3 sonuçları
 
@@ -96,7 +135,15 @@ Açık: yok.
 
 Görev 2: sorun çıkmadı (testler ilk uygulamada yeşil; kırmızı aşaması derleme hatasıyla görüldü).
 
+Görev 4: sorun çıkmadı (kırmızı derleme hatasıyla görüldü; uygulamadan sonra 319 test ilk koşuda ve iki tekrarda yeşil).
+
 ## Ertelenen bulgular
+
+- **(Görev 4) Şablonun `.gitignore`'u Flutter çıktısını dışlamıyor:** `bridge/templates/proje/.gitignore` yalnız `.env` ve `*.local` içeriyor. Geliştirici `flutter create`/`flutter test` çalıştırınca `build/`, `.dart_tool/` gibi klasörler oluşur ve köprü `feat: ilk özellik` commit'ine (`git add -A`) bunları da alır; `degisiklik.patch` de şişer (`flutter create` kendi `.gitignore`'unu proje kökü yerine alt klasöre yazarsa). Şablon mimarın; Görev 6'daki gerçek koşudan önce bakılmalı.
+- **(Görev 4) Araştırma/kapsam çıktısı yazıldıktan sonra commit git hatası verirse** dosya commit'lenmeden kalır; iş `failed` olur ve aynı projede sonraki aşama ya da `retry` "commit edilmemiş değişiklik var" ile durur. Elle `git` gerekir. Seyrek; Görev 5'in `retry`'ı için not.
+- **(Görev 4) Reddedilen inceleme:** `review` `rejected` olunca klasör geliştirme dalında kalır (ağaç temiz). Sonraki bir `research`/`scope` işi temiz ağaçta kendisi `main`'e geçer; başka bir şey gerekmiyor ama klasörü elle açan kişi dalı görür.
+- **(Görev 4) Birleştirme iptal edilemez:** iptal yalnız birleştirme başlamadan önce görülür; `git merge` başladıktan sonra iş `done` olur.
+- **(Görev 4) Ajanın `cikti/` dosyaları:** ajan (geliştirici) `cikti/` altına kendisi bir şey yazarsa `feat` commit'ine girer; aynı adlı çıktı dosyasını köprü üzerine yazar.
 
 - **(Görev 3) `CheckoutAsync` kirli ağaçta:** `git switch` çakışmayan yerel değişiklikleri yeni dala taşır, çakışanda hata verir. Görev 4 `develop` hata/iptal yolunda önce `CommitAllAsync("wip: …")` yaptığı için `main`'e sızma beklenmez; yine de işçi aşama başında `IsCleanAsync` denetlemeli (plan `research`/`scope` için bunu istiyor).
 - **(Görev 3) Uzun yollar:** Flutter projelerinde Windows'un 260 karakter sınırına takılan dosya olursa `git add` hata verebilir; `core.longpaths=true` eklenmedi. `ProjectsRoot` kısa (`C:\FounderOS\projeler`) olduğu için şimdilik sorun beklenmez.
@@ -114,6 +161,7 @@ Görev 2: sorun çıkmadı (testler ilk uygulamada yeşil; kırmızı aşaması 
 
 ## İlyas'tan beklenen
 
+- Görev 4: yok. Bilgin olsun: Görev 5'e dek köprü çalıştırılırsa `POST /api/jobs` ile açılan iş araştırmadan sonra kendiliğinden kapsama geçer; kapsam onayından sonraki aşama ancak köprü yeniden açılınca başlar (karar ucu Görev 5'te zinciri ilerletecek). K1'den kalma `k2-surec-deneme` klasörü git deposu olmadığından orada yeni iş "Proje klasörü bulunamadı ya da git deposu değil." ile düşer.
 - Görev 3: yok.
 - Görev 2: yok. Bilgin olsun: köprü bir sonraki açılışta `%LOCALAPPDATA%\FounderOS\bridge.db` dosyasını v2'ye geçirecek (eski işler ve olaylar korunur; geri dönüş için önceden elle kopya almak istersen köprüyü başlatmadan önce al).
 - Görev 1: yok. İstersen `C:\FounderOS\projeler\k2-surec-deneme` deneme klasörünü ve veritabanındaki iki deneme işini silebilirsin; zararsızlar.
@@ -126,3 +174,6 @@ Görev 2: sorun çıkmadı (testler ilk uygulamada yeşil; kırmızı aşaması 
 4. (Görev 2) `jobs.project_id → projects(id)` yabancı anahtarı eklendi. Plan bunu açıkça istemiyordu; kalsın mı?
 5. (Görev 3) Proje depolarında `core.autocrlf=false` (dosya diskte nasılsa depoda öyle) seçildi. Proje deposuna bir `.gitattributes` (`* text=auto eol=lf`) koymak istenirse bu şablonun (`bridge/templates/proje/`) işi; eklensin mi?
 6. (Görev 3) Commit kimliği makinede tanımlıysa makinenin kimliği (`aktasilyas`) kullanılıyor; köprünün attığı commit'lerin her zaman "Founder OS" kimliğiyle ayırt edilmesi istenir mi?
+7. (Görev 4) Şablonun `.gitignore`'una Flutter çıktıları (`build/`, `.dart_tool/`, `.flutter-plugins*`, `*.iml`, `.idea/`) eklensin mi? Eklenmezse ilk `feat` commit'i ve `degisiklik.patch` derleme çıktısı taşıyabilir.
+8. (Görev 4) İskele kararı: işçi klasör açmıyor, klasör yoksa ya da git deposu değilse işi düşürüyor; klasörü proje oluşturma (Görev 5 `POST /api/projects`, geçici olarak K1 `POST /api/jobs`) açıyor. Uygun mu?
+9. (Görev 4) `research`/`scope` başka bir dalda temiz ağaç bulursa `main`'e geçiyor (plan "main'de olmalı" diyordu; düşürmek yerine geçmek seçildi). Uygun mu?

@@ -30,8 +30,6 @@ public sealed class BridgeOptions
 
     public string TempDir { get; set; } = Path.Combine(Path.GetTempPath(), "founder-os-bridge");
 
-    public TimeSpan RunTimeout { get; set; } = TimeSpan.FromMinutes(30);
-
     /// <summary>Boş liste: ayarlar geçerli. Aksi hâlde Türkçe nedenler.</summary>
     public IReadOnlyList<string> Validate()
     {

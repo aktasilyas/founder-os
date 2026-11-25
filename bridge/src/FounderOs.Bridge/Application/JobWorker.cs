@@ -5,23 +5,44 @@ using Microsoft.Extensions.Logging;
 
 namespace FounderOs.Bridge.Application;
 
-/// <summary>Kuyruktan sırayla iş alır; aynı anda tek koşu.</summary>
+/// <summary>
+/// Kuyruktan sırayla iş alır ve işin aşamasını koşar; aynı anda tek koşu. Git işlemlerini (dal, commit, fark,
+/// birleştirme) köprü yapar. Her <see cref="JobStatus.Done"/> geçişinden sonra ve açılışta zincir ilerletilir.
+/// </summary>
 public sealed class JobWorker(
     IJobStore store,
     EventHub hub,
     JobQueue queue,
     IAgentRunner runner,
+    IGitClient git,
+    PipelineService pipeline,
     BridgeOptions options,
     ILogger<JobWorker> logger) : BackgroundService
 {
     public const string BridgeAgent = "kopru";
     public const string RestartedMessage = "Köprü yeniden başladı, koşu yarıda kaldı.";
     public const string InvalidProjectMessage = "Proje kimliği geçersiz.";
-    public static readonly IReadOnlyList<string> ResearchTools = ["Read", "Glob", "Grep", "WebSearch", "WebFetch"];
+    public const string MissingRepoMessage = "Proje klasörü bulunamadı ya da git deposu değil.";
+    public const string DirtyTreeMessage = "Proje klasöründe commit edilmemiş değişiklik var; aşama başlatılmadı.";
+    public const string MissingBranchMessage = "Geliştirme dalı bulunamadı.";
+    public const string MergedMessage = "Ana dala birleştirildi.";
+    public const string StageDirective = "Görevin rol dosyasında tanımlı; çalışma klasöründeki `cikti/` belgelerini oku.";
+
+    public const string MainBranch = "main";
+    public const string BranchPrefix = "ozellik/";
+    public const string FeatureCommitMessage = "feat: ilk özellik";
+    public const string PatchCommitMessage = "docs: degisiklik";
+    public const string WipCommitMessage = "wip: yarım kalan geliştirme";
+    public const string MergeCommitMessage = "merge: ilk özellik";
+    public const string PatchFile = "cikti/degisiklik.patch";
+
+    /// <summary>Araştırma aşamasının araçları (<see cref="StageProfiles"/>'tan).</summary>
+    public static readonly IReadOnlyList<string> ResearchTools = StageProfiles.Of(Stage.Research).Tools;
 
     private const int MaxStderr = 500;
     private const int MaxEventText = 2000;
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+    private static readonly CancellationToken None = CancellationToken.None;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -59,10 +80,40 @@ public sealed class JobWorker(
         foreach (var job in await store.ListByStatusAsync(JobStatus.Running, ct))
         {
             await MoveAsync(job.Id, JobStatus.Running, JobStatus.Failed, new JobPatch(Error: RestartedMessage), EventType.Error, RestartedMessage);
+            if (job.Stage == Stage.Develop)
+            {
+                await SaveInterruptedDevelopAsync(job);
+            }
         }
         foreach (var job in await store.ListByStatusAsync(JobStatus.Queued, ct))
         {
             queue.Enqueue(job.Id);
+        }
+        // Son işi Done/Approved kalmış (sıradaki iş oluşmadan durmuş) projeler; diğerlerinde AdvanceAsync bir şey yapmaz.
+        foreach (var project in await store.ListProjectsAsync(ct))
+        {
+            await AdvanceAsync(project.Id);
+        }
+    }
+
+    /// <summary>Köprü geliştirme koşusunun ortasında öldüyse yarım iş dalda saklanır, `main`'e dönülür.</summary>
+    private async Task SaveInterruptedDevelopAsync(Job job)
+    {
+        var workDir = ResolveWorkDir(options.ProjectsRoot, job.ProjectId);
+        if (workDir is null || !IsRepository(workDir))
+        {
+            return;
+        }
+        try
+        {
+            if (await git.CurrentBranchAsync(workDir, None) == BranchName(job))
+            {
+                await SaveWipAsync(workDir, BranchName(job));
+            }
+        }
+        catch (GitException ex)
+        {
+            logger.LogWarning(ex, "İş {JobId}: yarım geliştirme saklanamadı.", job.Id);
         }
     }
 
@@ -77,7 +128,7 @@ public sealed class JobWorker(
         var runToken = queue.BeginRun(id, stoppingToken);
         try
         {
-            if (await MoveAsync(id, JobStatus.Queued, JobStatus.Running, new JobPatch(), EventType.Status, "Araştırma koşusu başladı.") is null)
+            if (await MoveAsync(id, JobStatus.Queued, JobStatus.Running, new JobPatch(), EventType.Status, StartText(job.Stage)) is null)
             {
                 return;
             }
@@ -88,9 +139,14 @@ public sealed class JobWorker(
                 await FailAsync(id, null, InvalidProjectMessage);
                 return;
             }
-            Directory.CreateDirectory(workDir);
+            // Klasörü proje oluşturma açar (şablon + git init); işçi açmaz.
+            if (!IsRepository(workDir))
+            {
+                await FailAsync(id, null, MissingRepoMessage);
+                return;
+            }
 
-            await RunAsync(job, workDir, runToken, stoppingToken);
+            await RunStageAsync(job, workDir, runToken, stoppingToken);
         }
         finally
         {
@@ -98,17 +154,156 @@ public sealed class JobWorker(
         }
     }
 
-    private async Task RunAsync(Job job, string workDir, CancellationToken runToken, CancellationToken stoppingToken)
+    private async Task RunStageAsync(Job job, string workDir, CancellationToken runToken, CancellationToken stoppingToken)
     {
-        var parser = new StreamJsonParser();
+        var profile = StageProfiles.Of(job.Stage);
+        string? branch = null; // Geliştirmede: açılmış dal; hata/iptalde yarım iş buraya saklanır.
+        string? sessionId = null;
+        try
+        {
+            if (!await git.IsCleanAsync(workDir, None))
+            {
+                await FailAsync(job.Id, null, DirtyTreeMessage);
+                return;
+            }
+
+            switch (job.Stage)
+            {
+                case Stage.Research or Stage.Scope:
+                    if (await git.CurrentBranchAsync(workDir, None) != MainBranch)
+                    {
+                        await git.CheckoutAsync(workDir, MainBranch, None);
+                    }
+                    break;
+                case Stage.Develop:
+                    await git.CreateBranchAsync(workDir, BranchName(job), None);
+                    branch = BranchName(job);
+                    break;
+                case Stage.Review:
+                    if (await DevelopBranchAsync(job.ProjectId) is not { } reviewed)
+                    {
+                        await FailAsync(job.Id, null, MissingBranchMessage);
+                        return;
+                    }
+                    await git.CheckoutAsync(workDir, reviewed, None);
+                    break;
+                case Stage.Merge:
+                    await MergeAsync(job, workDir, runToken);
+                    return;
+            }
+
+            var outcome = await RunAgentAsync(job, profile, workDir, runToken, stoppingToken);
+            sessionId = outcome.SessionId;
+            if (outcome.Cancelled)
+            {
+                if (branch is not null)
+                {
+                    await TrySaveWipAsync(job, workDir, branch);
+                }
+                await MoveAsync(job.Id, JobStatus.Running, JobStatus.Cancelled, new JobPatch(SessionId: sessionId), EventType.Status, "Koşu iptal edildi.");
+                return;
+            }
+            if (outcome.Error is { } error)
+            {
+                if (branch is not null && await TrySaveWipAsync(job, workDir, branch) is { } gitError)
+                {
+                    error += "\n" + gitError;
+                }
+                await FailAsync(job.Id, sessionId, error);
+                return;
+            }
+
+            await CompleteAsync(job, profile, workDir, outcome.SessionId, outcome.Result!);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            var message = ex is GitException ? GitFailure(ex.Message) : $"İş işlenemedi: {ex.Message}";
+            if (ex is not GitException)
+            {
+                logger.LogError(ex, "İş {JobId} işlenirken hata.", job.Id);
+            }
+            if (branch is not null && await TrySaveWipAsync(job, workDir, branch) is { } gitError)
+            {
+                message += "\n" + gitError;
+            }
+            await FailAsync(job.Id, sessionId, message);
+        }
+    }
+
+    /// <summary>Koşu başarılı: çıktıyı yazar, aşamanın commit'lerini atar, kapıya ya da Done'a taşır.</summary>
+    private async Task CompleteAsync(Job job, StageProfile profile, string workDir, string? sessionId, string result)
+    {
+        var patch = new JobPatch(SessionId: sessionId, Result: result);
+        switch (job.Stage)
+        {
+            case Stage.Develop:
+                var branch = BranchName(job);
+                // Önce yalnız ajanın değişiklikleri; çıktı dosyaları ayrı commit'te.
+                if (!await git.CommitAllAsync(workDir, FeatureCommitMessage, None))
+                {
+                    await git.CheckoutAsync(workDir, MainBranch, None);
+                    await FailAsync(job.Id, sessionId, FailureMessages.NoChanges);
+                    return;
+                }
+                var diff = await git.DiffAsync(workDir, MainBranch, branch, None);
+                await WriteOutputAsync(workDir, profile.OutputFile!, result);
+                await WriteOutputAsync(workDir, PatchFile, diff);
+                await git.CommitAllAsync(workDir, PatchCommitMessage, None);
+                break;
+            default:
+                await WriteOutputAsync(workDir, profile.OutputFile!, result);
+                await git.CommitAllAsync(workDir, OutputCommitMessage(job.Stage), None);
+                break;
+        }
+
+        if (profile.Gate is { } gate)
+        {
+            await MoveAsync(job.Id, JobStatus.Running, JobStatus.WaitingGate, patch, EventType.Gate, gate);
+            return;
+        }
+        if (await MoveAsync(job.Id, JobStatus.Running, JobStatus.Done, patch, EventType.Status, DoneText(job.Stage)) is not null)
+        {
+            await AdvanceAsync(job.ProjectId);
+        }
+    }
+
+    /// <summary>Birleştirme: ajan yok. `main`'e geçer, projenin son geliştirme dalını `--no-ff` birleştirir.</summary>
+    private async Task MergeAsync(Job job, string workDir, CancellationToken runToken)
+    {
+        if (await DevelopBranchAsync(job.ProjectId) is not { } branch)
+        {
+            await FailAsync(job.Id, null, MissingBranchMessage);
+            return;
+        }
+        if (runToken.IsCancellationRequested)
+        {
+            await MoveAsync(job.Id, JobStatus.Running, JobStatus.Cancelled, new JobPatch(), EventType.Status, "Koşu iptal edildi.");
+            return;
+        }
+        await git.CheckoutAsync(workDir, MainBranch, None);
+        await git.MergeNoFfAsync(workDir, branch, MergeCommitMessage, None);
+        if (await MoveAsync(job.Id, JobStatus.Running, JobStatus.Done, new JobPatch(), EventType.Status, MergedMessage) is not null)
+        {
+            await AdvanceAsync(job.ProjectId);
+        }
+    }
+
+    private sealed record AgentOutcome(bool Cancelled, string? SessionId, string? Result, string? Error);
+
+    private async Task<AgentOutcome> RunAgentAsync(Job job, StageProfile profile, string workDir,
+        CancellationToken runToken, CancellationToken stoppingToken)
+    {
+        var parser = new StreamJsonParser(profile.Agent);
         string? sessionId = null;
         ParsedLine? final = null;
         int exitCode = -1;
         string? failure = null;
-        var systemFile = WriteSystemPrompt(options, job.Id);
+        var idea = (await store.GetProjectAsync(job.ProjectId, None))?.Idea ?? job.Input;
+        var systemFile = WriteSystemPrompt(options, job.Id, profile.RoleFile!);
         try
         {
-            var spec = new AgentRunSpec(workDir, job.Input, ResearchTools, ResearchTools, [], systemFile, options.RunTimeout);
+            var spec = new AgentRunSpec(workDir, idea + "\n\n" + StageDirective, profile.Tools, profile.AllowedTools,
+                profile.DisallowedTools, systemFile, profile.Timeout);
             exitCode = await runner.RunAsync(spec, async line =>
             {
                 foreach (var parsed in parser.Parse(line))
@@ -118,18 +313,17 @@ public sealed class JobWorker(
                     {
                         final = parsed;
                     }
-                    hub.Publish(await store.AppendEventAsync(job.Id, parsed.Agent, parsed.Type, parsed.Text, CancellationToken.None));
+                    hub.Publish(await store.AppendEventAsync(job.Id, parsed.Agent, parsed.Type, parsed.Text, None));
                 }
             }, runToken);
         }
         catch (TimeoutException)
         {
-            failure = $"Koşu {options.RunTimeout.TotalMinutes:0} dakikayı aştı ve durduruldu.";
+            failure = $"Koşu {profile.Timeout.TotalMinutes:0} dakikayı aştı ve durduruldu.";
         }
         catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested)
         {
-            await MoveAsync(job.Id, JobStatus.Running, JobStatus.Cancelled, new JobPatch(SessionId: sessionId), EventType.Status, "Koşu iptal edildi.");
-            return;
+            return new AgentOutcome(true, sessionId, null, null);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -147,12 +341,7 @@ public sealed class JobWorker(
 
         if (failure is null && exitCode == 0 && final is { IsError: false })
         {
-            var result = final.FullResult ?? final.Text;
-            var outDir = Path.Combine(workDir, "cikti");
-            Directory.CreateDirectory(outDir);
-            await File.WriteAllTextAsync(Path.Combine(outDir, $"arastirma-{job.Id}.md"), result, Utf8NoBom, CancellationToken.None);
-            await MoveAsync(job.Id, JobStatus.Running, JobStatus.WaitingGate, new JobPatch(SessionId: sessionId, Result: result), EventType.Gate, "kapsam");
-            return;
+            return new AgentOutcome(false, sessionId, final.FullResult ?? final.Text, null);
         }
 
         failure ??= final switch
@@ -166,17 +355,69 @@ public sealed class JobWorker(
         {
             failure += "\n" + (stderr.Length > MaxStderr ? stderr[..MaxStderr] : stderr);
         }
-        await FailAsync(job.Id, sessionId, failure);
+        return new AgentOutcome(false, sessionId, null, failure);
     }
 
-    private Task<BridgeEvent?> FailAsync(Guid id, string? sessionId, string error) =>
-        MoveAsync(id, JobStatus.Running, JobStatus.Failed, new JobPatch(SessionId: sessionId, Error: error), EventType.Error,
+    /// <summary>Yarım değişiklikleri dalda commit eder ve `main`'e döner; git hatasında iletiyi döner.</summary>
+    private async Task<string?> TrySaveWipAsync(Job job, string workDir, string branch)
+    {
+        try
+        {
+            await SaveWipAsync(workDir, branch);
+            return null;
+        }
+        catch (GitException ex)
+        {
+            logger.LogWarning(ex, "İş {JobId}: yarım geliştirme saklanamadı.", job.Id);
+            return GitFailure(ex.Message);
+        }
+    }
+
+    private async Task SaveWipAsync(string workDir, string branch)
+    {
+        // Yalnız geliştirme dalındaysak commit edilir; başka dalda (ör. main) yarım iş commit'lenmez.
+        if (await git.CurrentBranchAsync(workDir, None) == branch)
+        {
+            await git.CommitAllAsync(workDir, WipCommitMessage, None);
+        }
+        await git.CheckoutAsync(workDir, MainBranch, None);
+    }
+
+    private async Task<string?> DevelopBranchAsync(string projectId) =>
+        (await store.ListAsync(projectId, None)).FirstOrDefault(j => j.Stage == Stage.Develop) is { } develop
+            ? BranchName(develop)
+            : null;
+
+    private async Task AdvanceAsync(string projectId)
+    {
+        try
+        {
+            await pipeline.AdvanceAsync(projectId, None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Proje {ProjectId}: zincir ilerletilemedi.", projectId);
+        }
+    }
+
+    private static async Task WriteOutputAsync(string workDir, string relativePath, string text)
+    {
+        var path = Path.Combine(workDir, relativePath.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await File.WriteAllTextAsync(path, text, Utf8NoBom, None);
+    }
+
+    private Task<BridgeEvent?> FailAsync(Guid id, string? sessionId, string rawError)
+    {
+        var error = FailureMessages.Describe(rawError);
+        return MoveAsync(id, JobStatus.Running, JobStatus.Failed, new JobPatch(SessionId: sessionId, Error: error), EventType.Error,
             error.Length > MaxEventText ? string.Concat(error.AsSpan(0, MaxEventText - 1), "…") : error);
+    }
 
     private async Task<BridgeEvent?> MoveAsync(Guid id, JobStatus from, JobStatus to, JobPatch patch, EventType type, string text)
     {
         // Durum yazmaları kapanışta da tamamlansın diye iptal edilmez.
-        var e = await store.TryMoveAsync(id, from, to, patch, BridgeAgent, type, text, CancellationToken.None);
+        var e = await store.TryMoveAsync(id, from, to, patch, BridgeAgent, type, text, None);
         if (e is null)
         {
             logger.LogWarning("İş {JobId}: {From} → {To} geçişi çakıştı, atlandı.", id, from, to);
@@ -187,6 +428,36 @@ public sealed class JobWorker(
         }
         return e;
     }
+
+    private static string GitFailure(string message) => $"Git işlemi başarısız: {message}";
+
+    private static bool IsRepository(string workDir) => Directory.Exists(Path.Combine(workDir, ".git"));
+
+    /// <summary>`ozellik/` + iş kimliğinin ilk 8 hanesi.</summary>
+    public static string BranchName(Job develop) => BranchPrefix + develop.Id.ToString("N")[..8];
+
+    private static string StartText(Stage stage) => stage switch
+    {
+        Stage.Research => "Araştırma koşusu başladı.",
+        Stage.Scope => "Kapsam koşusu başladı.",
+        Stage.Develop => "Geliştirme koşusu başladı.",
+        Stage.Review => "İnceleme koşusu başladı.",
+        _ => "Birleştirme başladı.",
+    };
+
+    private static string DoneText(Stage stage) => stage switch
+    {
+        Stage.Research => "Araştırma tamamlandı.",
+        Stage.Develop => "Geliştirme tamamlandı.",
+        _ => "Aşama tamamlandı.",
+    };
+
+    private static string OutputCommitMessage(Stage stage) => stage switch
+    {
+        Stage.Research => "docs: arastirma",
+        Stage.Scope => "docs: kapsam",
+        _ => "docs: inceleme",
+    };
 
     /// <summary>Proje klasörünün tam yolu; kimlik geçersizse ya da kök dışına çıkıyorsa null.</summary>
     public static string? ResolveWorkDir(string projectsRoot, string projectId)
@@ -200,14 +471,14 @@ public sealed class JobWorker(
         return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? full : null;
     }
 
-    /// <summary>`degismez-kurallar.md` + boş satır + `arastirmaci.md` → geçici klasörde BOM'suz UTF-8 dosya.</summary>
-    public static string WriteSystemPrompt(BridgeOptions options, Guid jobId)
+    /// <summary>`degismez-kurallar.md` + boş satır + aşamanın rol dosyası → geçici klasörde BOM'suz UTF-8 dosya.</summary>
+    public static string WriteSystemPrompt(BridgeOptions options, Guid jobId, string roleFile)
     {
         var rules = File.ReadAllText(Path.Combine(options.RolesDir, "degismez-kurallar.md"), Encoding.UTF8);
-        var researcher = File.ReadAllText(Path.Combine(options.RolesDir, "arastirmaci.md"), Encoding.UTF8);
+        var role = File.ReadAllText(Path.Combine(options.RolesDir, roleFile), Encoding.UTF8);
         Directory.CreateDirectory(options.TempDir);
         var path = Path.Combine(options.TempDir, $"{jobId}-system.md");
-        File.WriteAllText(path, rules.TrimEnd() + "\n\n" + researcher, Utf8NoBom);
+        File.WriteAllText(path, rules.TrimEnd() + "\n\n" + role, Utf8NoBom);
         return path;
     }
 

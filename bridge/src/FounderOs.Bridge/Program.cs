@@ -28,6 +28,7 @@ builder.Services.AddSingleton<JobQueue>();
 builder.Services.AddSingleton<IAgentRunner, ClaudeCliRunner>();
 builder.Services.AddSingleton<IGitClient>(_ => new GitCliClient());
 builder.Services.AddSingleton<ProjectScaffolder>();
+builder.Services.AddSingleton<PipelineService>();
 builder.Services.AddHostedService<JobWorker>();
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));

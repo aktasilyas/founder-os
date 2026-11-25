@@ -29,7 +29,8 @@ public static class JobEndpoints
 
     private static IResult Conflict(string message) => Results.Conflict(new ErrorResponse(message));
 
-    private static async Task<IResult> CreateAsync(CreateJobRequest? body, IJobStore store, JobQueue queue, CancellationToken ct)
+    private static async Task<IResult> CreateAsync(CreateJobRequest? body, IJobStore store, JobQueue queue,
+        ProjectScaffolder scaffolder, BridgeOptions options, CancellationToken ct)
     {
         if (body is null)
         {
@@ -51,6 +52,24 @@ public static class JobEndpoints
         if (body.Input.Length > ApiMessages.MaxInputLength)
         {
             return BadRequest(ApiMessages.InputTooLong);
+        }
+
+        // İşçi proje klasörünü açmaz; bu geçici K1 yolu klasör yoksa şablondan kurar (Görev 5'te proje ucu yapacak).
+        var workDir = JobWorker.ResolveWorkDir(options.ProjectsRoot, body.ProjectId!);
+        if (workDir is null)
+        {
+            return BadRequest(ApiMessages.InvalidProject);
+        }
+        if (!Directory.Exists(workDir))
+        {
+            try
+            {
+                await scaffolder.CreateAsync(workDir, body.ProjectId!, body.Input, ct);
+            }
+            catch (InvalidOperationException) when (Directory.Exists(workDir))
+            {
+                // Eşzamanlı bir istek klasörü bu arada açtı.
+            }
         }
 
         var job = await store.CreateAsync(body.ProjectId!, stage, body.Input, ct);

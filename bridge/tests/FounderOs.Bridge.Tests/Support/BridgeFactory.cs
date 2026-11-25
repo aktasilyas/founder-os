@@ -49,15 +49,7 @@ public sealed class BridgeFactory : WebApplicationFactory<Program>
     {
         base.Dispose(disposing);
         SqliteConnection.ClearAllPools();
-        try
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
-        }
+        // Proje klasörleri git deposudur; nesne dosyaları salt okunur olabilir.
+        TempDir.ForceDelete(_dir);
     }
 }

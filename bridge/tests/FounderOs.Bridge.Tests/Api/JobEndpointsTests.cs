@@ -26,6 +26,25 @@ public sealed class JobEndpointsTests : IDisposable
         return (await Json(response)).GetProperty("id").GetGuid();
     }
 
+    /// <summary>Araştırma bitince zincirin açtığı kapsam işi kapsam kapısına gelene dek bekler; onun kimliğini döner.</summary>
+    private static async Task<Guid> WaitForScopeGate(HttpClient client, string projectId = "not-defteri")
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (true)
+        {
+            var jobs = await Json(await client.GetAsync($"/api/jobs?projectId={projectId}"));
+            foreach (var job in jobs.EnumerateArray())
+            {
+                if (job.GetProperty("stage").GetString() == "scope" && job.GetProperty("status").GetString() == "waitingGate")
+                {
+                    return job.GetProperty("id").GetGuid();
+                }
+            }
+            Assert.True(DateTime.UtcNow < deadline, "Kapsam kapısına gelinmedi.");
+            await Task.Delay(20);
+        }
+    }
+
     private static async Task<string> GetStatus(HttpClient client, Guid id) =>
         (await Json(await client.GetAsync($"/api/jobs/{id}"))).GetProperty("status").GetString()!;
 
@@ -130,16 +149,26 @@ public sealed class JobEndpointsTests : IDisposable
     }
 
     [Fact]
-    public async Task Job_runs_to_gate_and_approval_is_final()
+    public async Task Research_is_done_then_scope_waits_at_gate_and_approval_is_final()
     {
         var client = _factory.CreateAuthorizedClient();
-        var id = await CreateJob(client);
+        var research = await CreateJob(client);
 
+        var researchEvents = await ReadEvents(client, research, r => r.Data.GetProperty("text").GetString() == "Araştırma tamamlandı.");
+        var researchJob = await Json(await client.GetAsync($"/api/jobs/{research}"));
+        Assert.Equal("done", researchJob.GetProperty("status").GetString());
+        Assert.Equal("research", researchJob.GetProperty("stage").GetString());
+        Assert.False(string.IsNullOrEmpty(researchJob.GetProperty("result").GetString()));
+        Assert.DoesNotContain(researchEvents, e => e.Event == "gate");
+        Assert.Contains(researchEvents, e => e.Event == "message" && e.Data.GetProperty("agent").GetString() == "arastirmaci"
+            && e.Data.GetProperty("text").GetString()!.Contains("Ankara"));
+
+        var id = await WaitForScopeGate(client);
         var events = await ReadEvents(client, id, r => r.Event == "gate");
         var job = await Json(await client.GetAsync($"/api/jobs/{id}"));
 
         Assert.Equal("waitingGate", job.GetProperty("status").GetString());
-        Assert.Equal("research", job.GetProperty("stage").GetString());
+        Assert.Equal("scope", job.GetProperty("stage").GetString());
         Assert.False(string.IsNullOrEmpty(job.GetProperty("result").GetString()));
         Assert.Equal(Enumerable.Range(1, events.Count).Select(i => (long)i), events.Select(e => e.Id));
         var gate = events[^1].Data;
@@ -147,7 +176,7 @@ public sealed class JobEndpointsTests : IDisposable
         Assert.Equal("gate", gate.GetProperty("type").GetString());
         Assert.Equal("kapsam", gate.GetProperty("text").GetString());
         Assert.Equal("kopru", gate.GetProperty("agent").GetString());
-        Assert.Contains(events, e => e.Event == "message" && e.Data.GetProperty("text").GetString()!.Contains("Ankara"));
+        Assert.Contains(events, e => e.Event == "message" && e.Data.GetProperty("agent").GetString() == "sef");
 
         var approve = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { approve = true, note = "devam" });
         Assert.Equal(HttpStatusCode.OK, approve.StatusCode);
@@ -165,8 +194,8 @@ public sealed class JobEndpointsTests : IDisposable
     public async Task Rejection_requires_a_note()
     {
         var client = _factory.CreateAuthorizedClient();
-        var id = await CreateJob(client);
-        await WaitForStatus(client, id, "waitingGate");
+        await CreateJob(client);
+        var id = await WaitForScopeGate(client);
 
         var empty = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { approve = false, note = " " });
         var withNote = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { approve = false, note = "pazar küçük" });
@@ -180,8 +209,8 @@ public sealed class JobEndpointsTests : IDisposable
     public async Task Last_event_id_resumes_without_gaps_or_duplicates()
     {
         var client = _factory.CreateAuthorizedClient();
-        var id = await CreateJob(client);
-        await WaitForStatus(client, id, "waitingGate");
+        await CreateJob(client);
+        var id = await WaitForScopeGate(client);
         var all = await ReadEvents(client, id, r => r.Event == "gate");
 
         var resumed = await ReadEvents(client, id, r => r.Event == "gate", lastEventId: 2);
@@ -224,6 +253,8 @@ public sealed class JobEndpointsTests : IDisposable
     [Fact]
     public async Task List_is_newest_first_and_filters_by_project()
     {
+        // Koşu bekletilir: zincir yeni iş açmasın, liste yalnız istekle açılan üç işi taşısın.
+        _factory.Runner.HoldAfterFirstLine = new TaskCompletionSource().Task;
         var client = _factory.CreateAuthorizedClient();
         var first = await CreateJob(client);
         await Task.Delay(5);

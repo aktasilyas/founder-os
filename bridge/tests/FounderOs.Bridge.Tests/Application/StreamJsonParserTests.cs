@@ -87,6 +87,18 @@ public class StreamJsonParserTests
     }
 
     [Fact]
+    public void Chief_agent_name_comes_from_the_constructor_and_subagents_keep_their_names()
+    {
+        var parser = new StreamJsonParser("inceleyici");
+        var events = Samples.Lines("alt-ajan").SelectMany(parser.Parse).ToList();
+
+        Assert.Equal("inceleyici", events[0].Agent);
+        Assert.Equal("inceleyici", events.Single(e => e.IsFinal).Agent);
+        Assert.Contains(events, e => e.Agent == "general-purpose" && e.Type == EventType.Tool);
+        Assert.DoesNotContain(events, e => e.Agent == "sef");
+    }
+
+    [Fact]
     public void Broken_and_empty_lines_are_skipped_and_counted()
     {
         var parser = new StreamJsonParser();
