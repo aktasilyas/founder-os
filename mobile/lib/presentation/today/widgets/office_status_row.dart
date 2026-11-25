@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:founder_os/domain/team/activity_text.dart';
+import 'package:founder_os/domain/team/merge_gate.dart';
 import 'package:founder_os/domain/team/office_state.dart';
 import 'package:founder_os/domain/team/team_event.dart';
-import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/team/activity_l10n.dart';
@@ -51,25 +51,19 @@ import 'package:founder_os/presentation/theme/app_text_styles.dart';
 }
 
 /// Köprünün koşan işinin (doğrulama, birleştirme) son araç olayı, şimdiki
-/// zamanla.
+/// zamanla; köprü işinde etkinlik köprü olaylarından gelir.
 ActivityText? _bridgeActivity(TeamProject focus, List<TeamEvent> events) {
   final job = runningJob(focus);
   if (job == null) return null;
-  TeamEvent? last;
-  for (final e in events) {
-    if (e.type != TeamEventType.tool || e.jobId != job.id) continue;
-    if (last == null || e.globalId > last.globalId) last = e;
-  }
+  final last = latestToolEvent(job.id, events, includeBridge: true);
   return last == null ? null : activityText(last, tense: ActivityTense.present);
 }
 
 String _gateLabel(AppLocalizations l, TeamProject focus) {
-  final merge =
-      focus.gate == 'birlestirme' ||
-      (focus.gate != 'kapsam' &&
-          focus.jobs.isNotEmpty &&
-          focus.jobs.last.stage == TeamStage.review);
-  return merge ? l.teamPhaseGateMerge : l.teamPhaseGateScope;
+  final stage = focus.jobs.isEmpty ? focus.stage : focus.jobs.last.stage;
+  return isMergeGate(focus.gate, stage)
+      ? l.teamPhaseGateMerge
+      : l.teamPhaseGateScope;
 }
 
 /// Son işin hatasının ilk dolu satırı.

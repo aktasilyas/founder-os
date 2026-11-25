@@ -35,7 +35,6 @@ void main() {
         'inceleyici',
       ]);
       expect(board.every((m) => m.state == MemberState.queued), isTrue);
-      expect(board.every((m) => m.lastActivity == null), isTrue);
     });
 
     test('araştırma bitti, kapsam koşuyor', () {
@@ -55,7 +54,6 @@ void main() {
       expect(board[0].state, MemberState.done);
       expect(board[1].agent, 'sef');
       expect(board[1].state, MemberState.working);
-      expect(board[1].lastActivity, 'Grep: lib');
       expect(board[2].state, MemberState.queued);
       expect(board[3].state, MemberState.queued);
     });
@@ -129,37 +127,6 @@ void main() {
         ],
       );
       expect(board[2].state, MemberState.working);
-      expect(board[2].lastActivity, 'yeni iş');
-    });
-
-    test('kopru ve kullanici olayları karta girmez, doğrulama kartta yok', () {
-      final board = teamBoard(
-        project([
-          jobJson(id: 'j-verify', stage: 'verify', status: 'running'),
-          jobJson(id: 'j-dev', stage: 'develop', status: 'done'),
-        ]),
-        [
-          ev(1, 'kopru', 'tool', 'flutter analyze', jobId: 'j-verify'),
-          ev(2, 'kullanici', 'tool', 'x', jobId: 'j-dev'),
-          ev(3, 'gelistirici', 'tool', 'Edit: lib/a.dart', jobId: 'j-dev'),
-        ],
-      );
-      expect(board, hasLength(4));
-      expect(board.map((m) => m.agent), isNot(contains('kopru')));
-      expect(board.map((m) => m.agent), isNot(contains('kullanici')));
-      expect(board[2].lastActivity, 'Edit: lib/a.dart');
-      expect(board[2].state, MemberState.done);
-    });
-
-    test('olay sırası karışık gelse de en büyük globalId kazanır', () {
-      final board = teamBoard(
-        project([jobJson(id: 'j-scope', stage: 'scope', status: 'running')]),
-        [
-          ev(9, 'sef', 'tool', 'son', jobId: 'j-scope'),
-          ev(5, 'sef', 'tool', 'ilk', jobId: 'j-scope'),
-        ],
-      );
-      expect(board[1].lastActivity, 'son');
     });
 
     test('bilinmeyen aşamadaki iş kartı etkilemez', () {
@@ -168,34 +135,6 @@ void main() {
         [],
       );
       expect(board.every((m) => m.state == MemberState.queued), isTrue);
-    });
-  });
-
-  group('recommendationLine', () {
-    final cases = <String, String?>{
-      '# Kapsam\n\nÖneri: go\nDetay': 'Öneri: go',
-      'x\nHüküm: düzeltme gerekli\ny': 'Hüküm: düzeltme gerekli',
-      '**Öneri:** go': 'Öneri: go',
-      '  **Hüküm: onay**': 'Hüküm: onay',
-      '   Öneri: no-go': 'Öneri: no-go',
-      '- Öneri: go': 'Öneri: go',
-      'Öneri: ilk\nÖneri: ikinci': 'Öneri: ilk',
-      'Hüküm: önce\nÖneri: sonra': 'Hüküm: önce',
-      'Burada öneri yok.\nÖnerim: bu değil': null,
-      '': null,
-    };
-    cases.forEach((input, expected) {
-      test('"${input.replaceAll('\n', r'\n')}" → $expected', () {
-        expect(recommendationLine(input), expected);
-      });
-    });
-
-    test('null belge null döner', () {
-      expect(recommendationLine(null), isNull);
-    });
-
-    test('CRLF satır sonları da çalışır', () {
-      expect(recommendationLine('a\r\nÖneri: go\r\nb'), 'Öneri: go');
     });
   });
 

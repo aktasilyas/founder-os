@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/domain/team/stage_progress.dart';
+import 'package:founder_os/domain/team/merge_gate.dart';
 import 'package:founder_os/domain/team/team_board.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_project.dart';
@@ -265,7 +266,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     if (project.phase == TeamPhase.awaitingDecision) {
       final gate = gateJob(project);
       if (gate == null) return null;
-      final merge = isMergeGate(project, gate);
+      final merge = isMergeGate(project.gate, gate.stage);
       secondary = SecondaryButton(
         label: l.gateReject,
         onPressed: busy ? null : _reject,
@@ -308,7 +309,8 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
         : null;
     final failed = project.phase == TeamPhase.failed;
     // Fikir metni D5 ve D6'da gösterilmez.
-    final showIdea = !failed && !(gate != null && isMergeGate(project, gate));
+    final showIdea =
+        !failed && !(gate != null && isMergeGate(project.gate, gate.stage));
     final sections = <Widget>[];
 
     if (gate != null) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:founder_os/domain/team/doc_summary.dart';
+import 'package:founder_os/domain/team/merge_gate.dart';
 import 'package:founder_os/domain/team/team_board.dart';
 import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
@@ -11,12 +12,6 @@ import 'package:founder_os/presentation/team/widgets/detail_card.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
-
-/// Birleştirme kapısı mı: kapı adı `birlestirme`; ad bilinmiyorsa işin
-/// aşaması `review`.
-bool isMergeGate(TeamProject project, TeamJob job) =>
-    project.gate == 'birlestirme' ||
-    (project.gate != 'kapsam' && job.stage == TeamStage.review);
 
 /// D4 ve D5 karar kartı. Özet belgenin başlıklarından çıkarılır; bulunamayan
 /// parça çizilmez, kart yine çalışır. Eylemler kartta değil, eylem
@@ -37,7 +32,7 @@ class DecisionCard extends StatelessWidget {
   /// Kapsam belgesinin tamamını D7'de açar (yalnız kapsam kapısında).
   final VoidCallback onReadScope;
 
-  bool get _merge => isMergeGate(project, job);
+  bool get _merge => isMergeGate(project.gate, job.stage);
 
   @override
   Widget build(BuildContext context) {

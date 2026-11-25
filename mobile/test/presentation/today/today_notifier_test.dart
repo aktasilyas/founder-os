@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/domain/team/office_state.dart';
@@ -246,5 +248,60 @@ void main() {
       overrides: [teamGatewayProvider.overrideWithValue(team)],
     );
     sub = container.listen(todayProvider, (_, _) {});
+  });
+
+  group('arka plan yoklaması', () {
+    Future<void> openFake(WidgetTester t) async {
+      container = ProviderContainer(
+        overrides: [teamGatewayProvider.overrideWithValue(team)],
+      );
+      sub = container.listen(todayProvider, (_, _) {});
+      notifier().setVisible(true);
+      await t.pump();
+      await t.pump();
+    }
+
+    testWidgets('tek başarısız yoklama ofisi ve akışı bozmaz', (t) async {
+      await openFake(t);
+      expect(read().focusId, 'a');
+      expect(team.openStreams, 1);
+      team.listFailure = const Unreachable();
+      await t.pump(todayRefreshInterval);
+      await t.pump();
+      expect(team.listCalls, 2);
+      expect(read().failure, isNull);
+      expect(read().focusId, 'a');
+      expect(read().focus?.id, 'a');
+      expect(team.openStreams, 1);
+      // Düzelince yoklama sürer.
+      team.listFailure = null;
+      await t.pump(todayRefreshInterval);
+      await t.pump();
+      expect(read().failure, isNull);
+      expect(team.openStreams, 1);
+      notifier().setVisible(false);
+    });
+
+    testWidgets('açık yenileme hatayı gösterir ve akışı kapatır', (t) async {
+      await openFake(t);
+      team.listFailure = const Unreachable();
+      unawaited(notifier().refresh());
+      await t.pump();
+      await t.pump();
+      expect(read().failure, isA<Unreachable>());
+      expect(read().projects, isNotNull);
+      expect(team.openStreams, 0);
+      notifier().setVisible(false);
+    });
+
+    testWidgets('yoklamada 401 kalıcıdır', (t) async {
+      await openFake(t);
+      team.listFailure = const Unauthorized();
+      await t.pump(todayRefreshInterval);
+      await t.pump();
+      expect(read().failure, isA<Unauthorized>());
+      expect(team.openStreams, 0);
+      notifier().setVisible(false);
+    });
   });
 }

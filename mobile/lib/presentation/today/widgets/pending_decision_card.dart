@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:founder_os/domain/team/doc_summary.dart';
+import 'package:founder_os/domain/team/merge_gate.dart';
 import 'package:founder_os/domain/team/team_board.dart';
-import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/team/team_text.dart';
-import 'package:founder_os/presentation/team/widgets/decision_card.dart';
 import 'package:founder_os/presentation/team/widgets/detail_card.dart';
 import 'package:founder_os/presentation/team/widgets/phase_tag.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
@@ -23,10 +22,7 @@ String pendingSentence(
   DateTime now,
 ) {
   final job = detail == null ? null : gateJob(detail);
-  final merge = detail != null && job != null
-      ? isMergeGate(detail, job)
-      : project.gate == 'birlestirme' ||
-            (project.gate != 'kapsam' && project.stage == TeamStage.review);
+  final merge = isMergeGate(project.gate, job?.stage ?? project.stage);
   final String? word;
   if (job == null) {
     word = null;

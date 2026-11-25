@@ -1,4 +1,5 @@
 import 'package:founder_os/domain/team/activity_text.dart';
+import 'package:founder_os/domain/team/merge_gate.dart';
 import 'package:founder_os/domain/team/team_board.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_job.dart';
@@ -134,12 +135,7 @@ DeskState _desk(String role, TeamJob? job, List<TeamEvent> events) {
 }
 
 ActivityText? _bubble(TeamJob job, List<TeamEvent> events) {
-  TeamEvent? last;
-  for (final e in events) {
-    if (e.type != TeamEventType.tool || e.jobId != job.id) continue;
-    if (e.agent == bridgeAgent) continue;
-    if (last == null || e.globalId > last.globalId) last = e;
-  }
+  final last = latestToolEvent(job.id, events);
   return last == null ? null : activityText(last, tense: ActivityTense.present);
 }
 

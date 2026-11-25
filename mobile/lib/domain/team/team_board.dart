@@ -7,17 +7,10 @@ import 'package:founder_os/domain/team/team_project.dart';
 enum MemberState { done, working, queued, stuck, awaitingYou }
 
 class TeamMember {
-  const TeamMember({
-    required this.agent,
-    required this.state,
-    this.lastActivity,
-  });
+  const TeamMember({required this.agent, required this.state});
 
   final String agent;
   final MemberState state;
-
-  /// Rolün güncel işindeki son `tool` olayının metni.
-  final String? lastActivity;
 }
 
 /// Kartta yer alan roller ve aşamaları, sabit sırayla. `verify` ve `merge`
@@ -46,17 +39,7 @@ TeamMember _member(
 ) {
   final job = lastJobOfStage(project, stage);
   if (job == null) return TeamMember(agent: agent, state: MemberState.queued);
-  TeamEvent? last;
-  for (final e in events) {
-    if (e.agent != agent || e.type != TeamEventType.tool) continue;
-    if (e.jobId != job.id) continue;
-    if (last == null || e.globalId > last.globalId) last = e;
-  }
-  return TeamMember(
-    agent: agent,
-    state: _state(job.status),
-    lastActivity: last?.text,
-  );
+  return TeamMember(agent: agent, state: _state(job.status));
 }
 
 MemberState _state(TeamJobStatus status) => switch (status) {
@@ -73,23 +56,6 @@ MemberState _state(TeamJobStatus status) => switch (status) {
 TeamJob? lastJobOfStage(TeamProject project, TeamStage stage) {
   for (final job in project.jobs.reversed) {
     if (job.stage == stage) return job;
-  }
-  return null;
-}
-
-final _recommendation = RegExp(r'^\s*(?:[-*>#]+\s+)?\**\s*(Öneri|Hüküm)\s*:');
-
-/// Belgedeki ilk "Öneri:" ya da "Hüküm:" satırı; yoksa null. Satır başındaki
-/// boşluk, madde işareti ve `**` atılır.
-String? recommendationLine(String? markdown) {
-  if (markdown == null) return null;
-  for (final raw in markdown.split(RegExp(r'\r?\n'))) {
-    if (!_recommendation.hasMatch(raw)) continue;
-    final line = raw
-        .replaceFirst(RegExp(r'^\s*(?:[-*>#]+\s+)?'), '')
-        .replaceAll('**', '')
-        .trim();
-    return line;
   }
   return null;
 }

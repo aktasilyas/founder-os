@@ -59,6 +59,7 @@ class TodayNotifier extends Notifier<TodayState> {
   bool _visible = false;
   Future<void>? _inflight;
   bool _loadAgain = false;
+  bool _explicitPending = false;
 
   TeamGateway get _gateway => ref.read(teamGatewayProvider);
 
@@ -84,7 +85,7 @@ class TodayNotifier extends Notifier<TodayState> {
       _timer = Timer.periodic(todayRefreshInterval, (_) {
         // 401 ve ayarsız köprü kendiliğinden düzelmez: yoklama istek atmaz;
         // sekmeye dönüş, aşağı çekme ya da düğme yeniden dener.
-        if (!_terminal) unawaited(refresh());
+        if (!_terminal) unawaited(refresh(background: true));
       });
       unawaited(refresh());
     } else {
@@ -95,8 +96,12 @@ class TodayNotifier extends Notifier<TodayState> {
   }
 
   /// Listeyi ve ayrıntıları yeniden okur. Uçuştaki okuma varsa bitince bir
-  /// kez daha okur.
-  Future<void> refresh() {
+  /// kez daha okur. [background] arka plan yoklamasıdır: liste zaten
+  /// yüklüyse geçici bir hata ofisi bozmaz, önceki durum ve akış kalır; hata
+  /// yalnız ilk okumada ve açık yenilemede (aşağı çekme, "Yeniden dene")
+  /// gösterilir. 401 ve ayarsız köprü her durumda gösterilir.
+  Future<void> refresh({bool background = false}) {
+    if (!background) _explicitPending = true;
     final current = _inflight;
     if (current != null) {
       _loadAgain = true;
@@ -109,11 +114,13 @@ class TodayNotifier extends Notifier<TodayState> {
   Future<void> _load() async {
     do {
       _loadAgain = false;
-      await _loadOnce();
+      final explicit = _explicitPending;
+      _explicitPending = false;
+      await _loadOnce(background: !explicit);
     } while (_loadAgain && ref.mounted);
   }
 
-  Future<void> _loadOnce() async {
+  Future<void> _loadOnce({required bool background}) async {
     try {
       final projects = sortForList(await _gateway.listProjects());
       final focusId = focusProjectId(projects);
@@ -143,11 +150,11 @@ class TodayNotifier extends Notifier<TodayState> {
       _syncSubscription();
     } on TeamException catch (e) {
       if (!ref.mounted) return;
-      _fail(e.failure);
+      _fail(e.failure, background: background);
     } on Object catch (e) {
       if (!ref.mounted) return;
       if (kDebugMode) debugPrint('today load: $e');
-      _fail(const Unexpected('today'));
+      _fail(const Unexpected('today'), background: background);
     }
   }
 
@@ -165,7 +172,13 @@ class TodayNotifier extends Notifier<TodayState> {
     }
   }
 
-  void _fail(TeamFailure failure) {
+  void _fail(TeamFailure failure, {bool background = false}) {
+    final terminal = switch (failure) {
+      Unauthorized() || NotConfigured() => true,
+      _ => false,
+    };
+    // Arka plan yoklaması geçici hatada yüklü ofisi ve akışı korur.
+    if (background && !terminal && state.loaded) return;
     state = TodayState(
       projects: state.projects,
       failure: failure,
@@ -223,7 +236,7 @@ class TodayNotifier extends Notifier<TodayState> {
         event.type == TeamEventType.gate ||
         event.type == TeamEventType.result ||
         event.type == TeamEventType.error) {
-      unawaited(refresh());
+      unawaited(refresh(background: true));
     }
   }
 
@@ -236,7 +249,7 @@ class TodayNotifier extends Notifier<TodayState> {
       case Rejected():
         // Proje köprüde yok: akış kapandı, liste yeniden okunur.
         _closeSubscription();
-        unawaited(refresh());
+        unawaited(refresh(background: true));
       default:
         // Kapı kendisi yeniden bağlanır.
         break;

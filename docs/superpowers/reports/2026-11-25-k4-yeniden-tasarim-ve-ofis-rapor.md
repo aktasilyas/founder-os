@@ -97,6 +97,12 @@ Sürüyor.
 - Ek testler: Review Focus 3 (320 dp ve metin ölçeği 2.0: sahne, ekran ve ayarlar taşmaz, balon sahne içinde), 4 (odak değişince eski akış kapanır, açık akış en çok 1; aynı odakta yenileme yeni akış açmaz; odak kalmayınca akış kapanır), 6 (boş, ayarsız, 401, ulaşılamıyor: her biri kendi iletisi ve düğmesi, "çalışıyor" yok); 15 saniyelik yoklama ve gizliyken durma (sekme değişimi ve detay sayfası); hareketi azalt açıkken döngü yok.
 - İnceleme düzeltmesi (`fix(mobile-ui): today and settings edge cases`): göreli zamanda sayı ile birim arasında bölünmez boşluk (`teamAgo*`; 320 dp'de "3 dk" bölünmüyor, `D1-320dp` yenilendi); `SettingsState.copyWith` `checkedAt`'i silebiliyor (eşleşme kaldırma, yeni eşleşme ve adres değişimi deneme anını siler); Bugün ekranı arşivlenmiş projeleri saymaz ve kart çizmez. Kırmızı: 5 test (bölünmez boşluk, D2 zaman metinleri, `checkedAt`, arşiv); yeşil: tam kapı.
 
+### Son inceleme
+- Bugün yoklaması: arka plan 15 sn yoklamasındaki tek bir geçici hata artık yüklü ofisi ve açık akışı bozmaz; hata yalnız ilk okumada ve açık yenilemede (aşağı çekme, "Yeniden dene", sekmeye dönüş) gösterilir. 401 ve ayarsız köprü her durumda terminal. Kırmızı: "tek başarısız yoklama ofisi ve akışı bozmaz" (`Expected: null Actual: Unreachable`); yeşil: üç yeni test.
+- Birleştirme kapısı kuralı tek yere (`domain/team/merge_gate.dart`, `isMergeGate(gate, stage)`) taşındı; karar kartı, ayrıntı ekranı, "Senden beklenen" kartı ve D1 durum satırı onu kullanır.
+- "Koşan işin son araç olayı" kuralı tek yere (`latestToolEvent`) taşındı; ofis balonu, D3 `currentActivity` ve D1 durum satırı kullanır. D1 köprü satırı `includeBridge: true` ile köprü olaylarını sayar ("Köprü çalışıyor" davranışı aynı).
+- Ölü kod kaldırıldı: `TeamMember.lastActivity` ve `recommendationLine`. Silinen testler: `team_board_test` içindeki `lastActivity` beklentileri ve "kopru ve kullanici olayları karta girmez", "olay sırası karışık gelse de en büyük globalId kazanır" testleri (yalnız `lastActivity`'yi sınıyordu; aynı kural artık `latestToolEvent` testlerinde), `recommendationLine` grubu (kodda kullanılmıyordu; öneri okuma `scopeSummary` ile yapılıyor).
+
 ## Ekranlar: D çerçevelerinden farklar
 | Çerçeve | Fark | Neden |
 |---|---|---|
@@ -144,7 +150,16 @@ Sürüyor.
 | D9-ulaşılamadı, D9-eşleşmemiş | Çerçeve yok; kart `statusNoGoBg` / `statusHoldBg` zeminde D-EKRANLAR metinleriyle | D-EKRANLAR D9 durum listesi |
 
 ## Plandan sapmalar
-Yok.
+- Görev 3: `ActivityKind`'a plan listesinde olmayan `packagesVerified` ("Paketler indirildi") eklendi; köprünün paket satırı ajanın `flutter pub` komutundan (`packagesFetched`) ayrı bir metin istiyor.
+- Görev 3: kullanıcı baş harfleri için Fikirler ekranında paylaşılacak kaynak olmadığından `AgentAvatar` varsayılan "S" kullanır (Fikirler koduna dokunulmadı).
+- Görev 3, 4, 5, 6: D-EKRANLAR'da olmayan yeni l10n anahtarları eklendi; ayrıntı ilgili görev notlarındaki "Yeni metin" listelerinde (`activityTruncated`, `activityWithRole`, `teamDotPair`, `teamDurationMinutes/Hours`, `documentToday`, öneri ve hüküm etiketleri, `settingsPairedHint`, `settingsMenu`, `settingsTriedAgo`, `pendingWithTime`, birleştirme kapısı cümleleri, öneri sözcükleri). `feedNewEvents` değeri yeni → eski sıra yüzünden "Yeni olaylar ↑" oldu.
+- Görev 4: D2'de başlıktaki artı düğmesi kalktı, listenin sonunda ikincil "Yeni proje" (boş listede birincil); D8'den "Vazgeç" düğmesi kalktı (görüntüde yok).
+- Görev 5: belgeler kartı yeni → eski sıralandı (D4 görüntüsü eski → yeni, D5 yeni → eski gösteriyor; mimara soru olarak açık).
+- Görev 5: D10 sağ üstteki üç nokta menüsü eklenmedi (içeriği tanımsız).
+- Görev 5: D5'te son doğrulama kaldıysa mevcut "Testler başarısız" metni `noGo` tonunda kullanıldı (D-EKRANLAR yalnız geçti/koşulmadı diyor).
+- Görev 6: boştaki D1'de (odak yok) ofis kartının altına birincil "Yeni proje" düğmesi eklendi; eşleşmiş ama denenmemiş D9 durumu için araştırma tonunda ek kart hâli ("Eşleştirildi" / "Bağlantı henüz denenmedi.") kuruldu.
+- Görev 2, 3, 4, 6: D çerçevelerindeki ölçü ve stiller yerine mevcut token'lar kullanıldı (ör. `cardTitle` 15/21, `titleL` 20/28, `bodySmall` 13/19); yeni renk ya da yazı stili eklenmedi.
+- Son inceleme: ölü kod (`TeamMember.lastActivity`, `recommendationLine`) kaldırıldı.
 
 ## Sorunlar
 Yok.
@@ -152,6 +167,8 @@ Yok.
 ## Ertelenen bulgular
 - Görev 5: D3 "Şu an" kartındaki süre yalnız ekran yeniden çizildiğinde (yeni olay, yeniden okuma) güncellenir; olay gelmeyen uzun bir komutta "4 dk" bir süre öyle kalır. Dakikalık bir zamanlayıcı ile yenilenebilir.
 - Görev 1: düşen `develop` dalında `.gitignore` ile yok sayılan dosyalar (ör. `build/`) retry `main`'e geçince izlenmeyen dosya olarak kalır; yeni geliştirme dalı bunları devralır ve `CommitAllAsync` eski çıktıyı commit'leyebilir. Çözüm: retry öncesi `git clean -fdX` ya da belirli temizlik.
+- Bugün ile proje detayı arasındaki geçişte (~300 ms) rota geçişi sürerken iki SSE akışı kısa süre açık kalır.
+- Detayda onay ya da yeniden denemeden sonra Projeler listesi yenilenmez (K3 davranışı).
 
 ## İlyas'tan beklenen
 - Telefonda yeni görünümü denemek; ofis ve ekranların beğenilip beğenilmediği.

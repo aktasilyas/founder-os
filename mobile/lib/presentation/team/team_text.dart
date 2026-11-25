@@ -1,4 +1,5 @@
 import 'package:founder_os/domain/team/activity_text.dart';
+import 'package:founder_os/domain/team/merge_gate.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
@@ -147,14 +148,7 @@ TeamJob? runningJob(TeamProject project) {
 /// son `tool` olayı (`feedHighlights` ile aynı kural); yoksa null.
 TeamEvent? currentActivity(TeamProject project, List<TeamEvent> events) {
   final job = runningJob(project);
-  if (job == null) return null;
-  TeamEvent? last;
-  for (final e in events) {
-    if (e.type != TeamEventType.tool || e.jobId != job.id) continue;
-    if (e.agent == bridgeAgent) continue;
-    if (last == null || e.globalId > last.globalId) last = e;
-  }
-  return last;
+  return job == null ? null : latestToolEvent(job.id, events);
 }
 
 /// "Şu an" kartındaki süre: "4 dk", "2 sa"; bir dakikadan azı "1 dk".
