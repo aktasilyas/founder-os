@@ -1,11 +1,11 @@
 # K5 şirket süreci (köprü) — rapor
 
 ## Durum
-Sürüyor. Görev 1 (deneme) bitti; dur kuralı tetiklenmedi.
+Sürüyor. Görev 1-2 bitti.
 
 ## Kaldığı yer
-- Son biten görev: Görev 1 (`docs(bridge): k5 spike findings`).
-- Sıradaki görev: Görev 2 (şema v4 ve alan modeli).
+- Son biten görev: Görev 2 (`feat(bridge): schema v4 with roadmap, revise status and job metadata`).
+- Sıradaki görev: Görev 3 (rol başına model ve kullanım ölçümü).
 - Yarım kalan iş: yok.
 
 ## Görev notları
