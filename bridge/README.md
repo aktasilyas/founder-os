@@ -74,7 +74,7 @@ Proje evresi (`phase`): `working` (bir aşama sırada ya da koşuyor), `awaiting
 | `GET /api/jobs/{id}/events` | SSE, yalnız o iş: `id: <seq>`, `Last-Event-ID` = `seq` |
 | `POST /api/jobs/{id}/decision` | `{"approve":true|false,"note":"…"}` (ret için `note` zorunlu); iş `waitingGate` değilse `409`. Onay hattı ilerletir (kapsam → geliştirme, inceleme → birleştirme); ret durdurur |
 | `POST /api/jobs/{id}/cancel` | `queued`/`running` → `cancelled`; değilse `409` |
-| `POST /api/jobs/{id}/retry` | projenin son işi `failed`/`cancelled` ise aynı aşamayı yeni bir işle sıraya koyar → `201` + yeni iş; değilse `409 "Bu iş yeniden denenemez."` |
+| `POST /api/jobs/{id}/retry` | projenin son işi `failed`/`cancelled` ise aynı aşamayı yeni bir işle sıraya koyar → `201` + yeni iş; değilse `409 "Bu iş yeniden denenemez."`. Proje klasöründe commit edilmemiş değişiklik varsa iş açılmaz: `409 "Proje klasöründe commit edilmemiş değişiklik var. Önce klasörü temizle ya da commit et."` |
 | `POST /api/jobs` | kalktı: `404 "İş doğrudan açılamaz; proje oluşturun (POST /api/projects)."` |
 
 ## curl ile kullanım
@@ -158,6 +158,8 @@ Abonelik girişi süresi dolarsa ya da çıkış yapılırsa koşan aşama `fail
 
 ## Yeniden deneme ve kurtarma
 
+- Köprünün bütün commit'leri (birleştirme dahil) makinenin git ayarından bağımsız olarak `Founder OS <kopru@founder-os.local>` kimliğiyle atılır.
+- Ajanın izni olmayan bir araç çağrısı akışta kısa bir `tool` olayı olarak görünür: `Reddedildi: <araç>` (alt ajandaysa alt ajanın adıyla).
 - `retry` yalnız projenin **son** işi `failed` ya da `cancelled` ise çalışır. `develop` yeniden denenirse yeni işin kimliğinden yeni bir dal açılır; eski dal (yarım kalan iş `wip: yarım kalan geliştirme` commit'iyle) olduğu gibi durur, `main` temiz kalır.
 - Proje klasöründe commit edilmemiş değişiklik varsa `retry` yine `201` döner ama yeni iş hemen düşer; önce klasörü elle temizle ya da commit et (`git status`), sonra yeniden dene.
 - Köprü koşu sırasında kapanırsa yeniden açılışta o iş "Köprü yeniden başladı, koşu yarıda kaldı." ile `failed` olur (yarım geliştirme dalda saklanır, klasör `main`'e döner); sıradaki işler kuyruğa geri girer, işi bitmiş ya da onaylanmış projeler kaldıkları yerden ilerler. Yarıda kalan işi `retry` ile yeniden başlat.

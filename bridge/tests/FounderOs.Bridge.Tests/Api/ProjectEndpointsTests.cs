@@ -408,7 +408,7 @@ public sealed class ProjectEndpointsTests : IDisposable
     }
 
     [Fact]
-    public async Task Retry_on_a_dirty_tree_creates_a_job_that_fails_with_the_dirty_tree_message()
+    public async Task Retry_on_a_dirty_tree_is_refused_and_creates_no_job()
     {
         _factory.Runner.Lines = Samples.Lines("giris-yok");
         _factory.Runner.ExitCode = 1;
@@ -421,19 +421,16 @@ public sealed class ProjectEndpointsTests : IDisposable
         _factory.Runner.ExitCode = 0;
 
         var retry = await client.PostAsync($"/api/jobs/{LatestJobId(failed)}/retry", null);
-        Assert.Equal(HttpStatusCode.Created, retry.StatusCode);
-        var retriedId = (await Json(retry)).GetProperty("id").GetGuid();
 
-        var deadline = DateTime.UtcNow.AddSeconds(10);
-        JsonElement job;
-        while ((job = await Json(await client.GetAsync($"/api/jobs/{retriedId}"))).GetProperty("status").GetString() != "failed")
-        {
-            Assert.True(DateTime.UtcNow < deadline, "Yeniden denenen iş düşmedi.");
-            await Task.Delay(20);
-        }
-        Assert.Equal(JobWorker.DirtyTreeMessage, job.GetProperty("error").GetString());
-        // Yalnız ilk (başarısız) koşu ajanı çağırdı; yeniden deneme ajan koşmadan düştü.
+        Assert.Equal(HttpStatusCode.Conflict, retry.StatusCode);
+        Assert.Equal("Proje klasöründe commit edilmemiş değişiklik var. Önce klasörü temizle ya da commit et.", await Error(retry));
+        Assert.Equal(1, (await GetProject(client)).GetProperty("jobs").GetArrayLength());
         Assert.Single(_factory.Runner.Specs);
+
+        // Klasör temizlenince yeniden deneme açılır.
+        File.Delete(Path.Combine(ProjectsRoot, "fatura-takip", "cikti", "arastirma.md"));
+        var again = await client.PostAsync($"/api/jobs/{LatestJobId(failed)}/retry", null);
+        Assert.Equal(HttpStatusCode.Created, again.StatusCode);
     }
 
     [Fact]

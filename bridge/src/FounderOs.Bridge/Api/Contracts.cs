@@ -55,5 +55,6 @@ public static class ApiMessages
     public const string NotWaitingDecision = "Bu iş karar beklemiyor.";
     public const string NotCancellable = "Bu iş iptal edilemez.";
     public const string NotRetryable = "Bu iş yeniden denenemez.";
+    public const string DirtyTree = "Proje klasöründe commit edilmemiş değişiklik var. Önce klasörü temizle ya da commit et.";
     public const string JobCreationRemoved = "İş doğrudan açılamaz; proje oluşturun (POST /api/projects).";
 }

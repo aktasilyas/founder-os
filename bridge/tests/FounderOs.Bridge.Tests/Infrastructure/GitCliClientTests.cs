@@ -183,7 +183,7 @@ public sealed class GitCliClientTests : IDisposable
     }
 
     [Fact]
-    public async Task With_machine_identity_commits_as_that_identity()
+    public async Task With_machine_identity_still_commits_and_merges_as_founder_os()
     {
         var config = _tmp.Combine("kisi.gitconfig");
         File.WriteAllText(config, "[user]\n\tname = Deneme Kişi\n\temail = deneme@example.test\n", new UTF8Encoding(false));
@@ -193,11 +193,24 @@ public sealed class GitCliClientTests : IDisposable
             ["GIT_CONFIG_NOSYSTEM"] = "1",
         });
         await git.InitAsync(Repo, Ct);
+        // Test deposunda da başka bir kimlik (yerel ayar, genelden önce gelir).
+        GitRaw.Run(Repo, "config", "user.name", "Yerel Kişi");
+        GitRaw.Run(Repo, "config", "user.email", "yerel@example.test");
         File.WriteAllText(Path.Combine(Repo, "a.txt"), "a\n");
 
         Assert.True(await git.CommitAllAsync(Repo, "chore: a", Ct));
+        await git.CreateBranchAsync(Repo, "ozellik/deneme", Ct);
+        File.WriteAllText(Path.Combine(Repo, "b.txt"), "b\n");
+        Assert.True(await git.CommitAllAsync(Repo, "feat: b", Ct));
+        await git.CheckoutAsync(Repo, "main", Ct);
+        await git.MergeNoFfAsync(Repo, "ozellik/deneme", "merge: b", Ct);
 
-        Assert.Equal("Deneme Kişi <deneme@example.test>", GitRaw.Run(Repo, "log", "-1", "--format=%an <%ae>").Trim());
+        // Makinenin kimliği tanımlı; köprünün commit'leri yine de köprünün kimliğiyle.
+        Assert.Equal("Yerel Kişi", GitRaw.Run(Repo, "config", "user.name").Trim());
+        Assert.Equal(
+            ["Founder OS <kopru@founder-os.local> chore: a", "Founder OS <kopru@founder-os.local> feat: b", "Founder OS <kopru@founder-os.local> merge: b"],
+            GitRaw.Run(Repo, "log", "--format=%an <%ae> %s", "main").Trim().Split('\n').Order(StringComparer.Ordinal));
+        Assert.Equal("Founder OS <kopru@founder-os.local>", GitRaw.Run(Repo, "log", "-1", "--format=%cn <%ce>").Trim());
     }
 
     [Fact]

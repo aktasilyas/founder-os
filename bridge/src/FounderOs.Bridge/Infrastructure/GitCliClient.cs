@@ -11,8 +11,11 @@ namespace FounderOs.Bridge.Infrastructure;
 /// </summary>
 public sealed class GitCliClient(IReadOnlyDictionary<string, string>? environment = null) : IGitClient
 {
-    public const string FallbackName = "Founder OS";
-    public const string FallbackEmail = "kopru@founder-os.local";
+    public const string BridgeName = "Founder OS";
+    public const string BridgeEmail = "kopru@founder-os.local";
+
+    /// <summary>Köprünün commit'leri makinenin `user.name`/`user.email` ayarından bağımsız olarak hep bu kimlikle atılır.</summary>
+    private static readonly string[] Identity = ["-c", "user.name=" + BridgeName, "-c", "user.email=" + BridgeEmail];
     private const int MaxErrorLength = 500;
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
@@ -41,7 +44,7 @@ public sealed class GitCliClient(IReadOnlyDictionary<string, string>? environmen
         {
             return false;
         }
-        await RunAsync(dir, [.. await IdentityAsync(dir, ct), "commit", "-q", "--no-verify", "-m", message], ct);
+        await RunAsync(dir, [.. Identity, "commit", "-q", "--no-verify", "-m", message], ct);
         return true;
     }
 
@@ -56,10 +59,9 @@ public sealed class GitCliClient(IReadOnlyDictionary<string, string>? environmen
 
     public async Task MergeNoFfAsync(string dir, string branch, string message, CancellationToken ct)
     {
-        var identity = await IdentityAsync(dir, ct);
         try
         {
-            await RunAsync(dir, [.. identity, "merge", "-q", "--no-ff", "--no-edit", "--no-verify", "-m", message, RefArg(branch)], ct);
+            await RunAsync(dir, [.. Identity, "merge", "-q", "--no-ff", "--no-edit", "--no-verify", "-m", message, RefArg(branch)], ct);
         }
         catch (GitException)
         {
@@ -76,22 +78,6 @@ public sealed class GitCliClient(IReadOnlyDictionary<string, string>? environmen
 
     public async Task<bool> IsCleanAsync(string dir, CancellationToken ct) =>
         (await RunAsync(dir, ["status", "--porcelain", "--untracked-files=all"], ct)).Length == 0;
-
-    /// <summary>Makinede `user.name` ve `user.email` tanımlıysa boş; değilse köprünün kimliği.</summary>
-    private async Task<string[]> IdentityAsync(string dir, CancellationToken ct)
-    {
-        var name = await TryGetConfigAsync(dir, "user.name", ct);
-        var email = await TryGetConfigAsync(dir, "user.email", ct);
-        return string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(email)
-            ? ["-c", "user.name=" + FallbackName, "-c", "user.email=" + FallbackEmail]
-            : [];
-    }
-
-    private async Task<string> TryGetConfigAsync(string dir, string key, CancellationToken ct)
-    {
-        var (exit, stdout, _) = await ExecAsync(dir, ["config", "--get", key], ct);
-        return exit == 0 ? stdout.Trim() : "";
-    }
 
     /// <summary>Seçenek gibi okunabilecek dal ve ref adları reddedilir.</summary>
     private static string RefArg(string name) =>

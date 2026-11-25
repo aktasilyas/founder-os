@@ -76,6 +76,41 @@ public class StreamJsonParserTests
     }
 
     [Fact]
+    public void Denied_tool_in_hata_is_a_short_turkish_tool_event()
+    {
+        var events = ParseAll("hata", out _);
+
+        var denied = Assert.Single(events, e => e.Text.StartsWith("Reddedildi:"));
+        Assert.Equal("Reddedildi: Write", denied.Text);
+        Assert.Equal(EventType.Tool, denied.Type);
+        Assert.Equal("sef", denied.Agent);
+        Assert.DoesNotContain(events, e => e.Text.Contains("Permission to use"));
+    }
+
+    [Fact]
+    public void Denied_tool_in_subagent_is_attributed_to_the_subagent()
+    {
+        var events = ParseAll("alt-ajan", out _);
+
+        var denied = events.Where(e => e.Text.StartsWith("Reddedildi:")).ToList();
+        Assert.Equal(["Reddedildi: PowerShell", "Reddedildi: Bash"], denied.Select(e => e.Text));
+        Assert.All(denied, e => Assert.Equal(("general-purpose", EventType.Tool), (e.Agent, e.Type)));
+        Assert.DoesNotContain(events, e => e.Text.Contains("Permission to use"));
+    }
+
+    [Fact]
+    public void Denied_tool_with_unknown_agent_id_is_alt_ajan()
+    {
+        // task_started satırı olmadan: agent_id eşlenemez.
+        var lines = Samples.Lines("alt-ajan").Where(l => !l.Contains("\"task_started\"")).ToList();
+        var parser = new StreamJsonParser("gelistirici");
+
+        var denied = lines.SelectMany(parser.Parse).First(e => e.Text.StartsWith("Reddedildi:"));
+
+        Assert.Equal(("alt-ajan", "Reddedildi: PowerShell"), (denied.Agent, denied.Text));
+    }
+
+    [Fact]
     public void Login_failure_is_a_final_error()
     {
         var events = ParseAll("giris-yok", out _);

@@ -24,11 +24,15 @@ public sealed class StreamJsonParser(string chiefAgent = StreamJsonParser.ChiefA
     public const string UnknownSubagent = "alt-ajan";
     public const int MaxTextLength = 2000;
     public const int MaxToolLength = 200;
+    public const string DeniedPrefix = "Reddedildi: ";
 
     private static readonly string[] SummaryKeys =
         ["query", "url", "pattern", "file_path", "path", "command", "description", "prompt"];
 
     private readonly Dictionary<string, string> _subagents = new(StringComparer.Ordinal);
+
+    // Alt ajanın kimliği (`task_started.task_id` = sonraki satırlardaki `agent_id`) → adı.
+    private readonly Dictionary<string, string> _agentIds = new(StringComparer.Ordinal);
 
     public int SkippedLines { get; private set; }
 
@@ -73,11 +77,45 @@ public sealed class StreamJsonParser(string chiefAgent = StreamJsonParser.ChiefA
 
     private List<ParsedLine> MapSystem(JsonElement root)
     {
-        if (GetString(root, "subtype") != "init")
+        switch (GetString(root, "subtype"))
         {
-            return [];
+            case "init":
+                return [new ParsedLine(Agent, EventType.Status, "Koşu başladı", SessionId: GetString(root, "session_id"))];
+            case "task_started":
+                RememberTask(root);
+                return [];
+            case "permission_denied":
+                // Aracın uzun İngilizce açıklaması (`message`) akışa taşınmaz; yalnız aracın adı.
+                return [new ParsedLine(DeniedAgent(root), EventType.Tool, Cut(DeniedPrefix + (GetString(root, "tool_name") ?? "araç"), MaxToolLength))];
+            default:
+                return [];
         }
-        return [new ParsedLine(Agent, EventType.Status, "Koşu başladı", SessionId: GetString(root, "session_id"))];
+    }
+
+    private void RememberTask(JsonElement root)
+    {
+        var taskId = GetString(root, "task_id");
+        if (string.IsNullOrEmpty(taskId))
+        {
+            return;
+        }
+        var name = GetString(root, "subagent_type");
+        if (string.IsNullOrWhiteSpace(name) && GetString(root, "tool_use_id") is { } toolUseId)
+        {
+            _subagents.TryGetValue(toolUseId, out name);
+        }
+        _agentIds[taskId] = string.IsNullOrWhiteSpace(name) ? UnknownSubagent : name;
+    }
+
+    /// <summary>`agent_id` yoksa ana ajan; varsa eşlenen alt ajan, eşleme yoksa <see cref="UnknownSubagent"/>.</summary>
+    private string DeniedAgent(JsonElement root)
+    {
+        var agentId = GetString(root, "agent_id");
+        if (string.IsNullOrEmpty(agentId))
+        {
+            return Agent;
+        }
+        return _agentIds.TryGetValue(agentId, out var name) ? name : UnknownSubagent;
     }
 
     private List<ParsedLine> MapAssistant(JsonElement root)

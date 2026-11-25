@@ -84,11 +84,20 @@ public static class JobEndpoints
     /// İş projenin son işiyse ve <c>failed</c>/<c>cancelled</c> ise aynı aşamada yeni iş açar (<see cref="IJobStore.CreateNextAsync"/>
     /// "son iş" denetimini yazma transaction'ında yapar; eşzamanlı iki deneme tek iş açar).
     /// </summary>
-    private static async Task<IResult> RetryAsync(Guid id, IJobStore store, EventHub hub, JobQueue queue, CancellationToken ct)
+    private static async Task<IResult> RetryAsync(Guid id, IJobStore store, EventHub hub, JobQueue queue, IGitClient git,
+        BridgeOptions options, CancellationToken ct)
     {
         if (await store.GetAsync(id, ct) is not { } job)
         {
             return NotFound();
+        }
+        // Kirli ağaçta yeni iş açılmaz (açılsa işçi onu hemen düşürürdü). Klasör yoksa ya da depo değilse işçi kendi iletisiyle düşürür.
+        if (job.Status is JobStatus.Failed or JobStatus.Cancelled
+            && JobWorker.ResolveWorkDir(options.ProjectsRoot, job.ProjectId) is { } workDir
+            && Directory.Exists(Path.Combine(workDir, ".git"))
+            && !await git.IsCleanAsync(workDir, ct))
+        {
+            return Conflict(ApiMessages.DirtyTree);
         }
         if (job.Status is not (JobStatus.Failed or JobStatus.Cancelled)
             || await store.CreateNextAsync(id, job.Stage, job.Input, CancellationToken.None) is not { } retried)
