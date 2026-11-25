@@ -1,12 +1,12 @@
 # K4 yeniden tasarım ve ofis — rapor
 
 ## Durum
-Sürüyor.
+Takıldı: Görev 1-6 bitti ve push edildi; Görev 7 Step 1 yapıldı. Step 2'de telefonda başka biri eşleştirme sayfasını açıp eski bir kod girdi; koşuyu İlyas'la çakışmamak için durdurdum.
 
 ## Kaldığı yer
-- Son biten görev: Görev 6 (Bugün ofisi ve Ayarlar, D1 ve D9); commit'i `feat(mobile-ui): today screen with office scene, redesigned settings`.
-- Sıradaki görev: Görev 7 (telefonda koşu).
-- Yarım kalan iş: yok.
+- Son biten görev: Görev 6 ve son inceleme düzeltmeleri (`refactor(mobile-ui): final review fixes for today polling and shared gate rules`).
+- Sıradaki görev: Görev 7 Step 2 ("Alışveriş Listesi" projesi, ofisi izleme), Step 3 (ekran görüntüleri), Step 4-5.
+- Yarım kalan iş: Görev 7. Telefona K4 release kuruldu, köprü yeni kodla çalışıyor; proje henüz açılmadı.
 
 ## Görev notları
 
@@ -103,6 +103,13 @@ Sürüyor.
 - "Koşan işin son araç olayı" kuralı tek yere (`latestToolEvent`) taşındı; ofis balonu, D3 `currentActivity` ve D1 durum satırı kullanır. D1 köprü satırı `includeBridge: true` ile köprü olaylarını sayar ("Köprü çalışıyor" davranışı aynı).
 - Ölü kod kaldırıldı: `TeamMember.lastActivity` ve `recommendationLine`. Silinen testler: `team_board_test` içindeki `lastActivity` beklentileri ve "kopru ve kullanici olayları karta girmez", "olay sırası karışık gelse de en büyük globalId kazanır" testleri (yalnız `lastActivity`'yi sınıyordu; aynı kural artık `latestToolEvent` testlerinde), `recommendationLine` grubu (kodda kullanılmıyordu; öneri okuma `scopeSummary` ile yapılıyor).
 
+### Görev 7 (Step 1)
+- `flutter build apk --release` geçti (64,3 MB, son inceleme düzeltmelerinden sonra yeniden derlendi).
+- Telefon bağlandı. Yedek: aynı anahtarla imzalı debug APK `adb install -r`, uygulama açılmadan `founder_os.sqlite` kopyalandı (69632 bayt, SHA-1 K3 yedeğiyle aynı `1a5f35e3…`, `integrity_check` ok, `user_version` 2; 3 fikir, 2 karar, 12 olay). Sonra release `adb install -r`. Fikirler verisi yerinde (1 araştırmada, 2 karar).
+- Bugün ekranı ilk açılışta eski köprüye bağlandı: "Ekip boşta", "Aktif 0/2", dört karakter `bitti` pozunda.
+- Çalışan köprü Görev 1'den önceki koddu (iş yoktu); durduruldu, yeni kodla başlatıldı. `GET /api/health` → `{"status":"ok","activeProjectLimit":2}`; ortamdaki belirteçle `GET /api/projects` → 200.
+- Köprü yeniden başlarken telefonda Ayarlar'da eşleştirme sayfası açıldı ve eski köprünün kodu girildi ("Kod yanlış ya da süresi dolmuş…"); bu dokunuşlar benim değil. Telefonun kendi belirteci yeni köprüde denenmedi. İlyas'la çakışmamak için koşu durduruldu.
+
 ## Ekranlar: D çerçevelerinden farklar
 | Çerçeve | Fark | Neden |
 |---|---|---|
@@ -171,6 +178,7 @@ Yok.
 - Detayda onay ya da yeniden denemeden sonra Projeler listesi yenilenmez (K3 davranışı).
 
 ## İlyas'tan beklenen
+- Telefonu şu an sen mi kullanıyorsun? Köprü yeni kodla yeniden başladı, yeni eşleştirme kodu yalnız köprü çıktısında. Ya telefonu bana bırak (Görev 7 Step 2-3'ü ben koşarım; birleştirme kararı sende), ya da koşuyu kendin yap: Projeler → Yeni proje ("Alışveriş Listesi", "Ürün ekle, işaretle, sil; liste cihazda kalsın."), Bugün ekranında ofisi izle, kapsam kararını ver, birleştirmeye karar verme aşamasında karar senin.
 - Telefonda yeni görünümü denemek; ofis ve ekranların beğenilip beğenilmediği.
 - Geliştiricinin "bekliyor" pozundaki endişeli yüz için yeniden çizim istenip istenmediği.
 
