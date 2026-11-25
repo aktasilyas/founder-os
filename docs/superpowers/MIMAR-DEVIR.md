@@ -29,6 +29,10 @@ Dosya "Founder OS — Mobil", fileKey `mKBkVjVj1L3Snc8WACw0YW`, sayfa `Mobil v1`
 - M2 planı: `docs/superpowers/plans/2026-11-25-m2-mobil-arastirma-dosyasi.md` (9 görev; ilk görev şema v2 geçişi, telefondaki veri korunur).
 - Açık: A12, A16, A17, A18.
 
+## Yön değişikliği (25 Kasım)
+
+M2 bitti ve telefona kuruldu, ama İlyas akışı yanlış buldu: araştırmayı sistem yapmıyor, kullanıcı ajanla uygulama arasında kopyala-yapıştır taşıyor. Yeni hedef: telefon kumanda masası; fikir verilince uzman ajanlardan oluşan ekip işi devralır, İlyas kimin ne yaptığını tek ekranda (ofis simülasyonu gibi) izler ve yalnız karar noktalarında onay verir. Kapsam: sıfırdan yayına, sonra sosyal medya ve video. Ajanlar şimdilik İlyas'ın bilgisayarında (Claude Code, abonelik), ileride bulut. "Veri yalnızca cihazda, internet yok" kuralı kalkacak. Ajan takımı için ayrıntılı araştırma başlatıldı (25 Kasım); rapor gelince kısa tasarım yazılır, İlyas onaylamadan Code'a görev verilmez. M3/M4 planları ve aşağıdaki "Sıradaki" listesi bu karara kadar beklemede. Geliştirme süreci de hafifletilecek (kısa planlar, önce uçtan uca ince dilim).
+
 ## Sıradaki
 
 1. M2 raporunu izle; golden'ları `docs/flutter/ekranlar/` PNG'leriyle karşılaştır. M2 telefonda gerçek bir fikirle uçtan uca geçmeden bitmez.
