@@ -1178,6 +1178,58 @@ public sealed class JobWorkerTests : IDisposable
     }
 
     [Fact]
+    public async Task Spec_with_leading_whitespace_is_written_trimmed()
+    {
+        _runner.Lines = Samples.Lines("basit");
+        _runner.Script = Mimar(gorev: "﻿\n\n  " + Fixture("gorev-ornek.md"));
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            var plan = await RunThroughPlan();
+            await Approve(plan);
+            var spec = (await _pipeline.AdvanceAsync("not-defteri", Ct))!;
+
+            spec = await WaitForStatus(spec.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+
+            Assert.Equal(JobStatus.Done, spec.Status);
+            var gorev = Path.Combine(Dir("not-defteri"), "cikti", "ozellikler", "01-not-ekleme-ekrani", "gorev.md");
+            Assert.Equal(Fixture("gorev-ornek.md"), File.ReadAllText(gorev));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Plan_whose_commit_fails_writes_no_roadmap()
+    {
+        _runner.Lines = Samples.Lines("basit");
+        _runner.Script = Mimar();
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await NewProject("not-defteri", "Serbest çalışanlar için fatura takibi");
+            var scope = await WaitForLatest("not-defteri", Is(Stage.Scope, JobStatus.WaitingGate));
+            await Approve(scope);
+            _git.FailWhen = method => method == nameof(IGitClient.CommitAllAsync);
+            var plan = (await _pipeline.AdvanceAsync("not-defteri", Ct))!;
+
+            plan = await WaitForStatus(plan.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+
+            Assert.Equal(JobStatus.Failed, plan.Status);
+            Assert.StartsWith("Git işlemi başarısız", plan.Error);
+            Assert.Empty(await _store.ListFeaturesAsync("not-defteri", Ct));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
     public async Task Spec_not_starting_with_task_heading_fails()
     {
         _runner.Lines = Samples.Lines("basit");

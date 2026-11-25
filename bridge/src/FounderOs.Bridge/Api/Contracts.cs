@@ -79,6 +79,7 @@ public static class ApiMessages
     public const string EmptyRejectionNote = "Ret gerekçesi boş olamaz.";
     public const string EmptyRevisionNote = "Düzeltme notu boş olamaz.";
     public const string InvalidDecision = "Karar geçersiz.";
+    public const string RevisionNotAllowed = "Bu kapıda düzeltme istenemez.";
     public const string NotWaitingDecision = "Bu iş karar beklemiyor.";
     public const string NotCancellable = "Bu iş iptal edilemez.";
     public const string NotRetryable = "Bu iş yeniden denenemez.";

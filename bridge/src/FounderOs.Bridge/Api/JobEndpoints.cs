@@ -75,6 +75,11 @@ public static class JobEndpoints
                 {
                     return BadRequest(ApiMessages.EmptyRevisionNote);
                 }
+                // Maddesiz eski (K4) inceleme kapısında düzeltme işi açılmaz; iş kapıda kalır.
+                if (decided.Stage is not (Stage.Scope or Stage.Plan) && decided.FeatureSeq is null)
+                {
+                    return Conflict(ApiMessages.RevisionNotAllowed);
+                }
                 to = JobStatus.Revised;
                 text = $"Düzeltme istendi: {note}";
                 break;

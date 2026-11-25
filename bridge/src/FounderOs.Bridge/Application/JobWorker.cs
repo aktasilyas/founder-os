@@ -292,14 +292,18 @@ public sealed class JobWorker(
                     await FailAsync(job.Id, sessionId, planError!, usage);
                     return;
                 }
-                await store.ReplaceRoadmapAsync(job.ProjectId, plan.Items, None);
                 await WriteOutputAsync(workDir, ArchitectureFile, plan.Architecture + "\n");
                 await WriteOutputAsync(workDir, RoadmapFile, plan.Roadmap + "\n");
-                await WriteDecisionLogAsync(job with { Result = result }, workDir);
+                // Yol haritası henüz yazılmadı ve plan maddeleri hep Feature olduğu için günlüğün İstekler bölümü boştur.
+                await WriteDecisionLogAsync(job with { Result = result }, workDir, []);
                 await git.CommitAllAsync(workDir, PlanCommitMessage, None);
+                // Yol haritası yalnız belgeler commit'lendikten sonra yazılır: düşen plan işi yol haritası bırakmaz.
+                await store.ReplaceRoadmapAsync(job.ProjectId, plan.Items, None);
                 break;
             case Stage.Spec:
-                if (!result.TrimStart().StartsWith(TaskHeading, StringComparison.Ordinal))
+                // Baştaki boşluk ve BOM ne denetimi ne de gorev.md'yi bozar.
+                var task = result.TrimStart().TrimStart('﻿').TrimStart();
+                if (!task.StartsWith(TaskHeading, StringComparison.Ordinal))
                 {
                     await FailAsync(job.Id, sessionId, SpecFormatMessage, usage);
                     return;
@@ -309,7 +313,7 @@ public sealed class JobWorker(
                     await FailAsync(job.Id, sessionId, MissingFeatureMessage, usage);
                     return;
                 }
-                await WriteOutputAsync(workDir, $"{Features.Folder(feature)}/{profile.OutputFile}", result);
+                await WriteOutputAsync(workDir, $"{Features.Folder(feature)}/{profile.OutputFile}", task);
                 await WriteDecisionLogAsync(job with { Result = result }, workDir);
                 await git.CommitAllAsync(workDir, $"docs: gorev {feature.Seq:00}", None);
                 break;
@@ -539,10 +543,10 @@ public sealed class JobWorker(
         : null;
 
     /// <summary><c>cikti/kararlar.md</c>: projenin işleri (biten iş sonucuyla) ve yol haritası.</summary>
-    private async Task WriteDecisionLogAsync(Job finished, string workDir)
+    private async Task WriteDecisionLogAsync(Job finished, string workDir, IReadOnlyList<Feature>? features = null)
     {
         var oldestFirst = (await store.ListAsync(finished.ProjectId, None)).Reverse().Select(j => j.Id == finished.Id ? finished : j).ToList();
-        var features = await store.ListFeaturesAsync(finished.ProjectId, None);
+        features ??= await store.ListFeaturesAsync(finished.ProjectId, None);
         await WriteOutputAsync(workDir, DecisionLogFile, DecisionLog.Render(oldestFirst, features));
     }
 

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FounderOs.Bridge.Application;
+using FounderOs.Bridge.Domain;
 using FounderOs.Bridge.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -356,6 +357,30 @@ public sealed class JobEndpointsTests : IDisposable
         var again = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { action = "revise", note = "bir daha" });
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
         Assert.Equal("Bu iş karar beklemiyor.", await Error(again));
+        Assert.Equal(3, (await ProjectJobs(client)).GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Revise_on_old_review_gate_without_item_is_409_and_job_keeps_waiting()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateJob(client);
+        var scope = await WaitForScopeGate(client);
+        // K4'ten kalan proje: maddesiz inceleme işi birleştirme kapısında (kuyruğa konmaz, elle taşınır).
+        var store = _factory.Services.GetRequiredService<IJobStore>();
+        Assert.NotNull(await store.TryMoveAsync(scope, JobStatus.WaitingGate, JobStatus.Approved, new JobPatch(), "kullanici",
+            EventType.Status, "Onaylandı.", CancellationToken.None));
+        var review = (await store.CreateNextAsync(scope, new NextJob(Stage.Review, "fikir"), CancellationToken.None))!;
+        Assert.NotNull(await store.TryMoveAsync(review.Id, JobStatus.Queued, JobStatus.Running, new JobPatch(), "kopru",
+            EventType.Status, "x", CancellationToken.None));
+        Assert.NotNull(await store.TryMoveAsync(review.Id, JobStatus.Running, JobStatus.WaitingGate, new JobPatch(), "kopru",
+            EventType.Gate, "birlestirme", CancellationToken.None));
+
+        var response = await client.PostAsJsonAsync($"/api/jobs/{review.Id}/decision", new { action = "revise", note = "butonu büyüt" });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("Bu kapıda düzeltme istenemez.", await Error(response));
+        Assert.Equal("waitingGate", await GetStatus(client, review.Id));
         Assert.Equal(3, (await ProjectJobs(client)).GetArrayLength());
     }
 
