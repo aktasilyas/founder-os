@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/domain/team/bridge_settings.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
@@ -69,8 +70,19 @@ class SettingsController extends Notifier<SettingsState> {
   Future<String?> saveAddress(String input) async {
     final normalized = normalizeBaseUrl(input);
     if (normalized == null) return null;
+    final previous = await _store.readAddress();
     await _store.saveAddress(normalized);
-    state = state.copyWith(address: normalized);
+    // Eski belirteç yeni bir ana makineye gitmesin.
+    if (previous != null && previous != normalized) {
+      await _store.clearToken();
+      state = state.copyWith(
+        address: normalized,
+        link: BridgeLink.notPaired,
+        tried: false,
+      );
+    } else {
+      state = state.copyWith(address: normalized);
+    }
     return normalized;
   }
 
@@ -90,24 +102,29 @@ class SettingsController extends Notifier<SettingsState> {
         NotConfigured() => PairOutcome.notConfigured,
         Unexpected() => PairOutcome.unexpected,
       };
+    } on Object catch (e) {
+      if (kDebugMode) debugPrint('pair: $e');
+      return PairOutcome.unexpected;
     }
   }
 
   /// `/api/health`, sonra belirteçli bir istek. Yalnız kullanıcı dokunuşuyla.
   Future<void> check() async {
     if (state.busy) return;
-    if (await _store.read() == null) {
-      state = state.copyWith(link: BridgeLink.notPaired, tried: false);
-      return;
-    }
     state = state.copyWith(busy: true);
     var link = BridgeLink.connected;
+    var tried = true;
     try {
-      final gateway = ref.read(teamGatewayProvider);
-      if (await gateway.health()) {
-        await gateway.listProjects();
+      if (await _store.read() == null) {
+        link = BridgeLink.notPaired;
+        tried = false;
       } else {
-        link = BridgeLink.unreachable;
+        final gateway = ref.read(teamGatewayProvider);
+        if (await gateway.health()) {
+          await gateway.listProjects();
+        } else {
+          link = BridgeLink.unreachable;
+        }
       }
     } on TeamException catch (e) {
       link = switch (e.failure) {
@@ -115,8 +132,12 @@ class SettingsController extends Notifier<SettingsState> {
         NotConfigured() => BridgeLink.notPaired,
         _ => BridgeLink.unreachable,
       };
+    } on Object catch (e) {
+      if (kDebugMode) debugPrint('check: $e');
+      link = BridgeLink.unreachable;
+    } finally {
+      state = state.copyWith(link: link, tried: tried, busy: false);
     }
-    state = state.copyWith(link: link, tried: true, busy: false);
   }
 
   Future<void> unpair() async {

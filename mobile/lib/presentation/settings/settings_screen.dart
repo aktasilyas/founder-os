@@ -22,6 +22,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final _address = TextEditingController();
   bool _addressInvalid = false;
   bool _filled = false;
+  bool _working = false;
 
   @override
   void initState() {
@@ -53,16 +54,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _pair() async {
-    if (!await _commitAddress() || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    final l = AppLocalizations.of(context);
-    final ok = await showPairSheet(context);
-    if (ok == true) showNotice(messenger, l.pairedNotice);
+    if (_working) return;
+    setState(() => _working = true);
+    try {
+      if (!await _commitAddress() || !mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      final l = AppLocalizations.of(context);
+      final ok = await showPairSheet(context);
+      if (ok == true) showNotice(messenger, l.pairedNotice);
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
   }
 
   Future<void> _test() async {
-    if (!await _commitAddress()) return;
-    await ref.read(settingsControllerProvider.notifier).check();
+    if (_working) return;
+    setState(() => _working = true);
+    try {
+      if (!await _commitAddress()) return;
+      await ref.read(settingsControllerProvider.notifier).check();
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
   }
 
   @override
@@ -149,14 +162,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Expanded(
               child: SecondaryButton(
                 label: l.settingsPair,
-                onPressed: state.busy ? null : _pair,
+                onPressed: state.busy || _working ? null : _pair,
               ),
             ),
             const SizedBox(width: AppSpacing.inner),
             Expanded(
               child: PrimaryButton(
                 label: l.settingsTest,
-                onPressed: state.busy ? null : _test,
+                onPressed: state.busy || _working ? null : _test,
               ),
             ),
           ],

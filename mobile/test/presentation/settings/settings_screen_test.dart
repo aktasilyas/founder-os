@@ -192,4 +192,34 @@ void main() {
     expect(find.text(l.settingsStatusNotPaired), findsOneWidget);
     expect(find.text(l.settingsUnpair), findsNothing);
   });
+
+  testWidgets('Eşleştir düğmesine çift dokunuş tek alt sayfa açar', (t) async {
+    await open(t, address: _address);
+    final button = find.text(l.settingsPair);
+    await t.tap(button);
+    await t.tap(button, warnIfMissed: false);
+    await t.pumpAndSettle();
+    expect(find.text(l.pairInstruction), findsOneWidget);
+    expect(find.byKey(const ValueKey('pair-code')), findsOneWidget);
+  });
+
+  testWidgets('adres başka bir değere değişirse belirteç silinir', (t) async {
+    await open(t, address: _address, token: 'tok');
+    expect(find.text(l.settingsStatusPaired), findsOneWidget);
+    await typeAddress(t, 'http://100.64.0.9:5080');
+    await t.tap(find.text(l.settingsTest));
+    await t.pumpAndSettle();
+    expect(store.token, isNull);
+    expect(store.address, 'http://100.64.0.9:5080');
+    expect(find.text(l.settingsStatusNotPaired), findsOneWidget);
+    expect(gateway.listCalls, 0);
+  });
+
+  testWidgets('aynı adres kaydedilirse belirteç korunur', (t) async {
+    await open(t, address: _address, token: 'tok');
+    await typeAddress(t, '$_address/');
+    await t.tap(find.text(l.settingsTest));
+    await t.pumpAndSettle();
+    expect(store.token, 'tok');
+  });
 }

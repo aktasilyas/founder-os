@@ -40,6 +40,7 @@ Sürüyor.
 - "Bağlantıyı dene": eşleşme yoksa istek atmadan "Eşleştirilmedi"; varsa `health()` (false ya da hata -> "Köprüye ulaşılamadı"), sonra `listProjects()` (`Unauthorized` -> "Belirteç geçersiz, yeniden eşleştir"; diğer hatalar -> "Köprüye ulaşılamadı"). Sonuç "az önce denendi" ekiyle gösterilir.
 - Eşleştirmede `Rejected`/`Unauthorized` -> "Kod yanlış ya da süresi dolmuş…"; `Unreachable` -> P1'deki "Köprüye ulaşılamadı. Bilgisayar açık ve Tailscale bağlı mı?". Belirteç yalnız depoya yazılır; ekran durumunda ve widget'ta yok (testte denetlendi).
 - Test desteği: `test/support/fake_team.dart` (sahte kapı + bellek içi depo); `AppHarness` bunları bağlar (`h.team`, `h.settings`), böylece `/ayarlar` sekmesi kabuk testlerinde çalışır.
+- Görev 4 düzeltmesi (`fix(mobile-ui): settings pairing guards`): Eşleştir/Dene için uçuş içi koruma (çift dokunuş tek alt sayfa), `check()` busy'yi ilk await'ten önce kurar ve try/finally ile takılmaz, bilinmeyen hatalar ulaşılamadı yoluna gider; adres başka değere değişince belirteç silinir (durum Eşleştirilmedi). `pair_sheet` tutamacı (36) ve `letterSpacing: 4` için uygun tema değeri yok, olduğu gibi bırakıldı.
 
 ## Ekranlar: K3-EKRANLAR'dan farklar
 | Ekran | Fark | Neden |

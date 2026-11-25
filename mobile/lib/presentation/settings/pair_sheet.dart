@@ -77,8 +77,10 @@ class _PairSheetState extends ConsumerState<PairSheet> {
     final error = switch (_failure) {
       null => null,
       PairOutcome.wrongCode => l.pairWrongCode,
-      PairOutcome.unreachable => l.bridgeUnreachableHint,
-      _ => l.unexpectedError('pair'),
+      PairOutcome.unreachable ||
+      PairOutcome.notConfigured ||
+      PairOutcome.unexpected => l.bridgeUnreachableHint,
+      PairOutcome.paired => null,
     };
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
