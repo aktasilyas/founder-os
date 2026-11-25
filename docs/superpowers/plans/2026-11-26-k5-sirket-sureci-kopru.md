@@ -307,6 +307,15 @@ public static class PromptBuilder { public static string Build(PromptContext con
 
 ### Task 6: Özellik döngüsü, düzeltme turları, kendiliğinden birleştirme
 
+**Ek (mimar, 26 Kasım 01:20): Görev 4 raporundaki soruların yanıtları. Bu görevin ilk adımı olarak, kendi kırmızı-yeşil turuyla uygulanır.**
+
+1. **Onaylı paket tanımı genişler.** `QualityInput`'a sona `string? BasePubspec = null` eklenir (işin dalının ayrıldığı `main` commit'indeki `pubspec.yaml`; dosya yoksa null). Fazlalar = `Pubspec.Packages(pubspec)` eksi istisnalar eksi mimarinin `## Bağımlılıklar` listesi eksi `Pubspec.Packages(BasePubspec)`. Neden: `main`'e giren her paket ya eşiği geçerek ya da İlyas'ın birleştirme kararıyla girdi; sonraki işte yeniden sorulmaz ve geliştirici onaylı paketi kaldırmaya itilmez. İşçi `BasePubspec`'i gerçek değerle doldurur. Testler: `BasePubspec`'te olan paket neden 5 ve 6 üretmez; `BasePubspec` null iken bugünkü davranış aynen; ilk işte (`main`'de `pubspec.yaml` yok) bugünkü davranış aynen.
+2. **`cupertino_icons` istisna listesine girer** (`flutter create` her projeye ekliyor). İstisnalar: `flutter`, `flutter_test`, `flutter_localizations`, `flutter_lints`, `cupertino_icons`. Test: yalnız `cupertino_icons` fazlası olan girdi geçer.
+3. **`pubspec.lock` her zaman izinlidir**, `## Dokunulacak yerler` boşken de; "bölüm boşsa her dosya alan dışıdır" cümlesi `pubspec.lock` dışındaki dosyalar içindir. Bugünkü kod doğru; değişiklik yok.
+4. **`DecisionLog` tarihi yerel saatle yazılır:** tarih, `UpdatedAt` köprünün çalıştığı makinenin yerel saatine çevrildikten sonra alınır (UTC kayıtta 21:00'den sonraki karar önceki güne düşmesin). Saat dilimi parametre olarak verilir; domain saati kendisi okumaz. Test: `2026-11-26T22:30:00Z` kaydı +03:00 ile 27 Kasım gününe yazılır (biçim bugünkü gibi).
+
+Ertelenen diğer bulgular (kalın yazılmış `**Hüküm:**`, boşluksuz başlık, iki boşluk girinti) olduğu gibi kalır; hepsi güvenli yöne düşüyor.
+
 **Files:**
 - Modify: `Application/JobWorker.cs`, `Application/Verifier.cs`, `Application/IGitClient.cs`, `Infrastructure/GitCliClient.cs`, `Api/JobEndpoints.cs` (`retry`)
 - Test: `tests/.../Application/JobWorkerTests.cs`, `Application/VerifierTests.cs`, `Infrastructure/GitCliClientTests.cs`, `Api/ProjectEndpointsTests.cs`, `Support/FakeGitClient.cs`

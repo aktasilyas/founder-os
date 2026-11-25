@@ -164,3 +164,37 @@ Alt sayfa (üst köşeler 28, tutamaç 36 × 4): "Yeni proje" 20/26 Bold; açık
 ## D10 Tüm adımlar
 
 Üst çubuk "Tüm adımlar". Aşamalar yeni → eski; her aşama başlık + adım sayısı etiketi (süren `research` tonu, biten `go`, takılan `noGo`) ve bir kart; kartta adımlar yeni → eski: avatar 22, insan diliyle metin 13/18, sağda saat 11/14. Reddedilen komut soluk. `message`, `result` ve `error` satırına dokununca D7. Yeni olay gelince K3'teki kaydırma kuralı geçerli.
+
+## K5b ekleri: şirket süreci ekranları (taslak, İlyas'ın onayını bekliyor)
+
+Çizildi: 26 Kasım 2026. Figma bölümü `D · Şirket süreci (K5b)` (`44:713`); toplu görüntü `ekranlar/d/D11-D17-taslak.png`. Köprü sözleşmesi K5 planı Görev 7'dedir; ölçüler ve türetme kuralları K5b planında kesinleşir. Örnek metinler temsilidir.
+
+| Çerçeve | Düğüm | Görüntü | Uygulamadaki yeri |
+|---|---|---|---|
+| D11 Proje, plan kararı | `44:715` | `D11-proje-plan-karari.png` | `/proje/:id` |
+| D12 Proje, yapım (çok işli) | `46:718` | `D12-proje-yapim-cok-isli.png` | `/proje/:id` |
+| D13 Yol haritası | `47:719` | `D13-yol-haritasi.png` | `/proje/:id/yol-haritasi` |
+| D14 Düzelt (not sayfası) | `48:733` | `D14-duzelt-not-sayfasi.png` | alt sayfa |
+| D15 Düzeltme iste (birleşmiş iş) | `48:3140` | `D15-duzeltme-iste.png` | alt sayfa |
+| D16 Proje, kalite eşiği kararı | `47:2530` | `D16-proje-kalite-esigi-karari.png` | `/proje/:id` |
+| D17 Harcama | `47:3464` | `D17-harcama.png` | `/proje/:id/harcama` |
+
+**İlerleme çubuğu (altı parçalı çubuğun yerini alır).** Kuruluşa kadar üç parça: Araştırma, Kapsam, Plan; alt yazı `"3/3 · Plan"`. Plan onaylanınca parça sayısı yol haritasındaki iş sayısıdır (`roadmap.total`; çıkarılanlar sayılmaz): birleşen `accent`, süren evrenin rengiyle %55, bekleyen `bgField`. Alt satır solda `"İş 2/5 · <işin adı>"` (12/16 SemiBold `textSecondary`), sağda işin içindeki adım: beş nokta (6 dp; Görev tanımı, Geliştirme, Doğrulama, İnceleme, Birleştirme) ve adımın adı (11/14 `textMuted`). Renk kuralları eski çubuktaki evre tablosuyla aynıdır.
+
+**Kapılarda eylem çubuğu.** İki düğme ve altında tek satırlık metin düğmesi: ikincil "Düzelt", birincil ana eylem ("Onayla" / "Birleştir"), altında `statusNoGoFg` ile "Projeyi durdur" (13/18 SemiBold). Kapsam kapısında metin "Reddet ve durdur" olur (K3'teki gerekçe sayfası açılır). Çubuk yüksekliği 114.
+
+**D11 plan kararı.** Karar kartı: "Planı onaylıyor musun?"; mimar satırı ("Mimarın planı" + `"<n> iş · <m> paket"` etiketi); "Yol haritası" kutusu `features` listesinden ilk 5 madde (numaralı; fazlası `"+<k> iş daha"`), son satır `"Paketler: <mimarinin Bağımlılıklar listesi>"`; "Mimari belgesinin tamamını oku" → D7. Belgeler kartı yeni → eski; alt yazı `"<Rol> · <saat> · <özet>"`.
+
+**D12 yapım.** "Şu an" kartının altında "Yol haritası" başlığı (sağda "Tümü (n)" → D13) ve kart: süren iş ortada olmak üzere en çok 3 satır (sıra rozeti 28, ad 13/18, durum 11/14: "Birleşti · <saat>" `statusGoFg`, "<Adım> sürüyor" `statusResearchFg`, "Sırada" `textMuted`). Takım kartına mimar eklenir (beş üye). Akışta mimarın `spec` sonucu "Görev tanımını yazdı: <iş>", kendiliğinden birleştirme "<İş> birleştirildi" olarak görünür.
+
+**D13 yol haritası.** Başlık altında `"<n> iş · <a> birleşti, <b> sürüyor, <c> sırada"`. Satır: sıra rozeti, ad (13/18 SemiBold), durum etiketi ("Birleşti" `go`, adımın adı `research`, "Sırada" `neutral`, karar bekleyen `hold`, takılan `noGo`; İlyas'ın eklediği maddede "İstek" ya da "Düzeltme" `pool`), özet cümlesi (11/14 `textMuted`), eylem metni: birleşmiş işte "Düzeltme iste" (`accent`) → D15, bekleyen işte "Çıkar" (`textSecondary`; onay sorar, `DELETE …/features/{seq}`). Altta birincil "İstek ekle" → not sayfası.
+
+**D14-D15 not sayfası.** Tek bileşen, üç kullanım: kapıda "Düzelt" (başlık "<Kapsamı / Planı / İşi> düzelt", düğme "Düzeltmeye gönder", `action: "revise"`), birleşmiş işe "Düzeltme iste" (`refSeq` ile `POST …/requests`, düğme "Düzeltme işi ekle"), "İstek ekle" (`refSeq`'siz, düğme "İsteği ekle"). Not alanı en az 4 satır, sağ altında `"<n>/500"`; boş notla düğme kapalıdır. Altındaki satır kimin ne zaman çalışacağını söyler.
+
+**D16 kalite eşiği kararı.** Birleştirme kapısı artık yalnız eşik geçilemeyince gelir. Başlık `"<İş> kalite eşiğini geçemedi"`, altında kaç tur denendiği; inceleyici ve doğrulama satırları D5'teki gibi; "Eşiği geçemeyen" kutusu işin `quality.issues` listesini madde madde, köprünün metniyle gösterir (metinden türetilmez); varsa ilk bulgu satırı; "İnceleme raporunu oku" → D7. Eylemler: "Düzelt" / "Birleştir" / "Projeyi durdur".
+
+**D17 harcama.** Proje menüsünden açılır. Özet kartı: toplam token (girdi + çıktı + önbellek), ajan süresi, biten iş sayısı; altında "Aboneliğinle çalışıyor, ek ücret yok. API fiyatıyla karşılığı yaklaşık <tutar> $." (`usage.total.costUsd`). "Role göre": `usage.byAgent`, büyükten küçüğe; avatar, ad, model, token, en büyüğe oranlı çubuk. "İşe göre": işlerin `usage` toplamı; kuruluş koşuları tek satır.
+
+**Onaylı çerçevelerde düzeltme (A39):** D4'te belgeler yeni → eski sıralandı; D10'da üç nokta menüsü kaldırıldı.
+
+Ekip ekranları (E1-E5) ayrı bölümdedir: `docs/superpowers/specs/2026-11-26-ekip-ve-tasarimci-design.md`.
