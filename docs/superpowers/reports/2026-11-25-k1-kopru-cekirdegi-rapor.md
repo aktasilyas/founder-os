@@ -4,39 +4,39 @@ Plan: `docs/superpowers/plans/2026-11-25-k1-kopru-cekirdegi.md`
 
 ## Durum
 
-**Takıldı** — Görev 1 Step 2: `claude -p` abonelikle çalışmadı (OAuth oturumu düşmüş). Plandaki dur kuralı gereği durdum.
+**Sürüyor** — Görev 1 bitti.
 
 ## Kaldığı yer
 
-- Son biten: Görev 1 Step 1 (sürümler) ve Step 2 denemesi (başarısız); bulgular `bridge/spike/README.md`, örnek `bridge/spike/samples/giris-yok.jsonl`. Commit: `chore(bridge): spike blocked on expired claude login`.
-- Sıradaki: Görev 1 Step 2'yi İlyas yeniden giriş yaptıktan sonra tekrar koşmak; ardından Step 3–8.
-- Yarım kalan: Görev 1 Step 3–7 (araçlı koşu, alt ajan, izin reddi, .NET `Process` ile canlı akış, örneklerin gizlenmesi). Ürün kodu yazılmadı.
+- Son biten: Görev 1 (deneme). Commit: `chore(bridge): spike findings and stream samples`.
+- Sıradaki: Görev 2 (iskelet ve iş durum makinesi).
+- Yarım kalan: yok.
 
 ## Plandan sapmalar
 
-- Deneme koşusu ortamdan yalnız `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN` değil, bütün `ANTHROPIC_*` ve `CLAUDE*` değişkenleri çıkarılarak yapıldı. Neden: ajan masaüstü uygulamasının içinde çalışıyor; bu oturumun ortamı `ANTHROPIC_BASE_URL`, `CLAUDE_CODE_*` gibi ana oturuma ait değişkenler taşıyor. Köprünün kendi başına başlatacağı süreci temsil etmek için temiz ortam gerekiyordu.
-- Örnek dosya adı `giris-yok.jsonl` (planda yok); `basit.jsonl` başarılı koşu için ayrıldı.
+- Görev 1: deneme koşuları ortamdan yalnız iki `ANTHROPIC_*` değişkeni değil, bütün `ANTHROPIC_*` ve `CLAUDE*` değişkenleri çıkarılarak yapıldı. Neden: ajan masaüstü uygulamasının içinde çalışıyor; ortamda ana oturuma ait `ANTHROPIC_BASE_URL`, `CLAUDE_CODE_*` değişkenleri vardı. Köprünün başlatacağı süreci temsil etmek için temiz ortam gerekiyordu. Köprünün kendisi (Görev 5) de aynı nedenle `CLAUDE_CODE_*`/`CLAUDECODE` değişkenlerini çıkaracak; böylece köprü bir Claude oturumunun içinden başlatılsa bile çocuk süreç kendi girişini kullanır.
+- Görev 1: `alt-ajan.jsonl` ve `hata.jsonl` rol dosyalarıyla değil nötr bir sistem istemiyle alındı; rol dosyalarıyla araştırmacı isteği kendisi reddetti ve gerçek alt ajan/izin reddi satırı oluşmadı. Ek örnek `giris-yok.jsonl` (düşmüş giriş).
+- `net10.0` SDK'sı yok; `net8.0` hedeflenecek (plan bunu öngörüyor).
 
 ## Sorunlar
 
-Açık:
-- `claude -p` çıkış kodu 1, sonuç satırı: `"is_error":true,"result":"Failed to authenticate: OAuth session expired and could not be refreshed"`. `claude auth status` → `"loggedIn": false, "authMethod": "none"`. `~/.claude/.credentials.json` içindeki `claudeAiOauth.expiresAt` = 0 (`subscriptionType: max`).
+Çözülen:
+- İlk denemede `claude -p` çıkış 1: `"is_error":true,"result":"Failed to authenticate: OAuth session expired and could not be refreshed"`; `claude auth status` → `loggedIn: false`. İlyas `claude auth login` ile yeniden girdi; ardından `loggedIn: true, authMethod: "claude.ai", subscriptionType: "max"` ve bütün koşular çıkış 0.
 
-- 2. deneme (İlyas "giriş yaptım" dedikten sonra, 14:36): sonuç aynı. `claude auth status` yine `loggedIn: false`; `~/.claude/.credentials.json` son değişiklik 14:33, `claudeAiOauth` içinde erişim ve yenileme belirteci yok, `expiresAt: 0`. Giriş bu dosyaya yazılmamış görünüyor (başka bir yapılandırma klasörüne ya da masaüstü uygulamasına girilmiş olabilir). Masaüstü uygulaması bu dosyayı yeniden yazıyor olabilir; doğrulanmadı.
+Açık: yok.
 
 ## Ertelenen bulgular
 
-- Çocuk koşuya kullanıcının global eklentileri, hook'ları ve MCP sunucuları giriyor (init'te 61 araç, 15 MCP sunucusu, `SessionStart` hook çıktısı). `--allowedTools` kullanımı sınırlar ama eklenti metinleri sistem istemine karışıyor. Görev 5'te `--strict-mcp-config`, `--setting-sources` gibi bayraklarla yalıtım düşünülebilir; sabit komut satırı plan kuralı olduğu için mimara soruldu.
-- Hata `is_error: true` ile gelirken `subtype` yine `"success"`; ayrıştırıcı `is_error`'a bakmalı.
-- `.NET` 10 SDK yok; `net8.0` hedeflenecek (SDK 9.0.308, çalışma zamanı 8.0.22 yüklü).
-- `claude` npm `.cmd` sarmalayıcısı; `Process` ile başlatma biçimi Görev 1 Step 6'da doğrulanacak.
+- `claude.cmd` yalnız `node_modules\@anthropic-ai\claude-code\bin\claude.exe`'yi çağırıyor. Görev 5'te `claude.cmd` verilirse yanındaki `claude.exe` çözülecek; `cmd.exe` tırnaklama sorunları ve süreç ağacı öldürme böylece sadeleşir.
+- `result.subtype` hata durumunda da `"success"`; hata tespiti `is_error` ile yapılmalı (Görev 3).
+- Alt ajan `assistant` satırları `subagent_type` alanını doğrudan taşıyor; Görev 3 adı önce buradan, yoksa `tool_use.id` eşlemesinden okuyacak.
+- `thinking` blokları metinsiz geliyor; olay üretmeyecek.
 
 ## İlyas'tan beklenen
 
-1. Bir terminalde `claude` çalıştırıp `/login` ile Max hesabına yeniden giriş yapmak.
-2. Ardından `claude auth status` çıktısında `"loggedIn": true` görmek.
-3. Bu planı uygulayan ajanı yeniden başlatmak (Görev 1 Step 2'den devam).
+Şimdilik yok.
 
 ## Mimara sorular
 
-1. Çocuk koşuya kullanıcının global eklenti/hook/MCP ayarları sızıyor. Sabit komuta `--strict-mcp-config` ve `--setting-sources project` (ya da eşdeğeri) eklenebilir mi? Aksi hâlde araştırmacının sistem istemine ilgisiz eklenti metinleri giriyor.
+1. **Liste dışı araçlar:** `--allowedTools Read,Glob,Grep,WebSearch,WebFetch` ve `dontAsk` ile araştırma koşusu `Agent` (alt ajan) ve `ToolSearch` araçlarını izin reddi olmadan kullandı (`samples/arac.jsonl`). Alt ajan aynı izin listesine tabi (Bash/PowerShell/Write reddedildi), yani dosya yazamıyor; ama araç listesinin "başka araç eklenmez" kuralı pratikte `Agent`'ı dışarıda tutmuyor. `--disallowedTools Agent` eklensin mi, yoksa alt ajan kabul mü (spec şef/alt ajan ayrımını zaten bekliyor)?
+2. **Kullanıcı ayarlarının sızması:** çocuk koşuya kullanıcının global eklentileri, hook'ları (superpowers `SessionStart` çıktısı sistem istemine giriyor) ve MCP sunucuları giriyor. Sabit komuta `--strict-mcp-config` ve `--setting-sources project` (ya da eşdeğeri) eklenmesi düşünülsün mü? Görev 5 şimdilik plandaki sabit komutla yazılacak.
