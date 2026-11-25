@@ -220,14 +220,14 @@ public static class ProjectEndpoints
             {
                 return Error(StatusCodes.Status409Conflict, ApiMessages.ProjectStopped);
             }
+            if (!PlanApproved(jobs))
+            {
+                return Error(StatusCodes.Status409Conflict, ApiMessages.RoadmapNotApproved);
+            }
             if (body.RefSeq is { } refSeq
                 && !features.Any(f => f.Seq == refSeq && Features.StateOf(f, jobs) == FeatureState.Merged))
             {
                 return Error(StatusCodes.Status400BadRequest, ApiMessages.FixNeedsMerged);
-            }
-            if (!PlanApproved(jobs))
-            {
-                return Error(StatusCodes.Status409Conflict, ApiMessages.RoadmapNotApproved);
             }
             string? recordedOverride = null;
             if (phase == ProjectPhase.Merged
