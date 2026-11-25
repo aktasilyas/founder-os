@@ -1666,47 +1666,23 @@ abstract class AppLocalizations {
   /// **'Proje listeden kalkar; bilgisayardaki klasör silinmez.'**
   String get projectArchiveBody;
 
-  /// P3 takım kartı başlığı.
+  /// D3 takım şeridi: rol çalışıyor.
   ///
   /// In tr, this message translates to:
-  /// **'Takım'**
-  String get teamBoardTitle;
-
-  /// Takım kartı: rol çalışıyor.
-  ///
-  /// In tr, this message translates to:
-  /// **'çalışıyor'**
+  /// **'Çalışıyor'**
   String get teamMemberWorking;
 
-  /// Takım kartı: rolün işi bitti (erişilebilirlik etiketi).
+  /// D3 takım şeridi: rolün işi bitti.
   ///
   /// In tr, this message translates to:
-  /// **'tamam'**
+  /// **'Bitti'**
   String get teamMemberDone;
 
-  /// Takım kartı: rol henüz başlamadı (erişilebilirlik etiketi).
+  /// D3 takım şeridi: rolün işi düştü.
   ///
   /// In tr, this message translates to:
-  /// **'başlamadı'**
-  String get teamMemberIdle;
-
-  /// Takım kartı: rolün işi düştü.
-  ///
-  /// In tr, this message translates to:
-  /// **'takıldı'**
+  /// **'Takıldı'**
   String get teamMemberFailed;
-
-  /// Karar kartı: belgeyi P4'te aç.
-  ///
-  /// In tr, this message translates to:
-  /// **'Belgeyi oku'**
-  String get gateReadDocument;
-
-  /// Birleştirme kapısı: inceleme belgesini aç.
-  ///
-  /// In tr, this message translates to:
-  /// **'Değişikliği gör'**
-  String get gateViewChange;
 
   /// Karar kartı: onay.
   ///
@@ -1744,24 +1720,6 @@ abstract class AppLocalizations {
   /// **'Neden reddediyorsun?'**
   String get gateRejectReason;
 
-  /// Birleştirme kapısı: doğrulama geçti.
-  ///
-  /// In tr, this message translates to:
-  /// **'Doğrulama: geçti'**
-  String get verifyPassed;
-
-  /// Birleştirme kapısı: doğrulama yok.
-  ///
-  /// In tr, this message translates to:
-  /// **'Doğrulama: koşulmadı'**
-  String get verifyNotRun;
-
-  /// Takıldı kartı: hatanın tamamı P4'te.
-  ///
-  /// In tr, this message translates to:
-  /// **'Tümünü gör'**
-  String get failureSeeAll;
-
   /// Takıldı kartı: iş iptal edildi, hata metni yok.
   ///
   /// In tr, this message translates to:
@@ -1786,10 +1744,10 @@ abstract class AppLocalizations {
   /// **'Henüz olay yok.'**
   String get feedEmpty;
 
-  /// Kullanıcı yukarıdayken gelen olay çipi.
+  /// D10: kullanıcı aşağıdayken yeni olay geldi (yeni olaylar üstte).
   ///
   /// In tr, this message translates to:
-  /// **'Yeni olaylar ↓'**
+  /// **'Yeni olaylar ↑'**
   String get feedNewEvents;
 
   /// Akış koptuğunda şerit.
@@ -1827,24 +1785,6 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Belge bulunamadı.'**
   String get documentMissing;
-
-  /// Karar kartı başlığı.
-  ///
-  /// In tr, this message translates to:
-  /// **'Karar: {stage}'**
-  String gateTitle(String stage);
-
-  /// Kapsam kapısı: belgedeki Öneri satırı.
-  ///
-  /// In tr, this message translates to:
-  /// **'Şefin önerisi: {value}'**
-  String gateChiefRecommendation(String value);
-
-  /// Birleştirme kapısı: belgedeki Hüküm satırı.
-  ///
-  /// In tr, this message translates to:
-  /// **'İnceleyicinin hükmü: {value}'**
-  String gateReviewerVerdict(String value);
 
   /// İnsan diliyle etkinlik (geçmiş zaman): WebSearch.
   ///
@@ -2121,6 +2061,246 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Aşama {n}/6: {stage}'**
   String teamStageSemantics(int n, String stage);
+
+  /// D3 takım şeridi: rol sırada.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sırada'**
+  String get teamMemberQueued;
+
+  /// D3 takım şeridi: rolün işi kararını bekliyor.
+  ///
+  /// In tr, this message translates to:
+  /// **'Seni bekliyor'**
+  String get teamMemberAwaiting;
+
+  /// D3-D6 üst çubuk başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Proje'**
+  String get projectDetailTitle;
+
+  /// D3 "Şu an" kartı başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'{role} çalışıyor'**
+  String nowWorking(String role);
+
+  /// İki parçayı orta noktayla birleştirir (etkinlik · süre, saat · aşama).
+  ///
+  /// In tr, this message translates to:
+  /// **'{first} · {second}'**
+  String teamDotPair(String first, String second);
+
+  /// "Şu an" kartında işin süresi (dakika).
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} dk'**
+  String teamDurationMinutes(int count);
+
+  /// "Şu an" kartında işin süresi (saat).
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} sa'**
+  String teamDurationHours(int count);
+
+  /// D3 akış başlığının sağında: D10'u açar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tüm adımlar ({count})'**
+  String feedAllSteps(int count);
+
+  /// D4 karar kartı başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapsamı onaylıyor musun?'**
+  String get scopeQuestion;
+
+  /// D4: şef satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şefin önerisi'**
+  String get scopeChiefRecommendation;
+
+  /// D4 öneri etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Go'**
+  String get recommendationGo;
+
+  /// D4 öneri etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'No-go'**
+  String get recommendationNoGo;
+
+  /// D4 öneri etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belirsiz'**
+  String get recommendationUnclear;
+
+  /// D4 özet kutusu başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'v1 kapsamı'**
+  String get scopeBoxTitle;
+
+  /// D4 özet kutusunun alt satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'İlk yazılacak: {feature}'**
+  String scopeFirstFeature(String feature);
+
+  /// D4: kapsam belgesini D7'de açar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapsam belgesinin tamamını oku'**
+  String get scopeReadAll;
+
+  /// D5 karar kartı başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ana dala birleştirilsin mi?'**
+  String get mergeQuestion;
+
+  /// D5: inceleyici satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnceleyicinin hükmü'**
+  String get mergeReviewerVerdict;
+
+  /// D5 hüküm etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Birleştirilebilir'**
+  String get verdictMergeable;
+
+  /// D5 hüküm etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzeltme gerekli'**
+  String get verdictNeedsFix;
+
+  /// D5 doğrulama etiketi: son verify işi bitti.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geçti'**
+  String get verifyPassedTag;
+
+  /// D5 doğrulama etiketi: verify yok ya da koşulmadı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Koşulmadı'**
+  String get verifyNotRunTag;
+
+  /// D5 özet kutusu başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yazılan'**
+  String get mergeBuilt;
+
+  /// D5 bulgu satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bulgu: {finding}'**
+  String mergeFinding(String finding);
+
+  /// D5 eylem çubuğu: birleştirmeyi onayla.
+  ///
+  /// In tr, this message translates to:
+  /// **'Birleştir'**
+  String get mergeApprove;
+
+  /// Belgeler kartı satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırma dosyası'**
+  String get documentResearch;
+
+  /// Belgeler kartı satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapsam belgesi'**
+  String get documentScope;
+
+  /// Belgeler kartı satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geliştirme özeti'**
+  String get documentDevelop;
+
+  /// Belgeler kartı satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Doğrulama raporu'**
+  String get documentVerify;
+
+  /// Belgeler kartı satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnceleme raporu'**
+  String get documentReview;
+
+  /// D6: hata metnini D7'de açar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hata ayrıntısını gör'**
+  String get failureSeeDetails;
+
+  /// D6 eylem çubuğu: "Projeyi kaldır" ile aynı eylem.
+  ///
+  /// In tr, this message translates to:
+  /// **'Projeyi durdur'**
+  String get projectStop;
+
+  /// D10 üst çubuk başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tüm adımlar'**
+  String get allStepsTitle;
+
+  /// D7 üst bilgi.
+  ///
+  /// In tr, this message translates to:
+  /// **'{role} yazdı'**
+  String documentWrittenBy(String role);
+
+  /// D7 üst bilgi: bugün yazılan belgenin saati.
+  ///
+  /// In tr, this message translates to:
+  /// **'bugün {time}'**
+  String documentToday(String time);
+
+  /// D7 öneri etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Öneri: go'**
+  String get documentRecommendationGo;
+
+  /// D7 öneri etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Öneri: no-go'**
+  String get documentRecommendationNoGo;
+
+  /// D7 öneri etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Öneri: belirsiz'**
+  String get documentRecommendationUnclear;
+
+  /// D7 hüküm etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hüküm: birleştirilebilir'**
+  String get documentVerdictMergeable;
+
+  /// D7 hüküm etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hüküm: düzeltme gerekli'**
+  String get documentVerdictNeedsFix;
 }
 
 class _AppLocalizationsDelegate

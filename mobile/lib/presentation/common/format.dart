@@ -22,3 +22,14 @@ String utcDate(DateTime utcDate) {
     _locale,
   ).format(DateTime(d.year, d.month, d.day));
 }
+
+/// "23 Kasım 09:05" (yerel saat).
+String dayTime(DateTime utc) =>
+    DateFormat('d MMMM HH:mm', _locale).format(utc.toLocal());
+
+/// İki an yerel saatte aynı günde mi.
+bool sameLocalDay(DateTime a, DateTime b) {
+  final x = a.toLocal();
+  final y = b.toLocal();
+  return x.year == y.year && x.month == y.month && x.day == y.day;
+}

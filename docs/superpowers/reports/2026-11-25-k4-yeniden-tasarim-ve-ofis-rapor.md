@@ -4,8 +4,8 @@
 Sürüyor.
 
 ## Kaldığı yer
-- Son biten görev: Görev 4 (Projeler ve yeni proje, D2 ve D8); commit'i `feat(mobile-ui): redesigned projects list and new project sheet`.
-- Sıradaki görev: Görev 5.
+- Son biten görev: Görev 5 (Proje detayı, belge ve tüm adımlar, D3-D7 ve D10); commit'i `feat(mobile-ui): redesigned project detail, decisions, documents and all steps`.
+- Sıradaki görev: Görev 6.
 - Yarım kalan iş: yok.
 
 ## Görev notları
@@ -62,6 +62,22 @@ Sürüyor.
 - Ek test: metin ölçeği 2.0'da liste ve sayfa taşmaz.
 - İnceleme düzeltmesi: `working` evredeki kartın sağ zamanı "şimdi" (`teamNow`), diğer evreler `agoText`; D8 avatar yığını ile yazı arası `AppSpacing.s`. D2 ve D8 golden'ları yenilendi.
 
+### Görev 5
+- Kırmızı: yeni ve yeniden yazılan testler (`project_detail_screen_test`, yeni `all_steps_screen_test`, `document_screen_test`) ve l10n değişikliği yüzünden `flutter test test/presentation/team` `+69 -6`: 6 dosya "loading" hatası (`AllStepsScreen`, `TeamStrip`, `HighlightRow`, `ProjectDocument.agent/stage/...` yok; eski widget'lar silinen anahtarları kullanıyordu).
+- Yeşil: `flutter test` 827 geçti, 0 başarısız; `dart format`, `flutter analyze` (0), `tool/audit.sh` (temiz), `flutter build apk --debug` temiz. Golden'lar `D3`, `D3-birlestirildi`, `D3-durduruldu`, `D4`, `D4-ozetsiz`, `D5`, `D6`, `D7`, `D10` üretildi, tek tek açılıp D görüntüleriyle karşılaştırıldı (D4/D5'te etiket satırın ortasında kalıyordu; `Flexible` kaldırıldı, yeniden üretildi).
+- Yeni dosyalar: `all_steps_screen.dart` (D10, `/proje/:id/adimlar`), `widgets/now_card.dart`, `team_strip.dart`, `decision_card.dart`, `documents_card.dart`, `highlight_feed.dart`. Silinen: `gate_card.dart`, `team_board_card.dart`, `event_feed.dart`. `failure_card.dart`, `document_screen.dart`, `detail_card.dart` (köşe 20, isteğe bağlı zemin ve gölge, `Material` içinde; `TapRow` en az 48 yüksek dokunulabilir satır) yeniden yazıldı. `ProjectDetailNotifier` değişmedi.
+- D3: "Şu an" kartı koşan işin rolünden (`stageAgent`: araştırma → araştırmacı … doğrulama ve birleştirme → köprü); etkinlik `currentActivity` (koşan işin köprü dışı son `tool` olayı, `feedHighlights` ile aynı kural), süre = saat − işin `updatedAt`'i ("4 dk", "2 sa", en az "1 dk"). Takım şeridi yalnız `working` (ve kapısız `awaitingDecision` ya da bilinmeyen evre) iken; D4-D6 görüntülerinde yok. "Tüm adımlar (N)": N tüm olay sayısı. Akış kartı en çok 6 satır (`AppTeam.highlights`).
+- D4/D5: karar kartı özetleri `scopeSummary`/`mergeSummary`'den; bulunamayan parça çizilmez (başlıksız belge, boş belge, kod bloğu: testli; istisna yok, düğmeler çalışır). "Kapsam belgesinin tamamını oku" yalnız belge doluysa. Doğrulama `false` (son verify kaldı) mevcut "Testler başarısız" metniyle `noGo` tonunda (D-EKRANLAR yalnız geçti/koşulmadı diyor). Birleştirme kapısı: kapı `birlestirme`, kapı adı yoksa işin aşaması `review` (`isMergeGate`).
+- Eylem çubuğu: mevcut `IssueActionBar` (A3 çubuğu), iki eşit düğme, aralık 10. "Onayla"/"Birleştir" anahtarı `gate-approve` korundu. "Projeyi durdur" menüdeki "Projeyi kaldır" ile aynı `_archive` (aynı onay sayfası, aynı `archiveProject`). K3 davranışları aynen: çift dokunma koruması, 409 → yeniden okuma, ret gerekçe sayfası, iptal, yeniden bağlanma şeridi, 401.
+- Belgeler kartı: sonucu olan aşamalar yeni → eski; alt yazı "Rol · saat" (işin `updatedAt`'i). D7: `ProjectDocument`'e `agent`, `stage`, `projectName`, `writtenAt` eklendi; öneri ya da hüküm etiketi belgenin kendisinden türetilir. Gövde `MarkdownBody` (seçilebilir) beyaz kartta (köşe 24, iç boşluk 18). Tarih: aynı yerel günse "bugün HH:mm", değilse "d MMMM HH:mm" (`format.dart`: `dayTime`, `sameLocalDay`).
+- D10: aşamalar son olaylarına göre yeni → eski, her aşamada olaylar yeni → eski; etiket tonu aşamanın son işinden (süren ya da bekleyen `research`, biten `go`, takılan `noGo`, işi yoksa `neutral`). Liste tembel: `SliverMainAxisGroup` + `DecoratedSliver` (gölgeli kart) + `SliverList.builder`. `message`, `result`, `error` satırı D7'yi açar (`documentForEvent`).
+- Kaydırma kuralı D10'a taşındı (D3 artık en çok 6 satır) ve yeni → eski sıraya çevrildi: kullanıcı en üstteyse yeni olay üstte görünür; aşağıdaysa çip çıkar, dokununca üste kayar; hiç kaydırılmadıysa çip çıkmaz.
+- Yeni metin (D-EKRANLAR'da olmayan): `teamDotPair` ("{first} · {second}", birleştirme kalıbı), `teamDurationMinutes` ("{count} dk"), `teamDurationHours` ("{count} sa"), `documentToday` ("bugün {time}", görüntüden), `documentRecommendationNoGo`/`Unclear` ("Öneri: no-go"/"Öneri: belirsiz") ve `documentVerdictMergeable`/`NeedsFix` ("Hüküm: birleştirilebilir"/"Hüküm: düzeltme gerekli"; görüntüde yalnız "Öneri: go" var); `feedNewEvents` değeri "Yeni olaylar ↓" → "Yeni olaylar ↑" (yeni olaylar artık üstte). Silinen anahtarlar: `teamBoardTitle`, `teamMemberIdle` (yerine `teamMemberQueued`), `gateReadDocument`, `gateViewChange`, `gateTitle`, `gateChiefRecommendation`, `gateReviewerVerdict`, `verifyPassed`, `verifyNotRun`, `failureSeeAll`. ARB'de iki kez tanımlı `retry` anahtarı teke indi (değer aynı).
+- Yeni ölçüler: `AppAvatar.step/feed/decision/team/now` (22/28/32/40/44); `AppTeam` artık `highlights` (6) ve `failureLines` (3), K3'ün akış sütun genişlikleri kalktı. Yeni renk ya da yazı stili yok: ad 20/26 yerine `titleL` (20/28), gövde 13/18 yerine `bodySmall` (13/19), D7 paragraf 13/20 yerine `bodySmall`, başlıklar 15/22 yerine `cardTitle` (15/21), takım durumu 10/12 `nav`.
+- Test desteği: `team_details.dart` belgeleri rol dosyalarının başlıklarıyla (`scopeDoc`, `reviewDoc`, yeni `developDoc`); `project(idea:)`, `job(at:)`, `scopeGateProject(name:, doc:)`, `mergeGateProject(review:)`, `failedProject(name:)`; takıldı hatası D6 metniyle.
+- Silinen test: yok. Yeniden yazılan K3 testleri: "takım kartı dört rolü" (şerit, durum metinleri), "kapsam kapısı" (D4 kartı + "tamamını oku"), "birleştirme kapısı" ve "doğrulama koşulmadı" (D5 etiketleri), "takıldı kartı" (D6; "Yeniden dene" çubukta), "akıştan 401" (yeni başlık), "bağlantı koparsa şerit" (yeni etkinlik cümlesi), "8000 karakter" (fikir de uzun). D10'a taşınan: "akış aşama başlıklarıyla; 200 olay" (tembel liste), "bilinmeyen ajan ve olay türü", "message olayına dokununca İleti", "en alttayken" / "yukarıdayken çip" (yeni → eski sıraya göre "en üstteyken" / "aşağıdayken"). Silinen golden: `P3-calisiyor`, `P3-kapsam-karari`, `P3-birlestirme-karari`, `P3-takildi`, `P3-birlestirildi`, `P4`.
+- Ek testler: D4/D5 başlıksız ve boş belge (Review Focus 1), öneri etiketi üç değer, belgeler kartı, "Projeyi durdur" onayı ve vazgeç, birleştirildi/durduruldu (eylem çubuğu yok), metin ölçeği 2.0 (D3-D6 ve D10), D7 üst bilgi, öneri, hüküm ve stiller.
+
 ## Ekranlar: D çerçevelerinden farklar
 | Çerçeve | Fark | Neden |
 |---|---|---|
@@ -75,6 +91,26 @@ Sürüyor.
 | D8 | "Vazgeç" düğmesi yok; kapatma perde ya da geri ile | Görüntüde yok; K3'teki düğme kaldırıldı |
 | D8 | Alt sayfa arkasındaki liste D8 görüntüsündeki projelerle aynı değil | Golden örneği D2 örnek verisini kullanıyor |
 | D8-sınır | D8 çerçevesi yok; kural sayfası alt sayfanın üstüne biniyor (K3 ile aynı) | D-EKRANLAR "sınır K3'teki gibi" |
+| D3 | "Şu an" alt satırı ve akışta şimdiki satır "Testleri çalıştırıyor" (görüntü "İlk ekranın testlerini yazıyor") | Metin `activityText` tablosundan; görevin adını köprü vermiyor |
+| D3 | Akışta "Flutter projesini kurdu" yok; sonuç satırlarında ek ayrıntı ("4 rakip, 6 kaynak") yok | Öne çıkanlar `feedHighlights` kuralı (koşan işin yalnız son etkinliği); `result` cümlesi tablodaki gibi |
+| D3 | "Kapsamı onayladın" avatarında "S" (görüntü "İA") | Kullanıcı baş harfi kaynağı yok (Görev 3) |
+| D3 | Akış başlığının üstü ve altı biraz geniş | "Tüm adımlar" düğmesi en az 48 yüksek (§8.1) |
+| D3 | Ad 20/28, fikir 13/19 | Yeni yazı stili yasak; `titleL`, `bodySmall` |
+| D3-birleştirildi | Çerçeve yok; etiket + belgeler kartı (beş belge) + akış, eylem çubuğu yok | D-EKRANLAR "stopped ve merged" maddesi |
+| D3-durduruldu | Çerçeve yok; aşama çubuğunda geçerli parça ret renginde, belgeler + akış | D-EKRANLAR aşama çubuğu tablosu ve "stopped ve merged" maddesi |
+| D4 | Belgeler kartında sıra yeni → eski (Kapsam belgesi üstte; görüntüde Araştırma üstte) | D4 ve D5 görüntüleri sırada çelişiyor; D5 ve akışla aynı sıra seçildi |
+| D4 | Belge satırının alt yazısı "Şef · 15:02" (görüntü "3 özellik · KVKK notu var") | D-EKRANLAR "alt yazı yazarın rolü ve saati" |
+| D4 | "Kapsam belgesinin tamamını oku" satırının altında boşluk büyük | Satır en az 48 yüksek |
+| D4-özetsiz | Çerçeve yok; özet kutusu ve öneri etiketi yok, "tamamını oku" ve düğmeler var | Review Focus 1: başlık bulunamazsa parça gösterilmez |
+| D5 | Doğrulama etiketi "Geçti" (görüntü "6 test geçti") | D-EKRANLAR metni "Geçti"; test sayısı köprüden gelmiyor |
+| D5 | Belgeler kartında beş satır (Kapsam ve Araştırma da var), kart eylem çubuğunun altına uzuyor, kaydırılır | D-EKRANLAR "sonucu olan her aşama için bir satır" |
+| D6 | Akış satırı "Testler başarısız" (görüntü "Testler başarısız: 2 test kaldı") | Doğrulama satırı tablo metniyle |
+| D6 | "Testler başarısız" satırında ok yok | Belgesi olan satırlar `result`, `message`, `error`; köprünün doğrulama satırının belgesi yok |
+| D7 | Belgedeki `# Kapsam` başlığı ve "Öneri: go" satırı da görünüyor; madde aralığı biraz geniş | Belge olduğu gibi çizilir; Markdown blok aralığı tema `inner` (12) |
+| D7 | Paragraf 13/19, başlık 15/21 | Yeni yazı stili yasak; `bodySmall`, `cardTitle` |
+| D10 | Sağ üstte üç nokta menüsü yok | D-EKRANLAR menü tanımlamıyor; içeriği belirsiz düğme eklenmedi |
+| D10 | Belgeli satırlar (ör. "Kapsamı yazdı") biraz daha yüksek | Dokunulabilir satır en az 48 (§8.1) |
+| D10 | Adım sayıları 5/3/3 (görüntü 9/6/12) | Golden örneği kendi olaylarını kullanıyor |
 
 ## Plandan sapmalar
 Yok.

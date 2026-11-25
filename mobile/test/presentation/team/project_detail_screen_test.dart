@@ -2,15 +2,19 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/team/team_board.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/team/document_screen.dart';
+import 'package:founder_os/presentation/team/widgets/highlight_feed.dart';
+import 'package:founder_os/presentation/team/widgets/team_strip.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/pump_app.dart';
 import '../../support/router_location.dart';
 import '../../support/team_details.dart';
 import '../../support/team_projects.dart';
@@ -46,262 +50,483 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('takım kartı dört rolü sabit sırayla gösterir', (t) async {
-    final h = await open(
-      t,
-      workingProject(),
-      history: [
-        event(
-          3,
-          jobId: 'j-develop',
-          agent: 'gelistirici',
-          stage: TeamStage.develop,
-          text: 'Edit: lib/main.dart',
+  ProjectDocument? openedDocument(WidgetTester t) =>
+      t.widget<DocumentScreen>(find.byType(DocumentScreen)).document;
+
+  TeamEvent developTool(int id, String text) => event(
+    id,
+    jobId: 'j-develop',
+    agent: 'gelistirici',
+    stage: TeamStage.develop,
+    text: text,
+  );
+
+  group('D3 çalışıyor', () {
+    testWidgets('başlık "Proje", etiket, ad, fikir ve aşama çubuğu', (t) async {
+      final h = await open(t, workingProject());
+      expect(routerLocation(t), '/proje/not-defteri');
+      expect(find.text(l.projectDetailTitle), findsOneWidget);
+      expect(find.text('Geliştirme sürüyor'), findsOneWidget);
+      expect(find.text('Not Defteri'), findsOneWidget);
+      expect(
+        find.text('Tek ekranlı basit bir not defteri: not ekle, listele, sil.'),
+        findsOneWidget,
+      );
+      expect(find.text('3/6 · Geliştirme'), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('"Şu an" kartı rol, şimdiki etkinlik ve süre', (t) async {
+      final h = await open(
+        t,
+        workingProject(),
+        history: [developTool(3, 'Write: test/note_list_test.dart')],
+      );
+      expect(find.text('Geliştirici çalışıyor'), findsOneWidget);
+      // İş 14:58'de başladı, saat 15:06.
+      expect(
+        find.text('note_list_test.dart dosyasını yazıyor · 8 dk'),
+        findsOneWidget,
+      );
+      await h.dispose(t);
+    });
+
+    testWidgets('köprü koşarken "Köprü çalışıyor"', (t) async {
+      final h = await open(
+        t,
+        project(
+          stage: TeamStage.verify,
+          jobs: [
+            job('j-develop', TeamStage.develop, TeamJobStatus.done),
+            job('j-verify', TeamStage.verify, TeamJobStatus.running),
+          ],
         ),
-      ],
-    );
-    expect(routerLocation(t), '/proje/not-defteri');
-    double x(String s) => t.getTopLeft(find.text(s).first).dx;
-    double y(String s) => t.getTopLeft(find.text(s).first).dy;
-    expect(y(l.teamAgentResearcher), y(l.teamAgentChief));
-    expect(x(l.teamAgentResearcher), lessThan(x(l.teamAgentChief)));
-    expect(y(l.teamAgentChief), lessThan(y(l.teamAgentDeveloper)));
-    expect(x(l.teamAgentDeveloper), lessThan(x(l.teamAgentReviewer)));
+      );
+      expect(find.text('Köprü çalışıyor'), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('takım şeridi dört rolü sabit sırayla, durum metniyle', (
+      t,
+    ) async {
+      final h = await open(t, workingProject());
+      double x(String s) => t.getTopLeft(find.text(s).first).dx;
+      double y(String s) => t.getTopLeft(find.text(s).first).dy;
+      expect(y(l.teamAgentResearcher), y(l.teamAgentReviewer));
+      expect(x(l.teamAgentResearcher), lessThan(x(l.teamAgentChief)));
+      expect(x(l.teamAgentChief), lessThan(x(l.teamAgentDeveloper)));
+      expect(x(l.teamAgentDeveloper), lessThan(x(l.teamAgentReviewer)));
+      expect(find.text(l.teamMemberDone), findsNWidgets(2));
+      expect(find.text(l.teamMemberWorking), findsOneWidget);
+      expect(find.text(l.teamMemberQueued), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('akış en çok 6 satır; "Tüm adımlar (N)" adımları açar', (
+      t,
+    ) async {
+      final history = [
+        for (var i = 1; i <= 8; i++)
+          event(
+            i,
+            type: TeamEventType.result,
+            text: 'Sonuç $i',
+            stage: TeamStage.research,
+          ),
+        for (var i = 9; i <= 12; i++) event(i, text: 'Olay $i'),
+      ];
+      final h = await open(t, workingProject(), history: history);
+      expect(find.byType(HighlightRow, skipOffstage: false), findsNWidgets(6));
+      await tapText(t, l.feedAllSteps(12));
+      expect(routerLocation(t), '/proje/not-defteri/adimlar');
+      await h.dispose(t);
+    });
+
+    testWidgets('belgeli satır (result) D7\'yi işin belgesiyle açar', (
+      t,
+    ) async {
+      final p = project(
+        jobs: [
+          job(
+            'j-research',
+            TeamStage.research,
+            TeamJobStatus.done,
+            result: '# Araştırma\n\nGövde',
+          ),
+          job('j-develop', TeamStage.develop, TeamJobStatus.running),
+        ],
+      );
+      final h = await open(
+        t,
+        p,
+        history: [
+          event(1, type: TeamEventType.result, text: 'Araştırma bitti'),
+        ],
+      );
+      await tapText(t, l.activityResearchFinished);
+      expect(routerLocation(t), '/proje/not-defteri/belge');
+      expect(openedDocument(t)?.title, l.teamStageResearch);
+      expect(openedDocument(t)?.body, '# Araştırma\n\nGövde');
+      expect(openedDocument(t)?.agent, 'arastirmaci');
+      await h.dispose(t);
+    });
+
+    testWidgets('eylem çubuğu yok', (t) async {
+      final h = await open(t, workingProject());
+      expect(find.text(l.gateApprove), findsNothing);
+      expect(find.text(l.projectStop), findsNothing);
+      await h.dispose(t);
+    });
+  });
+
+  testWidgets('takım şeridi beş durumun metnini ve rengini taşır', (t) async {
+    Future<void> pumpStrip(List<TeamMember> members) =>
+        pumpApp(t, TeamStrip(members: members));
+    await pumpStrip(const [
+      TeamMember(agent: 'arastirmaci', state: MemberState.done),
+      TeamMember(agent: 'sef', state: MemberState.awaitingYou),
+      TeamMember(agent: 'gelistirici', state: MemberState.stuck),
+      TeamMember(agent: 'inceleyici', state: MemberState.queued),
+    ]);
+    expect(find.text(l.teamMemberDone), findsOneWidget);
+    expect(find.text(l.teamMemberAwaiting), findsOneWidget);
+    expect(find.text(l.teamMemberFailed), findsOneWidget);
+    expect(find.text(l.teamMemberQueued), findsOneWidget);
+    expect(find.bySemanticsLabel('İnceleyici, Sırada'), findsOneWidget);
+    await pumpStrip(const [
+      TeamMember(agent: 'arastirmaci', state: MemberState.working),
+    ]);
     expect(find.text(l.teamMemberWorking), findsOneWidget);
-    expect(find.text('Edit: lib/main.dart'), findsNWidgets(2));
-    expect(find.text('Geliştirme sürüyor'), findsOneWidget);
-    await h.dispose(t);
   });
 
-  testWidgets('kapsam kapısı: başlık, öneri, Belgeyi oku belgeyi açar', (
-    t,
-  ) async {
-    final h = await open(t, scopeGateProject());
-    expect(find.text('Karar: Kapsam'), findsOneWidget);
-    expect(find.text('Şefin önerisi: go'), findsOneWidget);
-    expect(find.text(l.gateViewChange), findsNothing);
-    await tapText(t, l.gateReadDocument);
-    expect(routerLocation(t), '/proje/not-defteri/belge');
-    final doc = t.widget<DocumentScreen>(find.byType(DocumentScreen)).document;
-    expect(doc?.title, 'Kapsam');
-    expect(doc?.body, scopeDoc);
-    await h.dispose(t);
+  group('D4 kapsam kararı', () {
+    testWidgets('başlık, şefin önerisi Go, özet kutusu, tamamını oku', (
+      t,
+    ) async {
+      final h = await open(t, scopeGateProject());
+      expect(find.text(l.teamPhaseAwaitingDecision), findsOneWidget);
+      expect(find.text(l.scopeQuestion), findsOneWidget);
+      expect(find.text(l.scopeChiefRecommendation), findsOneWidget);
+      expect(find.text(l.recommendationGo), findsOneWidget);
+      expect(find.text(l.scopeBoxTitle), findsOneWidget);
+      expect(
+        find.text('Fatura ekle, listele, ödendi işaretle'),
+        findsOneWidget,
+      );
+      expect(find.text('Aylık tahsilat özeti'), findsOneWidget);
+      expect(
+        find.text(l.scopeFirstFeature('Fatura ekleme ve listeleme')),
+        findsOneWidget,
+      );
+      await tapText(t, l.scopeReadAll);
+      expect(routerLocation(t), '/proje/not-defteri/belge');
+      expect(openedDocument(t)?.title, 'Kapsam');
+      expect(openedDocument(t)?.body, scopeDoc);
+      expect(openedDocument(t)?.stage, TeamStage.scope);
+      await h.dispose(t);
+    });
+
+    testWidgets('öneri etiketi üç değer', (t) async {
+      for (final (value, label) in [
+        ('go', l.recommendationGo),
+        ('no-go', l.recommendationNoGo),
+        ('belirsiz', l.recommendationUnclear),
+      ]) {
+        final h = await open(
+          t,
+          scopeGateProject(doc: '## Öneri\n\nÖneri: $value\n'),
+        );
+        expect(find.text(label), findsOneWidget, reason: value);
+        await h.dispose(t);
+      }
+    });
+
+    testWidgets('belgeler kartı: sonucu olan her aşama, dokununca D7', (
+      t,
+    ) async {
+      final h = await open(t, scopeGateProject());
+      expect(find.text(l.documentResearch), findsOneWidget);
+      expect(find.text(l.documentScope), findsOneWidget);
+      expect(find.text(l.documentDevelop), findsNothing);
+      await tapText(t, l.documentResearch);
+      expect(openedDocument(t)?.title, l.teamStageResearch);
+      expect(openedDocument(t)?.body, '# A');
+      await h.dispose(t);
+    });
+
+    testWidgets('eylem çubuğu "Reddet" / "Onayla"; fikir görünür', (t) async {
+      final h = await open(t, scopeGateProject());
+      expect(find.widgetWithText(FilledButton, l.gateReject), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, l.gateApprove), findsOneWidget);
+      expect(
+        find.text('Tek ekranlı basit bir not defteri: not ekle, listele, sil.'),
+        findsOneWidget,
+      );
+      await h.dispose(t);
+    });
+
+    testWidgets('başlıksız belge: özet kutusu ve etiket yok, Onayla çalışır', (
+      t,
+    ) async {
+      final h = await open(
+        t,
+        scopeGateProject(doc: 'Serbest metin, başlık yok.\n\n```\n# kod\n```'),
+      );
+      expect(t.takeException(), isNull);
+      expect(find.text(l.scopeQuestion), findsOneWidget);
+      expect(find.text(l.scopeBoxTitle), findsNothing);
+      expect(find.text(l.recommendationGo), findsNothing);
+      expect(find.text(l.scopeReadAll), findsOneWidget);
+      await tapText(t, l.gateApprove);
+      expect(h.team.decideCalls, [('j-scope', true, null)]);
+      await h.dispose(t);
+    });
+
+    testWidgets('boş belge: "tamamını oku" yok, Reddet çalışır', (t) async {
+      final h = await open(t, scopeGateProject(doc: null));
+      expect(t.takeException(), isNull);
+      expect(find.text(l.scopeReadAll), findsNothing);
+      expect(find.text(l.documentScope), findsNothing);
+      await tapText(t, l.gateReject);
+      expect(find.text(l.gateRejectTitle), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('Onayla tek istek; çift dokunmada da tek, sonra "Onaylandı"', (
+      t,
+    ) async {
+      final h = await open(t, scopeGateProject());
+      final gate = h.team.actionGate = Completer<void>();
+      final approve = find.byKey(const ValueKey('gate-approve'));
+      await t.tap(approve);
+      await t.tap(approve, warnIfMissed: false);
+      await t.pump();
+      gate.complete();
+      await t.pumpAndSettle();
+      expect(h.team.decideCalls, [('j-scope', true, null)]);
+      expect(find.text(l.gateApproved), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('Onayla 409: hata gösterilmez, proje yeniden okunur', (
+      t,
+    ) async {
+      final h = await open(t, scopeGateProject());
+      h.team.actionFailures.add(const Rejected('İş kapıda değil.'));
+      final before = h.team.getCalls.length;
+      await tapText(t, l.gateApprove);
+      expect(h.team.getCalls.length, greaterThan(before));
+      expect(find.text('İş kapıda değil.'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+      await h.dispose(t);
+    });
+
+    testWidgets('Reddet: gerekçe sayfası, boşken pasif, note gerekçe', (
+      t,
+    ) async {
+      final h = await open(t, scopeGateProject());
+      await tapText(t, l.gateReject);
+      expect(find.text(l.gateRejectTitle), findsOneWidget);
+      expect(find.text(l.gateRejectBody), findsOneWidget);
+      expect(find.text(l.gateRejectReason), findsOneWidget);
+      final confirm = find.widgetWithText(FilledButton, l.gateReject).last;
+      expect(t.widget<FilledButton>(confirm).onPressed, isNull);
+      await t.enterText(find.byType(TextField), '  Kapsam çok geniş ');
+      await t.pumpAndSettle();
+      expect(t.widget<FilledButton>(confirm).onPressed, isNotNull);
+      await t.tap(confirm);
+      await t.pumpAndSettle();
+      expect(h.team.decideCalls, [('j-scope', false, 'Kapsam çok geniş')]);
+      await h.dispose(t);
+    });
+
+    testWidgets('Reddet çift dokunuş: tek gerekçe sayfası', (t) async {
+      final h = await open(t, scopeGateProject());
+      final reject = find.widgetWithText(FilledButton, l.gateReject);
+      await t.tap(reject);
+      await t.tap(reject, warnIfMissed: false);
+      await t.pumpAndSettle();
+      expect(find.text(l.gateRejectTitle), findsOneWidget);
+      await h.dispose(t);
+    });
   });
 
-  testWidgets('Onayla tek istek; çift dokunmada da tek, sonra "Onaylandı"', (
-    t,
-  ) async {
-    final h = await open(t, scopeGateProject());
-    final gate = h.team.actionGate = Completer<void>();
-    final approve = find.byKey(const ValueKey('gate-approve'));
-    await t.ensureVisible(approve);
-    await t.tap(approve);
-    await t.tap(approve, warnIfMissed: false);
-    await t.pump();
-    gate.complete();
-    await t.pumpAndSettle();
-    expect(h.team.decideCalls, [('j-scope', true, null)]);
-    expect(find.text(l.gateApproved), findsOneWidget);
-    await h.dispose(t);
+  group('D5 birleştirme kararı', () {
+    testWidgets('hüküm, doğrulama Geçti, Yazılan, bulgu; Birleştir onaylar', (
+      t,
+    ) async {
+      final h = await open(t, mergeGateProject());
+      expect(find.text(l.mergeQuestion), findsOneWidget);
+      expect(find.text(l.mergeReviewerVerdict), findsOneWidget);
+      expect(find.text(l.verdictMergeable), findsOneWidget);
+      expect(find.text(l.teamStageVerify), findsWidgets);
+      expect(find.text(l.verifyPassedTag), findsOneWidget);
+      expect(find.text(l.mergeBuilt), findsOneWidget);
+      expect(find.text('Not ekleme ve listeleme ekranı'), findsOneWidget);
+      expect(
+        find.text(l.mergeFinding('1 küçük (boş not kaydedilebiliyor)')),
+        findsOneWidget,
+      );
+      // Fikir metni D5'te gösterilmez.
+      expect(
+        find.text('Tek ekranlı basit bir not defteri: not ekle, listele, sil.'),
+        findsNothing,
+      );
+      expect(find.text(l.documentReview), findsOneWidget);
+      expect(find.text(l.documentVerify), findsOneWidget);
+      expect(find.text(l.documentDevelop), findsOneWidget);
+      await tapText(t, l.mergeApprove);
+      expect(h.team.decideCalls, [('j-review', true, null)]);
+      await h.dispose(t);
+    });
+
+    testWidgets('doğrulama yoksa "Koşulmadı"', (t) async {
+      final h = await open(t, mergeGateProject(verify: null));
+      expect(find.text(l.verifyNotRunTag), findsOneWidget);
+      expect(find.text(l.verifyPassedTag), findsNothing);
+      await h.dispose(t);
+    });
+
+    testWidgets('başlıksız inceleme: hüküm ve bulgu yok, Reddet çalışır', (
+      t,
+    ) async {
+      final h = await open(t, mergeGateProject(review: 'Kısa not.'));
+      expect(t.takeException(), isNull);
+      expect(find.text(l.verdictMergeable), findsNothing);
+      expect(find.textContaining('Bulgu:'), findsNothing);
+      await tapText(t, l.gateReject);
+      await t.enterText(find.byType(TextField), 'Eksik');
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FilledButton, l.gateReject).last);
+      await t.pumpAndSettle();
+      expect(h.team.decideCalls, [('j-review', false, 'Eksik')]);
+      await h.dispose(t);
+    });
   });
 
-  testWidgets('Onayla 409: hata gösterilmez, proje yeniden okunur', (t) async {
-    final h = await open(t, scopeGateProject());
-    h.team.actionFailures.add(const Rejected('İş kapıda değil.'));
-    final before = h.team.getCalls.length;
-    await tapText(t, l.gateApprove);
-    expect(h.team.getCalls.length, greaterThan(before));
-    expect(find.text('İş kapıda değil.'), findsNothing);
-    expect(find.byType(SnackBar), findsNothing);
-    await h.dispose(t);
+  group('D6 takıldı', () {
+    testWidgets('başlık ilk satır, gövde, ayrıntı D7, Yeniden dene', (t) async {
+      final h = await open(t, failedProject());
+      expect(find.text(l.teamPhaseFailed), findsOneWidget);
+      expect(find.text('Doğrulama başarısız'), findsOneWidget);
+      expect(
+        find.textContaining('flutter test 2 testte kaldı.'),
+        findsOneWidget,
+      );
+      // Fikir metni D6'da gösterilmez.
+      expect(
+        find.text('Tek ekranlı basit bir not defteri: not ekle, listele, sil.'),
+        findsNothing,
+      );
+      await tapText(t, l.retry);
+      expect(h.team.retryCalls, ['j-verify']);
+      await tapText(t, l.failureSeeDetails);
+      expect(openedDocument(t)?.title, l.documentError);
+      expect(openedDocument(t)?.body, startsWith('Doğrulama başarısız\n'));
+      await h.dispose(t);
+    });
+
+    testWidgets('akış altta görünür', (t) async {
+      final h = await open(
+        t,
+        failedProject(),
+        history: [
+          event(
+            1,
+            jobId: 'j-verify',
+            agent: 'kopru',
+            stage: TeamStage.verify,
+            text: 'flutter analyze: geçti',
+          ),
+        ],
+      );
+      expect(find.text(l.feedTitle), findsOneWidget);
+      expect(find.text(l.activityAnalyzePassed), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('"Projeyi durdur" onay ister ve archiveProject çağırır', (
+      t,
+    ) async {
+      final h = await open(t, failedProject());
+      await tapText(t, l.projectStop);
+      expect(find.text(l.projectArchiveBody), findsOneWidget);
+      await t.tap(find.text(l.cancel).last);
+      await t.pumpAndSettle();
+      expect(h.team.archiveCalls, isEmpty);
+      await tapText(t, l.projectStop);
+      await t.tap(find.byKey(const ValueKey('confirm-sheet-ok')));
+      await t.pumpAndSettle();
+      expect(h.team.archiveCalls, ['not-defteri']);
+      expect(routerLocation(t), '/projeler');
+      await h.dispose(t);
+    });
   });
 
-  testWidgets('Reddet: gerekçe sayfası, boşken pasif, note gerekçe', (t) async {
-    final h = await open(t, scopeGateProject());
-    await tapText(t, l.gateReject);
-    expect(find.text(l.gateRejectTitle), findsOneWidget);
-    expect(find.text(l.gateRejectBody), findsOneWidget);
-    expect(find.text(l.gateRejectReason), findsOneWidget);
-    final confirm = find.widgetWithText(FilledButton, l.gateReject).last;
-    expect(t.widget<FilledButton>(confirm).onPressed, isNull);
-    await t.enterText(find.byType(TextField), '  Kapsam çok geniş ');
-    await t.pumpAndSettle();
-    expect(t.widget<FilledButton>(confirm).onPressed, isNotNull);
-    await t.tap(confirm);
-    await t.pumpAndSettle();
-    expect(h.team.decideCalls, [('j-scope', false, 'Kapsam çok geniş')]);
-    await h.dispose(t);
-  });
+  group('durduruldu ve birleştirildi', () {
+    TeamProject merged() => project(
+      phase: TeamPhase.merged,
+      stage: TeamStage.merge,
+      jobs: [
+        job('j-research', TeamStage.research, TeamJobStatus.done, result: '#'),
+        job('j-scope', TeamStage.scope, TeamJobStatus.approved, result: '#'),
+        job('j-merge', TeamStage.merge, TeamJobStatus.done),
+      ],
+    );
 
-  testWidgets('birleştirme kapısı: Doğrulama geçti, Değişikliği gör', (
-    t,
-  ) async {
-    final h = await open(t, mergeGateProject());
-    expect(find.text('Karar: Birleştirme'), findsOneWidget);
-    expect(find.text(l.verifyPassed), findsOneWidget);
-    expect(find.text('İnceleyicinin hükmü: birleştir'), findsOneWidget);
-    expect(find.text(l.gateReadDocument), findsNothing);
-    await tapText(t, l.gateViewChange);
-    final doc = t.widget<DocumentScreen>(find.byType(DocumentScreen)).document;
-    expect(doc?.title, 'İnceleme');
-    expect(doc?.body, reviewDoc);
-    await h.dispose(t);
-  });
+    testWidgets('birleştirildi: etiket, belgeler, akış; eylem çubuğu yok', (
+      t,
+    ) async {
+      final h = await open(t, merged());
+      expect(find.text(l.teamPhaseMerged), findsOneWidget);
+      expect(find.text('6/6 · Birleştirme'), findsOneWidget);
+      expect(find.text(l.documentScope), findsOneWidget);
+      expect(find.text(l.feedTitle), findsOneWidget);
+      expect(find.text(l.gateApprove), findsNothing);
+      expect(find.text(l.retry), findsNothing);
+      expect(find.text(l.projectStop), findsNothing);
+      await h.dispose(t);
+    });
 
-  testWidgets('birleştirme kapısı: doğrulama yoksa "koşulmadı"', (t) async {
-    final h = await open(t, mergeGateProject(verify: null));
-    expect(find.text(l.verifyNotRun), findsOneWidget);
-    await h.dispose(t);
-  });
-
-  testWidgets('takıldı kartı: hata metni, Tümünü gör, Yeniden dene', (t) async {
-    final h = await open(t, failedProject());
-    expect(find.text('Doğrulama başarısız: flutter test'), findsOneWidget);
-    expect(find.text(l.teamPhaseFailed), findsOneWidget);
-    await tapText(t, l.retry);
-    expect(h.team.retryCalls, ['j-verify']);
-    await tapText(t, l.failureSeeAll);
-    final doc = t.widget<DocumentScreen>(find.byType(DocumentScreen)).document;
-    expect(doc?.title, l.documentError);
-    expect(doc?.body, startsWith('Doğrulama başarısız: flutter test\n'));
-    await h.dispose(t);
-  });
-
-  testWidgets('akış aşama başlıklarıyla; 200 olay kaydırılabilir', (t) async {
-    final events = [
-      for (var i = 1; i <= 200; i++)
-        event(
-          i,
-          stage: i <= 100 ? TeamStage.research : TeamStage.scope,
-          agent: i <= 100 ? 'arastirmaci' : 'sef',
-          jobId: i <= 100 ? 'j-research' : 'j-scope',
-          text: 'Olay $i',
+    testWidgets('reddedilen kapı: durduruldu, karar kartı yok', (t) async {
+      final h = await open(
+        t,
+        project(
+          phase: TeamPhase.stopped,
+          stage: TeamStage.scope,
+          jobs: [
+            job('j-research', TeamStage.research, TeamJobStatus.done),
+            job('j-scope', TeamStage.scope, TeamJobStatus.rejected),
+          ],
         ),
-    ];
-    final h = await open(t, scopeGateProject(), history: events);
-    expect(find.text(l.feedTitle), findsOneWidget);
-    // Tembel liste: sondaki olay henüz çizilmedi.
-    expect(find.text(l.teamStageResearch), findsOneWidget);
-    expect(find.text('Olay 200'), findsNothing);
-    final scrollable = find.byType(Scrollable).first;
-    await t.scrollUntilVisible(
-      find.text(l.teamStageScope),
-      600,
-      scrollable: scrollable,
-    );
-    await t.scrollUntilVisible(
-      find.text('Olay 200'),
-      600,
-      scrollable: scrollable,
-    );
-    expect(find.text('Olay 200'), findsOneWidget);
-    expect(t.takeException(), isNull);
-    await h.dispose(t);
-  });
-
-  testWidgets('bilinmeyen ajan ve olay türü satır olarak görünür', (t) async {
-    final h = await open(
-      t,
-      workingProject(),
-      history: [
-        event(1, agent: 'gizemli-alt-ajan', text: 'Bir şey yaptı'),
-        event(2, type: TeamEventType.unknown, text: 'Tuhaf olay'),
-        event(3, stage: TeamStage.unknown, text: 'Aşamasız'),
-      ],
-    );
-    expect(find.text('gizemli-alt-ajan'), findsOneWidget);
-    expect(find.text('Tuhaf olay'), findsOneWidget);
-    expect(find.text(l.teamUnknown), findsOneWidget);
-    await h.dispose(t);
-  });
-
-  testWidgets('message olayına dokununca P4 "İleti" açılır', (t) async {
-    final h = await open(
-      t,
-      workingProject(),
-      history: [
-        event(1, type: TeamEventType.message, text: 'Uzun ileti metni'),
-      ],
-    );
-    await tapText(t, 'Uzun ileti metni');
-    final doc = t.widget<DocumentScreen>(find.byType(DocumentScreen)).document;
-    expect(doc?.title, l.documentMessage);
-    expect(doc?.body, 'Uzun ileti metni');
-    await h.dispose(t);
-  });
-
-  List<TeamEvent> many(int n) => [
-    for (var i = 1; i <= n; i++) event(i, text: 'Olay $i'),
-  ];
-
-  testWidgets('en alttayken yeni olay gelince alta kayar', (t) async {
-    final h = await open(t, workingProject(), history: many(40));
-    final scrollable = find.byType(Scrollable).first;
-    await t.scrollUntilVisible(
-      find.text('Olay 40'),
-      600,
-      scrollable: scrollable,
-    );
-    await t.drag(scrollable, const Offset(0, -2000));
-    await t.pumpAndSettle();
-    h.team.emit(event(41, text: 'Olay 41'));
-    await t.pumpAndSettle();
-    expect(find.text('Olay 41').hitTestable(), findsOneWidget);
-    expect(find.text(l.feedNewEvents), findsNothing);
-    await h.dispose(t);
-  });
-
-  testWidgets('yukarıdayken yeni olay: "Yeni olaylar ↓" çipi', (t) async {
-    final h = await open(t, workingProject(), history: many(40));
-    final scrollable = find.byType(Scrollable).first;
-    await t.drag(scrollable, const Offset(0, -2000));
-    await t.pumpAndSettle();
-    await t.drag(scrollable, const Offset(0, 600));
-    await t.pumpAndSettle();
-    h.team.emit(event(41, text: 'Olay 41'));
-    await t.pumpAndSettle();
-    expect(find.text('Olay 41').hitTestable(), findsNothing);
-    expect(find.text(l.feedNewEvents), findsOneWidget);
-    await t.tap(find.text(l.feedNewEvents));
-    await t.pumpAndSettle();
-    expect(find.text('Olay 41').hitTestable(), findsOneWidget);
-    expect(find.text(l.feedNewEvents), findsNothing);
-    await h.dispose(t);
+      );
+      expect(find.text(l.teamPhaseStopped), findsOneWidget);
+      expect(find.text(l.gateApprove), findsNothing);
+      expect(find.text(l.scopeQuestion), findsNothing);
+      await h.dispose(t);
+    });
   });
 
   testWidgets('bağlantı koparsa şerit; olay gelince kalkar', (t) async {
-    final h = await open(t, workingProject(), history: many(2));
+    final h = await open(t, workingProject());
     h.team.emitError(const Unreachable());
     await t.pumpAndSettle();
     expect(find.text(l.feedReconnecting), findsOneWidget);
-    h.team.emit(event(3, text: 'Olay 3'));
+    h.team.emit(developTool(3, 'Edit: lib/main.dart'));
     await t.pumpAndSettle();
     expect(find.text(l.feedReconnecting), findsNothing);
-    expect(find.text('Olay 3'), findsOneWidget);
-    expect(find.text('Olay 2'), findsOneWidget);
+    expect(find.text(l.activityFileEditNow('main.dart')), findsOneWidget);
     await h.dispose(t);
   });
 
   testWidgets('yeniden bağlanınca olay gelmese de şerit kalkar', (t) async {
-    final h = await open(t, scopeGateProject(), history: many(2));
+    final h = await open(t, scopeGateProject());
     h.team.emitError(const Unreachable());
     await t.pumpAndSettle();
     expect(find.text(l.feedReconnecting), findsOneWidget);
     h.team.connect();
     await t.pumpAndSettle();
     expect(find.text(l.feedReconnecting), findsNothing);
-    await h.dispose(t);
-  });
-
-  testWidgets('Reddet çift dokunuş: tek gerekçe sayfası', (t) async {
-    final h = await open(t, scopeGateProject());
-    final reject = find.widgetWithText(FilledButton, l.gateReject);
-    await t.ensureVisible(reject);
-    await t.pumpAndSettle();
-    await t.tap(reject);
-    await t.tap(reject, warnIfMissed: false);
-    await t.pumpAndSettle();
-    expect(find.text(l.gateRejectTitle), findsOneWidget);
     await h.dispose(t);
   });
 
@@ -379,25 +604,6 @@ void main() {
     await h.dispose(t);
   });
 
-  testWidgets('reddedilen kapı: rol "bitti" sayılır, karar kartı yok', (
-    t,
-  ) async {
-    final h = await open(
-      t,
-      project(
-        phase: TeamPhase.stopped,
-        stage: TeamStage.scope,
-        jobs: [
-          job('j-research', TeamStage.research, TeamJobStatus.done),
-          job('j-scope', TeamStage.scope, TeamJobStatus.rejected),
-        ],
-      ),
-    );
-    expect(find.text(l.teamPhaseStopped), findsOneWidget);
-    expect(find.text(l.gateApprove), findsNothing);
-    await h.dispose(t);
-  });
-
   testWidgets('401: yeniden eşleştir kartı, Ayarlar\'a gider, döngü yok', (
     t,
   ) async {
@@ -420,12 +626,13 @@ void main() {
     await h.dispose(t);
   });
 
-  testWidgets('akıştan 401: kart çıkar', (t) async {
+  testWidgets('akıştan 401: kart çıkar, eylem çubuğu kalkar', (t) async {
     final h = await open(t, scopeGateProject());
     h.team.emitError(const Unauthorized());
     await t.pumpAndSettle();
     expect(find.text(l.bridgeUnauthorized), findsOneWidget);
-    expect(find.text('Karar: Kapsam'), findsNothing);
+    expect(find.text(l.scopeQuestion), findsNothing);
+    expect(find.text(l.gateApprove), findsNothing);
     await h.dispose(t);
   });
 
@@ -435,6 +642,7 @@ void main() {
       t,
       project(
         name: 'Ç' * 80,
+        idea: long * 3,
         phase: TeamPhase.failed,
         stage: TeamStage.develop,
         jobs: [
@@ -446,9 +654,30 @@ void main() {
           ),
         ],
       ),
-      history: [event(1, agent: 'x' * 60, text: long)],
+      history: [
+        event(1, agent: 'x' * 60, type: TeamEventType.error, text: long),
+      ],
     );
     expect(t.takeException(), isNull);
     await h.dispose(t);
+  });
+
+  testWidgets('metin ölçeği 2.0: D3, D4, D5, D6 taşmaz', (t) async {
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final p in [
+      workingProject(),
+      scopeGateProject(),
+      mergeGateProject(),
+      failedProject(),
+    ]) {
+      final h = await open(
+        t,
+        p,
+        history: [developTool(3, 'Write: test/note_list_test.dart')],
+      );
+      expect(t.takeException(), isNull, reason: p.phase.name);
+      await h.dispose(t);
+    }
   });
 }

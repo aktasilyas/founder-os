@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
-import 'package:founder_os/presentation/common/app_buttons.dart';
+import 'package:founder_os/presentation/team/team_text.dart';
+import 'package:founder_os/presentation/team/widgets/agent_avatar.dart';
 import 'package:founder_os/presentation/team/widgets/detail_card.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
@@ -17,50 +18,51 @@ String failureText(AppLocalizations l, TeamJob? job) {
       : l.failureUnknown;
 }
 
-/// P3 takıldı kartı: hatanın ilk satırı kalın, kalanı en çok 6 satır,
-/// "Tümünü gör" (kalan varsa) ve birincil "Yeniden dene".
+/// D6 takıldı kartı (`statusNoGoBg`): takılan işin rolü, başlık hatanın ilk
+/// satırı, altında ikinci satırdan en çok 3 satır ve "Hata ayrıntısını gör".
+/// "Yeniden dene" ve "Projeyi durdur" eylem çubuğundadır.
 class FailureCard extends StatelessWidget {
   const FailureCard({
     required this.text,
-    required this.busy,
-    required this.onSeeAll,
-    required this.onRetry,
+    required this.stage,
+    required this.onDetails,
     super.key,
   });
 
   final String text;
-  final bool busy;
-  final VoidCallback onSeeAll;
-  final VoidCallback onRetry;
+
+  /// Takılan işin aşaması (avatar: işi yapan rol ya da köprü).
+  final TeamStage stage;
+  final VoidCallback onDetails;
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
-    final newline = text.indexOf('\n');
-    final first = newline < 0 ? text : text.substring(0, newline);
-    final rest = newline < 0 ? '' : text.substring(newline + 1).trim();
+    final lines = text
+        .split(RegExp(r'\r?\n'))
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    final first = lines.isEmpty ? text : lines.first;
+    final rest = lines.skip(1).take(AppTeam.failureLines).join('\n');
+    final fg = c.statusNoGoFg;
     return DetailCard(
+      color: c.statusNoGoBg,
+      shadow: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                LucideIcons.triangle_exclamation_point,
-                size: AppIconSize.m,
-                color: c.statusNoGoFg,
-              ),
-              const SizedBox(width: AppSpacing.s),
+              AgentAvatar(agent: stageAgent(stage), size: AppAvatar.decision),
+              const SizedBox(width: AppSpacing.inner),
               Expanded(
                 child: Text(
                   first,
-                  maxLines: 3,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.cardTitle.copyWith(
-                    color: c.statusNoGoFg,
-                  ),
+                  style: AppTextStyles.cardTitle.copyWith(color: fg),
                 ),
               ),
             ],
@@ -71,30 +73,22 @@ class FailureCard extends StatelessWidget {
               rest,
               maxLines: AppTeam.failureLines,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.bodySmall.copyWith(color: c.textSecondary),
+              style: AppTextStyles.bodySmall.copyWith(color: fg),
             ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: onSeeAll,
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(
-                    AppSpacing.minTouch,
-                    AppSpacing.minTouch,
+          ],
+          TapRow(
+            onTap: onDetails,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.failureSeeDetails,
+                    style: AppTextStyles.button.copyWith(color: fg),
                   ),
-                  padding: EdgeInsets.zero,
-                  foregroundColor: c.accentStrong,
-                  textStyle: AppTextStyles.button,
                 ),
-                child: Text(l.failureSeeAll),
-              ),
+                Icon(LucideIcons.chevron_right, size: AppIconSize.m, color: fg),
+              ],
             ),
-          ] else
-            const SizedBox(height: AppSpacing.m),
-          PrimaryButton(
-            label: l.retry,
-            icon: LucideIcons.rotate_ccw,
-            onPressed: busy ? null : onRetry,
           ),
         ],
       ),

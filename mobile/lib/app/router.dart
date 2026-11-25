@@ -8,6 +8,7 @@ import 'package:founder_os/presentation/ideas/ideas_screen.dart';
 import 'package:founder_os/presentation/settings/settings_screen.dart';
 import 'package:founder_os/presentation/shell/home_shell.dart';
 import 'package:founder_os/presentation/shell/not_ready_screen.dart';
+import 'package:founder_os/presentation/team/all_steps_screen.dart';
 import 'package:founder_os/presentation/team/document_screen.dart';
 import 'package:founder_os/presentation/team/project_detail_screen.dart';
 import 'package:founder_os/presentation/team/projects_screen.dart';
@@ -58,6 +59,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ? state.extra! as ProjectDocument
                   : null,
             ),
+          ),
+          GoRoute(
+            path: 'adimlar',
+            parentNavigatorKey: rootKey,
+            builder: (context, state) =>
+                AllStepsScreen(projectId: state.pathParameters['id']!),
           ),
         ],
       ),

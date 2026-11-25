@@ -624,11 +624,14 @@ void main() {
     await h.dispose(tester);
   });
 
-  // P3: olay saatleri yerel 14:58'den başlar (makinenin saat diliminden bağımsız).
-  final feedStart = DateTime(2026, 11, 25, 14, 58).toUtc();
+  // D3-D10: saatler yerel duvar saatinden kurulur (makinenin saat diliminden
+  // bağımsız). Olaylar yerel 14:58'den başlar; an 15:10.
+  DateTime local(int hour, int minute) =>
+      DateTime(2026, 11, 25, hour, minute).toUtc();
+  final detailNow = local(15, 10);
   TeamEvent at(
     int id,
-    int minute,
+    DateTime ts,
     String agent,
     TeamStage stage,
     String text, {
@@ -641,35 +644,37 @@ void main() {
     text: text,
     jobId: jobId,
     type: type,
-    ts: feedStart.add(Duration(minutes: minute)),
+    ts: ts,
   );
 
-  final researchFeed = [
+  final researchSteps = [
     at(
       1,
-      0,
+      local(14, 58),
       'arastirmaci',
       TeamStage.research,
       'WebSearch: not defteri uygulamaları',
     ),
     at(
       2,
-      1,
+      local(14, 59),
       'arastirmaci',
       TeamStage.research,
-      'WebFetch: play.google.com/store/apps/…',
+      'WebFetch: https://play.google.com/store/apps',
     ),
     at(
       3,
-      2,
-      'kopru',
+      local(15, 0),
+      'arastirmaci',
       TeamStage.research,
       'Araştırma bitti',
       type: TeamEventType.result,
     ),
+  ];
+  final scopeSteps = [
     at(
       4,
-      2,
+      local(15, 0),
       'sef',
       TeamStage.scope,
       'Read: cikti/arastirma.md',
@@ -677,21 +682,126 @@ void main() {
     ),
     at(
       5,
-      4,
+      local(15, 2),
       'sef',
       TeamStage.scope,
-      'Kapsam yazıldı: not ekle, listele, sil',
+      'Kapsam yazıldı',
       jobId: 'j-scope',
       type: TeamEventType.result,
     ),
   ];
+  final approvedScope = at(
+    6,
+    local(15, 3),
+    'kullanici',
+    TeamStage.scope,
+    'Onaylandı',
+    jobId: 'j-scope',
+    type: TeamEventType.status,
+  );
+  final developSteps = [
+    at(
+      7,
+      local(15, 4),
+      'gelistirici',
+      TeamStage.develop,
+      'Bash: flutter create .',
+      jobId: 'j-develop',
+    ),
+    at(
+      8,
+      local(15, 6),
+      'gelistirici',
+      TeamStage.develop,
+      'Edit: lib/main.dart',
+      jobId: 'j-develop',
+    ),
+    at(
+      9,
+      local(15, 7),
+      'gelistirici',
+      TeamStage.develop,
+      'Reddedildi: git status',
+      jobId: 'j-develop',
+    ),
+    at(
+      10,
+      local(15, 8),
+      'gelistirici',
+      TeamStage.develop,
+      'Write: test/note_list_test.dart',
+      jobId: 'j-develop',
+    ),
+    at(
+      11,
+      local(15, 9),
+      'gelistirici',
+      TeamStage.develop,
+      'Bash: flutter test',
+      jobId: 'j-develop',
+    ),
+  ];
+
+  const researchDoc = '# Araştırma\n\n4 rakip, 6 kaynak.\n';
+  const faturaIdea =
+      'Serbest çalışanlar için fatura ve tahsilat takibi yapan mobil uygulama.';
+
+  TeamProject notDefteri() => project(
+    jobs: [
+      job(
+        'j-research',
+        TeamStage.research,
+        TeamJobStatus.done,
+        result: researchDoc,
+        at: local(15, 0),
+      ),
+      job(
+        'j-scope',
+        TeamStage.scope,
+        TeamJobStatus.approved,
+        result: scopeDoc,
+        at: local(15, 2),
+      ),
+      job(
+        'j-develop',
+        TeamStage.develop,
+        TeamJobStatus.running,
+        at: local(15, 6),
+      ),
+    ],
+  );
+
+  TeamProject faturaScope({String doc = scopeDoc}) => project(
+    id: 'fatura-takibi',
+    name: 'Fatura Takibi',
+    idea: faturaIdea,
+    phase: TeamPhase.awaitingDecision,
+    stage: TeamStage.scope,
+    gate: 'kapsam',
+    jobs: [
+      job(
+        'j-research',
+        TeamStage.research,
+        TeamJobStatus.done,
+        result: researchDoc,
+        at: local(15, 0),
+      ),
+      job(
+        'j-scope',
+        TeamStage.scope,
+        TeamJobStatus.waitingGate,
+        result: doc,
+        at: local(15, 2),
+      ),
+    ],
+  );
 
   Future<AppHarness> detailOpen(
     WidgetTester tester,
     TeamProject p,
     List<TeamEvent> history,
   ) async {
-    final h = AppHarness(_now);
+    final h = AppHarness(detailNow);
     h.team
       ..projects = [summary(p.id, name: p.name)]
       ..details[p.id] = p
@@ -701,160 +811,80 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(p.name));
     await tester.pumpAndSettle();
+    await _decodeImages(tester);
     return h;
   }
 
-  _golden('P3 · Çalışıyor', (tester) async {
-    final h = await detailOpen(tester, workingProject(), [
-      ...researchFeed,
-      at(
-        6,
-        5,
-        'kullanici',
-        TeamStage.scope,
-        'Onaylandı',
-        jobId: 'j-scope',
-        type: TeamEventType.status,
-      ),
-      at(
-        7,
-        6,
-        'gelistirici',
-        TeamStage.develop,
-        'Read: cikti/kapsam.md',
-        jobId: 'j-develop',
-      ),
-      at(
-        8,
-        7,
-        'gelistirici',
-        TeamStage.develop,
-        'Write: lib/notes/note_list.dart',
-        jobId: 'j-develop',
-      ),
-      at(
-        9,
-        8,
-        'gelistirici',
-        TeamStage.develop,
-        'Reddedildi: WebFetch',
-        jobId: 'j-develop',
-      ),
-      at(
-        10,
-        9,
-        'gelistirici',
-        TeamStage.develop,
-        'Edit: lib/main.dart',
-        jobId: 'j-develop',
-      ),
+  Future<void> shoot(WidgetTester tester, String file) =>
+      expectLater(find.byType(FounderOsApp), matchesGoldenFile(file));
+
+  _golden('D3 · Proje, çalışıyor', (tester) async {
+    final h = await detailOpen(tester, notDefteri(), [
+      ...researchSteps,
+      ...scopeSteps,
+      approvedScope,
+      ...developSteps,
     ]);
-    await expectLater(
-      find.byType(FounderOsApp),
-      matchesGoldenFile('P3-calisiyor.png'),
-    );
+    await shoot(tester, 'D3.png');
     await h.dispose(tester);
   });
 
-  _golden('P3 · Kapsam kararı', (tester) async {
-    final h = await detailOpen(tester, scopeGateProject(), [
-      ...researchFeed,
-      at(
-        6,
-        4,
-        'kopru',
-        TeamStage.scope,
-        'Kararını bekliyor: kapsam',
-        jobId: 'j-scope',
-        type: TeamEventType.gate,
-      ),
-    ]);
-    await expectLater(
-      find.byType(FounderOsApp),
-      matchesGoldenFile('P3-kapsam-karari.png'),
-    );
-    await h.dispose(tester);
-  });
-
-  _golden('P3 · Birleştirme kararı', (tester) async {
-    final h = await detailOpen(tester, mergeGateProject(), [
-      at(
-        20,
-        40,
-        'kopru',
-        TeamStage.verify,
-        'flutter test: 12 test geçti',
-        jobId: 'j-verify',
-      ),
-      at(
-        21,
-        41,
-        'inceleyici',
-        TeamStage.review,
-        'Read: cikti/degisiklik.patch',
-        jobId: 'j-review',
-      ),
-      at(
-        22,
-        44,
-        'kopru',
-        TeamStage.review,
-        'Kararını bekliyor: birleştirme',
-        jobId: 'j-review',
-        type: TeamEventType.gate,
-      ),
-    ]);
-    await expectLater(
-      find.byType(FounderOsApp),
-      matchesGoldenFile('P3-birlestirme-karari.png'),
-    );
-    await h.dispose(tester);
-  });
-
-  _golden('P3 · Takıldı', (tester) async {
-    final h = await detailOpen(tester, failedProject(), [
-      at(
-        20,
-        40,
-        'kopru',
-        TeamStage.verify,
-        'flutter analyze: temiz',
-        jobId: 'j-verify',
-      ),
-      at(
-        21,
-        42,
-        'kopru',
-        TeamStage.verify,
-        'Doğrulama başarısız: flutter test',
-        jobId: 'j-verify',
-        type: TeamEventType.error,
-      ),
-    ]);
-    await expectLater(
-      find.byType(FounderOsApp),
-      matchesGoldenFile('P3-takildi.png'),
-    );
-    await h.dispose(tester);
-  });
-
-  _golden('P3 · Birleştirildi', (tester) async {
+  _golden('D3 · Birleştirildi', (tester) async {
     final merged = project(
       phase: TeamPhase.merged,
       stage: TeamStage.merge,
       jobs: [
-        job('j-research', TeamStage.research, TeamJobStatus.done),
-        job('j-scope', TeamStage.scope, TeamJobStatus.approved),
-        job('j-develop', TeamStage.develop, TeamJobStatus.done),
-        job('j-verify', TeamStage.verify, TeamJobStatus.done),
-        job('j-review', TeamStage.review, TeamJobStatus.approved),
-        job('j-merge', TeamStage.merge, TeamJobStatus.done),
+        job(
+          'j-research',
+          TeamStage.research,
+          TeamJobStatus.done,
+          result: researchDoc,
+          at: local(15, 0),
+        ),
+        job(
+          'j-scope',
+          TeamStage.scope,
+          TeamJobStatus.approved,
+          result: scopeDoc,
+          at: local(15, 2),
+        ),
+        job(
+          'j-develop',
+          TeamStage.develop,
+          TeamJobStatus.done,
+          result: developDoc,
+          at: local(15, 6),
+        ),
+        job(
+          'j-verify',
+          TeamStage.verify,
+          TeamJobStatus.done,
+          result: '# Doğrulama',
+          at: local(15, 7),
+        ),
+        job(
+          'j-review',
+          TeamStage.review,
+          TeamJobStatus.approved,
+          result: reviewDoc,
+          at: local(15, 8),
+        ),
+        job('j-merge', TeamStage.merge, TeamJobStatus.done, at: local(15, 9)),
       ],
     );
     final h = await detailOpen(tester, merged, [
       at(
-        30,
-        50,
+        20,
+        local(15, 8),
+        'inceleyici',
+        TeamStage.review,
+        'İnceleme bitti',
+        jobId: 'j-review',
+        type: TeamEventType.result,
+      ),
+      at(
+        21,
+        local(15, 9),
         'kullanici',
         TeamStage.review,
         'Onaylandı',
@@ -862,8 +892,8 @@ void main() {
         type: TeamEventType.status,
       ),
       at(
-        31,
-        51,
+        22,
+        local(15, 9),
         'kopru',
         TeamStage.merge,
         "main'e birleştirildi",
@@ -871,18 +901,197 @@ void main() {
         type: TeamEventType.result,
       ),
     ]);
-    await expectLater(
-      find.byType(FounderOsApp),
-      matchesGoldenFile('P3-birlestirildi.png'),
-    );
+    await shoot(tester, 'D3-birlestirildi.png');
     await h.dispose(tester);
   });
 
-  _golden('P4 · Belge', (tester) async {
-    final h = await detailOpen(tester, scopeGateProject(), researchFeed);
-    await tester.tap(find.text(l.gateReadDocument));
-    await tester.pumpAndSettle();
-    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('P4.png'));
+  _golden('D3 · Durduruldu', (tester) async {
+    final stopped = project(
+      phase: TeamPhase.stopped,
+      stage: TeamStage.scope,
+      jobs: [
+        job(
+          'j-research',
+          TeamStage.research,
+          TeamJobStatus.done,
+          result: researchDoc,
+          at: local(15, 0),
+        ),
+        job(
+          'j-scope',
+          TeamStage.scope,
+          TeamJobStatus.rejected,
+          result: scopeDoc,
+          at: local(15, 3),
+        ),
+      ],
+    );
+    final h = await detailOpen(tester, stopped, [
+      ...researchSteps,
+      ...scopeSteps,
+      at(
+        6,
+        local(15, 3),
+        'kullanici',
+        TeamStage.scope,
+        'Reddedildi: Kapsam çok geniş',
+        jobId: 'j-scope',
+        type: TeamEventType.status,
+      ),
+    ]);
+    await shoot(tester, 'D3-durduruldu.png');
+    await h.dispose(tester);
+  });
+
+  _golden('D4 · Kapsam kararı', (tester) async {
+    final h = await detailOpen(tester, faturaScope(), [
+      ...researchSteps,
+      ...scopeSteps,
+    ]);
+    await shoot(tester, 'D4.png');
+    await h.dispose(tester);
+  });
+
+  _golden('D4 · Özetsiz belge', (tester) async {
+    final h = await detailOpen(
+      tester,
+      faturaScope(doc: 'Kapsam taslağı: başlıklar henüz yazılmadı.'),
+      [...researchSteps, ...scopeSteps],
+    );
+    await shoot(tester, 'D4-ozetsiz.png');
+    await h.dispose(tester);
+  });
+
+  _golden('D5 · Birleştirme kararı', (tester) async {
+    final merge = project(
+      phase: TeamPhase.awaitingDecision,
+      stage: TeamStage.review,
+      gate: 'birlestirme',
+      jobs: [
+        job(
+          'j-research',
+          TeamStage.research,
+          TeamJobStatus.done,
+          result: researchDoc,
+          at: local(15, 0),
+        ),
+        job(
+          'j-scope',
+          TeamStage.scope,
+          TeamJobStatus.approved,
+          result: scopeDoc,
+          at: local(15, 2),
+        ),
+        job(
+          'j-develop',
+          TeamStage.develop,
+          TeamJobStatus.done,
+          result: developDoc,
+          at: local(15, 6),
+        ),
+        job(
+          'j-verify',
+          TeamStage.verify,
+          TeamJobStatus.done,
+          result: '# Doğrulama',
+          at: local(15, 7),
+        ),
+        job(
+          'j-review',
+          TeamStage.review,
+          TeamJobStatus.waitingGate,
+          result: reviewDoc,
+          at: local(15, 8),
+        ),
+      ],
+    );
+    final h = await detailOpen(tester, merge, const []);
+    await shoot(tester, 'D5.png');
+    await h.dispose(tester);
+  });
+
+  _golden('D6 · Takıldı', (tester) async {
+    final failed = project(
+      id: 'fatura-takibi',
+      name: 'Fatura Takibi',
+      idea: faturaIdea,
+      phase: TeamPhase.failed,
+      stage: TeamStage.verify,
+      jobs: [
+        job('j-research', TeamStage.research, TeamJobStatus.done),
+        job('j-scope', TeamStage.scope, TeamJobStatus.approved),
+        job(
+          'j-develop',
+          TeamStage.develop,
+          TeamJobStatus.done,
+          result: developDoc,
+          at: local(15, 19),
+        ),
+        job(
+          'j-verify',
+          TeamStage.verify,
+          TeamJobStatus.failed,
+          at: local(15, 21),
+          error:
+              'Doğrulama başarısız\n'
+              'flutter test 2 testte kaldı. Geliştirme dalı olduğu gibi '
+              'duruyor, ana dal temiz.',
+        ),
+      ],
+    );
+    final h = await detailOpen(tester, failed, [
+      at(
+        30,
+        local(15, 19),
+        'gelistirici',
+        TeamStage.develop,
+        'Geliştirme bitti',
+        jobId: 'j-develop',
+        type: TeamEventType.result,
+      ),
+      at(
+        31,
+        local(15, 20),
+        'kopru',
+        TeamStage.verify,
+        'flutter analyze: geçti',
+        jobId: 'j-verify',
+      ),
+      at(
+        32,
+        local(15, 21),
+        'kopru',
+        TeamStage.verify,
+        'flutter test: başarısız',
+        jobId: 'j-verify',
+      ),
+    ]);
+    await shoot(tester, 'D6.png');
+    await h.dispose(tester);
+  });
+
+  _golden('D7 · Belge', (tester) async {
+    final h = await detailOpen(tester, faturaScope(), [
+      ...researchSteps,
+      ...scopeSteps,
+    ]);
+    await _tapText(tester, l.scopeReadAll);
+    await _decodeImages(tester);
+    await shoot(tester, 'D7.png');
+    await h.dispose(tester);
+  });
+
+  _golden('D10 · Tüm adımlar', (tester) async {
+    final history = [
+      ...researchSteps,
+      ...scopeSteps,
+      approvedScope,
+      ...developSteps,
+    ];
+    final h = await detailOpen(tester, notDefteri(), history);
+    await _tapText(tester, l.feedAllSteps(history.length));
+    await _decodeImages(tester);
+    await shoot(tester, 'D10.png');
     await h.dispose(tester);
   });
 }

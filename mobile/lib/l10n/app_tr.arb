@@ -703,7 +703,7 @@
   },
   "retry": "Yeniden dene",
   "@retry": {
-    "description": "A6: son içe aktarma yöntemini yeniden çalıştırır."
+    "description": "Yeniden deneme düğmesi."
   },
   "briefIssuesForAgent": "Founder OS araştırma dosyası doğrulamadan geçmedi ({count} hata). Düzeltip JSON bloğunu yeniden ver:",
   "@briefIssuesForAgent": {
@@ -1161,10 +1161,6 @@
   "@goToSettings": {
     "description": "Ayarlar'a götüren düğme."
   },
-  "retry": "Yeniden dene",
-  "@retry": {
-    "description": "Yeniden deneme düğmesi."
-  },
   "teamAgoNow": "az önce",
   "@teamAgoNow": {
     "description": "Göreli zaman: bir dakikadan az."
@@ -1275,33 +1271,17 @@
   "@projectArchiveBody": {
     "description": "Kaldırma onayı gövdesi."
   },
-  "teamBoardTitle": "Takım",
-  "@teamBoardTitle": {
-    "description": "P3 takım kartı başlığı."
-  },
-  "teamMemberWorking": "çalışıyor",
+  "teamMemberWorking": "Çalışıyor",
   "@teamMemberWorking": {
-    "description": "Takım kartı: rol çalışıyor."
+    "description": "D3 takım şeridi: rol çalışıyor."
   },
-  "teamMemberDone": "tamam",
+  "teamMemberDone": "Bitti",
   "@teamMemberDone": {
-    "description": "Takım kartı: rolün işi bitti (erişilebilirlik etiketi)."
+    "description": "D3 takım şeridi: rolün işi bitti."
   },
-  "teamMemberIdle": "başlamadı",
-  "@teamMemberIdle": {
-    "description": "Takım kartı: rol henüz başlamadı (erişilebilirlik etiketi)."
-  },
-  "teamMemberFailed": "takıldı",
+  "teamMemberFailed": "Takıldı",
   "@teamMemberFailed": {
-    "description": "Takım kartı: rolün işi düştü."
-  },
-  "gateReadDocument": "Belgeyi oku",
-  "@gateReadDocument": {
-    "description": "Karar kartı: belgeyi P4'te aç."
-  },
-  "gateViewChange": "Değişikliği gör",
-  "@gateViewChange": {
-    "description": "Birleştirme kapısı: inceleme belgesini aç."
+    "description": "D3 takım şeridi: rolün işi düştü."
   },
   "gateApprove": "Onayla",
   "@gateApprove": {
@@ -1327,18 +1307,6 @@
   "@gateRejectReason": {
     "description": "Ret gerekçe alanı etiketi."
   },
-  "verifyPassed": "Doğrulama: geçti",
-  "@verifyPassed": {
-    "description": "Birleştirme kapısı: doğrulama geçti."
-  },
-  "verifyNotRun": "Doğrulama: koşulmadı",
-  "@verifyNotRun": {
-    "description": "Birleştirme kapısı: doğrulama yok."
-  },
-  "failureSeeAll": "Tümünü gör",
-  "@failureSeeAll": {
-    "description": "Takıldı kartı: hatanın tamamı P4'te."
-  },
   "failureCancelled": "İş iptal edildi.",
   "@failureCancelled": {
     "description": "Takıldı kartı: iş iptal edildi, hata metni yok."
@@ -1355,9 +1323,9 @@
   "@feedEmpty": {
     "description": "P3 akış boş."
   },
-  "feedNewEvents": "Yeni olaylar ↓",
+  "feedNewEvents": "Yeni olaylar ↑",
   "@feedNewEvents": {
-    "description": "Kullanıcı yukarıdayken gelen olay çipi."
+    "description": "D10: kullanıcı aşağıdayken yeni olay geldi (yeni olaylar üstte)."
   },
   "feedReconnecting": "Bağlantı koptu, yeniden deneniyor…",
   "@feedReconnecting": {
@@ -1382,33 +1350,6 @@
   "documentMissing": "Belge bulunamadı.",
   "@documentMissing": {
     "description": "P4: belge içeriği yok."
-  },
-  "gateTitle": "Karar: {stage}",
-  "@gateTitle": {
-    "description": "Karar kartı başlığı.",
-    "placeholders": {
-      "stage": {
-        "type": "String"
-      }
-    }
-  },
-  "gateChiefRecommendation": "Şefin önerisi: {value}",
-  "@gateChiefRecommendation": {
-    "description": "Kapsam kapısı: belgedeki Öneri satırı.",
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "gateReviewerVerdict": "İnceleyicinin hükmü: {value}",
-  "@gateReviewerVerdict": {
-    "description": "Birleştirme kapısı: belgedeki Hüküm satırı.",
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
   },
   "activityWebSearch": "Web'de arama yaptı: {query}",
   "@activityWebSearch": {
@@ -1687,5 +1628,213 @@
         "type": "String"
       }
     }
+  },
+  "teamMemberQueued": "Sırada",
+  "@teamMemberQueued": {
+    "description": "D3 takım şeridi: rol sırada."
+  },
+  "teamMemberAwaiting": "Seni bekliyor",
+  "@teamMemberAwaiting": {
+    "description": "D3 takım şeridi: rolün işi kararını bekliyor."
+  },
+  "projectDetailTitle": "Proje",
+  "@projectDetailTitle": {
+    "description": "D3-D6 üst çubuk başlığı."
+  },
+  "nowWorking": "{role} çalışıyor",
+  "@nowWorking": {
+    "description": "D3 \"Şu an\" kartı başlığı.",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "teamDotPair": "{first} · {second}",
+  "@teamDotPair": {
+    "description": "İki parçayı orta noktayla birleştirir (etkinlik · süre, saat · aşama).",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "teamDurationMinutes": "{count} dk",
+  "@teamDurationMinutes": {
+    "description": "\"Şu an\" kartında işin süresi (dakika).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teamDurationHours": "{count} sa",
+  "@teamDurationHours": {
+    "description": "\"Şu an\" kartında işin süresi (saat).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "feedAllSteps": "Tüm adımlar ({count})",
+  "@feedAllSteps": {
+    "description": "D3 akış başlığının sağında: D10'u açar.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scopeQuestion": "Kapsamı onaylıyor musun?",
+  "@scopeQuestion": {
+    "description": "D4 karar kartı başlığı."
+  },
+  "scopeChiefRecommendation": "Şefin önerisi",
+  "@scopeChiefRecommendation": {
+    "description": "D4: şef satırı."
+  },
+  "recommendationGo": "Go",
+  "@recommendationGo": {
+    "description": "D4 öneri etiketi."
+  },
+  "recommendationNoGo": "No-go",
+  "@recommendationNoGo": {
+    "description": "D4 öneri etiketi."
+  },
+  "recommendationUnclear": "Belirsiz",
+  "@recommendationUnclear": {
+    "description": "D4 öneri etiketi."
+  },
+  "scopeBoxTitle": "v1 kapsamı",
+  "@scopeBoxTitle": {
+    "description": "D4 özet kutusu başlığı."
+  },
+  "scopeFirstFeature": "İlk yazılacak: {feature}",
+  "@scopeFirstFeature": {
+    "description": "D4 özet kutusunun alt satırı.",
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeReadAll": "Kapsam belgesinin tamamını oku",
+  "@scopeReadAll": {
+    "description": "D4: kapsam belgesini D7'de açar."
+  },
+  "mergeQuestion": "Ana dala birleştirilsin mi?",
+  "@mergeQuestion": {
+    "description": "D5 karar kartı başlığı."
+  },
+  "mergeReviewerVerdict": "İnceleyicinin hükmü",
+  "@mergeReviewerVerdict": {
+    "description": "D5: inceleyici satırı."
+  },
+  "verdictMergeable": "Birleştirilebilir",
+  "@verdictMergeable": {
+    "description": "D5 hüküm etiketi."
+  },
+  "verdictNeedsFix": "Düzeltme gerekli",
+  "@verdictNeedsFix": {
+    "description": "D5 hüküm etiketi."
+  },
+  "verifyPassedTag": "Geçti",
+  "@verifyPassedTag": {
+    "description": "D5 doğrulama etiketi: son verify işi bitti."
+  },
+  "verifyNotRunTag": "Koşulmadı",
+  "@verifyNotRunTag": {
+    "description": "D5 doğrulama etiketi: verify yok ya da koşulmadı."
+  },
+  "mergeBuilt": "Yazılan",
+  "@mergeBuilt": {
+    "description": "D5 özet kutusu başlığı."
+  },
+  "mergeFinding": "Bulgu: {finding}",
+  "@mergeFinding": {
+    "description": "D5 bulgu satırı.",
+    "placeholders": {
+      "finding": {
+        "type": "String"
+      }
+    }
+  },
+  "mergeApprove": "Birleştir",
+  "@mergeApprove": {
+    "description": "D5 eylem çubuğu: birleştirmeyi onayla."
+  },
+  "documentResearch": "Araştırma dosyası",
+  "@documentResearch": {
+    "description": "Belgeler kartı satırı."
+  },
+  "documentScope": "Kapsam belgesi",
+  "@documentScope": {
+    "description": "Belgeler kartı satırı."
+  },
+  "documentDevelop": "Geliştirme özeti",
+  "@documentDevelop": {
+    "description": "Belgeler kartı satırı."
+  },
+  "documentVerify": "Doğrulama raporu",
+  "@documentVerify": {
+    "description": "Belgeler kartı satırı."
+  },
+  "documentReview": "İnceleme raporu",
+  "@documentReview": {
+    "description": "Belgeler kartı satırı."
+  },
+  "failureSeeDetails": "Hata ayrıntısını gör",
+  "@failureSeeDetails": {
+    "description": "D6: hata metnini D7'de açar."
+  },
+  "projectStop": "Projeyi durdur",
+  "@projectStop": {
+    "description": "D6 eylem çubuğu: \"Projeyi kaldır\" ile aynı eylem."
+  },
+  "allStepsTitle": "Tüm adımlar",
+  "@allStepsTitle": {
+    "description": "D10 üst çubuk başlığı."
+  },
+  "documentWrittenBy": "{role} yazdı",
+  "@documentWrittenBy": {
+    "description": "D7 üst bilgi.",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "documentToday": "bugün {time}",
+  "@documentToday": {
+    "description": "D7 üst bilgi: bugün yazılan belgenin saati.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "documentRecommendationGo": "Öneri: go",
+  "@documentRecommendationGo": {
+    "description": "D7 öneri etiketi."
+  },
+  "documentRecommendationNoGo": "Öneri: no-go",
+  "@documentRecommendationNoGo": {
+    "description": "D7 öneri etiketi."
+  },
+  "documentRecommendationUnclear": "Öneri: belirsiz",
+  "@documentRecommendationUnclear": {
+    "description": "D7 öneri etiketi."
+  },
+  "documentVerdictMergeable": "Hüküm: birleştirilebilir",
+  "@documentVerdictMergeable": {
+    "description": "D7 hüküm etiketi."
+  },
+  "documentVerdictNeedsFix": "Hüküm: düzeltme gerekli",
+  "@documentVerdictNeedsFix": {
+    "description": "D7 hüküm etiketi."
   }
 }

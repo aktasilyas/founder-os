@@ -952,25 +952,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Proje listeden kalkar; bilgisayardaki klasör silinmez.';
 
   @override
-  String get teamBoardTitle => 'Takım';
+  String get teamMemberWorking => 'Çalışıyor';
 
   @override
-  String get teamMemberWorking => 'çalışıyor';
+  String get teamMemberDone => 'Bitti';
 
   @override
-  String get teamMemberDone => 'tamam';
-
-  @override
-  String get teamMemberIdle => 'başlamadı';
-
-  @override
-  String get teamMemberFailed => 'takıldı';
-
-  @override
-  String get gateReadDocument => 'Belgeyi oku';
-
-  @override
-  String get gateViewChange => 'Değişikliği gör';
+  String get teamMemberFailed => 'Takıldı';
 
   @override
   String get gateApprove => 'Onayla';
@@ -991,15 +979,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get gateRejectReason => 'Neden reddediyorsun?';
 
   @override
-  String get verifyPassed => 'Doğrulama: geçti';
-
-  @override
-  String get verifyNotRun => 'Doğrulama: koşulmadı';
-
-  @override
-  String get failureSeeAll => 'Tümünü gör';
-
-  @override
   String get failureCancelled => 'İş iptal edildi.';
 
   @override
@@ -1012,7 +991,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get feedEmpty => 'Henüz olay yok.';
 
   @override
-  String get feedNewEvents => 'Yeni olaylar ↓';
+  String get feedNewEvents => 'Yeni olaylar ↑';
 
   @override
   String get feedReconnecting => 'Bağlantı koptu, yeniden deneniyor…';
@@ -1031,21 +1010,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get documentMissing => 'Belge bulunamadı.';
-
-  @override
-  String gateTitle(String stage) {
-    return 'Karar: $stage';
-  }
-
-  @override
-  String gateChiefRecommendation(String value) {
-    return 'Şefin önerisi: $value';
-  }
-
-  @override
-  String gateReviewerVerdict(String value) {
-    return 'İnceleyicinin hükmü: $value';
-  }
 
   @override
   String activityWebSearch(String query) {
@@ -1218,4 +1182,142 @@ class AppLocalizationsTr extends AppLocalizations {
   String teamStageSemantics(int n, String stage) {
     return 'Aşama $n/6: $stage';
   }
+
+  @override
+  String get teamMemberQueued => 'Sırada';
+
+  @override
+  String get teamMemberAwaiting => 'Seni bekliyor';
+
+  @override
+  String get projectDetailTitle => 'Proje';
+
+  @override
+  String nowWorking(String role) {
+    return '$role çalışıyor';
+  }
+
+  @override
+  String teamDotPair(String first, String second) {
+    return '$first · $second';
+  }
+
+  @override
+  String teamDurationMinutes(int count) {
+    return '$count dk';
+  }
+
+  @override
+  String teamDurationHours(int count) {
+    return '$count sa';
+  }
+
+  @override
+  String feedAllSteps(int count) {
+    return 'Tüm adımlar ($count)';
+  }
+
+  @override
+  String get scopeQuestion => 'Kapsamı onaylıyor musun?';
+
+  @override
+  String get scopeChiefRecommendation => 'Şefin önerisi';
+
+  @override
+  String get recommendationGo => 'Go';
+
+  @override
+  String get recommendationNoGo => 'No-go';
+
+  @override
+  String get recommendationUnclear => 'Belirsiz';
+
+  @override
+  String get scopeBoxTitle => 'v1 kapsamı';
+
+  @override
+  String scopeFirstFeature(String feature) {
+    return 'İlk yazılacak: $feature';
+  }
+
+  @override
+  String get scopeReadAll => 'Kapsam belgesinin tamamını oku';
+
+  @override
+  String get mergeQuestion => 'Ana dala birleştirilsin mi?';
+
+  @override
+  String get mergeReviewerVerdict => 'İnceleyicinin hükmü';
+
+  @override
+  String get verdictMergeable => 'Birleştirilebilir';
+
+  @override
+  String get verdictNeedsFix => 'Düzeltme gerekli';
+
+  @override
+  String get verifyPassedTag => 'Geçti';
+
+  @override
+  String get verifyNotRunTag => 'Koşulmadı';
+
+  @override
+  String get mergeBuilt => 'Yazılan';
+
+  @override
+  String mergeFinding(String finding) {
+    return 'Bulgu: $finding';
+  }
+
+  @override
+  String get mergeApprove => 'Birleştir';
+
+  @override
+  String get documentResearch => 'Araştırma dosyası';
+
+  @override
+  String get documentScope => 'Kapsam belgesi';
+
+  @override
+  String get documentDevelop => 'Geliştirme özeti';
+
+  @override
+  String get documentVerify => 'Doğrulama raporu';
+
+  @override
+  String get documentReview => 'İnceleme raporu';
+
+  @override
+  String get failureSeeDetails => 'Hata ayrıntısını gör';
+
+  @override
+  String get projectStop => 'Projeyi durdur';
+
+  @override
+  String get allStepsTitle => 'Tüm adımlar';
+
+  @override
+  String documentWrittenBy(String role) {
+    return '$role yazdı';
+  }
+
+  @override
+  String documentToday(String time) {
+    return 'bugün $time';
+  }
+
+  @override
+  String get documentRecommendationGo => 'Öneri: go';
+
+  @override
+  String get documentRecommendationNoGo => 'Öneri: no-go';
+
+  @override
+  String get documentRecommendationUnclear => 'Öneri: belirsiz';
+
+  @override
+  String get documentVerdictMergeable => 'Hüküm: birleştirilebilir';
+
+  @override
+  String get documentVerdictNeedsFix => 'Hüküm: düzeltme gerekli';
 }

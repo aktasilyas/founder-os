@@ -3,36 +3,40 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/team/stage_progress.dart';
 import 'package:founder_os/domain/team/team_board.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
-import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/action_bar.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
+import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/rule_sheet.dart';
 import 'package:founder_os/presentation/common/screen_header.dart';
-import 'package:founder_os/presentation/common/status_tag.dart';
 import 'package:founder_os/presentation/team/document_screen.dart';
 import 'package:founder_os/presentation/team/project_detail_notifier.dart';
 import 'package:founder_os/presentation/team/team_providers.dart';
 import 'package:founder_os/presentation/team/team_text.dart';
 import 'package:founder_os/presentation/team/widgets/confirm_sheet.dart';
-import 'package:founder_os/presentation/team/widgets/event_feed.dart';
+import 'package:founder_os/presentation/team/widgets/decision_card.dart';
+import 'package:founder_os/presentation/team/widgets/documents_card.dart';
 import 'package:founder_os/presentation/team/widgets/failure_card.dart';
-import 'package:founder_os/presentation/team/widgets/gate_card.dart';
-import 'package:founder_os/presentation/team/widgets/team_board_card.dart';
+import 'package:founder_os/presentation/team/widgets/highlight_feed.dart';
+import 'package:founder_os/presentation/team/widgets/now_card.dart';
+import 'package:founder_os/presentation/team/widgets/phase_tag.dart';
+import 'package:founder_os/presentation/team/widgets/stage_segments.dart';
+import 'package:founder_os/presentation/team/widgets/team_strip.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
-import 'package:founder_os/presentation/theme/app_motion.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 import 'package:go_router/go_router.dart';
 
 enum _MenuItem { cancelJob, archive }
 
-/// P3 · Proje detayı: evre, takım kartı, karar ya da takıldı kartı ve canlı
-/// akış. Akış tembel listedir; kullanıcı en alttayken yeni olayla alta kayar,
-/// yukarıdayken "Yeni olaylar ↓" çipi çıkar.
+/// D3-D6 · Proje detayı: etiket, ad, fikir, aşama çubuğu; evreye göre
+/// "Şu an" ve takım (D3), karar kartı ve belgeler (D4, D5), takıldı kartı
+/// (D6); öne çıkan akış ve altta eylem çubuğu. Bütün akış D10'dadır.
 class ProjectDetailScreen extends ConsumerStatefulWidget {
   const ProjectDetailScreen({required this.projectId, super.key});
 
@@ -44,14 +48,7 @@ class ProjectDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
-  final _scroll = ScrollController();
-
-  /// Kullanıcı en az bir kez kaydırdı mı. Açılışta gelen geçmiş olaylar
-  /// sayfayı kaydırmaz ve çip çıkarmaz (karar kartı görünür kalsın).
-  bool _userScrolled = false;
-  bool _newEvents = false;
-
-  /// Açık alt sayfa (ret gerekçesi, menü onayı): çift dokunuş ikinciyi açmaz.
+  /// Açık alt sayfa (ret gerekçesi, onay): çift dokunuş ikinciyi açmaz.
   bool _sheetOpen = false;
 
   Future<T?> _guardSheet<T>(Future<T> Function() open) async {
@@ -67,59 +64,11 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
   ProjectDetailNotifier get _notifier =>
       ref.read(projectDetailProvider(widget.projectId).notifier);
 
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
+  void _openDocument(ProjectDocument doc) {
+    context.push('/proje/${widget.projectId}/belge', extra: doc);
   }
 
-  bool get _atBottom {
-    if (!_scroll.hasClients) return true;
-    final p = _scroll.position;
-    return p.pixels >= p.maxScrollExtent - AppSpacing.l;
-  }
-
-  void _onEventCount(int? previous, int next) {
-    if (previous == null || next <= previous || !_userScrolled) return;
-    if (_atBottom) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _scroll.hasClients) {
-          _scroll.jumpTo(_scroll.position.maxScrollExtent);
-        }
-      });
-    } else if (!_newEvents) {
-      setState(() => _newEvents = true);
-    }
-  }
-
-  bool _onScroll(ScrollNotification n) {
-    if (n is UserScrollNotification) _userScrolled = true;
-    if (_newEvents && _atBottom) setState(() => _newEvents = false);
-    return false;
-  }
-
-  Future<void> _toBottom() async {
-    setState(() => _newEvents = false);
-    if (!_scroll.hasClients) return;
-    final target = _scroll.position.maxScrollExtent;
-    final duration = AppMotion.of(context);
-    if (duration == Duration.zero) {
-      _scroll.jumpTo(target);
-    } else {
-      await _scroll.animateTo(
-        target,
-        duration: duration,
-        curve: AppMotion.curve,
-      );
-    }
-  }
-
-  void _openDocument(String title, String body) {
-    context.push(
-      '/proje/${widget.projectId}/belge',
-      extra: ProjectDocument(title: title, body: body),
-    );
-  }
+  void _openSteps() => context.push('/proje/${widget.projectId}/adimlar');
 
   void _showFailure(TeamFailure failure) {
     final l = AppLocalizations.of(context);
@@ -176,6 +125,29 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
 
   Future<void> _retry() async => _handle(await _notifier.retry());
 
+  /// "Projeyi kaldır" (menü) ve "Projeyi durdur" (D6) aynı eylemdir: onaydan
+  /// sonra proje listeden kalkar, bilgisayardaki klasör silinmez.
+  Future<void> _archive() async {
+    final l = AppLocalizations.of(context);
+    final ok = await _guardSheet(
+      () => showConfirmSheet(
+        context,
+        title: l.projectArchive,
+        body: l.projectArchiveBody,
+        confirmLabel: l.projectArchive,
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final outcome = await _notifier.archive();
+    if (!mounted) return;
+    if (outcome is ActionDone) {
+      ref.invalidate(projectsProvider);
+      context.go('/projeler');
+    } else {
+      _handle(outcome);
+    }
+  }
+
   Future<void> _onMenu(_MenuItem item) async {
     final l = AppLocalizations.of(context);
     switch (item) {
@@ -193,39 +165,24 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
         // sayfa açıkken bittiyse istek gitmez.
         _handle(await _notifier.cancel());
       case _MenuItem.archive:
-        final ok = await _guardSheet(
-          () => showConfirmSheet(
-            context,
-            title: l.projectArchive,
-            body: l.projectArchiveBody,
-            confirmLabel: l.projectArchive,
-          ),
-        );
-        if (ok != true || !mounted) return;
-        final outcome = await _notifier.archive();
-        if (!mounted) return;
-        if (outcome is ActionDone) {
-          ref.invalidate(projectsProvider);
-          context.go('/projeler');
-        } else {
-          _handle(outcome);
-        }
+        await _archive();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final provider = projectDetailProvider(widget.projectId);
-    ref.listen(provider.select((s) => s.events.length), _onEventCount);
-    final s = ref.watch(provider);
+    final s = ref.watch(projectDetailProvider(widget.projectId));
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
     final project = s.project;
-    final terminal = s.failure is Unauthorized || s.failure is NotConfigured;
+    final terminal = isTerminal(s);
     final top = MediaQuery.paddingOf(context).top + AppSpacing.xs;
     final bottom = MediaQuery.paddingOf(context).bottom + AppSpacing.l;
+    final bar = terminal || project == null ? null : _actionBar(s, project);
 
     return Scaffold(
+      backgroundColor: c.bgPage,
+      bottomNavigationBar: bar,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -237,55 +194,29 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
               AppSpacing.s,
             ),
             child: ScreenHeader(
-              title: terminal ? '' : project?.name ?? '',
+              title: l.projectDetailTitle,
               trailing: project == null || terminal
                   ? null
                   : _menu(context, project, s.busyAction != null),
             ),
           ),
           if (s.connection == FeedConnection.reconnecting && !terminal)
-            _ReconnectingBanner(text: l.feedReconnecting),
+            ReconnectingBanner(text: l.feedReconnecting),
           Expanded(
-            child: Stack(
-              children: [
-                NotificationListener<ScrollNotification>(
-                  onNotification: _onScroll,
-                  child: CustomScrollView(
-                    controller: _scroll,
-                    slivers: [
-                      SliverPadding(
-                        padding: EdgeInsets.fromLTRB(
-                          AppSpacing.screen,
-                          AppSpacing.s,
-                          AppSpacing.screen,
-                          bottom,
-                        ),
-                        sliver: terminal || project == null
-                            ? SliverToBoxAdapter(child: _status(context, s))
-                            : _content(context, s, project),
-                      ),
-                    ],
-                  ),
-                ),
-                if (_newEvents)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: bottom,
-                    child: Center(
-                      child: PrimaryButton(
-                        key: const ValueKey('feed-new-events'),
-                        label: l.feedNewEvents,
-                        onPressed: _toBottom,
-                      ),
-                    ),
-                  ),
-              ],
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.screen,
+                AppSpacing.s,
+                AppSpacing.screen,
+                bar == null ? bottom : AppSpacing.l,
+              ),
+              children: terminal || project == null
+                  ? [ProjectStatusView(state: s, onReload: _notifier.reload)]
+                  : _content(context, s, project),
             ),
           ),
         ],
       ),
-      backgroundColor: c.bgPage,
     );
   }
 
@@ -324,10 +255,182 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     );
   }
 
-  /// Proje yokken ya da belirteç geçersizken gövde.
-  Widget _status(BuildContext context, ProjectDetailState s) {
+  /// Kararda "Reddet" / "Onayla" ya da "Birleştir", takıldıda "Projeyi
+  /// durdur" / "Yeniden dene"; diğer evrelerde çubuk yok.
+  Widget? _actionBar(ProjectDetailState s, TeamProject project) {
     final l = AppLocalizations.of(context);
-    switch (s.failure) {
+    final busy = s.busyAction != null;
+    final Widget secondary;
+    final Widget primary;
+    if (project.phase == TeamPhase.awaitingDecision) {
+      final gate = gateJob(project);
+      if (gate == null) return null;
+      final merge = isMergeGate(project, gate);
+      secondary = SecondaryButton(
+        label: l.gateReject,
+        onPressed: busy ? null : _reject,
+      );
+      primary = PrimaryButton(
+        key: const ValueKey('gate-approve'),
+        label: merge ? l.mergeApprove : l.gateApprove,
+        onPressed: busy ? null : _approve,
+      );
+    } else if (project.phase == TeamPhase.failed) {
+      secondary = SecondaryButton(
+        label: l.projectStop,
+        onPressed: busy ? null : _archive,
+      );
+      primary = PrimaryButton(label: l.retry, onPressed: busy ? null : _retry);
+    } else {
+      return null;
+    }
+    return IssueActionBar(
+      issue: null,
+      onRefresh: _notifier.reload,
+      child: Row(
+        children: [
+          Expanded(child: secondary),
+          const SizedBox(width: AppSpacing.tileGap),
+          Expanded(child: primary),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _content(
+    BuildContext context,
+    ProjectDetailState s,
+    TeamProject project,
+  ) {
+    final c = AppColors.of(context);
+    final gate = project.phase == TeamPhase.awaitingDecision
+        ? gateJob(project)
+        : null;
+    final failed = project.phase == TeamPhase.failed;
+    // Fikir metni D5 ve D6'da gösterilmez.
+    final showIdea = !failed && !(gate != null && isMergeGate(project, gate));
+    final sections = <Widget>[];
+
+    if (gate != null) {
+      sections.add(
+        DecisionCard(
+          project: project,
+          job: gate,
+          onReadScope: () {
+            final doc = documentForJob(
+              AppLocalizations.of(context),
+              project,
+              gate,
+            );
+            if (doc != null) _openDocument(doc);
+          },
+        ),
+      );
+      sections.add(DocumentsCard(project: project, onOpen: _openDocument));
+    } else {
+      if (failed) {
+        final job = project.jobs.lastOrNull;
+        final l = AppLocalizations.of(context);
+        final text = failureText(l, job);
+        sections.add(
+          FailureCard(
+            text: text,
+            stage: job?.stage ?? project.stage,
+            onDetails: () => _openDocument(
+              ProjectDocument(
+                title: l.documentError,
+                body: text,
+                agent: stageAgent(job?.stage ?? project.stage),
+                projectName: project.name,
+                writtenAt: job?.updatedAt,
+              ),
+            ),
+          ),
+        );
+      } else if (project.phase == TeamPhase.stopped ||
+          project.phase == TeamPhase.merged) {
+        if (documentJobs(project).isNotEmpty) {
+          sections.add(DocumentsCard(project: project, onOpen: _openDocument));
+        }
+      } else {
+        final running = runningJob(project);
+        if (running != null) {
+          sections.add(
+            NowCard(
+              job: running,
+              activity: currentActivity(project, s.events),
+              now: ref.read(clockProvider).now(),
+            ),
+          );
+        }
+        sections.add(TeamStrip(members: teamBoard(project, s.events)));
+      }
+      sections.add(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FeedHeading(count: s.events.length, onAll: _openSteps),
+            const SizedBox(height: AppSpacing.xs),
+            HighlightFeed(
+              project: project,
+              events: s.events,
+              onOpen: _openDocument,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return [
+      Align(
+        alignment: Alignment.centerLeft,
+        child: PhaseTag(project: project, detailed: true),
+      ),
+      const SizedBox(height: AppSpacing.s),
+      Text(
+        project.name,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: AppTextStyles.titleL.copyWith(color: c.textPrimary),
+      ),
+      if (showIdea && project.idea.trim().isNotEmpty) ...[
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          project.idea,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: AppTextStyles.bodySmall.copyWith(color: c.textSecondary),
+        ),
+      ],
+      const SizedBox(height: AppSpacing.inner),
+      StageSegments(progress: stageProgress(project)),
+      for (final section in sections) ...[
+        const SizedBox(height: AppSpacing.group),
+        section,
+      ],
+    ];
+  }
+}
+
+/// Belirteç geçersiz ya da ayarsız: ekran yeniden eşleştirme kartında kalır.
+bool isTerminal(ProjectDetailState s) =>
+    s.failure is Unauthorized || s.failure is NotConfigured;
+
+/// Proje yokken ya da belirteç geçersizken gövde (D3-D6, D10).
+class ProjectStatusView extends StatelessWidget {
+  const ProjectStatusView({
+    required this.state,
+    required this.onReload,
+    super.key,
+  });
+
+  final ProjectDetailState state;
+  final VoidCallback onReload;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    switch (state.failure) {
       case null:
         return const Padding(
           padding: EdgeInsets.only(top: AppSpacing.emptyTop),
@@ -349,121 +452,26 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
         return _Message(
           text: l.bridgeUnreachableHint,
           action: l.retry,
-          onAction: _notifier.reload,
+          onAction: onReload,
         );
       case Rejected(:final message):
-        return _Message(
-          text: message,
-          action: l.retry,
-          onAction: _notifier.reload,
-        );
+        return _Message(text: message, action: l.retry, onAction: onReload);
       case final Unexpected failure:
         return Padding(
           padding: const EdgeInsets.only(top: AppSpacing.emptyTop),
           child: LoadFailure(
             error: failure.code,
             code: failure.code,
-            onRefresh: _notifier.reload,
+            onRefresh: onReload,
           ),
         );
     }
   }
-
-  Widget _content(
-    BuildContext context,
-    ProjectDetailState s,
-    TeamProject project,
-  ) {
-    final c = AppColors.of(context);
-    final l = AppLocalizations.of(context);
-    final (label, tone) = phaseTag(l, project.phase, project.stage);
-    final busy = s.busyAction != null;
-    final gate = project.phase == TeamPhase.awaitingDecision
-        ? gateJob(project)
-        : null;
-    final failedJob = project.phase == TeamPhase.failed
-        ? project.jobs.lastOrNull
-        : null;
-    final items = feedItems(s.events);
-    final head = <Widget>[
-      Align(
-        alignment: Alignment.centerLeft,
-        child: StatusTag(label: label, tone: tone),
-      ),
-      const SizedBox(height: AppSpacing.m),
-      TeamBoardCard(members: teamBoard(project, s.events)),
-      if (gate != null) ...[
-        const SizedBox(height: AppSpacing.m),
-        GateCard(
-          project: project,
-          job: gate,
-          busy: busy,
-          onOpenDocument: () =>
-              _openDocument(stageName(l, gate.stage), gate.result ?? ''),
-          onReject: _reject,
-          onApprove: _approve,
-        ),
-      ],
-      if (project.phase == TeamPhase.failed) ...[
-        const SizedBox(height: AppSpacing.m),
-        FailureCard(
-          text: failureText(l, failedJob),
-          busy: busy,
-          onSeeAll: () =>
-              _openDocument(l.documentError, failureText(l, failedJob)),
-          onRetry: _retry,
-        ),
-      ],
-      const SizedBox(height: AppSpacing.section),
-      Text(
-        l.feedTitle,
-        style: AppTextStyles.titleM.copyWith(color: c.textPrimary),
-      ),
-      if (items.isEmpty)
-        Padding(
-          padding: const EdgeInsets.only(top: AppSpacing.s),
-          child: Text(
-            l.feedEmpty,
-            style: AppTextStyles.body.copyWith(color: c.textSecondary),
-          ),
-        ),
-    ];
-    return SliverList.builder(
-      itemCount: head.length + items.length,
-      itemBuilder: (context, i) {
-        if (i < head.length) return head[i];
-        return switch (items[i - head.length]) {
-          FeedHeader(:final stage) => FeedStageHeader(stage: stage),
-          FeedEntry(:final event) => FeedRow(
-            key: ValueKey('feed-${event.globalId}'),
-            event: event,
-            onTap: opensDocument(event)
-                ? () => _openEvent(project, event)
-                : null,
-          ),
-        };
-      },
-    );
-  }
-
-  void _openEvent(TeamProject project, TeamEvent event) {
-    final l = AppLocalizations.of(context);
-    if (event.type == TeamEventType.message) {
-      _openDocument(l.documentMessage, event.text);
-      return;
-    }
-    // Sonuç olayı: işin belgesi varsa o, yoksa olay metni.
-    final job = project.jobs.firstWhereOrNull((j) => j.id == event.jobId);
-    final result = job?.result?.trim();
-    _openDocument(
-      stageName(l, job?.stage ?? event.stage),
-      result == null || result.isEmpty ? event.text : result,
-    );
-  }
 }
 
-class _ReconnectingBanner extends StatelessWidget {
-  const _ReconnectingBanner({required this.text});
+/// Akış koptuğunda üstteki şerit.
+class ReconnectingBanner extends StatelessWidget {
+  const ReconnectingBanner({required this.text, super.key});
 
   final String text;
 

@@ -111,12 +111,11 @@ abstract final class AppBrief {
   static const double chipMaxWidth = 160;
 }
 
-/// K3 proje detayı (P3): akış satırında saat ve ajan sütunu genişlikleri,
-/// takıldı kartında hatanın gösterilen en çok satırı.
+/// D3-D6 proje detayı: akış kartının en çok satırı, takıldı kartında
+/// hatanın gösterilen en çok satırı.
 abstract final class AppTeam {
-  static const double feedTime = 40;
-  static const double feedAgent = 84;
-  static const int failureLines = 6;
+  static const int highlights = 6;
+  static const int failureLines = 3;
 }
 
 /// D ekranları: aşama çubuğu (altı parça) ve avatar ölçüleri.
@@ -136,8 +135,23 @@ abstract final class AppAvatar {
   /// Baş harfin yazı boyutunun daireye oranı.
   static const double initialRatio = 0.42;
 
+  /// D10 adım satırı.
+  static const double step = 22;
+
   /// D2 kartının son durum satırı.
   static const double card = 24;
+
+  /// Akış ve belge satırı (D3-D6).
+  static const double feed = 28;
+
+  /// Karar satırı, takıldı kartı ve D7 üst bilgisi.
+  static const double decision = 32;
+
+  /// D3 takım şeridi.
+  static const double team = 40;
+
+  /// D3 "Şu an" kartı.
+  static const double now = 44;
 
   /// D8'in üst üste binen avatar satırı: boyut, `bgCard` kenar, binme payı.
   static const double stack = 26;

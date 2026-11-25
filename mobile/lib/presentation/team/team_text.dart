@@ -113,3 +113,52 @@ String agoText(AppLocalizations l, DateTime then, DateTime now) {
     muted: text.muted,
   );
 }
+
+/// Aşamanın işini yapan rol; köprünün işleri (`verify`, `merge`) ve
+/// bilinmeyen aşama köprüdür.
+String stageAgent(TeamStage stage) => switch (stage) {
+  TeamStage.research => 'arastirmaci',
+  TeamStage.scope => 'sef',
+  TeamStage.develop => 'gelistirici',
+  TeamStage.review => 'inceleyici',
+  TeamStage.verify || TeamStage.merge || TeamStage.unknown => bridgeAgent,
+};
+
+/// Belgeler kartındaki adı ("Kapsam belgesi"); belgesi listelenmeyen aşamada
+/// null.
+String? documentName(AppLocalizations l, TeamStage stage) => switch (stage) {
+  TeamStage.research => l.documentResearch,
+  TeamStage.scope => l.documentScope,
+  TeamStage.develop => l.documentDevelop,
+  TeamStage.verify => l.documentVerify,
+  TeamStage.review => l.documentReview,
+  TeamStage.merge || TeamStage.unknown => null,
+};
+
+/// Koşan iş (yeniden denemede en yenisi); yoksa null.
+TeamJob? runningJob(TeamProject project) {
+  for (final job in project.jobs.reversed) {
+    if (job.status == TeamJobStatus.running) return job;
+  }
+  return null;
+}
+
+/// Koşan işin şimdiki zamanla yazılan son etkinliği: o işin köprü dışındaki
+/// son `tool` olayı (`feedHighlights` ile aynı kural); yoksa null.
+TeamEvent? currentActivity(TeamProject project, List<TeamEvent> events) {
+  final job = runningJob(project);
+  if (job == null) return null;
+  TeamEvent? last;
+  for (final e in events) {
+    if (e.type != TeamEventType.tool || e.jobId != job.id) continue;
+    if (e.agent == bridgeAgent) continue;
+    if (last == null || e.globalId > last.globalId) last = e;
+  }
+  return last;
+}
+
+/// "Şu an" kartındaki süre: "4 dk", "2 sa"; bir dakikadan azı "1 dk".
+String durationText(AppLocalizations l, Duration d) {
+  if (d.inHours >= 1) return l.teamDurationHours(d.inHours);
+  return l.teamDurationMinutes(d.inMinutes < 1 ? 1 : d.inMinutes);
+}
