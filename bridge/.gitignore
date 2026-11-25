@@ -3,3 +3,4 @@ obj/
 *.db
 *.db-*
 appsettings.Local.json
+!tests/FounderOs.Bridge.Tests/Fixtures/*.db
