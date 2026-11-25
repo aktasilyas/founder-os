@@ -2,7 +2,7 @@
 
 Bu dosyayı mimar (sohbet tarafındaki Claude) tutar. Uygulayan ajan değiştirmez; yeni bulguyu kendi raporuna yazar, mimar buraya taşır.
 
-Son güncelleme: 25 Kasım 2026, 15:15 (K1 bitti, rapor okundu; İlyas'ın kabulü bekleniyor)
+Son güncelleme: 25 Kasım 2026, 15:15 (K1 bitti; K2 planı yazıldı)
 
 ## Açık
 
@@ -16,6 +16,7 @@ Son güncelleme: 25 Kasım 2026, 15:15 (K1 bitti, rapor okundu; İlyas'ın kabul
 | A25 | `--allowedTools` listesi `Agent` ve `ToolSearch` araçlarını dışarıda tutmuyor; alt ajan aynı izin listesine tabi, dosya yazamıyor | K1 raporu, soru 1 | Kabul: alt ajan serbest, çünkü izinleri üst koşuyla aynı ve takım tasarımı alt ajan bekliyor. `bridge/AGENTS.md` ve plan metni "liste izin ister araçları sınırlar" diye düzeltilir. K2 her rol için yazma/komut reddini testle sabitler |
 | A26 | `SessionId` işe koşu bitince yazılıyor | K1 raporu, soru 4 | K2'de aşamalar arası bağlam dosyayla taşınır (`cikti/`), `--resume` kullanılmaz; erken yazma şimdilik gerekmez. `--resume` gündeme gelirse eklenir |
 | A27 | `claude` abonelik girişi kendiliğinden düşebiliyor (K1'de bir kez: OAuth yenilenemedi) | K1 raporu | Köprü bu hatayı tanıyıp telefona "Bilgisayarda yeniden giriş gerekli" diye ayrı bir durumla bildirir (K2); çözüm yine elle `claude auth login` |
+| A28 | Eski sert sınırlar (tek araştırma, en çok iki aktif proje, gerekçeli aşma) köprü akışında yok; köprü yalnız "aynı anda tek koşu" uygular. Kapıda ret projeyi durdurur, "düzeltip yeniden yaz" yolu yok | Mimar, K2 planı yazılırken | İlyas'a sorulacak: sınırlar köprüye mi taşınsın, telefonda mı kalsın. K3'ten önce karar |
 
 ## Web dondurulduğu için bekleyen (24 Kasım)
 
