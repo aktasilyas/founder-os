@@ -29,6 +29,8 @@ public static class ProjectEndpoints
     /// Sıra: doğrulama → kimlik var mı (409) → klasör şablondan kurulur (doluysa 409, kurulamazsa 500, kayıt yazılmaz)
     /// → proje ve ilk iş tek transaction'da yazılır (yazılamazsa kurulan klasör silinir) → iş kuyruğa girer.
     /// Böylece işçi klasörsüz iş görmez, klasörsüz proje kaydı ya da kayıtsız klasör kalmaz.
+    /// Kimlik denetiminden sonra aktif proje sınırına bakılır: dolmuşsa ve geçerli <c>overrideReason</c> yoksa 409 (klasör açılmaz);
+    /// gerekçe varsa proje açılır ve ilk işe <c>kullanici</c> ajanıyla "Sınır aşıldı: …" olayı yazılır.
     /// </summary>
     private static async Task<IResult> CreateAsync(CreateProjectRequest? body, IJobStore store, JobQueue queue,
         ProjectScaffolder scaffolder, BridgeOptions options, CancellationToken ct)
@@ -58,6 +60,11 @@ public static class ProjectEndpoints
         {
             return Error(StatusCodes.Status400BadRequest, ApiMessages.InputTooLong);
         }
+        var overrideReason = body.OverrideReason?.Trim();
+        if (overrideReason is { Length: > ApiMessages.MaxOverrideReasonLength })
+        {
+            return Error(StatusCodes.Status400BadRequest, ApiMessages.OverrideReasonTooLong);
+        }
         var id = body.Id!;
         var idea = body.Idea;
 
@@ -67,6 +74,16 @@ public static class ProjectEndpoints
             if (await store.GetProjectAsync(id, ct) is not null)
             {
                 return Error(StatusCodes.Status409Conflict, ApiMessages.ProjectExists);
+            }
+            string? recordedOverride = null;
+            if (await ActiveProjectsAsync(store, ct) is { Count: >= ProjectLimits.MaxActiveProjects } active)
+            {
+                if (string.IsNullOrEmpty(overrideReason))
+                {
+                    return Results.Json(new ActiveLimitResponse(ApiMessages.ActiveLimitReached, ApiMessages.ActiveLimitRule, active),
+                        statusCode: StatusCodes.Status409Conflict);
+                }
+                recordedOverride = overrideReason;
             }
             try
             {
@@ -85,7 +102,7 @@ public static class ProjectEndpoints
             (Project Project, Job FirstJob)? created;
             try
             {
-                created = await store.CreateProjectAsync(id, name, idea, CancellationToken.None);
+                created = await store.CreateProjectAsync(id, name, idea, CancellationToken.None, recordedOverride);
             }
             catch
             {
@@ -98,12 +115,27 @@ public static class ProjectEndpoints
                 return Error(StatusCodes.Status409Conflict, ApiMessages.ProjectExists);
             }
             queue.Enqueue(pair.FirstJob.Id);
-            return Results.Created($"/api/projects/{id}", ProjectDetail.Of(pair.Project, [pair.FirstJob]));
+            return Results.Created($"/api/projects/{id}", ProjectDetail.Of(pair.Project, [pair.FirstJob], await store.LastEventAtAsync(id, CancellationToken.None)));
         }
         finally
         {
             CreateLock.Release();
         }
+    }
+
+    /// <summary>Aktif projeler (arşivsiz; evresi çalışıyor, karar bekliyor ya da başarısız), yeni → eski.</summary>
+    private static async Task<IReadOnlyList<ActiveProject>> ActiveProjectsAsync(IJobStore store, CancellationToken ct)
+    {
+        var active = new List<ActiveProject>();
+        foreach (var project in await store.ListProjectsAsync(ct))
+        {
+            var jobs = await store.ListAsync(project.Id, ct);
+            if (jobs.Count > 0 && ProjectLimits.IsActive(ProjectPhases.Of(jobs[0])))
+            {
+                active.Add(new ActiveProject(project.Id, project.Name));
+            }
+        }
+        return active;
     }
 
     /// <summary>
@@ -127,14 +159,14 @@ public static class ProjectEndpoints
         var summaries = new List<ProjectSummary>();
         foreach (var project in archived == true ? await store.ListArchivedProjectsAsync(ct) : await store.ListProjectsAsync(ct))
         {
-            summaries.Add(ProjectDetail.Of(project, await store.ListAsync(project.Id, ct)).ToSummary());
+            summaries.Add(ProjectDetail.Of(project, await store.ListAsync(project.Id, ct), await store.LastEventAtAsync(project.Id, ct)).ToSummary());
         }
         return Results.Ok(summaries);
     }
 
     private static async Task<IResult> GetAsync(string id, IJobStore store, CancellationToken ct) =>
         await store.GetProjectAsync(id, ct) is { } project
-            ? Results.Ok(ProjectDetail.Of(project, await store.ListAsync(id, ct)))
+            ? Results.Ok(ProjectDetail.Of(project, await store.ListAsync(id, ct), await store.LastEventAtAsync(id, ct)))
             : NotFound();
 
     private static async Task<IResult> StreamAsync(string id, HttpContext context, IJobStore store, EventHub hub,

@@ -260,7 +260,8 @@ public sealed class JobEndpointsTests : IDisposable
         await Task.Delay(5);
         var other = await client.PostAsJsonAsync("/api/projects", NewProject("x", "baska"));
         await Task.Delay(5);
-        var third = await client.PostAsJsonAsync("/api/projects", NewProject("y", "ucuncu"));
+        // Üçüncü aktif proje sınırı aşar: gerekçeyle açılır.
+        var third = await client.PostAsJsonAsync("/api/projects", new { id = "ucuncu", name = "Not Defteri", idea = "y", overrideReason = "liste testi" });
         var thirdId = (await Json(third)).GetProperty("jobs")[0].GetProperty("id").GetGuid();
 
         var all = await Json(await client.GetAsync("/api/jobs"));

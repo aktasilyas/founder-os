@@ -43,6 +43,20 @@ dotnet run --project src/FounderOs.Bridge
 
 Geliştirme komutları: `dotnet format --verify-no-changes`, `dotnet build -warnaserror`, `dotnet test`.
 
+## Telefon eşleştirmesi
+
+Köprü her açılışta 6 haneli bir kod üretir ve konsola tek satır yazar: `Eşleştirme kodu: 123456 (10 dakika geçerli)`. Telefon `POST /api/pair` ile `{"code":"123456"}` gönderir; doğruysa `200 {"token":"…"}` döner ve kod tükenir. Yanlış, süresi dolmuş (açılıştan 10 dakika sonra) ya da tükenmiş kod `403 {"error":"Kod yanlış ya da süresi dolmuş."}` verir; 5 yanlış denemeden sonra kod geçersizleşir (doğru kod da reddedilir). Yeni kod yalnız köprü yeniden başlatılınca üretilir. Bu uç belirteçsizdir; kod başka hiçbir yerde yazılmaz, belirteç hiç yazılmaz.
+
+## Aktif proje sınırı
+
+Aktif proje: arşivsiz ve evresi `working`, `awaitingDecision` ya da `failed` olan proje; `merged` ve `stopped` sayılmaz. İki aktif projeyle `POST /api/projects` şunu döner ve klasör açmaz:
+
+```json
+{"error":"En çok 2 aktif proje olabilir.","rule":"activeProjects","active":[{"id":"…","name":"…"},{"id":"…","name":"…"}]}
+```
+
+Gövdeye `overrideReason` (kırpılmış, boş değil, en çok 500 karakter) eklenirse proje açılır ve ilk işe `kullanici` ajanıyla `status` olayı yazılır: `Sınır aşıldı: <gerekçe>`. Boş ya da boşluktan ibaret gerekçe sınırı aşmaz (`409`); 500 karakterden uzunu `400`. Sınır kodda tek sabittedir (`ProjectLimits.MaxActiveProjects`).
+
 ## Aşamalar ve kapılar
 
 | Aşama | Ajan (olaylarda) | Araçlar | Çıktı (proje klasöründe) | Commit | Sonra |
@@ -65,8 +79,9 @@ Proje evresi (`phase`): `working` (bir aşama sırada ya da koşuyor), `awaiting
 | Uç | Ne yapar |
 |---|---|
 | `GET /api/health` | belirteçsiz; `{"status":"ok"}` |
-| `POST /api/projects` | `{"id","name","idea"}` → `201`, `Location: /api/projects/{id}`; klasörü şablondan kurar, ilk commit'i atar, `research` işini sıraya koyar. `id`: küçük harf, rakam ve `-`, en çok 40 karakter, harf ya da rakamla başlar. `name` en çok 80, `idea` en çok 8000 karakter. Hatalar: `400 {"error":"…"}`; aynı kimlik ya da dolu klasör `409` |
-| `GET /api/projects` | arşivlenmemiş projeler, yeni → eski: `id, name, idea, createdAt, archivedAt, phase, stage, gate, branch`; `?archived=true` ile yalnız arşivliler |
+| `POST /api/pair` | belirteçsiz; `{"code":"123456"}` → `200 {"token":"…"}` ya da `403 {"error":"Kod yanlış ya da süresi dolmuş."}` (bkz. Telefon eşleştirmesi) |
+| `POST /api/projects` | `{"id","name","idea"}` → `201`, `Location: /api/projects/{id}`; klasörü şablondan kurar, ilk commit'i atar, `research` işini sıraya koyar. `id`: küçük harf, rakam ve `-`, en çok 40 karakter, harf ya da rakamla başlar. `name` en çok 80, `idea` en çok 8000 karakter. İsteğe bağlı `overrideReason` (en çok 500 karakter) aktif proje sınırını aşar (bkz. Aktif proje sınırı). Hatalar: `400 {"error":"…"}`; aynı kimlik, dolu klasör ya da sınır `409` |
+| `GET /api/projects` | arşivlenmemiş projeler, yeni → eski: `id, name, idea, createdAt, archivedAt, phase, stage, gate, branch, lastEventAt` (`lastEventAt` = projenin son olayının zamanı); `?archived=true` ile yalnız arşivliler |
 | `GET /api/projects/{id}` | aynı alanlar + `jobs` (eski → yeni); arşivli proje de okunur; bilinmeyen proje `404` |
 | `DELETE /api/projects/{id}` | projeyi arşivler → `204` (zaten arşivliyse de `204`); bilinmeyen proje `404 "Proje bulunamadı."`; koşan ya da sıradaki işi varsa `409 "Projenin süren işi var; önce iptal et."`. Yalnız `archivedAt` yazılır; işler, olaylar ve proje klasörü kalır. Arşivli projenin kimliğiyle yeni proje açılamaz (`409`), zinciri ilerlemez |
 | `GET /api/projects/{id}/events` | SSE, projenin bütün işleri (sonradan açılanlar dahil): `id: <globalId>`, `event: <tür>`, `data: {"jobId","seq","ts","agent","type","text","stage","globalId"}`; `Last-Event-ID` = son görülen `globalId`; 15 sn'de bir `: ping` |

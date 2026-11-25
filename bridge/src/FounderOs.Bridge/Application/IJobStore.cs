@@ -27,8 +27,15 @@ public interface IJobStore
     /// </summary>
     Task<bool> ArchiveProjectAsync(string id, CancellationToken ct);
 
-    /// <summary>Projeyi ve ilk (research) işini tek transaction'da yazar; kimlik varsa null.</summary>
-    Task<(Project Project, Job FirstJob)?> CreateProjectAsync(string id, string name, string idea, CancellationToken ct);
+    /// <summary>
+    /// Projeyi ve ilk (research) işini tek transaction'da yazar; kimlik varsa null.
+    /// <paramref name="overrideReason"/> doluysa aynı transaction'da ilk işe <c>kullanici</c> ajanıyla "Sınır aşıldı: …" status olayı yazılır.
+    /// </summary>
+    Task<(Project Project, Job FirstJob)?> CreateProjectAsync(string id, string name, string idea, CancellationToken ct,
+        string? overrideReason = null);
+
+    /// <summary>Projenin son olayının zamanı; olayı yoksa null.</summary>
+    Task<DateTimeOffset?> LastEventAtAsync(string projectId, CancellationToken ct);
 
     /// <summary>
     /// Sonraki işi yalnız <paramref name="after"/> projenin son işiyse, ardından iş yoksa ve proje arşivli değilse oluşturur; aksi hâlde null.

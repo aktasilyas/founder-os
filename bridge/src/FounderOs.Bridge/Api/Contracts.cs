@@ -3,7 +3,16 @@ using FounderOs.Bridge.Domain;
 
 namespace FounderOs.Bridge.Api;
 
-public sealed record CreateProjectRequest(string? Id, string? Name, string? Idea);
+public sealed record CreateProjectRequest(string? Id, string? Name, string? Idea, string? OverrideReason = null);
+
+public sealed record PairRequest(string? Code);
+
+public sealed record PairResponse(string Token);
+
+public sealed record ActiveProject(string Id, string Name);
+
+/// <summary>Aktif proje sınırı aşıldı (<c>409</c>); <see cref="Active"/> sınırı dolduran projeler.</summary>
+public sealed record ActiveLimitResponse(string Error, string Rule, IReadOnlyList<ActiveProject> Active);
 
 public sealed record DecisionRequest(bool? Approve, string? Note);
 
@@ -11,17 +20,18 @@ public sealed record ErrorResponse(string Error);
 
 /// <summary>
 /// Proje özeti (<c>GET /api/projects</c>). Durum saklanmaz, son işten türetilir: <see cref="Phase"/> ve <see cref="Stage"/>
-/// son işin; <see cref="Gate"/> karar bekleniyorsa kapının adı; <see cref="Branch"/> son geliştirme işinin dalı.
+/// son işin; <see cref="Gate"/> karar bekleniyorsa kapının adı; <see cref="Branch"/> son geliştirme işinin dalı;
+/// <see cref="LastEventAt"/> projenin son olayının zamanı.
 /// </summary>
 public sealed record ProjectSummary(string Id, string Name, string Idea, DateTimeOffset CreatedAt, DateTimeOffset? ArchivedAt,
-    ProjectPhase? Phase, Stage? Stage, string? Gate, string? Branch);
+    ProjectPhase? Phase, Stage? Stage, string? Gate, string? Branch, DateTimeOffset? LastEventAt);
 
 /// <summary>Proje ayrıntısı (<c>GET /api/projects/{id}</c>): özet + işler, eski → yeni.</summary>
 public sealed record ProjectDetail(string Id, string Name, string Idea, DateTimeOffset CreatedAt, DateTimeOffset? ArchivedAt,
-    ProjectPhase? Phase, Stage? Stage, string? Gate, string? Branch, IReadOnlyList<Job> Jobs)
+    ProjectPhase? Phase, Stage? Stage, string? Gate, string? Branch, DateTimeOffset? LastEventAt, IReadOnlyList<Job> Jobs)
 {
     /// <param name="newestFirst">Projenin işleri, yeni → eski (<see cref="IJobStore.ListAsync"/> sırası).</param>
-    public static ProjectDetail Of(Project project, IReadOnlyList<Job> newestFirst)
+    public static ProjectDetail Of(Project project, IReadOnlyList<Job> newestFirst, DateTimeOffset? lastEventAt)
     {
         var latest = newestFirst.Count > 0 ? newestFirst[0] : null;
         return new ProjectDetail(project.Id, project.Name, project.Idea, project.CreatedAt, project.ArchivedAt,
@@ -29,16 +39,22 @@ public sealed record ProjectDetail(string Id, string Name, string Idea, DateTime
             latest?.Stage,
             latest is { Status: JobStatus.WaitingGate } ? StageProfiles.Of(latest.Stage).Gate : null,
             JobWorker.LatestDevelopBranch(newestFirst),
+            lastEventAt,
             [.. newestFirst.Reverse()]);
     }
 
-    public ProjectSummary ToSummary() => new(Id, Name, Idea, CreatedAt, ArchivedAt, Phase, Stage, Gate, Branch);
+    public ProjectSummary ToSummary() => new(Id, Name, Idea, CreatedAt, ArchivedAt, Phase, Stage, Gate, Branch, LastEventAt);
 }
 
 public static class ApiMessages
 {
     public const int MaxInputLength = 8000;
     public const int MaxNameLength = 80;
+    public const int MaxOverrideReasonLength = 500;
+    public const string ActiveLimitReached = "En çok 2 aktif proje olabilir.";
+    public const string ActiveLimitRule = "activeProjects";
+    public const string OverrideReasonTooLong = "Gerekçe en çok 500 karakter olabilir.";
+    public const string WrongPairingCode = "Kod yanlış ya da süresi dolmuş.";
     public const string EmptyBody = "İstek gövdesi boş olamaz.";
     public const string InvalidProject = "Proje kimliği geçersiz.";
     public const string EmptyName = "Proje adı boş olamaz.";

@@ -76,7 +76,8 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
         return await cmd.ExecuteNonQueryAsync(ct) == 1;
     }
 
-    public async Task<(Project Project, Job FirstJob)?> CreateProjectAsync(string id, string name, string idea, CancellationToken ct)
+    public async Task<(Project Project, Job FirstJob)?> CreateProjectAsync(string id, string name, string idea, CancellationToken ct,
+        string? overrideReason = null)
     {
         var now = clock.UtcNow;
         await using var conn = await OpenAsync(ct);
@@ -87,8 +88,21 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
             return null;
         }
         var job = await InsertJobAsync(conn, tx, id, Stage.Research, idea, now, ct);
+        if (overrideReason is not null)
+        {
+            await InsertEventAsync(conn, tx, job.Id, "kullanici", EventType.Status, "Sınır aşıldı: " + overrideReason, now, ct);
+        }
         await tx.CommitAsync(ct);
         return (new Project(id, name, idea, FromMs(now.ToUnixTimeMilliseconds())), job);
+    }
+
+    public async Task<DateTimeOffset?> LastEventAtAsync(string projectId, CancellationToken ct)
+    {
+        await using var conn = await OpenAsync(ct);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT MAX(e.ts) FROM events e JOIN jobs j ON j.id = e.job_id WHERE j.project_id = $p";
+        cmd.Parameters.AddWithValue("$p", projectId);
+        return await cmd.ExecuteScalarAsync(ct) is long ms ? FromMs(ms) : null;
     }
 
     public async Task<Job?> CreateNextAsync(Guid after, Stage stage, string input, CancellationToken ct)

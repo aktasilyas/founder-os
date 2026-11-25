@@ -4,7 +4,7 @@ using FounderOs.Bridge.Application;
 
 namespace FounderOs.Bridge.Api;
 
-/// <summary>`/api/health` dışındaki her istekte `Authorization: Bearer &lt;Bridge__Token&gt;` ister; yoksa 401, gövdesiz.</summary>
+/// <summary>`/api/health` ve `/api/pair` dışındaki her istekte `Authorization: Bearer &lt;Bridge__Token&gt;` ister; yoksa 401, gövdesiz.</summary>
 public sealed class BearerTokenMiddleware(RequestDelegate next, BridgeOptions options)
 {
     private const string Prefix = "Bearer ";
@@ -12,13 +12,17 @@ public sealed class BearerTokenMiddleware(RequestDelegate next, BridgeOptions op
 
     public async Task InvokeAsync(HttpContext context)
     {
-        if (context.Request.Path.Equals("/api/health", StringComparison.OrdinalIgnoreCase) || IsAuthorized(context))
+        if (IsOpenPath(context.Request.Path) || IsAuthorized(context))
         {
             await next(context);
             return;
         }
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
     }
+
+    // Eşleştirme ucu belirteçsizdir: belirteci veren odur; koruması kodun kendisidir (10 dakika, tek kullanım, 5 deneme).
+    private static bool IsOpenPath(PathString path) =>
+        path.Equals("/api/health", StringComparison.OrdinalIgnoreCase) || path.Equals("/api/pair", StringComparison.OrdinalIgnoreCase);
 
     private bool IsAuthorized(HttpContext context)
     {

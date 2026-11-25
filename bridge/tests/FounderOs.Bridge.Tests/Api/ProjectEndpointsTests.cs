@@ -341,6 +341,165 @@ public sealed class ProjectEndpointsTests : IDisposable
         Assert.Equal("Bu kimlikle bir proje zaten var.", await Error(again));
     }
 
+    private static async Task<JsonElement> WaitForGate(HttpClient client, string gate, string id)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        while (true)
+        {
+            var project = await GetProject(client, id);
+            if (project.GetProperty("gate").GetString() == gate)
+            {
+                return project;
+            }
+            Assert.True(DateTime.UtcNow < deadline, $"Proje {gate} kapısına gelmedi: {project}");
+            await Task.Delay(20);
+        }
+    }
+
+    private static Task<HttpResponseMessage> PostWithOverride(HttpClient client, string id, string? reason) =>
+        client.PostAsJsonAsync("/api/projects", new { id, name = id, idea = Idea, overrideReason = reason });
+
+    private string ProjectDirs() => string.Join(",", Directory.Exists(ProjectsRoot)
+        ? Directory.GetDirectories(ProjectsRoot).Select(d => Path.GetFileName(d)).Order()
+        : []);
+
+    [Fact]
+    public async Task Third_active_project_is_409_with_rule_and_active_list_and_creates_no_folder()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client, "bir");
+        await CreateProject(client, "iki");
+        await WaitForPhase(client, "awaitingDecision", "bir");
+        await WaitForPhase(client, "awaitingDecision", "iki");
+
+        var response = await PostProject(client, "uc");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var body = await Json(response);
+        Assert.Equal("En çok 2 aktif proje olabilir.", body.GetProperty("error").GetString());
+        Assert.Equal("activeProjects", body.GetProperty("rule").GetString());
+        var active = body.GetProperty("active").EnumerateArray().ToList();
+        Assert.Equal(["bir", "iki"], active.Select(a => a.GetProperty("id").GetString()).Order());
+        Assert.Equal("Fatura Takip", active[0].GetProperty("name").GetString());
+        Assert.Equal("bir,iki", ProjectDirs());
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/projects/uc")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Override_reason_opens_project_and_writes_user_status_event_on_first_job()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client, "bir");
+        await CreateProject(client, "iki");
+        await WaitForPhase(client, "awaitingDecision", "bir");
+        await WaitForPhase(client, "awaitingDecision", "iki");
+
+        var response = await PostWithOverride(client, "uc", "  acil müşteri işi  ");
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var firstJob = (await Json(response)).GetProperty("jobs")[0].GetProperty("id").GetGuid();
+        var events = await ReadProjectEvents(client, "uc", r => IsGate(r, "kapsam"));
+        var overrideEvent = Assert.Single(events, r => r.Agent == "kullanici");
+        Assert.Equal("status", overrideEvent.Data.GetProperty("type").GetString());
+        Assert.Equal("Sınır aşıldı: acil müşteri işi", overrideEvent.Data.GetProperty("text").GetString());
+        Assert.Equal(firstJob, overrideEvent.Data.GetProperty("jobId").GetGuid());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   \t ")]
+    public async Task Blank_override_reason_is_still_409(string? reason)
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client, "bir");
+        await CreateProject(client, "iki");
+
+        var response = await PostWithOverride(client, "uc", reason);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("activeProjects", (await Json(response)).GetProperty("rule").GetString());
+    }
+
+    [Fact]
+    public async Task Override_reason_over_500_chars_is_400()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client, "bir");
+        await CreateProject(client, "iki");
+
+        var response = await PostWithOverride(client, "uc", new string('a', 501));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Merged_stopped_and_archived_projects_do_not_count_as_active()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client, "birlesen");
+        await CreateProject(client, "duran");
+        await WaitForGate(client, "kapsam", "birlesen");
+        await WaitForGate(client, "kapsam", "duran");
+        Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(await GetProject(client, "birlesen")), true)).StatusCode);
+        await WaitForGate(client, "birlestirme", "birlesen");
+        Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(await GetProject(client, "birlesen")), true)).StatusCode);
+        await WaitForPhase(client, "merged", "birlesen");
+        Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(await GetProject(client, "duran")), false, "vazgeçtim")).StatusCode);
+        await WaitForPhase(client, "stopped", "duran");
+        await CreateProject(client, "arsivli");
+        await WaitForPhase(client, "awaitingDecision", "arsivli");
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/projects/arsivli")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Created, (await PostProject(client, "yeni-bir")).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await PostProject(client, "yeni-iki")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await PostProject(client, "yeni-uc")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Failed_project_counts_as_active()
+    {
+        _factory.Runner.Script = spec =>
+            FakeAgentRunner.RoleOf(spec) == "arastirmaci.md" ? new RunScript(Samples.Lines("giris-yok"), ExitCode: 1) : null;
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client, "bir");
+        await CreateProject(client, "iki");
+        await WaitForPhase(client, "failed", "bir");
+        await WaitForPhase(client, "failed", "iki");
+
+        Assert.Equal(HttpStatusCode.Conflict, (await PostProject(client, "uc")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Summary_and_detail_carry_last_event_time_equal_to_the_latest_event()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client);
+        await WaitForGate(client, "kapsam", "fatura-takip");
+        var events = await ReadProjectEvents(client, "fatura-takip", r => IsGate(r, "kapsam"));
+        var expected = events[^1].Data.GetProperty("ts").GetDateTimeOffset();
+
+        var detail = await GetProject(client);
+        var summary = (await Json(await client.GetAsync("/api/projects")))[0];
+
+        Assert.Equal(expected, detail.GetProperty("lastEventAt").GetDateTimeOffset());
+        Assert.Equal(expected, summary.GetProperty("lastEventAt").GetDateTimeOffset());
+    }
+
+    [Fact]
+    public async Task Verify_job_result_is_the_verification_report()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client);
+        await WaitForGate(client, "kapsam", "fatura-takip");
+        await Decide(client, LatestJobId(await GetProject(client)), true);
+        var atReview = await WaitForGate(client, "birlestirme", "fatura-takip");
+
+        var verify = atReview.GetProperty("jobs").EnumerateArray().Single(j => j.GetProperty("stage").GetString() == "verify");
+
+        Assert.Contains("Sonuç: geçti.", verify.GetProperty("result").GetString());
+    }
+
     [Fact]
     public async Task Delete_unknown_project_is_404()
     {

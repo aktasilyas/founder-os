@@ -23,6 +23,8 @@ builder.Services.AddSingleton<IJobStore>(sp =>
     store.Initialize();
     return store;
 });
+builder.Services.AddSingleton(sp =>
+    new PairingService(sp.GetRequiredService<IClock>(), sp.GetRequiredService<BridgeOptions>().Token));
 builder.Services.AddSingleton<EventHub>();
 builder.Services.AddSingleton<JobQueue>();
 builder.Services.AddSingleton<IAgentRunner, ClaudeCliRunner>();
@@ -45,8 +47,12 @@ if (errors.Count > 0)
     throw new InvalidOperationException(message);
 }
 
+// Kod yalnız burada, açılışta konsola yazılır; belirteç hiçbir yere yazılmaz.
+Console.WriteLine($"Eşleştirme kodu: {app.Services.GetRequiredService<PairingService>().CurrentCode} ({PairingService.Validity.TotalMinutes:0} dakika geçerli)");
+
 app.UseMiddleware<BearerTokenMiddleware>();
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
+app.MapPairEndpoints();
 app.MapJobEndpoints();
 app.MapProjectEndpoints();
 
