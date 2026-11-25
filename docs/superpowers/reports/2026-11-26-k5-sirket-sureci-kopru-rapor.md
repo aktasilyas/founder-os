@@ -1,11 +1,11 @@
 # K5 şirket süreci (köprü) — rapor
 
 ## Durum
-Sürüyor. Görev 1-7 bitti.
+Bitti — İlyas'ın kabulünü bekliyor. Görev 1-8 commit'li ve push edildi. Uçtan uca koşu kapı dışında karar gerektirmeden birleşti.
 
 ## Kaldığı yer
-- Son biten görev: Görev 7 (`feat(bridge): roadmap, requests and usage in the api`).
-- Sıradaki görev: Görev 8 (gerçek uçtan uca koşu).
+- Son biten görev: Görev 8 (`docs(bridge): K5 run`).
+- Sıradaki görev: yok (İlyas'ın kabulü).
 - Yarım kalan iş: yok.
 
 ## Görev notları
@@ -64,22 +64,156 @@ Sürüyor. Görev 1-7 bitti.
 - İnceleme düzeltmesi: çıkarma ile zincir arasındaki yarış kapatıldı. `CreateNextAsync` aynı transaction'da maddenin `dropped_at` değerine bakar ve çıkarılmış madde için iş açmaz (null); `PipelineService.AdvanceAsync` bu durumda sıradaki maddeyle yeniden dener (en çok 5), zincir takılmaz. Test: çıkarılmış madde için `CreateNextAsync` null. İstek ucunda durdu/arşivli denetimi `refSeq` doğrulamasından önce.
 - Sözleşmesi değişen mevcut test: yok (hiçbiri silinmedi). `ApproveUntilReview` yardımcısına başa `WaitForGate("kapsam")` eklendi (yarış). Yeni testler `ProjectEndpointsTests`'te, K4 alan sözleşmesi testi dahil.
 
+### Görev 8
+- Köprü yeni kodla başlatıldı (`dotnet run`; ortamdan `ANTHROPIC_*` ve `CLAUDE*` çıkarılarak). Veritabanı v3 → v4 geçti (`user_version 4`), günlükte hata yok, `GET /api/projects` eski projeleri gösterdi (`not-defteri` `merged`, `sayac` ve `alisveris-listesi` `stopped`). Eski süreç bu sırada çalışmıyordu.
+- `harcama-defteri` projesi oluşturuldu (aktif proje sınırı boştu, `overrideReason` gerekmedi). Akış proje ayrıntısı 10 sn arayla okunarak izlendi.
+- Kapılar (yalnız bu deneme projesi için, plan gereği ajan karar verdi; not "K5 kabul denemesi"):
+  - `kapsam`: onay.
+  - `plan`: önce `action: "revise"`, not "Yol haritasını en çok 4 işe indir; ilk iş yalnız iskelet ve boş liste ekranı olsun." Mimar planı yeniden yazdı (`docs: plan` ikinci commit), `features` 6 maddeden 4 maddeye yenilendi, not `cikti/kararlar.md`'de (`2026-11-26 · plan · düzelt: …`) ve mimarın "Değişiklik (İlyas'ın notu)" kararıyla duruyor. Ardından onay.
+- 1. iş birleşince `POST /requests` `{"text":"Ana ekranın başlığı 'Harcamalarım' olsun.","refSeq":1}` → `201`, madde 5 `fix`. O sırada 2. işin `spec`'i koşuyordu; 2. iş birleşince düzeltme kalan özelliklerden (3, 4) önce döngüye girdi ve birleşti.
+- Sonuç: `phase: merged`, `roadmap.merged == roadmap.total == 5`. Proje klasöründe `git log --oneline --graph` her iş için bir birleştirme commit'i gösteriyor (`merge: İskelet ve boş liste ekranı`, `merge: Harcama ekleme ve kalıcı liste`, `merge: Ana ekranın başlığı 'Harcamalarım'…`, `merge: Silme ve aylık toplam`, `merge: CSV dışa aktarma ve veri notu`). `main`'de `flutter analyze` "No issues found!", `flutter test` `+96: All tests passed!`.
+- Toplam süre: 23 dk 41 sn (ilk işin oluşmasından son birleştirmeye). Toplam maliyet 5.29 USD (abonelik içi; `total_cost_usd` ölçümü).
+- Düzeltme turları: 1 doğrulama düzeltmesi (1. iş: `flutter analyze` "The name 'MyApp' isn't a class", `flutter create`'in bıraktığı `test/widget_test.dart`; geliştiricinin `rm test/widget_test.dart` komutu izinle reddedilmişti). İnceleme düzeltmesi 0; beş incelemenin hepsi eşiği ilk turda geçti (`Quality.passed: true`).
+- İlyas'a gelen kapı: 2 (`kapsam`, `plan`; `plan` "düzelt" yüzünden iki kez açıldı). `birlestirme` kapısı hiç gelmedi.
+- Reddedilen araç çağrıları: 2. (1) 1. iş geliştirmesi `Bash: rm test/widget_test.dart` (izinli komutlar yalnız `flutter`/`dart`); geliştirici başka yoldan denemedi, doğrulama düzeltmesinde dosyayı yeniden yazarak çözdü. (2) 4. iş geliştirmesi `Glob: file_picker-13.4.1/lib/**/*.dart` (paket önbelleği çalışma klasörü dışında); `Grep` ile devam etti.
+- Rol dosyaları için öneriler (dosyalar değiştirilmedi): `gelistirici.md`'ye "dosya silemezsin; gereksiz dosyanın içeriğini geçerli koda çevir ya da görev tanımında belirt" cümlesi; `mimar-gorev.md`'de ilk işin görevinde `test/widget_test.dart`'ın silinmesi yerine "yeniden yazılır" denmesi (bu koşuda 1 boş tur buna gitti). Mimar 1. işte `flutter_localizations`'ı `## Yeni bağımlılık` altına yazdı; rol "SDK yazılmaz" diyor ama köprü istisna saydığı için zararsız. Paket kaynağını okumak isteyen geliştiriciye paket önbelleğinin kapalı olduğu `gelistirici.md`'de söylenebilir.
+
+İş başına kullanım (doğrulama ve birleştirme köprünündür, ajan koşusu yok):
+
+| # | Aşama | Madde | Neden | Sonuç | `usage.model` | Girdi | Çıktı | Önbellek okuma | Önbellek yazma | `costUsd` | Süre (sn) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `research` | — | `initial` | `done` | `claude-sonnet-5-5` | 14 | 5292 | 77544 | 20967 | 0.2113 | 83 |
+| 2 | `scope` | — | `initial` | `approved` | `claude-sonnet-5-5` | 6 | 1841 | 19046 | 6096 | 0.0447 | 16 |
+| 3 | `plan` | — | `initial` | `revised` | `claude-opus-5-5` | 6 | 6218 | 22481 | 10012 | 0.2090 | 61 |
+| 4 | `plan` | — | `revise` | `approved` | `claude-opus-5-5` | 6 | 5215 | 28936 | 11363 | 0.2010 | 42 |
+| 5 | `spec` | 1 | `initial` | `done` | `claude-opus-5-5` | 6 | 4703 | 24824 | 13516 | 0.2072 | 45 |
+| 6 | `develop` | 1 | `initial` | `done` | `claude-sonnet-5-5` | 22 | 7557 | 241811 | 34183 | 0.2365 | 107 |
+| 7 | `verify` | 1 | `initial` | `failed` | — (köprü) | — | — | — | — | — | — |
+| 8 | `develop` | 1 | `verifyFix` | `done` | `claude-sonnet-5-5` | 12 | 2797 | 70889 | 7237 | 0.0640 | 33 |
+| 9 | `verify` | 1 | `initial` | `done` | — (köprü) | — | — | — | — | — | — |
+| 10 | `review` | 1 | `initial` | `done` | `claude-opus-5-5` | 10 | 3123 | 129788 | 42165 | 0.4258 | 29 |
+| 11 | `merge` | 1 | `initial` | `done` | — (köprü) | — | — | — | — | — | — |
+| 12 | `spec` | 2 | `initial` | `done` | `claude-opus-5-5` | 8 | 6306 | 48442 | 15636 | 0.2609 | 58 |
+| 13 | `develop` | 2 | `initial` | `done` | `claude-sonnet-5-5` | 32 | 24026 | 519804 | 48577 | 0.4866 | 200 |
+| 14 | `verify` | 2 | `initial` | `done` | — (köprü) | — | — | — | — | — | — |
+| 15 | `review` | 2 | `initial` | `done` | `claude-opus-5-5` | 8 | 4447 | 91963 | 35446 | 0.3909 | 44 |
+| 16 | `merge` | 2 | `initial` | `done` | — (köprü) | — | — | — | — | — | — |
+| 17 | `spec` | 5 | `initial` | `done` | `claude-opus-5-5` | 8 | 2129 | 47649 | 14199 | 0.1657 | 19 |
+| 18 | `develop` | 5 | `initial` | `done` | `claude-sonnet-5-5` | 10 | 2290 | 57131 | 12306 | 0.0779 | 43 |
+| 19 | `verify` | 5 | `initial` | `done` | — (köprü) | — | — | — | — | — | — |
+| 20 | `review` | 5 | `initial` | `done` | `claude-opus-5-5` | 8 | 1504 | 34952 | 6301 | 0.0875 | 14 |
+| 21 | `merge` | 5 | `initial` | `done` | — (köprü) | — | — | — | — | — | — |
+| 22 | `spec` | 3 | `initial` | `done` | `claude-opus-5-5` | 10 | 7399 | 76184 | 26301 | 0.3737 | 67 |
+| 23 | `develop` | 3 | `initial` | `done` | `claude-sonnet-5-5` | 22 | 17460 | 364992 | 49162 | 0.4078 | 135 |
+| 24 | `verify` | 3 | `initial` | `done` | — (köprü) | — | — | — | — | — | — |
+| 25 | `review` | 3 | `initial` | `done` | `claude-opus-5-5` | 8 | 2691 | 74862 | 30449 | 0.3124 | 24 |
+| 26 | `merge` | 3 | `initial` | `done` | — (köprü) | — | — | — | — | — | — |
+| 27 | `spec` | 4 | `initial` | `done` | `claude-opus-5-5` | 16 | 7647 | 169000 | 28458 | 0.4145 | 69 |
+| 28 | `develop` | 4 | `initial` | `done` | `claude-sonnet-5-5` | 36 | 15484 | 640079 | 45799 | 0.4021 | 144 |
+| 29 | `verify` | 4 | `initial` | `done` | — (köprü) | — | — | — | — | — | — |
+| 30 | `review` | 4 | `initial` | `done` | `claude-opus-5-5` | 8 | 4194 | 71986 | 26944 | 0.3139 | 39 |
+| 31 | `merge` | 4 | `initial` | `done` | — (köprü) | — | — | — | — | — | — |
+
+| Ajan | Girdi | Çıktı | Önbellek okuma | Önbellek yazma | `costUsd` | Süre (sn) | Tur |
+|---|---|---|---|---|---|---|---|
+| `arastirmaci` | 14 | 5292 | 77544 | 20967 | 0.2113 | 83 | 17 |
+| `gelistirici` | 134 | 69614 | 1894706 | 197264 | 1.6749 | 663 | 175 |
+| `inceleyici` | 42 | 15959 | 403551 | 141305 | 1.5305 | 151 | 41 |
+| `mimar` | 60 | 39617 | 417516 | 119485 | 1.8320 | 360 | 95 |
+| `sef` | 6 | 1841 | 19046 | 6096 | 0.0447 | 16 | 3 |
+| **toplam** | 256 | 132323 | 2812363 | 485117 | 5.2934 | 1272 | 331 |
+
+Mimarın yol haritası (düzeltmeden sonra, `cikti/yol-haritasi.md`):
+
+```markdown
+# Yol haritası
+
+## Özellikler
+1. İskelet ve boş liste ekranı: uygulamayı açınca Türkçe başlıklı ana ekranda "henüz harcama yok" mesajını görürüm.
+2. Harcama ekleme ve kalıcı liste: formda tutarı girer, kategori seçer, bugün gelen tarihi değiştirip kaydederim; harcamalarım yeniden eskiye listelenir ve uygulamayı kapatıp açınca kaybolmaz.
+3. Silme ve aylık toplam: onay verdikten sonra harcama silerim; seçili ayın toplamını görür, aylar arasında geçince liste ve toplam o aya göre değişir.
+4. CSV dışa aktarma ve veri notu: tüm harcamalarımı CSV olarak seçtiğim yere kaydederim ve ana ekranda verilerin yalnız bu cihazda tutulduğunu söyleyen notu görürüm.
+
+## Sıra gerekçesi
+İskelet önce gelir, çünkü yerelleştirme, tema ve izin denetimi sonraki her işin zeminidir; İlyas'ın notu gereği bu iş yalnız boş liste ekranıdır. Uygulama ancak ekleme ve kalıcılık birlikte olunca gerçekten kullanılabilir hale gelir, bu yüzden ikisi tek işte. Silme ve aylık toplam, hazır liste ve depoya yapılan küçük eklemelerdir. CSV dışa aktarma gerçek veriye ve oturmuş veri biçimine ihtiyaç duyduğu için sona kalır. Veri kaybı uyarısı da bu riske çözüm olan dışa aktarmayla birlikte gelir.
+
+```
+
+Bir görev tanımı (`cikti/ozellikler/01-iskelet-ve-bos-liste-ekrani/gorev.md`):
+
+```markdown
+# Görev: İskelet ve boş liste ekranı
+
+## Amaç
+Uygulamayı açtığımda Türkçe, Material 3 temalı bir ana ekran görürüm. Ekranın başlığı "Harcama Defteri", ortasında "Henüz harcama yok" mesajı vardır. Sonraki işlerin üzerine kurulacağı proje iskeleti, `tr_TR` yerelleştirmesi ve izin denetimi bu işle hazır olur.
+
+## Kabul ölçütleri
+1. `flutter analyze` hiç bulgu vermez (hata, uyarı ya da bilgi yok).
+2. `test/ekran/ana_ekran_test.dart` uygulamanın kök widget'ını açar. Üst çubukta "Harcama Defteri" başlığını ve tam olarak bir kez "Henüz harcama yok" metnini bulur. `flutter test` ile geçer.
+3. `test/app_test.dart` iki şeyi denetler: `MaterialApp` için `locale` değeri `Locale('tr', 'TR')` olmalı, teması `useMaterial3: true` olmalı. Ayrıca `debugShowCheckedModeBanner` kapalı olmalı.
+4. `test/android_izin_test.dart`, `android/app/src/main/AndroidManifest.xml` dosyasını okur ve içinde `android.permission.INTERNET` geçmediğini doğrular. `flutter test` ile geçer.
+5. `test/pubspec_test.dart`, `pubspec.yaml` dosyasını okur ve iki şeyi doğrular:
+   - `environment` altında `sdk` ile `flutter` alt sınırı yazılı.
+   - `dependencies` altında yalnız `flutter`, `flutter_localizations` ve `cupertino_icons` var. `cupertino_icons` kaldırılırsa listede o da olmaz.
+6. Varsayılan sayaç uygulaması ve onun testi (`test/widget_test.dart`) projede kalmaz. `flutter test` tüm testleri geçer.
+
+## Dokunulacak yerler
+- `*`
+
+## Yeni bağımlılık
+- `flutter_localizations`: Flutter SDK'nın parçasıdır, üçüncü taraf kod getirmez ve sürüm sabitlemesi gerekmez. Mimari, `app.dart` içinde `tr_TR` yerelleştirmesi istiyor. Bu paket olmazsa Material bileşenleri Türkçe metin vermez ve uygulama "tr_TR desteklenmiyor" uyarısı basar. 2. işteki tarih seçici için de kaçınılmaz. `cikti/mimari.md` "Bağımlılıklar" listesinde adı geçmediği için buraya yazıldı.
+
+## Notlar
+- İskeleti proje kökünde kur: `flutter create . --project-name harcama_defteri --platforms android,ios`.
+  - Kökteki `README.md`, `AGENTS.md`, `.gitignore`, `.gitattributes` ve `cikti/` korunmalı. `flutter create` var olan dosyaların üzerine yazmaz; `--overwrite` kullanma.
+  - `.gitignore` dosyasına gerekiyorsa Flutter'ın eksik kalıplarını (ör. `android/` altındaki `local.properties`, `*.keystore`) ekle. Mevcut satırları silme.
+- Yapıda `cikti/mimari.md` "Yapı" bölümüne uy:
+  - `lib/main.dart` yalnız `runApp` çağırır. Bu işte veritabanı açılmaz.
+  - `lib/app.dart`, `HarcamaDefteriApp` adlı kök widget'tır. Şunları kurar:
+    - `MaterialApp(title: 'Harcama Defteri', ...)`
+    - Material 3 teması
+    - `locale: Locale('tr', 'TR')` ve `supportedLocales: [Locale('tr', 'TR')]`
+    - `GlobalMaterialLocalizations`, `GlobalWidgetsLocalizations` ve `GlobalCupertinoLocalizations` delegeleri
+  - `lib/ekran/ana_ekran.dart`, `AnaEkran` adlı ekrandır. `Scaffold` ve `AppBar` içerir; gövdede ortalanmış "Henüz harcama yok" metni durur.
+- Testler `test/` altında, `lib/` ile aynı düzende durur: ekran testi `test/ekran/` içinde. Proje düzeyindeki denetimler (`app_test`, `android_izin_test`, `pubspec_test`) `test/` kökünde durur.
+- Dosya denetimi yapan testler yolu proje köküne göre verir: `File('android/app/src/main/AndroidManifest.xml')`. `flutter test` kökten çalışır. `pubspec.yaml` dosyasını ek paket olmadan okumak için basit satır taraması yeterli. `yaml` paketi doğrudan bağımlılık olarak eklenmez.
+- İzin denetimi yalnız `main` manifestini kapsar. `flutter create` hata ayıklama için `android/app/src/debug/` ve `profile/` manifestlerine `INTERNET` ekler. Bunlar sürüm derlemesine girmediği için dokunma.
+- Kurulu Flutter sürümünü `flutter --version` ile oku ve `pubspec.yaml` içine `environment.flutter` alt sınırı olarak yaz (mimari: "kesin sürüm iskelet kurulurken sabitlenir"). Okuduğun sürümü `gelistirme.md` dosyasına not et.
+- Bu işte `sqflite`, `path`, `intl` ve `file_picker` eklenmez. `lib/model/`, `lib/veri/` ve `lib/servis/` henüz açılmaz. Bunlar 2. işin konusu.
+- Veri bilgilendirme notu bu işte yok. `kararlar.md`'deki İlyas'ın notu gereği 4. işe taşındı.
+- Önceki inceleme yok.
+
+## Kararlar
+- 1. işte depo ve model yok. `AnaEkran` henüz depo almaz ve boş mesajı sabit gösterir: İlyas'ın notu bu işi yalnız iskelet ve boş liste ekranıyla sınırlıyor. Depo arayüzü ve `BellekHarcamaDeposu` 2. işte gelir ve `AnaEkran` o zaman depoya bağlanır.
+- Boş liste mesajının metni "Henüz harcama yok", uygulama başlığı "Harcama Defteri" olur: sonraki işlerin widget testleri bu metinlere dayanır.
+- Paket adı `harcama_defteri`, platformlar `android` ve `ios`: mimari yalnız mobil hedefliyor, masaüstü ve web klasörleri gereksiz.
+
+## İtirazlar
+Yok
+```
+
 ## Plandan sapmalar
-- Yok.
+- Görev 5 Step 1: makinede çalışan köprü sürecini uygulayan ajan durduramadı (izin verilmedi); İlyas'a bırakıldı. Görev 8 başlarken eski süreç zaten çalışmıyordu.
+- Görev 7 sonrası küçük düzeltme (`fix(bridge): roadmap approval check before refseq validation`): plan onaylanmadan `refSeq`'li istek 400 yerine planın istediği `409 "Yol haritası henüz onaylanmadı."` alır.
+- Görev 8 Step 4: istek 1. iş birleşir birleşmez gönderildi; o anda 2. işin `spec`'i başlamıştı, bu yüzden düzeltme 2. işten sonra, 3. ve 4. işten önce koştu.
 
 ## Sorunlar
 - Çözülen: yok.
 - Açık: yok.
 
 ## Ertelenen bulgular
-- Deneme koşularının `init` satırında `additional_directories` dolu geldi (deneme klasörünün üst yolu). Büyük olasılıkla masaüstü uygulamasının oturumundan geçiyor; köprünün kendi başlattığı koşuda Görev 8'de bakılacak.
+- Deneme koşularının `init` satırında `additional_directories` dolu geldi (deneme klasörünün üst yolu). Köprü `init` satırını saklamadığı için Görev 8 koşusunda görülemedi; koşu davranışında bir etkisi gözlenmedi.
 
 - Görev 4 incelemesinden (küçük, kod değişmedi): `Pubspec.Packages` yalnız iki boşluk girintili anahtarları okur (plan böyle; `flutter create` ve `pub add` iki boşluk yazar). `ReviewDocuments` `**Hüküm:**` gibi kalın yazılmış satırı tanımaz; hüküm okunamaz ve iş kapıya gider (güvenli yön). `Markdown.Section` `#1 öncelik` gibi boşluksuz satırı başlık sayar (plan `##Öneri` eşleşsin diye istiyor). `DecisionLog` tarihi işin `UpdatedAt` değerinin kayıtlı ofsetiyle yazar; UTC ise 21:00'den sonraki karar önceki güne düşer.
 
 - Görev 6 incelemesinden: maddenin her ilk geliştirmesinden önce (plan gereği) çalışan `git clean -fdX`, imza dosyaları proje klasöründeyse `android/key.properties`, `*.jks`, `*.keystore` gibi yok sayılan dosyaları da siler; geri alınamaz. Mimar temizliği `.dart_tool/`, `build/` gibi klasörlerle daraltabilir.
 
+- Son (bütün dal) incelemesinden, Görev 8'de tetiklenmeyenler: (1) art arda ikinci kırmızı doğrulamadan sonra proje `failed` kalır; tek çıkış `retry`, o da aynı kodu yeniden doğrular (başarısız işte kapı olmadığı için "düzelt" yok). (2) Eklenti paketi eklenince `flutter pub get` izlenen üretilmiş dosyaları (ör. `generated_plugin_registrant`) değiştirebilir; alan denetimi yalnız `pubspec.lock`'u muaf tutar, düzeltilemeyen bir "alan dışı dosya" nedeni iki boş tura yol açabilir (bu koşuda `sqflite`, `file_picker` eklendi ama olmadı; görevler `android/`, `ios/` yollarını listeliyordu ya da `*` idi). (3) Köprü bir dosyayı yazıp commit'lemeden ölürse ağaç kirli kalır, `retry` elle temizlenene dek `409` döner. (4) Düzeltme turu değişiklik üretmezse işçi dalda kalmak yerine `main`'e döner (zararsız). (5) Çakışmayla düşen birleştirmenin yalnız `retry` yolu var.
+
 ## İlyas'tan beklenen
-- Makinede çalışan eski köprü sürecini durdur (Görev 5 Step 1). Ajanın bu süreci durdurma izni yoktu. Rol dosyaları artık yeni sürümde, ama süreç eski kodla çalışıyor; yeni bir koşu başlamadan önce durdurulmalı. Görev 8 köprüyü yeni kodla başlatacak.
+- K5'in kabulü. Deneme projesi `harcama-defteri` birleşti; `ProjectsRoot` altındaki `harcama-defteri` klasöründe incelenebilir.
+- Köprü şu an uygulayan ajanın oturumundan arka planda çalışıyor (yeni kod, v4 veritabanı). Oturum kapanınca durabilir; kalıcı kullanım için kendin başlat.
+- Telefondaki K4 uygulamasının yeni değerlerle (`plan`/`spec` aşaması, `revised` durumu, `plan` kapısı) çökmeden açıldığını denemedim; K5b'den önce bir kez bakılmalı (A43).
 
 ## Mimara sorular
 - `cupertino_icons`: `flutter create` bu paketi `dependencies` altına ekliyor. `QualityGate`'in paket istisnaları yalnız `flutter`, `flutter_test`, `flutter_localizations`, `flutter_lints`. Denemedeki mimar `cupertino_icons`'ı `## Bağımlılıklar` altına kendisi yazdı (`- \`cupertino_icons\`: \`flutter create\` bunu varsayılan olarak ekliyor…`), bu yüzden sorun çıkmadı. Mimar yazmazsa ilk özellik "Onaylı olmayan paket: cupertino_icons." nedeniyle kendiliğinden birleşmez. İstisna listesine eklemek mi, `mimar-plan.md`'ye bir cümle mi? Plana uydum, kodda istisna eklemeyeceğim. Yanıtlandı: Görev 6 eki, uygulandı.
