@@ -309,6 +309,74 @@ public sealed class ProjectEndpointsTests : IDisposable
     }
 
     [Fact]
+    public async Task Delete_archives_project_hides_it_from_list_and_keeps_it_readable()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client, "deneme");
+        await CreateProject(client, "fatura-takip");
+        await WaitForPhase(client, "awaitingDecision", "deneme");
+        await WaitForPhase(client, "awaitingDecision", "fatura-takip");
+        var eventsBefore = await ReadProjectEvents(client, "deneme", r => IsGate(r, "kapsam"));
+
+        var delete = await client.DeleteAsync("/api/projects/deneme");
+
+        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+        var list = await Json(await client.GetAsync("/api/projects"));
+        Assert.Equal(["fatura-takip"], list.EnumerateArray().Select(p => p.GetProperty("id").GetString()));
+        Assert.Equal(JsonValueKind.Null, list[0].GetProperty("archivedAt").ValueKind);
+        var archivedList = await Json(await client.GetAsync("/api/projects?archived=true"));
+        Assert.Equal(["deneme"], archivedList.EnumerateArray().Select(p => p.GetProperty("id").GetString()));
+
+        var archived = await GetProject(client, "deneme");
+        Assert.Equal(JsonValueKind.String, archived.GetProperty("archivedAt").ValueKind);
+        Assert.Equal(2, archived.GetProperty("jobs").GetArrayLength());
+        var eventsAfter = await ReadProjectEvents(client, "deneme", r => IsGate(r, "kapsam"));
+        Assert.Equal(eventsBefore.Select(r => r.GlobalId), eventsAfter.Select(r => r.GlobalId));
+        Assert.True(Directory.Exists(Path.Combine(ProjectsRoot, "deneme", ".git")), "Proje klasörü yerinde kalmalı.");
+
+        // Zaten arşivli: yine 204. Aynı kimlikle yeni proje açılamaz.
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/projects/deneme")).StatusCode);
+        var again = await PostProject(client, "deneme");
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Equal("Bu kimlikle bir proje zaten var.", await Error(again));
+    }
+
+    [Fact]
+    public async Task Delete_unknown_project_is_404()
+    {
+        var client = _factory.CreateAuthorizedClient();
+
+        var delete = await client.DeleteAsync("/api/projects/yok");
+
+        Assert.Equal(HttpStatusCode.NotFound, delete.StatusCode);
+        Assert.Equal("Proje bulunamadı.", await Error(delete));
+    }
+
+    [Fact]
+    public async Task Delete_project_with_running_job_is_409_and_writes_nothing()
+    {
+        var hold = new TaskCompletionSource();
+        _factory.Runner.HoldAfterFirstLine = hold.Task;
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client);
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (_factory.Runner.Running == 0)
+        {
+            Assert.True(DateTime.UtcNow < deadline, "Koşu başlamadı.");
+            await Task.Delay(20);
+        }
+
+        var delete = await client.DeleteAsync("/api/projects/fatura-takip");
+
+        Assert.Equal(HttpStatusCode.Conflict, delete.StatusCode);
+        Assert.Equal("Projenin süren işi var; önce iptal et.", await Error(delete));
+        Assert.Equal(JsonValueKind.Null, (await GetProject(client)).GetProperty("archivedAt").ValueKind);
+        Assert.Single((await Json(await client.GetAsync("/api/projects"))).EnumerateArray());
+        hold.SetResult();
+        await WaitForPhase(client, "awaitingDecision");
+    }
+
+    [Fact]
     public async Task Rejected_scope_stops_project_and_creates_no_job()
     {
         var client = _factory.CreateAuthorizedClient();

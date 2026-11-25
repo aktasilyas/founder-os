@@ -4,8 +4,8 @@
 Sürüyor.
 
 ## Kaldığı yer
-- Son biten görev: Görev 2 (ret olayları, commit kimliği, kirli ağaçta yeniden deneme), commit `fix(bridge): denial events, bridge commit identity, retry guard`. Görev 1: `a202722`.
-- Sıradaki görev: Görev 3 (projeyi arşivleme).
+- Son biten görev: Görev 3 (projeyi arşivleme), commit `feat(bridge): archive projects`. Görev 1: `a202722`, Görev 2: `3c82344`.
+- Sıradaki görev: Görev 4 (gerçek koşu).
 - Yarım kalan iş: yok.
 
 ## Görev 1 notları
@@ -23,7 +23,15 @@ Sürüyor.
 - Sözleşmesi değişen testler: `GitCliClientTests.With_machine_identity_commits_as_that_identity` → `With_machine_identity_still_commits_and_merges_as_founder_os` (test deposunda yerel `user.name` tanımlıyken commit ve birleştirme yazarı `Founder OS`); `ProjectEndpointsTests.Retry_on_a_dirty_tree_creates_a_job_that_fails_with_the_dirty_tree_message` → `Retry_on_a_dirty_tree_is_refused_and_creates_no_job` (409, iş yok; klasör temizlenince 201).
 - Kırmızı adım bu görevde ayrı gözlenmedi: testler ve kod aynı düzenlemede yazıldı. İlk koşuda iki test kendi hatalarıyla düştü (genel git ayarı testi etkiledi; `checkout -- .` izlenmeyen dosyayı silmedi; aynı saniyedeki commit'lerin sırası) ve düzeltildi. 380 test yeşil.
 
+## Görev 3 notları
+- `Project` kaydına `ArchivedAt` (isteğe bağlı, varsayılan null). `IJobStore`: `ArchiveProjectAsync`, `ListArchivedProjectsAsync`; `ListProjectsAsync` artık yalnız arşivlenmemişleri döner (açılış kurtarması da arşivlileri ilerletmez).
+- Arşivleme tek `UPDATE` ifadesidir: `archived_at = COALESCE(archived_at, now)`, koşul "proje var ve `queued`/`running` işi yok". Denetim ile yazma arasına iş giremez; ikinci arşivleme zamanı değiştirmez.
+- API: `DELETE /api/projects/{id}` (204 / 404 / 409), `GET /api/projects?archived=true`, yanıtlarda `archivedAt`. Arşivli kimlikle `POST` zaten var olan "Bu kimlikle bir proje zaten var." `409`'unu döner.
+- README: uç tablosu ve "Deneme projelerini kaldırma" bölümü.
+- Kırmızı adım: yeni testler önce derleme hatasıyla düştü (arayüz ve yöntemler yoktu); ardından kod yazıldı, 387 test yeşil.
+
 ## Plandan sapmalar
+- Arşivlenmiş projede `CreateNextAsync` iş açmaz (planda yoktu). Neden: kapıda bekleyen ya da düşmüş bir iş arşivlendikten sonra onay/`retry` ile yeniden koşmasın; arşivli projenin `retry`'ı `409 "Bu iş yeniden denenemez."` döner, onay kaydedilir ama zincir ilerlemez.
 - Doğrulama bittikten sonra (geçse de kalsa da) köprü `main`'e döner; inceleme dalı kendisi açar. Neden: başarısız doğrulamadan sonra proje geliştirme dalında kalmasın, `retry` ve sonraki aşamalar `main`'den başlasın.
 - Açılış kurtarması: köprü doğrulamanın ortasında ölürse, geliştirmede olduğu gibi dal değişiklikleri `wip` commit'iyle saklanır ve `main`'e dönülür (planda yoktu; aksi hâlde `pubspec.lock` gibi değişiklikler ağacı kirli bırakıp `retry`'ı düşürürdü).
 - `ProjectScaffolderTests.Repository_is_on_main_with_one_clean_skeleton_commit_and_no_remote` K2b'den önce de kırmızıydı: mimar `a330705`'te `templates/proje/.gitattributes` ekledi, test güncellenmemişti. Beklenen dosya listesine `.gitattributes` eklendi.

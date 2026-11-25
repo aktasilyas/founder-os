@@ -17,6 +17,7 @@ public static class ProjectEndpoints
         projects.MapPost("", CreateAsync);
         projects.MapGet("", ListAsync);
         projects.MapGet("{id}", GetAsync);
+        projects.MapDelete("{id}", ArchiveAsync);
         projects.MapGet("{id}/events", StreamAsync);
     }
 
@@ -105,10 +106,26 @@ public static class ProjectEndpoints
         }
     }
 
-    private static async Task<IResult> ListAsync(IJobStore store, CancellationToken ct)
+    /// <summary>
+    /// Projeyi arşivler: listeden kalkar, kimliği yeniden kullanılamaz; işler, olaylar ve proje klasörü olduğu gibi kalır.
+    /// Zaten arşivliyse yine 204. Koşan ya da sıradaki işi varsa 409.
+    /// </summary>
+    private static async Task<IResult> ArchiveAsync(string id, IJobStore store, CancellationToken ct)
+    {
+        if (await store.GetProjectAsync(id, ct) is null)
+        {
+            return NotFound();
+        }
+        return await store.ArchiveProjectAsync(id, ct)
+            ? Results.NoContent()
+            : Error(StatusCodes.Status409Conflict, ApiMessages.ProjectBusy);
+    }
+
+    /// <summary>Arşivlenmemiş projeler; <c>?archived=true</c> ile yalnız arşivliler.</summary>
+    private static async Task<IResult> ListAsync(bool? archived, IJobStore store, CancellationToken ct)
     {
         var summaries = new List<ProjectSummary>();
-        foreach (var project in await store.ListProjectsAsync(ct))
+        foreach (var project in archived == true ? await store.ListArchivedProjectsAsync(ct) : await store.ListProjectsAsync(ct))
         {
             summaries.Add(ProjectDetail.Of(project, await store.ListAsync(project.Id, ct)).ToSummary());
         }

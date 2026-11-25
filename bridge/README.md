@@ -66,8 +66,9 @@ Proje evresi (`phase`): `working` (bir aşama sırada ya da koşuyor), `awaiting
 |---|---|
 | `GET /api/health` | belirteçsiz; `{"status":"ok"}` |
 | `POST /api/projects` | `{"id","name","idea"}` → `201`, `Location: /api/projects/{id}`; klasörü şablondan kurar, ilk commit'i atar, `research` işini sıraya koyar. `id`: küçük harf, rakam ve `-`, en çok 40 karakter, harf ya da rakamla başlar. `name` en çok 80, `idea` en çok 8000 karakter. Hatalar: `400 {"error":"…"}`; aynı kimlik ya da dolu klasör `409` |
-| `GET /api/projects` | projeler, yeni → eski: `id, name, idea, createdAt, phase, stage, gate, branch` |
-| `GET /api/projects/{id}` | aynı alanlar + `jobs` (eski → yeni); bilinmeyen proje `404` |
+| `GET /api/projects` | arşivlenmemiş projeler, yeni → eski: `id, name, idea, createdAt, archivedAt, phase, stage, gate, branch`; `?archived=true` ile yalnız arşivliler |
+| `GET /api/projects/{id}` | aynı alanlar + `jobs` (eski → yeni); arşivli proje de okunur; bilinmeyen proje `404` |
+| `DELETE /api/projects/{id}` | projeyi arşivler → `204` (zaten arşivliyse de `204`); bilinmeyen proje `404 "Proje bulunamadı."`; koşan ya da sıradaki işi varsa `409 "Projenin süren işi var; önce iptal et."`. Yalnız `archivedAt` yazılır; işler, olaylar ve proje klasörü kalır. Arşivli projenin kimliğiyle yeni proje açılamaz (`409`), zinciri ilerlemez |
 | `GET /api/projects/{id}/events` | SSE, projenin bütün işleri (sonradan açılanlar dahil): `id: <globalId>`, `event: <tür>`, `data: {"jobId","seq","ts","agent","type","text","stage","globalId"}`; `Last-Event-ID` = son görülen `globalId`; 15 sn'de bir `: ping` |
 | `GET /api/jobs?projectId=` | iş listesi, yeni → eski |
 | `GET /api/jobs/{id}` | iş (`result`, `error`, `decisionNote` dahil) |
@@ -148,6 +149,16 @@ Birleştirme kapısında karar vermeden önce testleri kendin de çalıştırabi
 ```powershell
 cd C:\FounderOS\projeler\not-defteri; git status --short; flutter analyze; flutter test; git status --short
 ```
+
+## Deneme projelerini kaldırma
+
+Denemeler için açılan projeyi listeden kaldır (`$B`, `$T` yukarıdaki gibi):
+
+```powershell
+curl.exe -X DELETE "$B/projects/<id>" -H "Authorization: Bearer $T"
+```
+
+Köprü kaydı silmez, yalnız arşivler (olay kaydı silinemez). Proje klasörü `C:\FounderOS\projeler\<id>` olduğu gibi kalır; istersen elle sil. Kimlik bir daha kullanılamaz.
 
 ## Giriş düşerse
 

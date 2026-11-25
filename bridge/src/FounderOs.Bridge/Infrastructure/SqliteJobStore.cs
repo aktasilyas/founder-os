@@ -53,7 +53,27 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
     public async Task<IReadOnlyList<Project>> ListProjectsAsync(CancellationToken ct)
     {
         await using var conn = await OpenAsync(ct);
-        return await QueryProjectsAsync(conn, "ORDER BY created_at DESC, rowid DESC", ct);
+        return await QueryProjectsAsync(conn, "WHERE archived_at IS NULL ORDER BY created_at DESC, rowid DESC", ct);
+    }
+
+    public async Task<IReadOnlyList<Project>> ListArchivedProjectsAsync(CancellationToken ct)
+    {
+        await using var conn = await OpenAsync(ct);
+        return await QueryProjectsAsync(conn, "WHERE archived_at IS NOT NULL ORDER BY created_at DESC, rowid DESC", ct);
+    }
+
+    public async Task<bool> ArchiveProjectAsync(string id, CancellationToken ct)
+    {
+        await using var conn = await OpenAsync(ct);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            UPDATE projects SET archived_at = COALESCE(archived_at, $now)
+            WHERE id = $id
+              AND NOT EXISTS (SELECT 1 FROM jobs WHERE project_id = $id AND status IN ('queued', 'running'))
+            """;
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$now", clock.UtcNow.ToUnixTimeMilliseconds());
+        return await cmd.ExecuteNonQueryAsync(ct) == 1;
     }
 
     public async Task<(Project Project, Job FirstJob)?> CreateProjectAsync(string id, string name, string idea, CancellationToken ct)
@@ -85,7 +105,8 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
                 SELECT l.project_id, l.created_at, l.id
                 FROM jobs a
                 JOIN jobs l ON l.project_id = a.project_id
-                WHERE a.id = $after
+                JOIN projects p ON p.id = a.project_id
+                WHERE a.id = $after AND p.archived_at IS NULL
                 ORDER BY l.created_at DESC, l.rowid DESC
                 LIMIT 1
                 """;
@@ -158,7 +179,7 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
         params (string Name, object Value)[] parameters)
     {
         await using var cmd = conn.CreateCommand();
-        cmd.CommandText = $"SELECT id, name, idea, created_at FROM projects {tail}";
+        cmd.CommandText = $"SELECT id, name, idea, created_at, archived_at FROM projects {tail}";
         foreach (var (name, value) in parameters)
         {
             cmd.Parameters.AddWithValue(name, value);
@@ -167,7 +188,8 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct))
         {
-            list.Add(new Project(r.GetString(0), r.GetString(1), r.GetString(2), FromMs(r.GetInt64(3))));
+            list.Add(new Project(r.GetString(0), r.GetString(1), r.GetString(2), FromMs(r.GetInt64(3)),
+                r.IsDBNull(4) ? null : FromMs(r.GetInt64(4))));
         }
         return list;
     }

@@ -1,6 +1,7 @@
 namespace FounderOs.Bridge.Domain;
 
-public sealed record Project(string Id, string Name, string Idea, DateTimeOffset CreatedAt);
+/// <summary><see cref="ArchivedAt"/> doluysa proje arşivlidir: listede görünmez, zinciri ilerlemez; işleri ve olayları durur.</summary>
+public sealed record Project(string Id, string Name, string Idea, DateTimeOffset CreatedAt, DateTimeOffset? ArchivedAt = null);
 
 public enum ProjectPhase { Working, AwaitingDecision, Stopped, Failed, Merged }
 

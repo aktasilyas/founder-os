@@ -15,14 +15,23 @@ public interface IJobStore
 
     Task<Project?> GetProjectAsync(string id, CancellationToken ct);
 
-    /// <summary>Yeni → eski.</summary>
+    /// <summary>Arşivlenmemiş projeler, yeni → eski.</summary>
     Task<IReadOnlyList<Project>> ListProjectsAsync(CancellationToken ct);
+
+    /// <summary>Arşivlenmiş projeler, yeni → eski.</summary>
+    Task<IReadOnlyList<Project>> ListArchivedProjectsAsync(CancellationToken ct);
+
+    /// <summary>
+    /// Projeyi arşivler (yalnız <c>archived_at</c> yazılır; işler, olaylar ve klasör kalır). Zaten arşivliyse true, zamanı değişmez.
+    /// Proje yoksa ya da koşan veya sıradaki işi varsa false döner ve hiçbir şey yazmaz; denetim ve yazma tek ifadededir.
+    /// </summary>
+    Task<bool> ArchiveProjectAsync(string id, CancellationToken ct);
 
     /// <summary>Projeyi ve ilk (research) işini tek transaction'da yazar; kimlik varsa null.</summary>
     Task<(Project Project, Job FirstJob)?> CreateProjectAsync(string id, string name, string idea, CancellationToken ct);
 
     /// <summary>
-    /// Sonraki işi yalnız <paramref name="after"/> projenin son işiyse ve ardından iş yoksa oluşturur; aksi hâlde null.
+    /// Sonraki işi yalnız <paramref name="after"/> projenin son işiyse, ardından iş yoksa ve proje arşivli değilse oluşturur; aksi hâlde null.
     /// Denetim ve yazma aynı yazma transaction'ındadır.
     /// </summary>
     Task<Job?> CreateNextAsync(Guid after, Stage stage, string input, CancellationToken ct);

@@ -34,6 +34,10 @@ public sealed class SlowReadStore(IJobStore inner, Task gate) : IJobStore
 
     public Task<IReadOnlyList<Project>> ListProjectsAsync(CancellationToken ct) => inner.ListProjectsAsync(ct);
 
+    public Task<IReadOnlyList<Project>> ListArchivedProjectsAsync(CancellationToken ct) => inner.ListArchivedProjectsAsync(ct);
+
+    public Task<bool> ArchiveProjectAsync(string id, CancellationToken ct) => inner.ArchiveProjectAsync(id, ct);
+
     public Task<(Project Project, Job FirstJob)?> CreateProjectAsync(string id, string name, string idea, CancellationToken ct) =>
         inner.CreateProjectAsync(id, name, idea, ct);
 

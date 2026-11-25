@@ -218,6 +218,76 @@ public sealed class SqliteJobStoreTests : IDisposable
         Assert.Null(await store.GetProjectAsync("yok", Ct));
     }
 
+    private static async Task Finish(IJobStore store, Job job)
+    {
+        Assert.NotNull(await store.TryMoveAsync(job.Id, JobStatus.Queued, JobStatus.Running, new JobPatch(), "kopru", EventType.Status, "x", Ct));
+        Assert.NotNull(await store.TryMoveAsync(job.Id, JobStatus.Running, JobStatus.Failed, new JobPatch(Error: "e"), "kopru", EventType.Error, "e", Ct));
+    }
+
+    [Fact]
+    public async Task Archived_project_leaves_the_list_but_is_still_read_with_its_jobs_and_events()
+    {
+        var store = _db.CreateStore();
+        var a = (await store.CreateProjectAsync("a", "A", "1", Ct))!.Value.FirstJob;
+        _db.Clock.UtcNow = _db.Clock.UtcNow.AddSeconds(1);
+        await store.CreateProjectAsync("b", "B", "2", Ct);
+        await Finish(store, a);
+        var eventsBefore = await store.ReadProjectEventsAsync("a", 0, Ct);
+        _db.Clock.UtcNow = _db.Clock.UtcNow.AddSeconds(1);
+        var archivedAt = _db.Clock.UtcNow;
+
+        Assert.True(await store.ArchiveProjectAsync("a", Ct));
+
+        Assert.Equal(["b"], (await store.ListProjectsAsync(Ct)).Select(p => p.Id));
+        var archived = Assert.Single(await store.ListArchivedProjectsAsync(Ct));
+        Assert.Equal(("a", archivedAt), (archived.Id, archived.ArchivedAt));
+        Assert.Equal(archivedAt, (await store.GetProjectAsync("a", Ct))!.ArchivedAt);
+        Assert.Null((await store.GetProjectAsync("b", Ct))!.ArchivedAt);
+        Assert.Single(await store.ListAsync("a", Ct));
+        Assert.Equal(eventsBefore, await store.ReadProjectEventsAsync("a", 0, Ct));
+    }
+
+    [Fact]
+    public async Task Archiving_twice_keeps_the_first_time()
+    {
+        var store = _db.CreateStore();
+        await Finish(store, (await store.CreateProjectAsync("a", "A", "1", Ct))!.Value.FirstJob);
+        var first = _db.Clock.UtcNow;
+        Assert.True(await store.ArchiveProjectAsync("a", Ct));
+        _db.Clock.UtcNow = first.AddMinutes(1);
+
+        Assert.True(await store.ArchiveProjectAsync("a", Ct));
+
+        Assert.Equal(first, (await store.GetProjectAsync("a", Ct))!.ArchivedAt);
+    }
+
+    [Fact]
+    public async Task Project_with_queued_or_running_job_or_unknown_project_is_not_archived()
+    {
+        var store = _db.CreateStore();
+        var job = (await store.CreateProjectAsync("a", "A", "1", Ct))!.Value.FirstJob;
+
+        Assert.False(await store.ArchiveProjectAsync("a", Ct));
+        await store.TryMoveAsync(job.Id, JobStatus.Queued, JobStatus.Running, new JobPatch(), "kopru", EventType.Status, "x", Ct);
+        Assert.False(await store.ArchiveProjectAsync("a", Ct));
+        Assert.False(await store.ArchiveProjectAsync("yok", Ct));
+
+        Assert.Null((await store.GetProjectAsync("a", Ct))!.ArchivedAt);
+        Assert.Single(await store.ListProjectsAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Archived_project_gets_no_next_job()
+    {
+        var store = _db.CreateStore();
+        var job = (await store.CreateProjectAsync("a", "A", "1", Ct))!.Value.FirstJob;
+        await Finish(store, job);
+        Assert.True(await store.ArchiveProjectAsync("a", Ct));
+
+        Assert.Null(await store.CreateNextAsync(job.Id, Stage.Research, "1", Ct));
+        Assert.Single(await store.ListAsync("a", Ct));
+    }
+
     [Fact]
     public async Task Legacy_create_adds_a_project_row_once_and_keeps_an_existing_one()
     {
