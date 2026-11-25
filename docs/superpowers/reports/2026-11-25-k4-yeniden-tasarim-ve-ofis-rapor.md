@@ -76,6 +76,7 @@ Sürüyor.
 - Yeni ölçüler: `AppAvatar.step/feed/decision/team/now` (22/28/32/40/44); `AppTeam` artık `highlights` (6) ve `failureLines` (3), K3'ün akış sütun genişlikleri kalktı. Yeni renk ya da yazı stili yok: ad 20/26 yerine `titleL` (20/28), gövde 13/18 yerine `bodySmall` (13/19), D7 paragraf 13/20 yerine `bodySmall`, başlıklar 15/22 yerine `cardTitle` (15/21), takım durumu 10/12 `nav`.
 - Test desteği: `team_details.dart` belgeleri rol dosyalarının başlıklarıyla (`scopeDoc`, `reviewDoc`, yeni `developDoc`); `project(idea:)`, `job(at:)`, `scopeGateProject(name:, doc:)`, `mergeGateProject(review:)`, `failedProject(name:)`; takıldı hatası D6 metniyle.
 - Silinen test: yok. Yeniden yazılan K3 testleri: "takım kartı dört rolü" (şerit, durum metinleri), "kapsam kapısı" (D4 kartı + "tamamını oku"), "birleştirme kapısı" ve "doğrulama koşulmadı" (D5 etiketleri), "takıldı kartı" (D6; "Yeniden dene" çubukta), "akıştan 401" (yeni başlık), "bağlantı koparsa şerit" (yeni etkinlik cümlesi), "8000 karakter" (fikir de uzun). D10'a taşınan: "akış aşama başlıklarıyla; 200 olay" (tembel liste), "bilinmeyen ajan ve olay türü", "message olayına dokununca İleti", "en alttayken" / "yukarıdayken çip" (yeni → eski sıraya göre "en üstteyken" / "aşağıdayken"). Silinen golden: `P3-calisiyor`, `P3-kapsam-karari`, `P3-birlestirme-karari`, `P3-takildi`, `P3-birlestirildi`, `P4`.
+- İnceleme düzeltmesi (`fix(mobile-ui): keep reading position on all steps and even step rows`): D10'da kullanıcı aşağıdayken yeni olay okunan satırların üstüne eklendiği için içerik kayıyordu; artık kareden önceki `maxScrollExtent` kaydedilir, karenin ardından fark kadar `jumpTo` ile okunan yer korunur (çip yine çıkar). Bütün adım satırları en az 48 yüksek (`TapRow.minHeight`), D10 golden'ı yenilendi. Takım şeridinin ekran okuyucu etiketi l10n'dan (`teamDotPair`: "İnceleyici · Sırada"). Kırmızı: 3 test (`Expected: 52.0 (±1.0) Actual: 90.0`, satır yüksekliği `38 ≠ 48`, etiket bulunamadı); yeşil: 829 test, biçim, analiz (0), denetim, debug APK.
 - Ek testler: D4/D5 başlıksız ve boş belge (Review Focus 1), öneri etiketi üç değer, belgeler kartı, "Projeyi durdur" onayı ve vazgeç, birleştirildi/durduruldu (eylem çubuğu yok), metin ölçeği 2.0 (D3-D6 ve D10), D7 üst bilgi, öneri, hüküm ve stiller.
 
 ## Ekranlar: D çerçevelerinden farklar
@@ -109,7 +110,7 @@ Sürüyor.
 | D7 | Belgedeki `# Kapsam` başlığı ve "Öneri: go" satırı da görünüyor; madde aralığı biraz geniş | Belge olduğu gibi çizilir; Markdown blok aralığı tema `inner` (12) |
 | D7 | Paragraf 13/19, başlık 15/21 | Yeni yazı stili yasak; `bodySmall`, `cardTitle` |
 | D10 | Sağ üstte üç nokta menüsü yok | D-EKRANLAR menü tanımlamıyor; içeriği belirsiz düğme eklenmedi |
-| D10 | Belgeli satırlar (ör. "Kapsamı yazdı") biraz daha yüksek | Dokunulabilir satır en az 48 (§8.1) |
+| D10 | Satırlar görüntüdekinden yüksek (her satır en az 48) | Kartta aralıklar eşit olsun diye bütün satırlar dokunulabilir satır yüksekliğinde (§8.1) |
 | D10 | Adım sayıları 5/3/3 (görüntü 9/6/12) | Golden örneği kendi olaylarını kullanıyor |
 
 ## Plandan sapmalar
@@ -119,6 +120,7 @@ Yok.
 Yok.
 
 ## Ertelenen bulgular
+- Görev 5: D3 "Şu an" kartındaki süre yalnız ekran yeniden çizildiğinde (yeni olay, yeniden okuma) güncellenir; olay gelmeyen uzun bir komutta "4 dk" bir süre öyle kalır. Dakikalık bir zamanlayıcı ile yenilenebilir.
 - Görev 1: düşen `develop` dalında `.gitignore` ile yok sayılan dosyalar (ör. `build/`) retry `main`'e geçince izlenmeyen dosya olarak kalır; yeni geliştirme dalı bunları devralır ve `CommitAllAsync` eski çıktıyı commit'leyebilir. Çözüm: retry öncesi `git clean -fdX` ya da belirli temizlik.
 
 ## İlyas'tan beklenen
@@ -126,4 +128,6 @@ Yok.
 - Geliştiricinin "bekliyor" pozundaki endişeli yüz için yeniden çizim istenip istenmediği.
 
 ## Mimara sorular
-Yok.
+- Belgeler kartının sırası: D4 görüntüsü eski → yeni (Araştırma üstte), D5 görüntüsü yeni → eski. Görev 5'te yeni → eski seçildi; hangisi doğru?
+- D5'te son doğrulama kaldıysa (`verify` failed) doğrulama etiketi ne olmalı? D-EKRANLAR yalnız "Geçti" / "Koşulmadı" diyor; şimdilik mevcut "Testler başarısız" metni `noGo` tonunda.
+- D10 görüntüsünde sağ üstte üç nokta menüsü var ama içeriği tanımlı değil; eklenmedi. Proje menüsünün aynısı mı olmalı?

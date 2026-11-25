@@ -273,6 +273,39 @@ void main() {
     await h.dispose(t);
   });
 
+  testWidgets('aşağıdayken yeni olay okunan satırı yerinden oynatmaz', (
+    t,
+  ) async {
+    final h = await open(t, workingProject(), many(40));
+    final scrollable = find.byType(Scrollable).first;
+    await t.drag(scrollable, const Offset(0, -1200));
+    await t.pumpAndSettle();
+    // Ekranda görünen ilk satır.
+    final visible = [
+      for (var i = 40; i >= 1; i--)
+        if (find.byKey(ValueKey('step-$i')).hitTestable().evaluate().isNotEmpty)
+          i,
+    ];
+    expect(visible, isNotEmpty);
+    final row = find.byKey(ValueKey('step-${visible.first}'));
+    final before = t.getTopLeft(row).dy;
+    h.team.emit(develop(41, 'Bash: komut-41'));
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(row).dy, moreOrLessEquals(before, epsilon: 1));
+    expect(find.text(l.feedNewEvents), findsOneWidget);
+    await h.dispose(t);
+  });
+
+  testWidgets('bir karttaki adım satırları eşit yükseklikte', (t) async {
+    final h = await open(t, workingProject(), sample);
+    double height(int id) => t.getSize(find.byKey(ValueKey('step-$id'))).height;
+    // 5 result (belgeli), 4 tool, 6 kullanıcı kararı: aynı kart.
+    expect(height(5), height(4));
+    expect(height(6), height(4));
+    expect(height(4), greaterThanOrEqualTo(48));
+    await h.dispose(t);
+  });
+
   testWidgets('açılışta gelen geçmiş olaylar çip çıkarmaz', (t) async {
     final h = await open(t, workingProject(), many(3));
     expect(find.text(l.feedNewEvents), findsNothing);

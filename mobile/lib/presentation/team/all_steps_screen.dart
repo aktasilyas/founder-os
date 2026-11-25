@@ -88,8 +88,19 @@ class _AllStepsScreenState extends ConsumerState<AllStepsScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
       });
-    } else if (!_newEvents) {
-      setState(() => _newEvents = true);
+    } else {
+      // Yeni satırlar okunan yerin üstüne eklenir: aradaki fark kadar
+      // kaydırılır, okunan satır ekranda yerinde kalır.
+      final oldMax = _scroll.hasClients
+          ? _scroll.position.maxScrollExtent
+          : 0.0;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scroll.hasClients) return;
+        final p = _scroll.position;
+        final delta = p.maxScrollExtent - oldMax;
+        if (delta > 0) p.jumpTo(p.pixels + delta);
+      });
+      if (!_newEvents) setState(() => _newEvents = true);
     }
   }
 
@@ -319,11 +330,13 @@ class StepRow extends StatelessWidget {
       _ when a.muted => c.textMuted,
       _ => c.textPrimary,
     };
-    // Saydam Material: dokunma izi kartın zemininin üstünde çizilir.
+    // Saydam Material: dokunma izi kartın zemininin üstünde çizilir. Bütün
+    // satırlar en az 48 yüksek: kartta aralıklar eşit kalır.
     return Material(
       type: MaterialType.transparency,
       child: TapRow(
         onTap: onTap,
+        minHeight: AppSpacing.minTouch,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.s),
           child: Row(

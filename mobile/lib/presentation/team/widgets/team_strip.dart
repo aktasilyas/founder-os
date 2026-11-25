@@ -51,7 +51,7 @@ class _Member extends StatelessWidget {
     };
     final name = agentName(l, member.agent);
     return Semantics(
-      label: '$name, $label',
+      label: l.teamDotPair(name, label),
       excludeSemantics: true,
       child: Column(
         children: [

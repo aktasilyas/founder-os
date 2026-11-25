@@ -42,17 +42,21 @@ class DetailCard extends StatelessWidget {
 
 /// Kart içinde dokunulabilir satır: en az 48 yüksek, içerik dikeyde ortalı.
 class TapRow extends StatelessWidget {
-  const TapRow({required this.child, this.onTap, super.key});
+  const TapRow({required this.child, this.onTap, this.minHeight, super.key});
 
   final Widget child;
   final VoidCallback? onTap;
+
+  /// Dokunulmayan satırın da en küçük yüksekliği; verilmezse yalnız
+  /// dokunulabilir satır 48 olur.
+  final double? minHeight;
 
   @override
   Widget build(BuildContext context) {
     final onTap = this.onTap;
     final row = ConstrainedBox(
       constraints: BoxConstraints(
-        minHeight: onTap == null ? 0 : AppSpacing.minTouch,
+        minHeight: minHeight ?? (onTap == null ? 0 : AppSpacing.minTouch),
       ),
       child: Align(
         alignment: Alignment.centerLeft,

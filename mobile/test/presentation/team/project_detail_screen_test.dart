@@ -192,7 +192,12 @@ void main() {
     expect(find.text(l.teamMemberAwaiting), findsOneWidget);
     expect(find.text(l.teamMemberFailed), findsOneWidget);
     expect(find.text(l.teamMemberQueued), findsOneWidget);
-    expect(find.bySemanticsLabel('İnceleyici, Sırada'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        l.teamDotPair(l.teamAgentReviewer, l.teamMemberQueued),
+      ),
+      findsOneWidget,
+    );
     await pumpStrip(const [
       TeamMember(agent: 'arastirmaci', state: MemberState.working),
     ]);
