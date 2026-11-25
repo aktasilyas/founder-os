@@ -9,7 +9,7 @@ Plan: `docs/superpowers/plans/2026-11-25-k2-takim-ve-asamalar.md`
 ## Kaldığı yer
 
 - Görev 1 (koşu yalıtımı, süreç bağlama, geliştirici izinleri). Commit `9402135` `feat(bridge): isolate runs and bind child processes to the bridge`.
-- Son biten: Görev 2 (aşamalar, proje kaydı ve şema v2). Commit: `feat(bridge): stages, projects and schema v2 migration` (bu rapor güncellemesiyle aynı commit).
+- Son biten: Görev 2 (aşamalar, proje kaydı ve şema v2). Commit'ler: `d30bcc9` `feat(bridge): stages, projects and schema v2 migration`; `672079b` `test(bridge): add v1 database fixture` (ilk commit'te `bridge/.gitignore`'daki `*.db` kuralı test verisini dışarıda bırakmıştı; `!tests/FounderOs.Bridge.Tests/Fixtures/*.db` istisnası eklendi); ardından bu rapor güncellemesi.
 - Sıradaki: Görev 3 (git istemcisi ve proje iskeleti).
 - Yarım kalan: yok.
 
