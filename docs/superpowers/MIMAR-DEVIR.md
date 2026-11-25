@@ -61,7 +61,9 @@ Dilim üç kısa plana bölündü: K1 köprü çekirdeği, K2 takım ve aşamala
 - K2'deki mimar kararları: "şef" kapsam aşamasının rolüdür, aşama sırasını ajan değil köprü yönetir (`Pipeline`); bağlam `cikti/*.md` ile taşınır; git işlemlerini köprü yapar; yalıtım `--safe-mode --strict-mcp-config --tools` (belgeden doğrulandı, makinede Görev 1 dener); ret = proje durur (yeniden iş isteme yok, sonraya).
 - K2 bitti (25 Kasım 16:25, `737d4ec`): 6 görev, 343 test, `not-defteri` deneme projesi fikirden `merged`'e 8 dk 31 sn'de geldi (ajan koşusu 4 dk 42 sn), abonelik sınırına takılmadı. Rapor okundu; kod incelenmedi (yalnız yalıtım bayrakları, geliştirici izin kuralları, gizli değer taraması). Code'un 15 sorusunun yanıtları ACIK-KONULAR A29-A33'te; kalanlar "uygun" (yabancı anahtar kalsın, salt-okunur git zararsız, liste özeti yeterli, gövdeli 404 uygun).
 - Mimarın K2 sonrası düzeltmeleri: şablona Flutter `.gitignore` ve `.gitattributes`; `arastirmaci.md`, `sef.md`, `gelistirici.md` rol düzeltmeleri (Code'un önerileri); `bridge/AGENTS.md` kural 10'a `--restricted`.
-- Sıradaki: (1) K2b kısa plan: A29-A33 (köprü). (2) K3 mobil: sözleşme `bridge/README.md` ve K2 raporu "Görev 5 sonuçları". K3'ten önce İlyas'tan: A28 kararı, yeni ekranların tasarım yolu (Figma A17 sınırı), Tailscale (A22).
+- K2b planı yazıldı (25 Kasım 18:10): `docs/superpowers/plans/2026-11-25-k2b-kopru-duzeltmeleri.md` (4 görev: `verify` aşaması, ret olayları + commit kimliği + retry denetimi, arşivleme, gerçek koşu). Komut İlyas'a verildi.
+- İlyas'ın K3 kararları (25 Kasım): yeni ekranlar mevcut tasarım diliyle doğrudan kodda yazılır; sonuç profesyonel durmazsa Figma'ya dönülür. A28 (sınırlar) sorusunu yanlış anladı, yeniden açıklandı, yanıt bekleniyor. Tailscale kurulumu anlatıldı (A22).
+- Sıradaki: K2b raporunu izle; K3 mobil planı (sözleşme `bridge/README.md`; `verify` aşaması ve `archivedAt` dahil).
 - Açık: A12, A17, A22 (Tailscale, İlyas'ta), A28 (eski sınırlar), A29-A33 (K2 bulguları, K2b).
 
 ## Sıradaki (eski, beklemede)
