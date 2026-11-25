@@ -1,0 +1,182 @@
+using System.Text.Json;
+using FounderOs.Bridge.Domain;
+
+namespace FounderOs.Bridge.Application;
+
+public sealed record ParsedLine(
+    string Agent,
+    EventType Type,
+    string Text,
+    string? SessionId = null,
+    bool IsFinal = false,
+    bool IsError = false,
+    string? FullResult = null);
+
+/// <summary>
+/// `claude -p --output-format stream-json` satırlarını olaylara çevirir. Koşu başına bir örnek;
+/// alt ajan eşlemesini tutar. Hiçbir girdi istisna fırlatmaz.
+/// </summary>
+public sealed class StreamJsonParser
+{
+    public const string ChiefAgent = "sef";
+    public const string UnknownSubagent = "alt-ajan";
+    public const int MaxTextLength = 2000;
+    public const int MaxToolLength = 200;
+
+    private static readonly string[] SummaryKeys =
+        ["query", "url", "pattern", "file_path", "path", "command", "description", "prompt"];
+
+    private readonly Dictionary<string, string> _subagents = new(StringComparer.Ordinal);
+
+    public int SkippedLines { get; private set; }
+
+    public IReadOnlyList<ParsedLine> Parse(string line)
+    {
+        if (string.IsNullOrWhiteSpace(line))
+        {
+            SkippedLines++;
+            return [];
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(line);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                SkippedLines++;
+                return [];
+            }
+            return Map(doc.RootElement);
+        }
+        catch (JsonException)
+        {
+            SkippedLines++;
+            return [];
+        }
+    }
+
+    private List<ParsedLine> Map(JsonElement root)
+    {
+        var type = GetString(root, "type");
+        return type switch
+        {
+            "system" => MapSystem(root),
+            "assistant" => MapAssistant(root),
+            "result" => MapResult(root),
+            _ => [],
+        };
+    }
+
+    private static List<ParsedLine> MapSystem(JsonElement root)
+    {
+        if (GetString(root, "subtype") != "init")
+        {
+            return [];
+        }
+        return [new ParsedLine(ChiefAgent, EventType.Status, "Koşu başladı", SessionId: GetString(root, "session_id"))];
+    }
+
+    private List<ParsedLine> MapAssistant(JsonElement root)
+    {
+        if (!root.TryGetProperty("message", out var message) || message.ValueKind != JsonValueKind.Object
+            || !message.TryGetProperty("content", out var content) || content.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+
+        var agent = ResolveAgent(root);
+        var result = new List<ParsedLine>();
+        foreach (var block in content.EnumerateArray())
+        {
+            if (block.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+            switch (GetString(block, "type"))
+            {
+                case "text":
+                    var text = GetString(block, "text");
+                    if (!string.IsNullOrWhiteSpace(text))
+                    {
+                        result.Add(new ParsedLine(agent, EventType.Message, Cut(text, MaxTextLength)));
+                    }
+                    break;
+                case "tool_use":
+                    var name = GetString(block, "name") ?? "araç";
+                    block.TryGetProperty("input", out var input);
+                    RememberSubagent(block, name, input);
+                    var summary = Summarize(input);
+                    var toolText = summary.Length == 0 ? name : $"{name}: {summary}";
+                    result.Add(new ParsedLine(agent, EventType.Tool, Cut(toolText, MaxToolLength)));
+                    break;
+            }
+        }
+        return result;
+    }
+
+    private static List<ParsedLine> MapResult(JsonElement root)
+    {
+        var isError = root.TryGetProperty("is_error", out var e) && e.ValueKind == JsonValueKind.True;
+        var full = GetString(root, "result") ?? "";
+        var text = full.Length == 0 ? (isError ? "Ajan hata bildirdi." : "Koşu bitti.") : Cut(full, MaxTextLength);
+        return
+        [
+            new ParsedLine(ChiefAgent, isError ? EventType.Error : EventType.Result, text,
+                SessionId: GetString(root, "session_id"), IsFinal: true, IsError: isError, FullResult: full),
+        ];
+    }
+
+    private string ResolveAgent(JsonElement root)
+    {
+        var parent = GetString(root, "parent_tool_use_id");
+        if (string.IsNullOrEmpty(parent))
+        {
+            return ChiefAgent;
+        }
+        var direct = GetString(root, "subagent_type");
+        if (!string.IsNullOrWhiteSpace(direct))
+        {
+            return direct;
+        }
+        return _subagents.TryGetValue(parent, out var mapped) ? mapped : UnknownSubagent;
+    }
+
+    private void RememberSubagent(JsonElement block, string toolName, JsonElement input)
+    {
+        if (toolName is not ("Agent" or "Task"))
+        {
+            return;
+        }
+        var id = GetString(block, "id");
+        if (string.IsNullOrEmpty(id))
+        {
+            return;
+        }
+        var name = input.ValueKind == JsonValueKind.Object ? GetString(input, "subagent_type") : null;
+        _subagents[id] = string.IsNullOrWhiteSpace(name) ? UnknownSubagent : name;
+    }
+
+    private static string Summarize(JsonElement input)
+    {
+        string raw;
+        if (input.ValueKind == JsonValueKind.Object)
+        {
+            raw = SummaryKeys.Select(k => GetString(input, k)).FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))
+                ?? input.GetRawText();
+        }
+        else if (input.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
+        {
+            return "";
+        }
+        else
+        {
+            raw = input.GetRawText();
+        }
+        return string.Join(' ', raw.Split((char[])['\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries)).Trim();
+    }
+
+    private static string Cut(string text, int max) => text.Length <= max ? text : string.Concat(text.AsSpan(0, max - 1), "…");
+
+    private static string? GetString(JsonElement obj, string name) =>
+        obj.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+}

@@ -1,0 +1,151 @@
+using FounderOs.Bridge.Application;
+using FounderOs.Bridge.Domain;
+using FounderOs.Bridge.Tests.Support;
+
+namespace FounderOs.Bridge.Tests.Application;
+
+public class StreamJsonParserTests
+{
+    private static List<ParsedLine> ParseAll(string sample, out StreamJsonParser parser)
+    {
+        parser = new StreamJsonParser();
+        var all = new List<ParsedLine>();
+        foreach (var line in Samples.Lines(sample))
+        {
+            all.AddRange(parser.Parse(line));
+        }
+        return all;
+    }
+
+    [Fact]
+    public void Basit_starts_with_status_and_ends_with_turkish_result()
+    {
+        var events = ParseAll("basit", out var parser);
+
+        var first = events[0];
+        Assert.Equal(EventType.Status, first.Type);
+        Assert.Equal("sef", first.Agent);
+        Assert.Equal("Koşu başladı", first.Text);
+        Assert.False(string.IsNullOrEmpty(first.SessionId));
+
+        var last = events[^1];
+        Assert.True(last.IsFinal);
+        Assert.False(last.IsError);
+        Assert.Equal(EventType.Result, last.Type);
+        Assert.NotNull(last.FullResult);
+        Assert.Contains(last.FullResult!, c => "çğıöşüİ".Contains(c));
+        Assert.Contains(events, e => e.Type == EventType.Message);
+        Assert.Equal(0, parser.SkippedLines);
+    }
+
+    [Fact]
+    public void Arac_has_web_tool_events_within_200_chars()
+    {
+        var events = ParseAll("arac", out _);
+
+        var tools = events.Where(e => e.Type == EventType.Tool).ToList();
+        Assert.Contains(tools, e => e.Text.StartsWith("WebSearch:") || e.Text.StartsWith("WebFetch:"));
+        Assert.All(tools, e => Assert.True(e.Text.Length <= 200));
+        Assert.All(tools, e => Assert.DoesNotContain('\n', e.Text));
+    }
+
+    [Fact]
+    public void Alt_ajan_events_are_attributed_to_the_subagent()
+    {
+        var events = ParseAll("alt-ajan", out _);
+
+        Assert.Contains(events, e => e.Agent != "sef");
+        Assert.Contains(events, e => e.Agent == "general-purpose" && e.Type == EventType.Tool);
+        Assert.Equal("sef", events.Single(e => e.IsFinal).Agent);
+    }
+
+    [Fact]
+    public void Arac_subagent_tool_calls_are_attributed_to_web_fetch()
+    {
+        var events = ParseAll("arac", out _);
+
+        Assert.Contains(events, e => e.Agent == "web-fetch" && e.Text.StartsWith("WebFetch:"));
+    }
+
+    [Fact]
+    public void Hata_does_not_throw_and_finishes()
+    {
+        var events = ParseAll("hata", out _);
+
+        Assert.Single(events, e => e.IsFinal);
+    }
+
+    [Fact]
+    public void Login_failure_is_a_final_error()
+    {
+        var events = ParseAll("giris-yok", out _);
+
+        var last = events.Single(e => e.IsFinal);
+        Assert.True(last.IsError);
+        Assert.Equal(EventType.Error, last.Type);
+        Assert.Contains("Failed to authenticate", last.FullResult);
+    }
+
+    [Fact]
+    public void Broken_and_empty_lines_are_skipped_and_counted()
+    {
+        var parser = new StreamJsonParser();
+
+        Assert.Empty(parser.Parse("{bozuk"));
+        Assert.Empty(parser.Parse(""));
+        Assert.Equal(2, parser.SkippedLines);
+    }
+
+    [Fact]
+    public void Unknown_type_produces_nothing_and_is_not_skipped()
+    {
+        var parser = new StreamJsonParser();
+
+        Assert.Empty(parser.Parse("{\"type\":\"gelecek_tur\"}"));
+        Assert.Equal(0, parser.SkippedLines);
+    }
+
+    [Theory]
+    [InlineData("[1,2]")]
+    [InlineData("42")]
+    [InlineData("{\"type\":5}")]
+    [InlineData("{\"type\":\"assistant\"}")]
+    [InlineData("{\"type\":\"assistant\",\"message\":{\"content\":\"metin\"}}")]
+    [InlineData("{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\"}]}}")]
+    [InlineData("{\"type\":\"result\"}")]
+    public void Odd_shapes_never_throw(string line)
+    {
+        var parser = new StreamJsonParser();
+
+        var ex = Record.Exception(() => parser.Parse(line));
+
+        Assert.Null(ex);
+    }
+
+    [Fact]
+    public void Long_text_is_cut_to_2000()
+    {
+        var parser = new StreamJsonParser();
+        var text = new string('ş', 5000);
+        var line = "{\"type\":\"assistant\",\"parent_tool_use_id\":null,\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"" + text + "\"}]}}";
+
+        var e = Assert.Single(parser.Parse(line));
+
+        Assert.Equal(EventType.Message, e.Type);
+        Assert.Equal(2000, e.Text.Length);
+        Assert.EndsWith("…", e.Text);
+    }
+
+    [Fact]
+    public void Subagent_without_name_falls_back_to_mapping_then_default()
+    {
+        var parser = new StreamJsonParser();
+        parser.Parse("{\"type\":\"assistant\",\"parent_tool_use_id\":null,\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Agent\",\"input\":{\"subagent_type\":\"arastirmaci\",\"description\":\"d\"}}]}}");
+
+        var mapped = Assert.Single(parser.Parse("{\"type\":\"assistant\",\"parent_tool_use_id\":\"t1\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"merhaba\"}]}}"));
+        var unknown = Assert.Single(parser.Parse("{\"type\":\"assistant\",\"parent_tool_use_id\":\"t9\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"merhaba\"}]}}"));
+
+        Assert.Equal("arastirmaci", mapped.Agent);
+        Assert.Equal("alt-ajan", unknown.Agent);
+    }
+}
