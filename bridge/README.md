@@ -15,7 +15,7 @@ Windows bilgisayarda çalışan küçük bir .NET servisi. Bir fikirden proje a�
 |---|---|---|---|
 | `Bridge__Token` | evet | — | En az 32 karakter. İstekler `Authorization: Bearer <değer>` taşır. Repoya ve günlüklere yazılmaz. |
 | `Bridge__ProjectsRoot` | evet | — | Proje klasörlerinin kökü, ör. `C:\FounderOS\projeler`. Her proje `<kök>\<projectId>` içinde bir git deposudur. |
-| `Bridge__DbPath` | hayır | `%LOCALAPPDATA%\FounderOS\bridge.db` | SQLite dosyası. K1'in (v1) dosyası ilk açılışta v2'ye geçer; eski işler ve olaylar korunur. |
+| `Bridge__DbPath` | hayır | `%LOCALAPPDATA%\FounderOS\bridge.db` | SQLite dosyası. Eski dosya (K1: v1, K2: v2) ilk açılışta v3'e geçer; eski işler ve olaylar korunur. |
 | `Bridge__ClaudePath` | hayır | `claude` | PATH'te `claude.exe`, sonra `claude.cmd` aranır; npm sarmalayıcısıysa yanındaki `claude.exe` kullanılır. |
 | `Bridge__Urls` | hayır | `http://127.0.0.1:5080` | Birden çok adres `;` ile. |
 | `Bridge__RolesDir` | hayır | repo içindeki `bridge/roles` | Beş rol dosyası (`degismez-kurallar.md`, `arastirmaci.md`, `sef.md`, `gelistirici.md`, `inceleyici.md`) buradan okunur. |

@@ -115,7 +115,15 @@ public sealed class JobWorker(
             var branch = job.Stage == Stage.Develop ? BranchName(job) : await DevelopBranchAsync(job.ProjectId);
             if (branch is not null && await git.CurrentBranchAsync(workDir, None) == branch)
             {
-                await SaveWipAsync(workDir, branch);
+                if (job.Stage == Stage.Develop)
+                {
+                    await SaveWipAsync(workDir, branch);
+                }
+                else
+                {
+                    // Doğrulama dalda kalır (bkz. VerifyAsync); yalnız komutların bıraktığı değişiklikler commit edilir.
+                    await git.CommitAllAsync(workDir, VerifyCommitMessage, None);
+                }
             }
         }
         catch (GitException ex)
@@ -300,7 +308,9 @@ public sealed class JobWorker(
 
     /// <summary>
     /// Doğrulama: ajan yok. Geliştirme dalında sabit komutları koşar, her komut için bir olay yazar, raporu dalda commit eder
-    /// (komutların değiştirdiği izlenen dosyalar da bu commit'e girer) ve `main`'e döner. Başarısız komutta iş Failed olur.
+    /// (komutların değiştirdiği izlenen dosyalar da bu commit'e girer) ve dalda kalır. `main`'e dönülmez: geliştiricinin dalda
+    /// eklediği `.gitignore` dosyalarının yok saydığı üretilmiş dosyalar (`flutter pub get` çıktıları) `main`'de izlenmeyen
+    /// dosya olur ve sonraki aşamanın temizlik denetimini düşürür. Başarısız komutta iş Failed olur.
     /// </summary>
     private async Task VerifyAsync(Job job, StageProfile profile, string workDir, CancellationToken runToken, CancellationToken stoppingToken)
     {
@@ -347,7 +357,7 @@ public sealed class JobWorker(
         }
     }
 
-    /// <summary>Raporu (varsa) yazar, daldaki bütün değişiklikleri commit eder ve `main`'e döner.</summary>
+    /// <summary>Raporu (varsa) yazar ve daldaki bütün değişiklikleri commit eder; dal değişmez.</summary>
     private async Task SaveVerifyAsync(string workDir, (string Path, string Text)? output)
     {
         if (output is { } o)
@@ -355,7 +365,6 @@ public sealed class JobWorker(
             await WriteOutputAsync(workDir, o.Path, o.Text);
         }
         await git.CommitAllAsync(workDir, VerifyCommitMessage, None);
-        await git.CheckoutAsync(workDir, MainBranch, None);
     }
 
     private async Task PublishAsync(Guid jobId, EventType type, string text) =>

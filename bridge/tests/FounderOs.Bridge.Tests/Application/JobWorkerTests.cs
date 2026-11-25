@@ -494,7 +494,7 @@ public sealed class JobWorkerTests : IDisposable
             Assert.Equal(ProjectPhase.Failed, ProjectPhases.Of((await _store.ListAsync("sayac", Ct))[0]));
             var events = await _store.ReadEventsAsync(verify.Id, 0, Ct);
             Assert.Contains(events, e => e.Type == EventType.Tool && e.Text == "flutter test: başarısız (çıkış 1)");
-            Assert.Equal("main", await git.CurrentBranchAsync(dir, Ct));
+            Assert.StartsWith("ozellik/", await git.CurrentBranchAsync(dir, Ct));
             Assert.True(await git.IsCleanAsync(dir, Ct));
 
             // Yeniden deneme aynı aşamayı (verify) açar; testler artık geçiyor.
@@ -503,6 +503,45 @@ public sealed class JobWorkerTests : IDisposable
             _queue.Enqueue(retried.Id);
             await WaitForLatest("sayac", Is(Stage.Review, JobStatus.WaitingGate));
             Assert.Equal(JobStatus.Done, (await _store.GetAsync(retried.Id, Ct))!.Status);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Files_ignored_only_on_the_branch_do_not_block_review()
+    {
+        // K2b gerçek koşusu: geliştirici `android/.gitignore` ekledi; `flutter pub get` yalnız o dalda yok sayılan dosyalar üretti.
+        var git = new GitCliClient();
+        _runner.Lines = Samples.Lines("basit");
+        _runner.Script = spec => FakeAgentRunner.RoleOf(spec) == "gelistirici.md"
+            ? new RunScript(Act: dir =>
+            {
+                File.WriteAllText(Path.Combine(dir, "pubspec.yaml"), "name: deneme\n");
+                Directory.CreateDirectory(Path.Combine(dir, "android"));
+                File.WriteAllText(Path.Combine(dir, "android", ".gitignore"), "local.properties\n");
+            })
+            : null;
+        _commands.Handler = (dir, command) =>
+        {
+            if (command == "flutter pub get")
+            {
+                File.WriteAllText(Path.Combine(dir, "android", "local.properties"), "sdk.dir=x\n");
+            }
+            return new CommandResult(0, "");
+        };
+        var worker = CreateWorker(git);
+        await worker.StartAsync(Ct);
+        try
+        {
+            var develop = await RunThroughDevelop("sayac", git);
+            await WaitForLatest("sayac", Is(Stage.Review, JobStatus.WaitingGate));
+
+            var dir = Dir("sayac");
+            Assert.Equal(BranchOf(develop), await git.CurrentBranchAsync(dir, Ct));
+            Assert.True(await git.IsCleanAsync(dir, Ct));
         }
         finally
         {
