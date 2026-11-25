@@ -33,7 +33,24 @@ Dosya "Founder OS — Mobil", fileKey `mKBkVjVj1L3Snc8WACw0YW`, sayfa `Mobil v1`
 
 M2 bitti ve telefona kuruldu, ama İlyas akışı yanlış buldu: araştırmayı sistem yapmıyor, kullanıcı ajanla uygulama arasında kopyala-yapıştır taşıyor. Yeni hedef: telefon kumanda masası; fikir verilince uzman ajanlardan oluşan ekip işi devralır, İlyas kimin ne yaptığını tek ekranda (ofis simülasyonu gibi) izler ve yalnız karar noktalarında onay verir. Kapsam: sıfırdan yayına, sonra sosyal medya ve video. Ajanlar şimdilik İlyas'ın bilgisayarında (Claude Code, abonelik), ileride bulut. "Veri yalnızca cihazda, internet yok" kuralı kalkacak. Ajan takımı için ayrıntılı araştırma başlatıldı (25 Kasım); rapor gelince kısa tasarım yazılır, İlyas onaylamadan Code'a görev verilmez. M3/M4 planları ve aşağıdaki "Sıradaki" listesi bu karara kadar beklemede. Geliştirme süreci de hafifletilecek (kısa planlar, önce uçtan uca ince dilim).
 
-## Sıradaki
+## Ajan takımı: kararlar (25 Kasım)
+
+Araştırma raporu geldi (sohbette; özet: az ajanla başla, olay akışı önce, ofis görünümü sonra; ilham videosu Selma Kocabıyık "Şirketimde 13 Ajan Var", depolar `selmakcby/a-sirketi`, `selmakcby/ajan-ofisi`, Windows çatalı `sarp07/Ajan-Ofisi`). Rapordaki araç ve fiyat bilgileri doğrulanmadı; kurarken İlyas'ın makinesinde denenecek.
+
+İlyas'ın yanıtları: bilgisayar Windows, gün içinde açık kalabilir; Claude Max planı; köprü servisi .NET ile yazılacak.
+
+İlk dilim (hedef bir hafta), İlyas'a anlatıldı, bir sayfalık tasarımı HENÜZ YAZILMADI:
+- Bilgisayarda .NET köprü servisi: telefondan gelen işi kuyruğa alır, `claude -p` ile koşu başlatır, Claude Code hook olaylarını toplar, durumu SSE ile telefona akıtır. Erişim yalnız Tailscale üzerinden.
+- Takım: şef + araştırmacı, geliştirici, inceleyici (salt okunur). Değişmez kurallar dosyası, rol dosyaları, yeni proje için otomatik klasör iskeleti (şablon depo).
+- Founder OS'a: Projeler ekranı, canlı akış, onay düğmeleri. "Ajana ver / panodan yapıştır" akışının yerini köprü alır. Eski M3/M4 planları iptal. "İnternet yok" kuralı kalkar.
+- Bitti ölçütü: telefondan fikri onayla → araştırma ve kapsam kendiliğinden gelir → onayla → küçük özellik yazılır → inceleme raporu → telefondan birleştir. Kopyala-yapıştır yok.
+- İnsan kapıları: go/kapsam, tasarım yönü, birleştirme, mağaza, her dış yayın, harcama.
+- Sonraki dilimler: tasarımcı ajan (ilhamı İlyas link ve ekran görüntüsüyle verir; Dribbble kazınmaz) ve ofis görünümü; mağaza yayını; sosyal medya ve video.
+- Süreç hafif: bir sayfalık tasarım, kısa plan, önce uçtan uca ince dilim.
+
+Yeni oturumun ilk işi: bu dilimin bir sayfalık tasarımını yazıp İlyas'a onaylatmak; onaydan önce Code'a görev yok.
+
+## Sıradaki (eski, beklemede)
 
 1. M2 raporunu izle; golden'ları `docs/flutter/ekranlar/` PNG'leriyle karşılaştır. M2 telefonda gerçek bir fikirle uçtan uca geçmeden bitmez.
 2. M3 planından önce `web-saas.v1` ve `mobile-app.v1` şablon taslakları (A16).
