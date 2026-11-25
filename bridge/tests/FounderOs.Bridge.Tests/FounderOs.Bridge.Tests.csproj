@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <Content Include="..\..\spike\samples\*.jsonl" Link="samples\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\roles\*.md" Link="roles\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

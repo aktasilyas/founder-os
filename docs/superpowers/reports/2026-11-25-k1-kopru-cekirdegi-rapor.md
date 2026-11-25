@@ -4,12 +4,12 @@ Plan: `docs/superpowers/plans/2026-11-25-k1-kopru-cekirdegi.md`
 
 ## Durum
 
-**Sürüyor** — Görev 1–4 bitti.
+**Sürüyor** — Görev 1–5 bitti.
 
 ## Kaldığı yer
 
-- Son biten: Görev 4 (SQLite deposu ve olay dağıtıcı). Commit: `feat(bridge): sqlite job store and event hub`. Önceki: Görev 3 `a4c3bf1`, Görev 2 `8460e15`, Görev 1 `ee14f95`.
-- Sıradaki: Görev 5 (koşucu ve iş işçisi).
+- Son biten: Görev 5 (koşucu ve iş işçisi). Commit: `feat(bridge): claude runner and single-slot job worker`. Önceki: Görev 4 `3d32b93`, Görev 3 `a4c3bf1`, Görev 2 `8460e15`, Görev 1 `ee14f95`.
+- Sıradaki: Görev 6 (API, SSE ve belirteç).
 - Yarım kalan: yok.
 
 ## Plandan sapmalar
@@ -21,6 +21,17 @@ Plan: `docs/superpowers/plans/2026-11-25-k1-kopru-cekirdegi.md`
 - Görev 3: alt ajan adı önce satırdaki `subagent_type` alanından, yoksa `Agent`/`Task` `tool_use.id` eşlemesinden, o da yoksa `alt-ajan` olarak okunuyor (örnekler alanı doğrudan taşıdığı için). `thinking` blokları ve boş `text` olay üretmiyor. Araç özeti girdideki `query`, `url`, `pattern`, `file_path`, `path`, `command`, `description`, `prompt` alanlarından ilk dolu olan; hiçbiri yoksa ham JSON. Sonuç satırında `result` boşsa olay metni "Koşu bitti." / "Ajan hata bildirdi.". Planın testlerine ek: `giris-yok` örneği `Error` + `IsFinal`, tuhaf biçimli satırlar istisna atmaz, eşleme/varsayılan alt ajan adı.
 - Görev 4: saklanan enum metinleri camelCase (`queued`, `waitingGate`, `research`, `status`…; API ile aynı), dönüşüm `Domain/Names.cs`. `TryMoveAsync` izinsiz geçişte (`JobTransitions.CanMove` yanlış) `InvalidOperationException` fırlatır; durum eşleşmezse plandaki gibi `null`. `CreateAsync` olayının ajanı `kopru`. Veritabanı WAL kipinde. `EventHub`'a testler için `SubscriberCount(jobId)` eklendi; kanal bir olayı atlayarak getirirse aradakiler depodan tamamlanır (ek güvence). `ListByStatusAsync` eski → yeni sıralar (açılışta kuyruğa sırayla girmesi için).
 - Paket: `Microsoft.Data.Sqlite` 8.0.11 (onaylı listede; MIT; SQLite deposu için).
+- Görev 5:
+  - `ClaudeCliRunner` ortamdan iki `ANTHROPIC_*` değişkeni yerine bütün `ANTHROPIC_*`, `CLAUDE_CODE_*` ve `CLAUDECODE` değişkenlerini çıkarır (Görev 1'deki neden: köprü bir Claude oturumunun içinden başlatılırsa ana oturumun `ANTHROPIC_BASE_URL` gibi değişkenleri çocuk koşuyu bozar).
+  - `Bridge__ClaudePath` varsayılanı `claude`: PATH'te önce `claude.exe`, sonra `claude.cmd` aranır; npm `claude.cmd` bulunursa yanındaki `node_modules\@anthropic-ai\claude-codein\claude.exe` doğrudan başlatılır.
+  - İstem = fikir metninin kendisi (ek sarmalama yok); rol talimatları sistem istemi dosyasında. Sistem istemi dosyası koşudan sonra silinir.
+  - Çıkış kodu 0 değil ama sonuç satırı hatasızsa: "Koşu hata koduyla bitti (çıkış kodu N)." (planda bu durum tanımlı değildi). `is_error` sonucu çıkış kodu 0 olsa da `Failed`.
+  - Koşu başlatılamazsa (ör. `claude` bulunamadı): `Failed`, "Koşu başlatılamadı: <istisna iletisi>".
+  - Köprü kapanırken koşan iş `Running` bırakılır (süreç ağacı öldürülür); açılış kurtarması onu "Köprü yeniden başladı, koşu yarıda kaldı." ile `Failed` yapar.
+  - `SessionId` işe koşu bitiminde (kapı, hata ya da iptal geçişiyle aynı transaction'da) yazılır; koşu sürerken ayrı bir yazma yok.
+  - `JobQueue`'ya işçinin kullandığı `BeginRun`/`EndRun`/`DequeueAsync` (internal) eklendi. İşçi geçersiz `projectId`'yi ve `ProjectsRoot` dışına çıkan yolu ikinci kez denetler ("Proje kimliği geçersiz.").
+  - `BridgeOptions`'a `TempDir` ve `RunTimeout` (30 dk) eklendi; `Validate()` Görev 6'da kullanılacak. `RolesDir` varsayılanı: çalışan dosyadan yukarı doğru `roles/degismez-kurallar.md` taşıyan ilk klasör (repo içindeki `bridge/roles`).
+- Görev 5 Step 4 (elle, `dotnet test` dışında): `ClaudeCliRunner` scratchpad'deki atılabilir bir konsoldan, rol dosyalarıyla ve "İki cümleyle Ankara'yı anlat." istemiyle çalıştırıldı: çıkış 0, `Status` 3090 ms'de, `Message` 6548 ms'de, `Result` 6585 ms'de geldi (akış canlı), atlanan satır 0, stderr boş, Türkçe karakterler doğru. Bu, ajanın masaüstü uygulamasındaki oturumunun içinden başlatıldı; ortam temizliği sayesinde çocuk süreç kendi abonelik girişini kullandı.
 
 ## Sorunlar
 
