@@ -115,6 +115,7 @@ public sealed partial class JobWorkerTests
             var texts = await ProjectTexts("not-defteri");
             Assert.Contains("Not ekleme ana dala birleştirildi.", texts);
             Assert.Contains("Not silme ana dala birleştirildi.", texts);
+            Assert.Equal(2, texts.Count(t => t == JobWorker.QualityPassedMessage));
 
             var dir = Dir("not-defteri");
             Assert.Equal("main", await git.CurrentBranchAsync(dir, Ct));
@@ -219,6 +220,7 @@ public sealed partial class JobWorkerTests
             Assert.DoesNotContain(jobs, j => j.Stage == Stage.Merge);
             var develops = Oldest(jobs, Stage.Develop);
             Assert.Equal([JobReason.Initial, JobReason.ReviewFix, JobReason.ReviewFix], develops.Select(d => d.Reason));
+            Assert.Equal(2, (await ProjectTexts("not-defteri")).Count(t => t == JobWorker.QualityFixMessage));
             Assert.Equal([null, null, "opus"], develops.Select(d => d.Model));
             Assert.Equal(["sonnet", "sonnet", "opus"], DeveloperRuns().Select(s => s.Model));
             Assert.All(develops, d => Assert.Equal(develops[0].Branch, d.Branch));
@@ -344,6 +346,41 @@ public sealed partial class JobWorkerTests
             Assert.Contains("Görev tanımı dışında değişen dosya: android/x.txt", first.Quality!.Issues);
             Assert.True(first.Quality.Fixable);
             Assert.Empty(_git.Merges);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Developer_cannot_loosen_its_own_gate_by_editing_the_task_or_architecture_on_the_branch()
+    {
+        var team = new Team
+        {
+            Pubspec = "name: deneme\ndependencies:\n  uuid: ^4.0.0\n",
+            Extra = dir =>
+            {
+                Directory.CreateDirectory(Path.Combine(dir, "android"));
+                File.WriteAllText(Path.Combine(dir, "android", "x.txt"), "x\n");
+                var task = Path.Combine(dir, "cikti", "ozellikler", "01-not-ekleme", "gorev.md");
+                File.WriteAllText(task, File.ReadAllText(task).Replace("- `lib/`", "- `lib/`\n- `android/`"));
+                var architecture = Path.Combine(dir, "cikti", "mimari.md");
+                File.WriteAllText(architecture, File.ReadAllText(architecture).Replace("## Bağımlılıklar\nYok", "## Bağımlılıklar\n- `uuid`: kimlik"));
+            },
+        };
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team);
+            await WaitForLatest("not-defteri", Is(Stage.Review, JobStatus.WaitingGate));
+
+            var jobs = await _store.ListAsync("not-defteri", Ct);
+            Assert.DoesNotContain(jobs, j => j.Stage == Stage.Merge);
+            var first = Oldest(jobs, Stage.Review)[0];
+            Assert.Contains("Görev tanımı dışında değişen dosya: android/x.txt", first.Quality!.Issues);
+            Assert.Contains("Onaylı olmayan paket: uuid.", first.Quality.Issues);
         }
         finally
         {

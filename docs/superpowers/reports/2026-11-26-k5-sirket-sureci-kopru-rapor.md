@@ -1,11 +1,11 @@
 # K5 şirket süreci (köprü) — rapor
 
 ## Durum
-Sürüyor. Görev 1-5 bitti.
+Sürüyor. Görev 1-6 bitti.
 
 ## Kaldığı yer
-- Son biten görev: Görev 5 (`feat(bridge): plan and spec stages, revise decision`, `fix(bridge): reject revise on legacy gates`).
-- Sıradaki görev: Görev 6 (özellik döngüsü, düzeltme turları, kendiliğinden birleştirme), mimarın ekiyle başlar.
+- Son biten görev: Görev 6 (`feat(bridge): base pubspec and local dates in quality gate and decision log`, `feat(bridge): feature loop with fix rounds and automatic merge`, `fix(bridge): quality gate reads task and architecture from main`).
+- Sıradaki görev: Görev 7 (API).
 - Yarım kalan iş: yok.
 
 ## Görev notları
@@ -54,6 +54,8 @@ Sürüyor. Görev 1-5 bitti.
 - Senaryolar (a)-(j) `JobWorkerFeatureLoopTests.cs`'te (`JobWorkerTests` partial); (a) gerçek git ile. Görev 5 inceleme notu (a) senaryo (c) ile sabitlendi: üçüncü başarısız inceleme kapıya gider, dördüncü geliştirme açılmaz.
 - Sözleşmesi değişen testler (silinmedi): `GitCliClientTests` (`DiffAsync` çağrılarına `null`), `ProjectEndpointsTests` (tek maddelik görev artık `Dokunulacak yerler` ve bildirilmiş `uuid` taşır, inceleyici "birleştirilebilir" der; iş eşikte yeni paket nedeniyle birleştirme kapısına gelir; birleştirme iletisi `merge: İlk ekran`, olay `İlk ekran ana dala birleştirildi.`, rapor `cikti/ozellikler/01-ilk-ekran/dogrulama.md`), `JobWorkerTests` sınıfı `partial` oldu.
 - Kararlar: (1) Kapatılmış test kuralı eski (K4) doğrulamaya da uygulanır (Verifier ortak). (2) İnceleme `Done` olayları: "Kalite eşiği geçti." / "Kalite eşiği geçilemedi; düzeltme turu açılıyor.". (3) Maddesi olan her iş (yalnız `spec` değil) maddesi yoksa "Yol haritasında bu iş bulunamadı." ile düşer. (4) `ReadAtMergeBaseAsync` planın arayüz listesinde yoktu; eki uygulamak için eklendi.
+- Kapatılmış test kuralı eski (K4) projelerin doğrulamasına da uygulanır: daha sıkı, güvenli yön.
+- İnceleme düzeltmesi: eşik `gorev.md` ve `cikti/mimari.md`'yi daldan değil, dalın ayrıldığı `main` commit'inden okur (`ReadAtMergeBaseAsync`). `cikti/` farka girmediği için geliştirici dalda görev alanını ya da onaylı paketleri genişletip kendi eşiğini gevşetebiliyordu; test: dalda `gorev.md`'ye `android/` ve `mimari.md`'ye `uuid` eklenince inceleme yine neden 4 ve 5'i verir, kendiliğinden birleşmez. Ayrıca incelemenin dalı `BranchOfAsync` ile alınır; eşik olay metinleri sabitlere taşındı.
 
 ## Plandan sapmalar
 - Yok.
@@ -66,6 +68,8 @@ Sürüyor. Görev 1-5 bitti.
 - Deneme koşularının `init` satırında `additional_directories` dolu geldi (deneme klasörünün üst yolu). Büyük olasılıkla masaüstü uygulamasının oturumundan geçiyor; köprünün kendi başlattığı koşuda Görev 8'de bakılacak.
 
 - Görev 4 incelemesinden (küçük, kod değişmedi): `Pubspec.Packages` yalnız iki boşluk girintili anahtarları okur (plan böyle; `flutter create` ve `pub add` iki boşluk yazar). `ReviewDocuments` `**Hüküm:**` gibi kalın yazılmış satırı tanımaz; hüküm okunamaz ve iş kapıya gider (güvenli yön). `Markdown.Section` `#1 öncelik` gibi boşluksuz satırı başlık sayar (plan `##Öneri` eşleşsin diye istiyor). `DecisionLog` tarihi işin `UpdatedAt` değerinin kayıtlı ofsetiyle yazar; UTC ise 21:00'den sonraki karar önceki güne düşer.
+
+- Görev 6 incelemesinden: maddenin her ilk geliştirmesinden önce (plan gereği) çalışan `git clean -fdX`, imza dosyaları proje klasöründeyse `android/key.properties`, `*.jks`, `*.keystore` gibi yok sayılan dosyaları da siler; geri alınamaz. Mimar temizliği `.dart_tool/`, `build/` gibi klasörlerle daraltabilir.
 
 ## İlyas'tan beklenen
 - Makinede çalışan eski köprü sürecini durdur (Görev 5 Step 1). Ajanın bu süreci durdurma izni yoktu. Rol dosyaları artık yeni sürümde, ama süreç eski kodla çalışıyor; yeni bir koşu başlamadan önce durdurulmalı. Görev 8 köprüyü yeni kodla başlatacak.

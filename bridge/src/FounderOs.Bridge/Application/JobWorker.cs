@@ -48,6 +48,8 @@ public sealed class JobWorker(
     public const string DecisionLogFile = "cikti/kararlar.md";
     public const string PlanCommitMessage = "docs: plan";
     public const string ReviewFormatMessage = "İnceleme beklenen biçimde değil: hüküm satırı yok.";
+    public const string QualityPassedMessage = "Kalite eşiği geçti.";
+    public const string QualityFixMessage = "Kalite eşiği geçilemedi; düzeltme turu açılıyor.";
     private const string TaskHeading = "# Görev";
 
     /// <summary>Köprünün belgeleri; maddesi olan işin farkına ve dosya alanı denetimine girmez.</summary>
@@ -386,7 +388,8 @@ public sealed class JobWorker(
             return;
         }
         var folder = Features.Folder(feature);
-        var branch = BranchName(job);
+        // İnceleme koşusu bu dala geçmişti (RunStageAsync); boş olamaz.
+        var branch = await BranchOfAsync(job) ?? BranchName(job);
         await WriteOutputAsync(workDir, $"{folder}/{ReviewFile}", review);
         await git.CommitAllAsync(workDir, OutputCommitMessage(Stage.Review), None);
 
@@ -395,8 +398,10 @@ public sealed class JobWorker(
         var input = new QualityInput(
             VerifyRan: lastVerify is { Status: JobStatus.Done, Result: { } report } && !report.Contains(Verifier.NotDefinedMessage, StringComparison.Ordinal),
             Review: review,
-            Task: ReadOutput(workDir, $"{folder}/{StageProfiles.Of(Stage.Spec).OutputFile}") ?? "",
-            Architecture: ReadOutput(workDir, ArchitectureFile) ?? "",
+            // Görev tanımı ve mimari `main`'de (dalın ayrıldığı commit) okunur: `cikti/` farka girmediği için geliştiricinin dalda
+            // yaptığı değişiklik (alanı ya da onaylı paketleri genişletmek) kendi eşiğini gevşetemez.
+            Task: await git.ReadAtMergeBaseAsync(workDir, MainBranch, branch, $"{folder}/{StageProfiles.Of(Stage.Spec).OutputFile}", None) ?? "",
+            Architecture: await git.ReadAtMergeBaseAsync(workDir, MainBranch, branch, ArchitectureFile, None) ?? "",
             ChangedFiles: await git.ChangedFilesAsync(workDir, MainBranch, branch, OutputDir, None),
             Pubspec: ReadOutput(workDir, PubspecFile),
             BasePubspec: await git.ReadAtMergeBaseAsync(workDir, MainBranch, branch, PubspecFile, None));
@@ -409,7 +414,7 @@ public sealed class JobWorker(
             await MoveAsync(job.Id, JobStatus.Running, JobStatus.WaitingGate, patch, EventType.Gate, StageProfiles.Of(Stage.Review).Gate!);
             return;
         }
-        var text = outcome == ReviewOutcome.AutoMerge ? "Kalite eşiği geçti." : "Kalite eşiği geçilemedi; düzeltme turu açılıyor.";
+        var text = outcome == ReviewOutcome.AutoMerge ? QualityPassedMessage : QualityFixMessage;
         if (await MoveAsync(job.Id, JobStatus.Running, JobStatus.Done, patch, EventType.Status, text) is not null)
         {
             await AdvanceAsync(job.ProjectId);
