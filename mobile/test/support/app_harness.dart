@@ -9,8 +9,10 @@ import 'package:founder_os/presentation/brief/agent_bridge.dart';
 import 'package:founder_os/presentation/brief/brief_providers.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
+import 'package:founder_os/presentation/team/team_providers.dart';
 
 import 'fake_agent_bridge.dart';
+import 'fake_team.dart';
 import 'fixed_clock.dart';
 import 'test_database.dart';
 
@@ -35,6 +37,8 @@ class AppHarness {
   late final DriftIdeaRepository repo;
   late final DriftBriefRepository briefs;
   final FakeAgentBridge bridge = FakeAgentBridge();
+  final FakeTeamGateway team = FakeTeamGateway();
+  final MemorySettingsStore settings = MemorySettingsStore();
 
   /// Uygulamanın tamamını 390 × 844 (piksel oranı 2) ekranda çizer.
   Future<void> pump(WidgetTester t, {double topInset = 0}) async {
@@ -50,6 +54,8 @@ class AppHarness {
           ideaRepositoryProvider.overrideWithValue(repo),
           briefRepositoryProvider.overrideWithValue(briefs),
           agentBridgeProvider.overrideWithValue(bridge),
+          teamGatewayProvider.overrideWithValue(team),
+          bridgeSettingsStoreProvider.overrideWithValue(settings),
         ],
         child: const FounderOsApp(),
       ),

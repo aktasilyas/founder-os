@@ -5,6 +5,7 @@ import 'package:founder_os/presentation/ideas/decided_ideas_screen.dart';
 import 'package:founder_os/presentation/ideas/decision_screen.dart';
 import 'package:founder_os/presentation/ideas/idea_detail_screen.dart';
 import 'package:founder_os/presentation/ideas/ideas_screen.dart';
+import 'package:founder_os/presentation/settings/settings_screen.dart';
 import 'package:founder_os/presentation/shell/home_shell.dart';
 import 'package:founder_os/presentation/shell/not_ready_screen.dart';
 import 'package:go_router/go_router.dart';
@@ -37,7 +38,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           _branch('/projeler', (_) => const NotReadyScreen()),
-          _branch('/ayarlar', (_) => const NotReadyScreen()),
+          _branch('/ayarlar', (_) => const SettingsScreen()),
         ],
       ),
       GoRoute(

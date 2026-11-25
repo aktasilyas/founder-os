@@ -1275,6 +1275,126 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Yön: {direction, select, up{yükseliyor} flat{yatay} down{düşüyor} unknown{bilinmiyor} other{}}'**
   String briefDirection(String direction);
+
+  /// P5 başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ayarlar'**
+  String get settingsTitle;
+
+  /// P5 bölüm başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Köprü'**
+  String get settingsBridgeSection;
+
+  /// P5 adres alanı etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Adres'**
+  String get settingsAddressLabel;
+
+  /// P5 adres alanı örneği.
+  ///
+  /// In tr, this message translates to:
+  /// **'http://100.x.y.z:5080'**
+  String get settingsAddressHint;
+
+  /// P5 geçersiz adres hatası.
+  ///
+  /// In tr, this message translates to:
+  /// **'Adres http:// ya da https:// ile başlamalı.'**
+  String get settingsAddressInvalid;
+
+  /// P5 durum satırı etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Durum'**
+  String get settingsStatusLabel;
+
+  /// P5 durum: eşleşme yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşleştirilmedi'**
+  String get settingsStatusNotPaired;
+
+  /// P5 durum: eşleşmiş, henüz denenmedi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşleştirildi'**
+  String get settingsStatusPaired;
+
+  /// P5 durum: bağlantı denemesi başarılı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bağlı'**
+  String get settingsStatusConnected;
+
+  /// P5 durum: köprüye ulaşılamadı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Köprüye ulaşılamadı'**
+  String get settingsStatusUnreachable;
+
+  /// P5 durum: 401.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belirteç geçersiz, yeniden eşleştir'**
+  String get settingsStatusUnauthorized;
+
+  /// P5 düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşleştir'**
+  String get settingsPair;
+
+  /// P5 düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bağlantıyı dene'**
+  String get settingsTest;
+
+  /// P5 düğmesi; belirteci siler.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşleşmeyi kaldır'**
+  String get settingsUnpair;
+
+  /// Eşleştirme alt sayfası yönergesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bilgisayarda köprü penceresinde yazan 6 haneli kodu gir.'**
+  String get pairInstruction;
+
+  /// Eşleştirme kodu alanı etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kod'**
+  String get pairCodeLabel;
+
+  /// Eşleştirme başarı bildirimi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşleştirildi'**
+  String get pairedNotice;
+
+  /// Eşleştirme yanlış kod iletisi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kod yanlış ya da süresi dolmuş. Köprüyü yeniden başlatıp yeni kodu gir.'**
+  String get pairWrongCode;
+
+  /// Köprüye ulaşılamadığında ileti.
+  ///
+  /// In tr, this message translates to:
+  /// **'Köprüye ulaşılamadı. Bilgisayar açık ve Tailscale bağlı mı?'**
+  String get bridgeUnreachableHint;
+
+  /// P5 durum satırı: sonuç ve deneme zamanı.
+  ///
+  /// In tr, this message translates to:
+  /// **'{status} · az önce denendi'**
+  String settingsStatusTried(String status);
 }
 
 class _AppLocalizationsDelegate

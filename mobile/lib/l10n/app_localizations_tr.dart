@@ -733,4 +733,71 @@ class AppLocalizationsTr extends AppLocalizations {
     });
     return 'Yön: $_temp0';
   }
+
+  @override
+  String get settingsTitle => 'Ayarlar';
+
+  @override
+  String get settingsBridgeSection => 'Köprü';
+
+  @override
+  String get settingsAddressLabel => 'Adres';
+
+  @override
+  String get settingsAddressHint => 'http://100.x.y.z:5080';
+
+  @override
+  String get settingsAddressInvalid =>
+      'Adres http:// ya da https:// ile başlamalı.';
+
+  @override
+  String get settingsStatusLabel => 'Durum';
+
+  @override
+  String get settingsStatusNotPaired => 'Eşleştirilmedi';
+
+  @override
+  String get settingsStatusPaired => 'Eşleştirildi';
+
+  @override
+  String get settingsStatusConnected => 'Bağlı';
+
+  @override
+  String get settingsStatusUnreachable => 'Köprüye ulaşılamadı';
+
+  @override
+  String get settingsStatusUnauthorized =>
+      'Belirteç geçersiz, yeniden eşleştir';
+
+  @override
+  String get settingsPair => 'Eşleştir';
+
+  @override
+  String get settingsTest => 'Bağlantıyı dene';
+
+  @override
+  String get settingsUnpair => 'Eşleşmeyi kaldır';
+
+  @override
+  String get pairInstruction =>
+      'Bilgisayarda köprü penceresinde yazan 6 haneli kodu gir.';
+
+  @override
+  String get pairCodeLabel => 'Kod';
+
+  @override
+  String get pairedNotice => 'Eşleştirildi';
+
+  @override
+  String get pairWrongCode =>
+      'Kod yanlış ya da süresi dolmuş. Köprüyü yeniden başlatıp yeni kodu gir.';
+
+  @override
+  String get bridgeUnreachableHint =>
+      'Köprüye ulaşılamadı. Bilgisayar açık ve Tailscale bağlı mı?';
+
+  @override
+  String settingsStatusTried(String status) {
+    return '$status · az önce denendi';
+  }
 }

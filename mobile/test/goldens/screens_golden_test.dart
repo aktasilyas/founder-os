@@ -435,4 +435,34 @@ void main() {
     await expectLater(find.byType(FounderOsApp), matchesGoldenFile('A8.png'));
     await h.dispose(tester);
   });
+  _golden('P5 · Ayarlar', (tester) async {
+    final h = AppHarness(_now);
+    h.settings
+      ..address = 'http://100.64.0.7:5080'
+      ..token = 'belirtec';
+    await h.pump(tester, topInset: _statusBar);
+    await tester.tap(find.text(l.navSettings));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.settingsTest));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('P5.png'));
+    await h.dispose(tester);
+  });
+
+  _golden('P5 · Eşleştir', (tester) async {
+    final h = AppHarness(_now);
+    h.settings.address = 'http://100.64.0.7:5080';
+    await h.pump(tester, topInset: _statusBar);
+    await tester.tap(find.text(l.navSettings));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.settingsPair));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('pair-code')), '482915');
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(FounderOsApp),
+      matchesGoldenFile('P5-eslestir.png'),
+    );
+    await h.dispose(tester);
+  });
 }

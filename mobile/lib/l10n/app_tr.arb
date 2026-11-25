@@ -1023,5 +1023,90 @@
         "type": "String"
       }
     }
+  },
+  "settingsTitle": "Ayarlar",
+  "@settingsTitle": {
+    "description": "P5 başlığı."
+  },
+  "settingsBridgeSection": "Köprü",
+  "@settingsBridgeSection": {
+    "description": "P5 bölüm başlığı."
+  },
+  "settingsAddressLabel": "Adres",
+  "@settingsAddressLabel": {
+    "description": "P5 adres alanı etiketi."
+  },
+  "settingsAddressHint": "http://100.x.y.z:5080",
+  "@settingsAddressHint": {
+    "description": "P5 adres alanı örneği."
+  },
+  "settingsAddressInvalid": "Adres http:// ya da https:// ile başlamalı.",
+  "@settingsAddressInvalid": {
+    "description": "P5 geçersiz adres hatası."
+  },
+  "settingsStatusLabel": "Durum",
+  "@settingsStatusLabel": {
+    "description": "P5 durum satırı etiketi."
+  },
+  "settingsStatusNotPaired": "Eşleştirilmedi",
+  "@settingsStatusNotPaired": {
+    "description": "P5 durum: eşleşme yok."
+  },
+  "settingsStatusPaired": "Eşleştirildi",
+  "@settingsStatusPaired": {
+    "description": "P5 durum: eşleşmiş, henüz denenmedi."
+  },
+  "settingsStatusConnected": "Bağlı",
+  "@settingsStatusConnected": {
+    "description": "P5 durum: bağlantı denemesi başarılı."
+  },
+  "settingsStatusUnreachable": "Köprüye ulaşılamadı",
+  "@settingsStatusUnreachable": {
+    "description": "P5 durum: köprüye ulaşılamadı."
+  },
+  "settingsStatusUnauthorized": "Belirteç geçersiz, yeniden eşleştir",
+  "@settingsStatusUnauthorized": {
+    "description": "P5 durum: 401."
+  },
+  "settingsPair": "Eşleştir",
+  "@settingsPair": {
+    "description": "P5 düğmesi."
+  },
+  "settingsTest": "Bağlantıyı dene",
+  "@settingsTest": {
+    "description": "P5 düğmesi."
+  },
+  "settingsUnpair": "Eşleşmeyi kaldır",
+  "@settingsUnpair": {
+    "description": "P5 düğmesi; belirteci siler."
+  },
+  "pairInstruction": "Bilgisayarda köprü penceresinde yazan 6 haneli kodu gir.",
+  "@pairInstruction": {
+    "description": "Eşleştirme alt sayfası yönergesi."
+  },
+  "pairCodeLabel": "Kod",
+  "@pairCodeLabel": {
+    "description": "Eşleştirme kodu alanı etiketi."
+  },
+  "pairedNotice": "Eşleştirildi",
+  "@pairedNotice": {
+    "description": "Eşleştirme başarı bildirimi."
+  },
+  "pairWrongCode": "Kod yanlış ya da süresi dolmuş. Köprüyü yeniden başlatıp yeni kodu gir.",
+  "@pairWrongCode": {
+    "description": "Eşleştirme yanlış kod iletisi."
+  },
+  "bridgeUnreachableHint": "Köprüye ulaşılamadı. Bilgisayar açık ve Tailscale bağlı mı?",
+  "@bridgeUnreachableHint": {
+    "description": "Köprüye ulaşılamadığında ileti."
+  },
+  "settingsStatusTried": "{status} · az önce denendi",
+  "@settingsStatusTried": {
+    "description": "P5 durum satırı: sonuç ve deneme zamanı.",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
   }
 }

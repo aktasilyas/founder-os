@@ -4,8 +4,8 @@
 Sürüyor.
 
 ## Kaldığı yer
-- Son biten görev: Görev 3 (köprü istemcisi ve ayar deposu; commit: bkz. git log, `feat(mobile-data): bridge gateway…`).
-- Sıradaki görev: Görev 4.
+- Son biten görev: Görev 4 (Ayarlar ekranı; commit: bkz. git log, `feat(mobile-ui): settings screen with bridge pairing`).
+- Sıradaki görev: Görev 5.
 - Yarım kalan iş: yok.
 
 ## Görev notları
@@ -34,9 +34,18 @@ Sürüyor.
 - Belirteç yalnız `Authorization` başlığında; `BridgeSettings.toString` ve `TeamException.toString` belirteç taşımaz.
 - Denetim: §15.1 komutu, `domain/brief/source_url.dart` yorumlarındaki `https://` örnekleri yüzünden yazıldığı gibi temiz çıkmıyordu (Fikirler kodu değiştirilemez); yorum satırları süzüldü (`filtered`).
 
+### Görev 4
+- Kırmızı: `flutter test test/presentation/settings` -> `settings_screen_test.dart` derlenemedi (`settingsUnpair` vb. getter yok, ekran yok). Yeşil: 12 yeni test; tam kapı: biçim, analiz (0), 466 test, `tool/audit.sh` temiz, debug APK.
+- Adres, "Eşleştir"/"Bağlantıyı dene" dokunuşunda ve klavyede "bitti"de doğrulanıp kaydedilir (ayrı "Kaydet" düğmesi yok); geçersizse alan altında hata, hiçbir şey yazılmaz.
+- "Bağlantıyı dene": eşleşme yoksa istek atmadan "Eşleştirilmedi"; varsa `health()` (false ya da hata -> "Köprüye ulaşılamadı"), sonra `listProjects()` (`Unauthorized` -> "Belirteç geçersiz, yeniden eşleştir"; diğer hatalar -> "Köprüye ulaşılamadı"). Sonuç "az önce denendi" ekiyle gösterilir.
+- Eşleştirmede `Rejected`/`Unauthorized` -> "Kod yanlış ya da süresi dolmuş…"; `Unreachable` -> P1'deki "Köprüye ulaşılamadı. Bilgisayar açık ve Tailscale bağlı mı?". Belirteç yalnız depoya yazılır; ekran durumunda ve widget'ta yok (testte denetlendi).
+- Test desteği: `test/support/fake_team.dart` (sahte kapı + bellek içi depo); `AppHarness` bunları bağlar (`h.team`, `h.settings`), böylece `/ayarlar` sekmesi kabuk testlerinde çalışır.
+
 ## Ekranlar: K3-EKRANLAR'dan farklar
 | Ekran | Fark | Neden |
 |---|---|---|
+| P5 Ayarlar | Eskizdeki "Durum" satırı düz metin; geçersiz adres için yeni metin "Adres http:// ya da https:// ile başlamalı." (metin K3-EKRANLAR'da yok, kural orada var); "Eşleşmeyi kaldır" yalnız eşleşmişken düğme olarak altta | metin eksiği; düğmenin yeri belirtilmemişti |
+| P5-eslestir (alt sayfa) | Başlık yok, yönerge metni alt sayfanın başında; kod alanı "Kod" etiketli, 6 hane ile sınırlı | eskiz yalnız yönerge, alan ve düğme sayıyor |
 
 ## Paketler
 | Paket | Sürüm | Neden | Lisans | Ağ |
