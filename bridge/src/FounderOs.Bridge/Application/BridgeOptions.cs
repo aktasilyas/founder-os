@@ -8,7 +8,7 @@ public sealed class BridgeOptions
 
     /// <summary>Köprünün açılmak için istediği rol dosyaları.</summary>
     public static readonly IReadOnlyList<string> RoleFiles =
-        ["degismez-kurallar.md", "arastirmaci.md", "sef.md", "gelistirici.md", "inceleyici.md"];
+        ["degismez-kurallar.md", "arastirmaci.md", "sef.md", "mimar-plan.md", "mimar-gorev.md", "gelistirici.md", "inceleyici.md"];
 
     private static readonly System.Text.RegularExpressions.Regex ModelPattern =
         new(@"^[A-Za-z0-9.\-\[\]]{1,60}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);

@@ -9,6 +9,9 @@ namespace FounderOs.Bridge.Api;
 public static class JobEndpoints
 {
     public const string UserAgent = "kullanici";
+    public const string ApproveAction = "approve";
+    public const string ReviseAction = "revise";
+    public const string RejectAction = "reject";
     private static readonly TimeSpan CancelWait = TimeSpan.FromSeconds(10);
 
     public static void MapJobEndpoints(this IEndpointRouteBuilder app)
@@ -44,27 +47,50 @@ public static class JobEndpoints
         {
             return NotFound();
         }
-        if (body?.Approve is not { } approve)
+        // `action` varsa o geçerli; yoksa eski istemcinin `approve` bool'u.
+        var action = body?.Action ?? (body?.Approve is { } approve ? (approve ? ApproveAction : RejectAction) : null);
+        if (action is null)
         {
             return BadRequest(ApiMessages.MissingDecision);
         }
-        var note = string.IsNullOrWhiteSpace(body.Note) ? null : body.Note.Trim();
-        if (!approve && note is null)
+        var note = string.IsNullOrWhiteSpace(body!.Note) ? null : body.Note.Trim();
+        JobStatus to;
+        string text;
+        switch (action)
         {
-            return BadRequest(ApiMessages.EmptyRejectionNote);
+            case ApproveAction:
+                to = JobStatus.Approved;
+                text = note is null ? "Onaylandı." : $"Onaylandı: {note}";
+                break;
+            case RejectAction:
+                if (note is null)
+                {
+                    return BadRequest(ApiMessages.EmptyRejectionNote);
+                }
+                to = JobStatus.Rejected;
+                text = $"Reddedildi: {note}";
+                break;
+            case ReviseAction:
+                if (note is null)
+                {
+                    return BadRequest(ApiMessages.EmptyRevisionNote);
+                }
+                to = JobStatus.Revised;
+                text = $"Düzeltme istendi: {note}";
+                break;
+            default:
+                return BadRequest(ApiMessages.InvalidDecision);
         }
 
-        var to = approve ? JobStatus.Approved : JobStatus.Rejected;
-        var text = approve ? (note is null ? "Onaylandı." : $"Onaylandı: {note}") : $"Reddedildi: {note}";
         var e = await store.TryMoveAsync(id, JobStatus.WaitingGate, to, new JobPatch(DecisionNote: note), UserAgent, EventType.Status, text, ct);
         if (e is null)
         {
             return Conflict(ApiMessages.NotWaitingDecision);
         }
         hub.Publish(e);
-        if (approve)
+        if (to != JobStatus.Rejected)
         {
-            // Onay kalıcı; zincir istemci bağlantıyı kapatsa da ilerler. Hata olursa açılış kurtarması ilerletir.
+            // Onay ve düzelt kalıcı; zincir istemci bağlantıyı kapatsa da ilerler. Hata olursa açılış kurtarması ilerletir.
             try
             {
                 if (await pipeline.AdvanceAsync(decided.ProjectId, CancellationToken.None) is { } next)

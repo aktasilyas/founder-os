@@ -15,22 +15,22 @@ public sealed class PipelineServiceTests : IDisposable
     public PipelineServiceTests()
     {
         _store = _db.CreateStore();
-        _pipeline = new PipelineService(_store, _queue);
+        _pipeline = new PipelineService(_store, _queue, new BridgeOptions());
     }
 
     public void Dispose() => _db.Dispose();
 
-    private async Task<Job> Finish(Job job, JobStatus status)
+    private async Task<Job> Finish(Job job, JobStatus status, string? note = null, QualityVerdict? quality = null)
     {
         await _store.TryMoveAsync(job.Id, JobStatus.Queued, JobStatus.Running, new JobPatch(), "kopru", EventType.Status, "x", Ct);
-        if (status is JobStatus.Approved or JobStatus.Rejected)
+        if (status is JobStatus.Approved or JobStatus.Rejected or JobStatus.Revised)
         {
             await _store.TryMoveAsync(job.Id, JobStatus.Running, JobStatus.WaitingGate, new JobPatch(), "kopru", EventType.Gate, "g", Ct);
-            await _store.TryMoveAsync(job.Id, JobStatus.WaitingGate, status, new JobPatch(), "kullanici", EventType.Status, "k", Ct);
+            await _store.TryMoveAsync(job.Id, JobStatus.WaitingGate, status, new JobPatch(DecisionNote: note), "kullanici", EventType.Status, "k", Ct);
         }
         else if (status != JobStatus.Running)
         {
-            await _store.TryMoveAsync(job.Id, JobStatus.Running, status, new JobPatch(), "kopru", EventType.Status, "y", Ct);
+            await _store.TryMoveAsync(job.Id, JobStatus.Running, status, new JobPatch(Quality: quality), "kopru", EventType.Status, "y", Ct);
         }
         return (await _store.GetAsync(job.Id, Ct))!;
     }
@@ -89,8 +89,9 @@ public sealed class PipelineServiceTests : IDisposable
         Assert.Equal(2, (await _store.ListAsync("fatura-takip", Ct)).Count);
     }
 
+    // Sözleşme değişti: kapsam onayı artık kuruluşa (plan) gider.
     [Theory]
-    [InlineData(Stage.Scope, JobStatus.Approved, Stage.Develop)]
+    [InlineData(Stage.Scope, JobStatus.Approved, Stage.Plan)]
     [InlineData(Stage.Develop, JobStatus.Done, Stage.Verify)]
     [InlineData(Stage.Verify, JobStatus.Done, Stage.Review)]
     [InlineData(Stage.Review, JobStatus.Approved, Stage.Merge)]
@@ -127,5 +128,93 @@ public sealed class PipelineServiceTests : IDisposable
         Assert.Null(await _pipeline.AdvanceAsync("yok", Ct));
         await NewProject();
         Assert.Null(await _pipeline.AdvanceAsync("fatura-takip", Ct));
+    }
+
+    /// <summary>Kuruluş onaylı, iki maddelik yol haritası; son iş onaylı plan.</summary>
+    private async Task<Job> ApprovedPlan()
+    {
+        var research = await Finish(await NewProject(), JobStatus.Done);
+        var plan = (await _store.CreateNextAsync(research.Id, new NextJob(Stage.Plan, "fikir"), Ct))!;
+        await _store.ReplaceRoadmapAsync("fatura-takip", [("Fatura ekleme", "Fatura eklenir."), ("Fatura silme", "Fatura silinir.")], Ct);
+        return await Finish(plan, JobStatus.Approved);
+    }
+
+    [Fact]
+    public async Task Plan_approval_opens_spec_of_first_item_without_branch()
+    {
+        await ApprovedPlan();
+
+        var spec = (await _pipeline.AdvanceAsync("fatura-takip", Ct))!;
+
+        Assert.Equal(Stage.Spec, spec.Stage);
+        Assert.Equal(1, spec.FeatureSeq);
+        Assert.Equal(JobReason.Initial, spec.Reason);
+        Assert.Null(spec.Branch);
+        Assert.Null(spec.Model);
+        Assert.Equal("Serbest çalışanlar için fatura takibi", spec.Input);
+    }
+
+    [Fact]
+    public async Task First_develop_gets_numbered_branch_of_its_own_id_and_later_jobs_reuse_it()
+    {
+        await ApprovedPlan();
+        var spec = await Finish((await _pipeline.AdvanceAsync("fatura-takip", Ct))!, JobStatus.Done);
+
+        var develop = (await _pipeline.AdvanceAsync("fatura-takip", Ct))!;
+        Assert.Equal(Stage.Develop, develop.Stage);
+        Assert.Equal(1, develop.FeatureSeq);
+        Assert.Equal("ozellik/01-" + develop.Id.ToString("N")[..8], develop.Branch);
+        Assert.Equal(spec.FeatureSeq, develop.FeatureSeq);
+
+        await Finish(develop, JobStatus.Done);
+        var verify = (await _pipeline.AdvanceAsync("fatura-takip", Ct))!;
+        Assert.Equal(Stage.Verify, verify.Stage);
+        Assert.Equal(develop.Branch, verify.Branch);
+
+        await Finish(verify, JobStatus.Failed, quality: new QualityVerdict(false, ["kırmızı"], true));
+        var fix = (await _pipeline.AdvanceAsync("fatura-takip", Ct))!;
+        Assert.Equal(Stage.Develop, fix.Stage);
+        Assert.Equal(JobReason.VerifyFix, fix.Reason);
+        Assert.Equal(develop.Branch, fix.Branch);
+        Assert.Null(fix.Model);
+    }
+
+    [Fact]
+    public async Task Second_review_fix_gets_escalation_model()
+    {
+        await ApprovedPlan();
+        var failed = new QualityVerdict(false, ["kritik"], true);
+        var develop = await Finish((await _store.CreateNextAsync((await _store.ListAsync("fatura-takip", Ct))[0].Id,
+            new NextJob(Stage.Develop, "fikir", 1, Branch: "ozellik/01-abcdef12"), Ct))!, JobStatus.Done);
+        var review = await Finish((await _store.CreateNextAsync(develop.Id, new NextJob(Stage.Review, "fikir", 1, Branch: develop.Branch), Ct))!,
+            JobStatus.Done, quality: failed);
+        var fix = (await _pipeline.AdvanceAsync("fatura-takip", Ct))!;
+        Assert.Equal(JobReason.ReviewFix, fix.Reason);
+        Assert.Null(fix.Model);
+        Assert.Equal("ozellik/01-abcdef12", fix.Branch);
+
+        await Finish(fix, JobStatus.Done);
+        await Finish((await _store.CreateNextAsync(fix.Id, new NextJob(Stage.Review, "fikir", 1, Branch: fix.Branch), Ct))!,
+            JobStatus.Done, quality: failed);
+        var second = (await _pipeline.AdvanceAsync("fatura-takip", Ct))!;
+
+        Assert.Equal(JobReason.ReviewFix, second.Reason);
+        Assert.Equal("opus", second.Model);
+        Assert.Equal("ozellik/01-abcdef12", second.Branch);
+    }
+
+    [Fact]
+    public async Task Revised_plan_repeats_plan_with_note()
+    {
+        var research = await Finish(await NewProject(), JobStatus.Done);
+        var plan = (await _store.CreateNextAsync(research.Id, new NextJob(Stage.Plan, "fikir"), Ct))!;
+        await Finish(plan, JobStatus.Revised, "en çok 4 özellik");
+
+        var again = (await _pipeline.AdvanceAsync("fatura-takip", Ct))!;
+
+        Assert.Equal(Stage.Plan, again.Stage);
+        Assert.Equal(JobReason.Revise, again.Reason);
+        Assert.Equal("en çok 4 özellik", again.Note);
+        Assert.Null(again.FeatureSeq);
     }
 }

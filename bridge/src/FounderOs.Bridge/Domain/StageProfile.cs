@@ -33,6 +33,12 @@ public static class StageProfiles
         new("arastirmaci", "arastirmaci.md", ReadAndWeb, "cikti/arastirma.md", null, Default, ReadAndWeb, []);
     private static readonly StageProfile ScopeProfile =
         new("sef", "sef.md", ReadAndWeb, "cikti/kapsam.md", "kapsam", Default, ReadAndWeb, []);
+    // Mimar dosya yazmaz; son iletisini köprü böler ve kaydeder (mimari.md, yol-haritasi.md, kararlar.md).
+    private static readonly StageProfile PlanProfile =
+        new("mimar", "mimar-plan.md", ReadOnly, "cikti/mimari.md", "plan", Default, ReadOnly, []);
+    // Çıktı maddenin klasörüne göredir: <klasör>/gorev.md (Features.Folder).
+    private static readonly StageProfile SpecProfile =
+        new("mimar", "mimar-gorev.md", ReadOnly, "gorev.md", null, Default, ReadOnly, []);
     private static readonly StageProfile DevelopProfile =
         new("gelistirici", "gelistirici.md", DevelopTools, "cikti/gelistirme.md", null, TimeSpan.FromMinutes(45), DevelopAllowed, DevelopDisallowed);
     // Ajan yok: köprü proje klasöründe sabit doğrulama komutlarını koşar (Verifier).
@@ -47,6 +53,8 @@ public static class StageProfiles
     {
         Stage.Research => ResearchProfile,
         Stage.Scope => ScopeProfile,
+        Stage.Plan => PlanProfile,
+        Stage.Spec => SpecProfile,
         Stage.Develop => DevelopProfile,
         Stage.Verify => VerifyProfile,
         Stage.Review => ReviewProfile,

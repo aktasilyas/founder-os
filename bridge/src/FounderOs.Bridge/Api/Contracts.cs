@@ -14,7 +14,8 @@ public sealed record ActiveProject(string Id, string Name);
 /// <summary>Aktif proje sınırı aşıldı (<c>409</c>); <see cref="Active"/> sınırı dolduran projeler.</summary>
 public sealed record ActiveLimitResponse(string Error, string Rule, IReadOnlyList<ActiveProject> Active);
 
-public sealed record DecisionRequest(bool? Approve, string? Note);
+/// <summary>Kapı kararı. <see cref="Action"/> (<c>approve</c> | <c>revise</c> | <c>reject</c>) varsa o geçerli; yoksa eski istemcinin <see cref="Approve"/> bool'u.</summary>
+public sealed record DecisionRequest(bool? Approve, string? Note, string? Action = null);
 
 public sealed record ErrorResponse(string Error);
 
@@ -34,11 +35,13 @@ public sealed record ProjectDetail(string Id, string Name, string Idea, DateTime
     ProjectPhase? Phase, Stage? Stage, string? Gate, string? Branch, DateTimeOffset? LastEventAt, LastActivity? LastActivity, IReadOnlyList<Job> Jobs)
 {
     /// <param name="newestFirst">Projenin işleri, yeni → eski (<see cref="IJobStore.ListAsync"/> sırası).</param>
-    public static ProjectDetail Of(Project project, IReadOnlyList<Job> newestFirst, DateTimeOffset? lastEventAt, LastActivity? lastActivity)
+    /// <param name="features">Projenin yol haritası (<see cref="IJobStore.ListFeaturesAsync"/>); evre buna da bakar.</param>
+    public static ProjectDetail Of(Project project, IReadOnlyList<Job> newestFirst, IReadOnlyList<Feature> features, DateTimeOffset? lastEventAt,
+        LastActivity? lastActivity)
     {
         var latest = newestFirst.Count > 0 ? newestFirst[0] : null;
         return new ProjectDetail(project.Id, project.Name, project.Idea, project.CreatedAt, project.ArchivedAt,
-            latest is null ? null : ProjectPhases.Of(latest),
+            latest is null ? null : ProjectPhases.Of(newestFirst, features),
             latest?.Stage,
             latest is { Status: JobStatus.WaitingGate } ? StageProfiles.Of(latest.Stage).Gate : null,
             JobWorker.LatestDevelopBranch(newestFirst),
@@ -74,6 +77,8 @@ public static class ApiMessages
     public const string JobNotFound = "İş bulunamadı.";
     public const string MissingDecision = "Karar (approve) belirtilmeli.";
     public const string EmptyRejectionNote = "Ret gerekçesi boş olamaz.";
+    public const string EmptyRevisionNote = "Düzeltme notu boş olamaz.";
+    public const string InvalidDecision = "Karar geçersiz.";
     public const string NotWaitingDecision = "Bu iş karar beklemiyor.";
     public const string NotCancellable = "Bu iş iptal edilemez.";
     public const string NotRetryable = "Bu iş yeniden denenemez.";

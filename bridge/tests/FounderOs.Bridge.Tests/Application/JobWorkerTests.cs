@@ -23,7 +23,6 @@ public sealed class JobWorkerTests : IDisposable
     public JobWorkerTests()
     {
         _store = _db.CreateStore();
-        _pipeline = new PipelineService(_store, _queue);
         _options = new BridgeOptions
         {
             Token = new string('t', 32),
@@ -32,6 +31,7 @@ public sealed class JobWorkerTests : IDisposable
             TemplatesDir = Path.Combine(AppContext.BaseDirectory, "templates", "proje"),
             TempDir = Path.Combine(_root, "_tmp"),
         };
+        _pipeline = new PipelineService(_store, _queue, _options);
     }
 
     public void Dispose()
@@ -129,15 +129,25 @@ public sealed class JobWorkerTests : IDisposable
             })
             : null;
 
-    /// <summary>Kapsam kapısına dek koşar, onaylar, geliştirmeyi başlatır; son işin oturmasını bekler.</summary>
+    /// <summary>
+    /// Kapsam kapısına dek koşar, onaylar ve K4'ten kalan bir proje gibi maddesiz (FeatureSeq'siz) geliştirme işi açar;
+    /// son işin oturmasını bekler. K5'te kapsam onayı kuruluşa gider; eski zincirin testleri bu yoldan sürer.
+    /// </summary>
     private async Task<Job> RunThroughDevelop(string projectId, IGitClient? git = null)
     {
         await NewProject(projectId, "Serbest çalışanlar için fatura takibi", git);
         var scope = await WaitForLatest(projectId, Is(Stage.Scope, JobStatus.WaitingGate));
         await Approve(scope);
-        var develop = await _pipeline.AdvanceAsync(projectId, Ct);
-        Assert.Equal(Stage.Develop, develop?.Stage);
-        return await WaitForStatus(develop!.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+        var develop = await OldDevelop(scope);
+        return await WaitForStatus(develop.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+    }
+
+    /// <summary>Onaylı kapsamın ardına maddesiz geliştirme işi açar ve kuyruğa koyar (K4 projesi).</summary>
+    private async Task<Job> OldDevelop(Job scope)
+    {
+        var develop = (await _store.CreateNextAsync(scope.Id, new NextJob(Stage.Develop, scope.Input), Ct))!;
+        _queue.Enqueue(develop.Id);
+        return develop;
     }
 
     [Fact]
@@ -222,7 +232,7 @@ public sealed class JobWorkerTests : IDisposable
             Assert.Equal([Stage.Research, Stage.Scope, Stage.Develop, Stage.Verify, Stage.Review, Stage.Merge],
                 (await _store.ListAsync("fatura-takip", Ct)).Select(j => j.Stage).Reverse());
             Assert.Null(await _pipeline.AdvanceAsync("fatura-takip", Ct));
-            Assert.Equal(ProjectPhase.Merged, ProjectPhases.Of((await _store.ListAsync("fatura-takip", Ct))[0]));
+            Assert.Equal(ProjectPhase.Merged, ProjectPhases.Of(await _store.ListAsync("fatura-takip", Ct), []));
         }
         finally
         {
@@ -383,7 +393,7 @@ public sealed class JobWorkerTests : IDisposable
             await NewProject();
             var scope = await WaitForLatest("deneme", Is(Stage.Scope, JobStatus.WaitingGate));
             await Approve(scope);
-            var develop = (await _pipeline.AdvanceAsync("deneme", Ct))!;
+            var develop = await OldDevelop(scope);
             await WaitForStatus(develop.Id, s => s == JobStatus.Running);
             await WaitUntil(() => _runner.Running == 1);
 
@@ -516,7 +526,7 @@ public sealed class JobWorkerTests : IDisposable
             Assert.DoesNotContain("satır 60\n", verify.Error);
             Assert.Null(await _pipeline.AdvanceAsync("sayac", Ct));
             Assert.DoesNotContain(await _store.ListAsync("sayac", Ct), j => j.Stage == Stage.Review);
-            Assert.Equal(ProjectPhase.Failed, ProjectPhases.Of((await _store.ListAsync("sayac", Ct))[0]));
+            Assert.Equal(ProjectPhase.Failed, ProjectPhases.Of(await _store.ListAsync("sayac", Ct), []));
             var events = await _store.ReadEventsAsync(verify.Id, 0, Ct);
             Assert.Contains(events, e => e.Type == EventType.Tool && e.Text == "flutter test: başarısız (çıkış 1)");
             Assert.StartsWith("ozellik/", await git.CurrentBranchAsync(dir, Ct));
@@ -862,15 +872,16 @@ public sealed class JobWorkerTests : IDisposable
         var scope = (await _store.CreateNextAsync(research.Id, new NextJob(Stage.Scope, "fikir"), Ct))!;
         await Move(scope, JobStatus.Running, JobStatus.WaitingGate, JobStatus.Approved);
         _runner.Lines = Samples.Lines("basit");
-        _runner.Script = WriteFileInDevelop;
+        _runner.Script = Mimar();
 
         var worker = CreateWorker();
         await worker.StartAsync(Ct);
         try
         {
-            await WaitForLatest("deneme", Is(Stage.Review, JobStatus.WaitingGate));
+            // Sözleşme değişti: kapsam onayı artık kuruluşa (plan) gider.
+            await WaitForLatest("deneme", Is(Stage.Plan, JobStatus.WaitingGate));
             var stages = (await _store.ListAsync("deneme", Ct)).Select(j => j.Stage).Reverse();
-            Assert.Equal([Stage.Research, Stage.Scope, Stage.Develop, Stage.Verify, Stage.Review], stages);
+            Assert.Equal([Stage.Research, Stage.Scope, Stage.Plan], stages);
         }
         finally
         {
@@ -911,6 +922,8 @@ public sealed class JobWorkerTests : IDisposable
     [Theory]
     [InlineData("arastirmaci.md")]
     [InlineData("sef.md")]
+    [InlineData("mimar-plan.md")]
+    [InlineData("mimar-gorev.md")]
     [InlineData("gelistirici.md")]
     [InlineData("inceleyici.md")]
     public void System_prompt_is_rules_blank_line_role_without_bom(string role)
@@ -1018,5 +1031,175 @@ public sealed class JobWorkerTests : IDisposable
 
         Assert.Equal(JobStatus.Failed, job.Status);
         Assert.NotNull(job.Usage);
+    }
+
+    private static string Fixture(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
+
+    private const string PlanPrompt = "Serbest çalışanlar için fatura takibi\n\nKuruluş: mimariyi ve yol haritasını yaz.";
+
+    /// <summary>Mimar koşuları verilen belgeleri döner; geliştirici (Görev 6'ya dek) hata koduyla biter.</summary>
+    private static Func<AgentRunSpec, RunScript?> Mimar(string? plan = null, string? gorev = null) => spec => FakeAgentRunner.RoleOf(spec) switch
+    {
+        "mimar-plan.md" => new RunScript(FakeAgentRunner.ResultLines(plan ?? Fixture("plan-ornek.md"))),
+        "mimar-gorev.md" => new RunScript(FakeAgentRunner.ResultLines(gorev ?? Fixture("gorev-ornek.md"))),
+        "gelistirici.md" => new RunScript(ExitCode: 1),
+        _ => null,
+    };
+
+    /// <summary>Kapsam kapısına dek koşar, onaylar ve zinciri ilerletir; kuruluş işinin oturmasını bekler.</summary>
+    private async Task<Job> RunThroughPlan(string projectId = "not-defteri")
+    {
+        await NewProject(projectId, "Serbest çalışanlar için fatura takibi");
+        var scope = await WaitForLatest(projectId, Is(Stage.Scope, JobStatus.WaitingGate));
+        await Approve(scope);
+        var plan = await _pipeline.AdvanceAsync(projectId, Ct);
+        Assert.Equal(Stage.Plan, plan?.Stage);
+        return await WaitForStatus(plan!.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+    }
+
+    [Fact]
+    public async Task Scope_approval_runs_architect_plan_writes_documents_and_roadmap_and_waits_at_plan_gate()
+    {
+        _runner.Lines = Samples.Lines("basit");
+        _runner.Script = Mimar();
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            var plan = await RunThroughPlan();
+
+            Assert.Equal(JobStatus.WaitingGate, plan.Status);
+            var spec = _runner.Specs[^1];
+            Assert.Equal("mimar-plan.md", _runner.RoleRan(spec));
+            Assert.Equal("Read,Glob,Grep", string.Join(',', spec.Tools));
+            Assert.Equal("Read,Glob,Grep", string.Join(',', spec.AllowedTools));
+            Assert.Empty(spec.DisallowedTools);
+            Assert.Equal("opus", spec.Model);
+            Assert.Equal(PlanPrompt, spec.Prompt);
+
+            var dir = Dir("not-defteri");
+            var mimari = File.ReadAllText(Path.Combine(dir, "cikti", "mimari.md"));
+            var yol = File.ReadAllText(Path.Combine(dir, "cikti", "yol-haritasi.md"));
+            var kararlar = File.ReadAllText(Path.Combine(dir, "cikti", "kararlar.md"));
+            Assert.StartsWith("# Mimari", mimari);
+            Assert.DoesNotContain("# Yol haritası", mimari);
+            Assert.StartsWith("# Yol haritası", yol);
+            Assert.Contains("### Kuruluş", kararlar);
+            Assert.Contains("Durum `ChangeNotifier` ile yönetilir", kararlar);
+            Assert.Equal(("main", "docs: plan"), _git.Commits[^1]);
+            Assert.True(await _git.IsCleanAsync(dir, Ct));
+
+            var features = await _store.ListFeaturesAsync("not-defteri", Ct);
+            Assert.Equal(4, features.Count);
+            Assert.Equal("Not ekleme ekranı", features[0].Title);
+
+            var events = await _store.ReadEventsAsync(plan.Id, 0, Ct);
+            Assert.Equal((EventType.Gate, "plan"), (events[^1].Type, events[^1].Text));
+            Assert.Contains(events, e => e.Type == EventType.Result && e.Agent == "mimar");
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Plan_without_roadmap_heading_fails_writes_no_roadmap_and_retry_runs_plan_again()
+    {
+        _runner.Lines = Samples.Lines("basit");
+        var broken = true;
+        _runner.Script = spec => FakeAgentRunner.RoleOf(spec) == "mimar-plan.md" && broken
+            ? new RunScript(FakeAgentRunner.ResultLines("# Mimari\n\n## Teknoloji\n- Flutter\n"))
+            : Mimar()(spec);
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            var plan = await RunThroughPlan();
+
+            Assert.Equal(JobStatus.Failed, plan.Status);
+            Assert.Equal("Mimar çıktısında `# Yol haritası` başlığı yok.", plan.Error);
+            Assert.Empty(await _store.ListFeaturesAsync("not-defteri", Ct));
+            Assert.False(File.Exists(Path.Combine(Dir("not-defteri"), "cikti", "mimari.md")));
+            Assert.DoesNotContain(_git.Commits, c => c.Message == "docs: plan");
+            Assert.Null(await _pipeline.AdvanceAsync("not-defteri", Ct));
+
+            broken = false;
+            var retried = (await _store.CreateNextAsync(plan.Id, new NextJob(Stage.Plan, plan.Input), Ct))!;
+            _queue.Enqueue(retried.Id);
+            var again = await WaitForStatus(retried.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+
+            Assert.Equal(JobStatus.WaitingGate, again.Status);
+            Assert.Equal(4, (await _store.ListFeaturesAsync("not-defteri", Ct)).Count);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Plan_approval_runs_spec_for_item_one_commits_task_and_opens_develop()
+    {
+        _runner.Lines = Samples.Lines("basit");
+        _runner.Script = Mimar();
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            var plan = await RunThroughPlan();
+            await Approve(plan);
+            var spec = (await _pipeline.AdvanceAsync("not-defteri", Ct))!;
+            Assert.Equal(Stage.Spec, spec.Stage);
+            Assert.Equal(1, spec.FeatureSeq);
+
+            var develop = await WaitForLatest("not-defteri", j => j.Stage == Stage.Develop);
+            spec = (await _store.GetAsync(spec.Id, Ct))!;
+            Assert.Equal(JobStatus.Done, spec.Status);
+            var gorev = Path.Combine(Dir("not-defteri"), "cikti", "ozellikler", "01-not-ekleme-ekrani", "gorev.md");
+            Assert.Equal(Fixture("gorev-ornek.md"), File.ReadAllText(gorev));
+            Assert.Contains(("main", "docs: gorev 01"), _git.Commits);
+            Assert.True(File.Exists(Path.Combine(Dir("not-defteri"), "cikti", "kararlar.md")));
+
+            var specRun = _runner.Specs.Single(s => _runner.RoleRan(s) == "mimar-gorev.md");
+            Assert.Equal("opus", specRun.Model);
+            Assert.Equal("Read,Glob,Grep", string.Join(',', specRun.Tools));
+            Assert.StartsWith("Sıradaki iş 1 (özellik): Not ekleme ekranı. Özet: ", specRun.Prompt);
+            Assert.Contains("İşin klasörü: cikti/ozellikler/01-not-ekleme-ekrani\nSon inceleme: yok", specRun.Prompt);
+
+            Assert.Equal(1, develop.FeatureSeq);
+            Assert.Equal(JobReason.Initial, develop.Reason);
+            Assert.Equal("ozellik/01-" + develop.Id.ToString("N")[..8], develop.Branch);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Spec_not_starting_with_task_heading_fails()
+    {
+        _runner.Lines = Samples.Lines("basit");
+        _runner.Script = Mimar(gorev: "Tamam, görevi yazdım.\n# Görev: x");
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            var plan = await RunThroughPlan();
+            await Approve(plan);
+            var spec = (await _pipeline.AdvanceAsync("not-defteri", Ct))!;
+
+            spec = await WaitForStatus(spec.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+
+            Assert.Equal(JobStatus.Failed, spec.Status);
+            Assert.Equal("Görev tanımı beklenen biçimde değil.", spec.Error);
+            Assert.False(Directory.Exists(Path.Combine(Dir("not-defteri"), "cikti", "ozellikler")));
+            Assert.Null(await _pipeline.AdvanceAsync("not-defteri", Ct));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
     }
 }

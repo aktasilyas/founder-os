@@ -5,9 +5,12 @@ namespace FounderOs.Bridge.Application;
 public sealed record JobPatch(string? SessionId = null, string? Result = null, string? Error = null, string? DecisionNote = null,
     RunUsage? Usage = null, QualityVerdict? Quality = null);
 
-/// <summary>Zincirdeki sonraki işin alanları. <see cref="Model"/> yalnız varsayılandan sapınca doldurulur.</summary>
+/// <summary>
+/// Zincirdeki sonraki işin alanları. <see cref="Model"/> yalnız varsayılandan sapınca doldurulur. <see cref="Id"/> doluysa iş bu
+/// kimlikle yazılır (dal adı işin kimliğini taşıdığı için çağıran önceden üretir); boşsa depo üretir.
+/// </summary>
 public sealed record NextJob(Stage Stage, string Input, int? FeatureSeq = null, JobReason Reason = JobReason.Initial,
-    string? Note = null, string? Branch = null, string? Model = null);
+    string? Note = null, string? Branch = null, string? Model = null, Guid? Id = null);
 
 public interface IJobStore
 {

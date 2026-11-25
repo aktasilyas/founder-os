@@ -1,5 +1,6 @@
 using System.Text;
 using FounderOs.Bridge.Domain;
+using FounderOs.Bridge.Domain.Docs;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -28,7 +29,9 @@ public sealed class JobWorker(
     public const string DirtyTreeMessage = "Proje klasöründe commit edilmemiş değişiklik var; aşama başlatılmadı.";
     public const string MissingBranchMessage = "Geliştirme dalı bulunamadı.";
     public const string MergedMessage = "Ana dala birleştirildi.";
-    public const string StageDirective = "Görevin rol dosyasında tanımlı; çalışma klasöründeki `cikti/` belgelerini oku.";
+    public const string StageDirective = PromptBuilder.StageDirective;
+    public const string SpecFormatMessage = "Görev tanımı beklenen biçimde değil.";
+    public const string MissingFeatureMessage = "Yol haritasında bu iş bulunamadı.";
 
     public const string MainBranch = "main";
     public const string BranchPrefix = "ozellik/";
@@ -40,6 +43,11 @@ public sealed class JobWorker(
     public const string VerifyFailedPrefix = "Doğrulama başarısız: ";
     private const int MaxVerifyTail = 1500;
     public const string PatchFile = "cikti/degisiklik.patch";
+    public const string ArchitectureFile = "cikti/mimari.md";
+    public const string RoadmapFile = "cikti/yol-haritasi.md";
+    public const string DecisionLogFile = "cikti/kararlar.md";
+    public const string PlanCommitMessage = "docs: plan";
+    private const string TaskHeading = "# Görev";
 
     /// <summary>Araştırma aşamasının araçları (<see cref="StageProfiles"/>'tan).</summary>
     public static readonly IReadOnlyList<string> ResearchTools = StageProfiles.Of(Stage.Research).Tools;
@@ -186,7 +194,12 @@ public sealed class JobWorker(
 
             switch (job.Stage)
             {
-                case Stage.Research or Stage.Scope:
+                case Stage.Research or Stage.Scope or Stage.Plan or Stage.Spec:
+                    if (job.Stage == Stage.Spec && await FeatureOfAsync(job) is null)
+                    {
+                        await FailAsync(job.Id, null, MissingFeatureMessage);
+                        return;
+                    }
                     if (await git.CurrentBranchAsync(workDir, None) != MainBranch)
                     {
                         await git.CheckoutAsync(workDir, MainBranch, None);
@@ -270,6 +283,35 @@ public sealed class JobWorker(
                 await WriteOutputAsync(workDir, profile.OutputFile!, result);
                 await WriteOutputAsync(workDir, PatchFile, diff);
                 await git.CommitAllAsync(workDir, PatchCommitMessage, None);
+                break;
+            case Stage.Plan:
+                // Ajan dosya yazmaz: son iletisi bölünür; bozuksa yol haritası yazılmaz, iş anlaşılır bir hatayla düşer.
+                var (plan, planError) = PlanDocuments.Parse(result);
+                if (plan is null)
+                {
+                    await FailAsync(job.Id, sessionId, planError!, usage);
+                    return;
+                }
+                await store.ReplaceRoadmapAsync(job.ProjectId, plan.Items, None);
+                await WriteOutputAsync(workDir, ArchitectureFile, plan.Architecture + "\n");
+                await WriteOutputAsync(workDir, RoadmapFile, plan.Roadmap + "\n");
+                await WriteDecisionLogAsync(job with { Result = result }, workDir);
+                await git.CommitAllAsync(workDir, PlanCommitMessage, None);
+                break;
+            case Stage.Spec:
+                if (!result.TrimStart().StartsWith(TaskHeading, StringComparison.Ordinal))
+                {
+                    await FailAsync(job.Id, sessionId, SpecFormatMessage, usage);
+                    return;
+                }
+                if (await FeatureOfAsync(job) is not { } feature)
+                {
+                    await FailAsync(job.Id, sessionId, MissingFeatureMessage, usage);
+                    return;
+                }
+                await WriteOutputAsync(workDir, $"{Features.Folder(feature)}/{profile.OutputFile}", result);
+                await WriteDecisionLogAsync(job with { Result = result }, workDir);
+                await git.CommitAllAsync(workDir, $"docs: gorev {feature.Seq:00}", None);
                 break;
             default:
                 await WriteOutputAsync(workDir, profile.OutputFile!, result);
@@ -384,11 +426,11 @@ public sealed class JobWorker(
         RunUsage? usage = null;
         int exitCode = -1;
         string? failure = null;
-        var idea = (await store.GetProjectAsync(job.ProjectId, None))?.Idea ?? job.Input;
+        var prompt = await PromptAsync(job);
         var systemFile = WriteSystemPrompt(options, job.Id, profile.RoleFile!);
         try
         {
-            var spec = new AgentRunSpec(workDir, idea + "\n\n" + StageDirective, profile.Tools, profile.AllowedTools,
+            var spec = new AgentRunSpec(workDir, prompt, profile.Tools, profile.AllowedTools,
                 profile.DisallowedTools, systemFile, profile.Timeout, job.Model ?? models.For(profile.Agent));
             exitCode = await runner.RunAsync(spec, async line =>
             {
@@ -471,6 +513,39 @@ public sealed class JobWorker(
         }
     }
 
+    /// <summary>İşin istemi: proje, madde, düzeltilen madde, son birleşen işin incelemesi ve maddenin önceki incelemeleri.</summary>
+    private async Task<string> PromptAsync(Job job)
+    {
+        var project = await store.GetProjectAsync(job.ProjectId, None) ?? new Project(job.ProjectId, job.ProjectId, job.Input, job.CreatedAt);
+        if (job.FeatureSeq is not { } seq)
+        {
+            return PromptBuilder.Build(new PromptContext(project, job, null, null, null, [], false));
+        }
+        var features = await store.ListFeaturesAsync(job.ProjectId, None);
+        var jobs = await store.ListAsync(job.ProjectId, None);
+        var feature = features.FirstOrDefault(f => f.Seq == seq);
+        var fixedItem = feature?.RefSeq is { } refSeq ? features.FirstOrDefault(f => f.Seq == refSeq) : null;
+        var lastMerge = jobs.FirstOrDefault(j => j.Stage == Stage.Merge && j.Status == JobStatus.Done && j.FeatureSeq is not null);
+        var merged = lastMerge is null ? null : features.FirstOrDefault(f => f.Seq == lastMerge.FeatureSeq);
+        var reviews = jobs.Where(j => j.FeatureSeq == seq && j.Stage == Stage.Review && j.Id != job.Id).ToList();
+        return PromptBuilder.Build(new PromptContext(project, job, feature, fixedItem,
+            merged is null ? null : $"{Features.Folder(merged)}/inceleme.md",
+            reviews.FirstOrDefault()?.Quality?.Issues ?? [],
+            reviews.Any(j => j.Result is not null)));
+    }
+
+    private async Task<Feature?> FeatureOfAsync(Job job) => job.FeatureSeq is { } seq
+        ? (await store.ListFeaturesAsync(job.ProjectId, None)).FirstOrDefault(f => f.Seq == seq && f.DroppedAt is null)
+        : null;
+
+    /// <summary><c>cikti/kararlar.md</c>: projenin işleri (biten iş sonucuyla) ve yol haritası.</summary>
+    private async Task WriteDecisionLogAsync(Job finished, string workDir)
+    {
+        var oldestFirst = (await store.ListAsync(finished.ProjectId, None)).Reverse().Select(j => j.Id == finished.Id ? finished : j).ToList();
+        var features = await store.ListFeaturesAsync(finished.ProjectId, None);
+        await WriteOutputAsync(workDir, DecisionLogFile, DecisionLog.Render(oldestFirst, features));
+    }
+
     private async Task<string?> DevelopBranchAsync(string projectId) => LatestDevelopBranch(await store.ListAsync(projectId, None));
 
     /// <summary>Projenin son geliştirme işinin dalı; geliştirme işi yoksa null. <paramref name="newestFirst"/>: yeni → eski.</summary>
@@ -522,13 +597,15 @@ public sealed class JobWorker(
 
     private static bool IsRepository(string workDir) => Directory.Exists(Path.Combine(workDir, ".git"));
 
-    /// <summary>`ozellik/` + iş kimliğinin ilk 8 hanesi.</summary>
-    public static string BranchName(Job develop) => BranchPrefix + develop.Id.ToString("N")[..8];
+    /// <summary>İşin dalı (<see cref="Job.Branch"/>); boşsa (eski iş) `ozellik/` + iş kimliğinin ilk 8 hanesi.</summary>
+    public static string BranchName(Job develop) => develop.Branch ?? BranchPrefix + develop.Id.ToString("N")[..8];
 
     private static string StartText(Stage stage) => stage switch
     {
         Stage.Research => "Araştırma koşusu başladı.",
         Stage.Scope => "Kapsam koşusu başladı.",
+        Stage.Plan => "Kuruluş koşusu başladı.",
+        Stage.Spec => "Görev tanımı koşusu başladı.",
         Stage.Develop => "Geliştirme koşusu başladı.",
         Stage.Verify => "Doğrulama başladı.",
         Stage.Review => "İnceleme koşusu başladı.",
@@ -538,6 +615,7 @@ public sealed class JobWorker(
     private static string DoneText(Stage stage) => stage switch
     {
         Stage.Research => "Araştırma tamamlandı.",
+        Stage.Spec => "Görev tanımı yazıldı.",
         Stage.Develop => "Geliştirme tamamlandı.",
         _ => "Aşama tamamlandı.",
     };

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FounderOs.Bridge.Application;
 
 namespace FounderOs.Bridge.Tests.Support;
@@ -9,10 +10,18 @@ public sealed record RunScript(IReadOnlyList<string>? Lines = null, int? ExitCod
 public sealed class FakeAgentRunner : IAgentRunner
 {
     /// <summary>Rol dosyası adları (<c>degismez-kurallar.md</c> hariç).</summary>
-    public static readonly IReadOnlyList<string> Roles = ["arastirmaci.md", "sef.md", "gelistirici.md", "inceleyici.md"];
+    public static readonly IReadOnlyList<string> Roles = ["arastirmaci.md", "sef.md", "mimar-plan.md", "mimar-gorev.md", "gelistirici.md", "inceleyici.md"];
+
+    /// <summary>Son iletisi <paramref name="result"/> olan başarılı bir koşunun satırları (başlangıç + sonuç).</summary>
+    public static IReadOnlyList<string> ResultLines(string result, string sessionId = "oturum-sahte") =>
+    [
+        JsonSerializer.Serialize(new { type = "system", subtype = "init", session_id = sessionId }),
+        JsonSerializer.Serialize(new { type = "result", subtype = "success", is_error = false, result, session_id = sessionId }),
+    ];
 
     private readonly object _lock = new();
     private readonly List<AgentRunSpec> _specs = [];
+    private readonly Dictionary<AgentRunSpec, string> _roles = new(ReferenceEqualityComparer.Instance);
 
     public IReadOnlyList<string> Lines { get; set; } = [];
 
@@ -47,6 +56,15 @@ public sealed class FakeAgentRunner : IAgentRunner
         return "?";
     }
 
+    /// <summary>Koşu başlarken kaydedilen rol dosyası adı (sistem istemi dosyası koşudan sonra silinir).</summary>
+    public string RoleRan(AgentRunSpec spec)
+    {
+        lock (_lock)
+        {
+            return _roles[spec];
+        }
+    }
+
     public IReadOnlyList<AgentRunSpec> Specs
     {
         get
@@ -60,9 +78,11 @@ public sealed class FakeAgentRunner : IAgentRunner
 
     public async Task<int> RunAsync(AgentRunSpec spec, Func<string, Task> onStdoutLine, CancellationToken ct)
     {
+        var role = File.Exists(spec.SystemPromptFile) ? RoleOf(spec) : "?";
         lock (_lock)
         {
             _specs.Add(spec);
+            _roles[spec] = role;
         }
         Interlocked.Increment(ref Running);
         try

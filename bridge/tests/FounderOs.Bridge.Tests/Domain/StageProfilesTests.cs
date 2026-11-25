@@ -35,6 +35,37 @@ public class StageProfilesTests
     }
 
     [Fact]
+    public void Plan()
+    {
+        var p = StageProfiles.Of(Stage.Plan);
+
+        Assert.Equal("mimar", p.Agent);
+        Assert.Equal("mimar-plan.md", p.RoleFile);
+        Assert.Equal(["Read", "Glob", "Grep"], p.Tools);
+        Assert.Equal(p.Tools, p.AllowedTools);
+        Assert.Empty(p.DisallowedTools);
+        Assert.Equal("cikti/mimari.md", p.OutputFile);
+        Assert.Equal("plan", p.Gate);
+        Assert.Equal(TimeSpan.FromMinutes(30), p.Timeout);
+    }
+
+    [Fact]
+    public void Spec()
+    {
+        var p = StageProfiles.Of(Stage.Spec);
+
+        Assert.Equal("mimar", p.Agent);
+        Assert.Equal("mimar-gorev.md", p.RoleFile);
+        Assert.Equal(["Read", "Glob", "Grep"], p.Tools);
+        Assert.Equal(p.Tools, p.AllowedTools);
+        Assert.Empty(p.DisallowedTools);
+        // Maddenin klasörüne göre: <klasör>/gorev.md.
+        Assert.Equal("gorev.md", p.OutputFile);
+        Assert.Null(p.Gate);
+        Assert.Equal(TimeSpan.FromMinutes(30), p.Timeout);
+    }
+
+    [Fact]
     public void Develop()
     {
         var p = StageProfiles.Of(Stage.Develop);
@@ -82,8 +113,7 @@ public class StageProfilesTests
     [Fact]
     public void Every_stage_has_a_profile_and_role_files_exist()
     {
-        // Plan ve Spec profilleri Görev 3'te gelir; bu görevde yalnız enum ve şema eklendi.
-        foreach (var stage in Enum.GetValues<Stage>().Where(s => s is not (Stage.Plan or Stage.Spec)))
+        foreach (var stage in Enum.GetValues<Stage>())
         {
             var p = StageProfiles.Of(stage);
             if (p.RoleFile is not null)

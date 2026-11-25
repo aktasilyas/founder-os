@@ -298,7 +298,7 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
     private static async Task<Job> InsertJobAsync(SqliteConnection conn, SqliteTransaction tx,
         string projectId, NextJob next, DateTimeOffset now, CancellationToken ct)
     {
-        var job = new Job(Guid.NewGuid(), projectId, next.Stage, next.Input, JobStatus.Queued, null, null, null, null, now, now,
+        var job = new Job(next.Id ?? Guid.NewGuid(), projectId, next.Stage, next.Input, JobStatus.Queued, null, null, null, null, now, now,
             next.FeatureSeq, next.Reason, next.Note, next.Branch, next.Model);
         await using (var cmd = conn.CreateCommand())
         {

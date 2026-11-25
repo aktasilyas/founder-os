@@ -1,0 +1,162 @@
+using FounderOs.Bridge.Application;
+using FounderOs.Bridge.Domain;
+
+namespace FounderOs.Bridge.Tests.Application;
+
+public class PromptBuilderTests
+{
+    private const string Idea = "Serbest çalışanlar için not defteri";
+    private const string Directive = "Görevin rol dosyasında tanımlı; çalışma klasöründeki `cikti/` belgelerini oku.";
+    private const string Folder = "cikti/ozellikler/03-not-silme";
+    private static readonly DateTimeOffset T0 = new(2026, 11, 26, 9, 0, 0, TimeSpan.Zero);
+    private static readonly Project Project = new("not-defteri", "Not Defteri", Idea, T0);
+    private static readonly Feature Item = new("not-defteri", 3, FeatureKind.Feature, "Not silme", "Çöp kutusuna basınca not silinir.", null, T0, null);
+    private static readonly Feature FixItem = new("not-defteri", 5, FeatureKind.Fix, "Silme onayı", "Silmeden önce sorsun.", 3, T0, null);
+    private static readonly Feature RequestItem = new("not-defteri", 6, FeatureKind.Request, "Arama", "Notlarda arama olsun.", null, T0, null);
+
+    private static Job J(Stage stage, int? seq = null, JobReason reason = JobReason.Initial, string? note = null) =>
+        new(Guid.NewGuid(), "not-defteri", stage, Idea, JobStatus.Running, null, null, null, null, T0, T0, seq, reason, note);
+
+    private static string Build(Job job, Feature? feature = null, Feature? refFeature = null, string? lastReview = null,
+        IReadOnlyList<string>? issues = null, bool earlierReview = false) =>
+        PromptBuilder.Build(new PromptContext(Project, job, feature, refFeature, lastReview, issues ?? [], earlierReview));
+
+    [Fact]
+    public void Directive_is_the_worker_constant()
+    {
+        Assert.Equal(Directive, JobWorker.StageDirective);
+    }
+
+    [Theory]
+    [InlineData(Stage.Research)]
+    [InlineData(Stage.Scope)]
+    [InlineData(Stage.Develop)]
+    [InlineData(Stage.Verify)]
+    [InlineData(Stage.Review)]
+    [InlineData(Stage.Merge)]
+    public void Research_first_scope_and_old_jobs_get_idea_and_directive(Stage stage)
+    {
+        Assert.Equal(Idea + "\n\n" + Directive, Build(J(stage)));
+    }
+
+    [Fact]
+    public void Revised_scope_carries_the_note()
+    {
+        Assert.Equal(Idea + "\n\n" + Directive + "\n\nİlyas kapsam için düzeltme istedi: yalnız Android",
+            Build(J(Stage.Scope, reason: JobReason.Revise, note: "yalnız Android")));
+    }
+
+    [Fact]
+    public void First_plan()
+    {
+        Assert.Equal(Idea + "\n\nKuruluş: mimariyi ve yol haritasını yaz.", Build(J(Stage.Plan)));
+    }
+
+    [Fact]
+    public void Revised_plan_carries_the_note()
+    {
+        Assert.Equal(Idea + "\n\nKuruluş: mimariyi ve yol haritasını yaz.\n\nİlyas plan için düzeltme istedi: en çok 4 özellik",
+            Build(J(Stage.Plan, reason: JobReason.Revise, note: "en çok 4 özellik")));
+    }
+
+    [Fact]
+    public void Spec_of_a_feature_without_earlier_review()
+    {
+        Assert.Equal(
+            "Sıradaki iş 3 (özellik): Not silme. Özet: Çöp kutusuna basınca not silinir.\n" +
+            "İşin klasörü: cikti/ozellikler/03-not-silme\n" +
+            "Son inceleme: yok",
+            Build(J(Stage.Spec, 3), Item));
+    }
+
+    [Fact]
+    public void Spec_of_a_request_with_last_review()
+    {
+        Assert.Equal(
+            "Sıradaki iş 6 (istek): Arama. Özet: Notlarda arama olsun.\n" +
+            "İşin klasörü: cikti/ozellikler/06-arama\n" +
+            "Son inceleme: cikti/ozellikler/03-not-silme/inceleme.md",
+            Build(J(Stage.Spec, 6), RequestItem, lastReview: Folder + "/inceleme.md"));
+    }
+
+    [Fact]
+    public void Spec_of_a_fix_names_the_fixed_item()
+    {
+        Assert.Equal(
+            "Sıradaki iş 5 (düzeltme): Silme onayı. Özet: Silmeden önce sorsun.\n" +
+            "İşin klasörü: cikti/ozellikler/05-silme-onayi\n" +
+            "Son inceleme: cikti/ozellikler/03-not-silme/inceleme.md\n" +
+            "Düzeltilen iş: 3 (Not silme), klasörü: cikti/ozellikler/03-not-silme",
+            Build(J(Stage.Spec, 5), FixItem, Item, Folder + "/inceleme.md"));
+    }
+
+    [Fact]
+    public void First_develop()
+    {
+        Assert.Equal(
+            "İş 3: Not silme\n" +
+            "Görev tanımı: cikti/ozellikler/03-not-silme/gorev.md\n" +
+            "Koşu türü: ilk yazım",
+            Build(J(Stage.Develop, 3), Item));
+    }
+
+    [Fact]
+    public void Verify_fix_develop()
+    {
+        Assert.Equal(
+            "İş 3: Not silme\n" +
+            "Görev tanımı: cikti/ozellikler/03-not-silme/gorev.md\n" +
+            "Koşu türü: doğrulama düzeltmesi\n" +
+            "Rapor: cikti/ozellikler/03-not-silme/dogrulama.md",
+            Build(J(Stage.Develop, 3, JobReason.VerifyFix), Item));
+    }
+
+    [Fact]
+    public void Review_fix_develop_lists_the_bridge_findings()
+    {
+        Assert.Equal(
+            "İş 3: Not silme\n" +
+            "Görev tanımı: cikti/ozellikler/03-not-silme/gorev.md\n" +
+            "Koşu türü: inceleme düzeltmesi\n" +
+            "Rapor: cikti/ozellikler/03-not-silme/inceleme.md\n" +
+            "Köprünün denetiminde kalanlar:\n" +
+            "- İnceleme birleştirilemez dedi.\n" +
+            "- Alan dışı dosya: lib/x.dart",
+            Build(J(Stage.Develop, 3, JobReason.ReviewFix), Item, issues: ["İnceleme birleştirilemez dedi.", "Alan dışı dosya: lib/x.dart"]));
+    }
+
+    [Fact]
+    public void User_fix_develop_carries_the_note()
+    {
+        Assert.Equal(
+            "İş 3: Not silme\n" +
+            "Görev tanımı: cikti/ozellikler/03-not-silme/gorev.md\n" +
+            "Koşu türü: İlyas'ın düzeltme notu\n" +
+            "Not: butonu kırmızı yap\n" +
+            "Önceki inceleme: cikti/ozellikler/03-not-silme/inceleme.md",
+            Build(J(Stage.Develop, 3, JobReason.UserFix, "butonu kırmızı yap"), Item));
+    }
+
+    [Fact]
+    public void First_review()
+    {
+        Assert.Equal(
+            "İş 3: Not silme\n" +
+            "Görev tanımı: cikti/ozellikler/03-not-silme/gorev.md\n" +
+            "Beyan: cikti/ozellikler/03-not-silme/gelistirme.md\n" +
+            "Fark: cikti/ozellikler/03-not-silme/degisiklik.patch",
+            Build(J(Stage.Review, 3), Item));
+    }
+
+    [Fact]
+    public void Review_after_an_earlier_review_says_it_is_a_fix_round()
+    {
+        Assert.Equal(
+            "İş 3: Not silme\n" +
+            "Görev tanımı: cikti/ozellikler/03-not-silme/gorev.md\n" +
+            "Beyan: cikti/ozellikler/03-not-silme/gelistirme.md\n" +
+            "Fark: cikti/ozellikler/03-not-silme/degisiklik.patch\n" +
+            "Bu bir düzeltme turu. Önceki rapor: cikti/ozellikler/03-not-silme/inceleme.md",
+            Build(J(Stage.Review, 3), Item, earlierReview: true));
+    }
+}

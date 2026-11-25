@@ -6,7 +6,7 @@ namespace FounderOs.Bridge.Tests.Application;
 public sealed class BridgeOptionsTests : IDisposable
 {
     private static readonly string[] RoleFiles =
-        ["degismez-kurallar.md", "arastirmaci.md", "sef.md", "gelistirici.md", "inceleyici.md"];
+        ["degismez-kurallar.md", "arastirmaci.md", "sef.md", "mimar-plan.md", "mimar-gorev.md", "gelistirici.md", "inceleyici.md"];
 
     private readonly TempDir _tmp = new("ayar");
 
@@ -40,6 +40,8 @@ public sealed class BridgeOptionsTests : IDisposable
     [InlineData("degismez-kurallar.md")]
     [InlineData("arastirmaci.md")]
     [InlineData("sef.md")]
+    [InlineData("mimar-plan.md")]
+    [InlineData("mimar-gorev.md")]
     [InlineData("gelistirici.md")]
     [InlineData("inceleyici.md")]
     public void Each_missing_role_file_is_reported(string missing)

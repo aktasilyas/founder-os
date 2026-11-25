@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using FounderOs.Bridge.Application;
 using FounderOs.Bridge.Tests.Support;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FounderOs.Bridge.Tests.Api;
 
@@ -287,5 +289,124 @@ public sealed class JobEndpointsTests : IDisposable
         var ex = Assert.ThrowsAny<Exception>(() => factory.CreateClient());
 
         Assert.Contains("Köprü ayarları geçersiz", ex.ToString());
+    }
+
+    private static async Task<JsonElement> ProjectJobs(HttpClient client, string projectId = "not-defteri") =>
+        await Json(await client.GetAsync($"/api/jobs?projectId={projectId}"));
+
+    [Fact]
+    public async Task Revise_without_note_is_400_and_job_keeps_waiting()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateJob(client);
+        var id = await WaitForScopeGate(client);
+
+        var empty = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { action = "revise", note = "  " });
+        var missing = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { action = "revise" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
+        Assert.Equal("Düzeltme notu boş olamaz.", await Error(empty));
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        Assert.Equal("waitingGate", await GetStatus(client, id));
+    }
+
+    [Fact]
+    public async Task Unknown_action_is_400()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateJob(client);
+        var id = await WaitForScopeGate(client);
+
+        var response = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { action = "erteleme", note = "x" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("Karar geçersiz.", await Error(response));
+        Assert.Equal("waitingGate", await GetStatus(client, id));
+    }
+
+    [Fact]
+    public async Task Revise_with_note_reruns_the_stage_with_the_note_and_second_decision_is_409()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateJob(client);
+        var id = await WaitForScopeGate(client);
+
+        var revise = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { action = "revise", note = "yalnız Android" });
+
+        Assert.Equal(HttpStatusCode.OK, revise.StatusCode);
+        var body = await Json(revise);
+        Assert.Equal("revised", body.GetProperty("status").GetString());
+        Assert.Equal("yalnız Android", body.GetProperty("decisionNote").GetString());
+        var events = await ReadEvents(client, id, r => r.Data.GetProperty("text").GetString()!.StartsWith("Düzeltme istendi:"));
+        var revisedEvent = events[^1].Data;
+        Assert.Equal("Düzeltme istendi: yalnız Android", revisedEvent.GetProperty("text").GetString());
+        Assert.Equal("kullanici", revisedEvent.GetProperty("agent").GetString());
+        Assert.Equal("status", revisedEvent.GetProperty("type").GetString());
+
+        var latest = (await ProjectJobs(client))[0];
+        Assert.NotEqual(id, latest.GetProperty("id").GetGuid());
+        Assert.Equal("scope", latest.GetProperty("stage").GetString());
+        Assert.Equal("revise", latest.GetProperty("reason").GetString());
+        Assert.Equal("yalnız Android", latest.GetProperty("note").GetString());
+        await WaitForStatus(client, latest.GetProperty("id").GetGuid(), "waitingGate");
+        var scopeRuns = _factory.Runner.Specs.Where(s => _factory.Runner.RoleRan(s) == "sef.md").ToList();
+        Assert.Equal(2, scopeRuns.Count);
+        Assert.EndsWith("\n\nİlyas kapsam için düzeltme istedi: yalnız Android", scopeRuns[^1].Prompt);
+
+        var again = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { action = "revise", note = "bir daha" });
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Equal("Bu iş karar beklemiyor.", await Error(again));
+        Assert.Equal(3, (await ProjectJobs(client)).GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Old_approve_body_still_works_and_opens_plan()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateJob(client);
+        var id = await WaitForScopeGate(client);
+
+        var approve = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { approve = true });
+
+        Assert.Equal(HttpStatusCode.OK, approve.StatusCode);
+        Assert.Equal("approved", (await Json(approve)).GetProperty("status").GetString());
+        Assert.Equal("plan", (await ProjectJobs(client))[0].GetProperty("stage").GetString());
+    }
+
+    [Fact]
+    public async Task Approve_action_wins_over_the_old_bool()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateJob(client);
+        var id = await WaitForScopeGate(client);
+
+        var response = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { action = "approve", approve = false });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("approved", (await Json(response)).GetProperty("status").GetString());
+    }
+
+    [Theory]
+    [InlineData("approve")]
+    [InlineData("revise")]
+    public async Task Decision_racing_with_advance_creates_one_job(string action)
+    {
+        // Kapsamdan sonraki koşu bekletilir: yeni iş kuyrukta/koşuda kalır, zincir daha ileri gitmez.
+        var client = _factory.CreateAuthorizedClient();
+        await CreateJob(client);
+        var id = await WaitForScopeGate(client);
+        _factory.Runner.HoldAfterFirstLine = new TaskCompletionSource().Task;
+        var pipeline = _factory.Services.GetRequiredService<PipelineService>();
+
+        var decision = client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { action, note = "not" });
+        var advances = Enumerable.Range(0, 8).Select(_ => Task.Run(() => pipeline.AdvanceAsync("not-defteri", CancellationToken.None))).ToList();
+        var response = await decision;
+        await Task.WhenAll(advances);
+        await pipeline.AdvanceAsync("not-defteri", CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var jobs = await ProjectJobs(client);
+        Assert.Equal(3, jobs.GetArrayLength());
+        Assert.Equal(action == "approve" ? "plan" : "scope", jobs[0].GetProperty("stage").GetString());
     }
 }

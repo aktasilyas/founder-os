@@ -14,10 +14,23 @@ public static class ProjectLimits
 
 public enum ProjectPhase { Working, AwaitingDecision, Stopped, Failed, Merged }
 
-/// <summary>Proje durumu saklanmaz; projenin son işinden türetilir.</summary>
+/// <summary>Proje durumu saklanmaz; projenin iş geçmişinden ve yol haritasından türetilir.</summary>
 public static class ProjectPhases
 {
-    public static ProjectPhase Of(Job latest) => latest.Status switch
+    /// <summary>
+    /// <paramref name="jobs"/>: yeni → eski, boş olamaz. <see cref="Pipeline.Next"/> bir adım veriyorsa Working (sıradaki iş henüz
+    /// oluşmamış ara an); vermiyorsa son işin durumuna göre.
+    /// </summary>
+    public static ProjectPhase Of(IReadOnlyList<Job> jobs, IReadOnlyList<Feature> features)
+    {
+        if (jobs.Count == 0)
+        {
+            throw new ArgumentException("Projenin işi yok.", nameof(jobs));
+        }
+        return Pipeline.Next(jobs, features) is not null ? ProjectPhase.Working : OfLatest(jobs[0]);
+    }
+
+    private static ProjectPhase OfLatest(Job latest) => latest.Status switch
     {
         JobStatus.Queued or JobStatus.Running or JobStatus.Revised => ProjectPhase.Working,
         JobStatus.WaitingGate => ProjectPhase.AwaitingDecision,

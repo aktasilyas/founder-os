@@ -4,6 +4,9 @@ namespace FounderOs.Bridge.Tests.Domain;
 
 public class ProjectPhasesTests
 {
+    private static readonly DateTimeOffset Now = new(2026, 11, 25, 12, 0, 0, TimeSpan.Zero);
+    private static readonly QualityVerdict Fixable = new(false, ["test kırmızı"], true);
+
     public static IEnumerable<object[]> AllPairs() =>
         from s in Enum.GetValues<Stage>()
         from j in Enum.GetValues<JobStatus>()
@@ -20,17 +23,17 @@ public class ProjectPhasesTests
         _ => throw new ArgumentOutOfRangeException(nameof(status)),
     };
 
-    private static Job JobAt(Stage stage, JobStatus status)
-    {
-        var now = new DateTimeOffset(2026, 11, 25, 12, 0, 0, TimeSpan.Zero);
-        return new Job(Guid.NewGuid(), "a", stage, "x", status, null, null, null, null, now, now);
-    }
+    private static Job JobAt(Stage stage, JobStatus status, int? seq = null, JobReason reason = JobReason.Initial, QualityVerdict? quality = null) =>
+        new(Guid.NewGuid(), "a", stage, "x", status, null, null, null, null, Now, Now, seq, reason, Quality: quality);
 
+    private static Feature F(int seq) => new("a", seq, FeatureKind.Feature, $"İş {seq}", "özet", null, Now, null);
+
+    // Sözleşme değişti: imza (jobs, features). Tek iş ve boş yol haritasıyla K4 tablosu aynen geçerli.
     [Theory]
     [MemberData(nameof(AllPairs))]
     public void Phase_follows_latest_job(Stage stage, JobStatus status)
     {
-        Assert.Equal(Expected(stage, status), ProjectPhases.Of(JobAt(stage, status)));
+        Assert.Equal(Expected(stage, status), ProjectPhases.Of([JobAt(stage, status)], []));
     }
 
     [Theory]
@@ -41,8 +44,27 @@ public class ProjectPhasesTests
     [InlineData(Stage.Develop, JobStatus.Cancelled, ProjectPhase.Failed)]
     [InlineData(Stage.Scope, JobStatus.Approved, ProjectPhase.Working)]
     [InlineData(Stage.Plan, JobStatus.Revised, ProjectPhase.Working)]
+    [InlineData(Stage.Review, JobStatus.Revised, ProjectPhase.Working)]
     public void Spot_checks(Stage stage, JobStatus status, ProjectPhase phase)
     {
-        Assert.Equal(phase, ProjectPhases.Of(JobAt(stage, status)));
+        Assert.Equal(phase, ProjectPhases.Of([JobAt(stage, status)], []));
+    }
+
+    [Fact]
+    public void Red_verify_with_fix_left_is_working_and_without_is_failed()
+    {
+        var red = JobAt(Stage.Verify, JobStatus.Failed, 1, quality: Fixable);
+
+        Assert.Equal(ProjectPhase.Working, ProjectPhases.Of([red, JobAt(Stage.Develop, JobStatus.Done, 1)], [F(1)]));
+        Assert.Equal(ProjectPhase.Failed, ProjectPhases.Of([red, JobAt(Stage.Develop, JobStatus.Done, 1, JobReason.VerifyFix)], [F(1)]));
+    }
+
+    [Fact]
+    public void Merge_with_pending_item_is_working_and_without_is_merged()
+    {
+        var merge = JobAt(Stage.Merge, JobStatus.Done, 1);
+
+        Assert.Equal(ProjectPhase.Working, ProjectPhases.Of([merge], [F(1), F(2)]));
+        Assert.Equal(ProjectPhase.Merged, ProjectPhases.Of([merge], [F(1)]));
     }
 }

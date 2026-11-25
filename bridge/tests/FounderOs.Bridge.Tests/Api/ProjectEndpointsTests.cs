@@ -30,15 +30,51 @@ public sealed class ProjectEndpointsTests : IDisposable
 
     private string ProjectsRoot => _factory.Settings["Bridge:ProjectsRoot"]!;
 
-    private static RunScript? WriteFileInDevelop(AgentRunSpec spec) =>
-        FakeAgentRunner.RoleOf(spec) == "gelistirici.md"
-            ? new RunScript(Act: dir =>
-            {
-                Directory.CreateDirectory(Path.Combine(dir, "lib"));
-                File.WriteAllText(Path.Combine(dir, "lib", "ozellik.dart"), "void main() {}\n");
-                File.WriteAllText(Path.Combine(dir, "pubspec.yaml"), "name: deneme\n");
-            })
-            : null;
+    /// <summary>Tek maddelik kuruluş belgesi: madde birleşince proje biter.</summary>
+    private const string OneItemPlan = """
+        # Mimari
+
+        ## Teknoloji
+        - Flutter.
+
+        ## Kararlar
+        - Tek ekran: ilk dilim için yeterli.
+
+        # Yol haritası
+
+        ## Özellikler
+        1. İlk ekran: Uygulama açılınca ilk ekran görünür.
+        """;
+
+    private const string OneTask = """
+        # Görev: İlk ekran
+
+        ## Amaç
+        Uygulama açılınca ilk ekran görünür.
+        """;
+
+    /// <summary>Mimar koşuları tek maddelik plan ve görev döner; geliştirici proje klasörüne dosya yazar.</summary>
+    private static RunScript? WriteFileInDevelop(AgentRunSpec spec) => FakeAgentRunner.RoleOf(spec) switch
+    {
+        "mimar-plan.md" => new RunScript(FakeAgentRunner.ResultLines(OneItemPlan)),
+        "mimar-gorev.md" => new RunScript(FakeAgentRunner.ResultLines(OneTask)),
+        "gelistirici.md" => new RunScript(Act: dir =>
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "lib"));
+            File.WriteAllText(Path.Combine(dir, "lib", "ozellik.dart"), "void main() {}\n");
+            File.WriteAllText(Path.Combine(dir, "pubspec.yaml"), "name: deneme\n");
+        }),
+        _ => null,
+    };
+
+    /// <summary>Kapsam kapısındaki projeyi onaylar, plan kapısını da onaylar; birleştirme kapısına dek bekler.</summary>
+    private static async Task<JsonElement> ApproveUntilReview(HttpClient client, string id = "fatura-takip")
+    {
+        Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(await GetProject(client, id)), true)).StatusCode);
+        var atPlan = await WaitForGate(client, "plan", id);
+        Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(atPlan), true)).StatusCode);
+        return await WaitForGate(client, "birlestirme", id);
+    }
 
     private static async Task<JsonElement> Json(HttpResponseMessage response) =>
         JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
@@ -269,13 +305,21 @@ public sealed class ProjectEndpointsTests : IDisposable
         var scopeJob = LatestJobId(atScope);
         Assert.Equal(first[^1].Data.GetProperty("jobId").GetGuid(), scopeJob);
 
-        // 2. Onay zinciri ilerletir: geliştirme ve inceleme, birleştirme kapısına dek.
+        // 2. Onay kuruluşu açar: mimar plan kapısına dek (sözleşme değişti: K4'te doğrudan geliştirmeye giderdi).
         var approveScope = await Decide(client, scopeJob, true, "devam");
         Assert.Equal(HttpStatusCode.OK, approveScope.StatusCode);
-        var second = await ReadProjectEvents(client, "fatura-takip", r => IsGate(r, "birlestirme"), lastEventId: first[^1].Id);
+        var planEvents = await ReadProjectEvents(client, "fatura-takip", r => IsGate(r, "plan"), lastEventId: first[^1].Id);
+        Assert.Equal(["scope", "plan"], StageSequence(planEvents));
+        Assert.Contains(planEvents, r => r.Stage == "plan" && r.Agent == "mimar");
+        var atPlan = await GetProject(client);
+        Assert.Equal("plan", atPlan.GetProperty("gate").GetString());
+
+        // 3. Plan onayı: görev tanımı, geliştirme ve inceleme, birleştirme kapısına dek.
+        Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(atPlan), true)).StatusCode);
+        var second = await ReadProjectEvents(client, "fatura-takip", r => IsGate(r, "birlestirme"), lastEventId: planEvents[^1].Id);
         Assert.True(second[0].GlobalId > first[^1].GlobalId);
         AssertStrictlyIncreasing(second);
-        Assert.Equal(["scope", "develop", "verify", "review"], StageSequence(second));
+        Assert.Equal(["plan", "spec", "develop", "verify", "review"], StageSequence(second));
         Assert.Contains(second, r => r.Stage == "develop" && r.Agent == "gelistirici");
         var verifyTools = second.Where(r => r.Stage == "verify" && r.Data.GetProperty("type").GetString() == "tool").ToList();
         Assert.All(verifyTools, r => Assert.Equal("kopru", r.Agent));
@@ -289,15 +333,16 @@ public sealed class ProjectEndpointsTests : IDisposable
         Assert.Equal("review", atReview.GetProperty("stage").GetString());
         var branch = atReview.GetProperty("branch").GetString()!;
         var developJob = atReview.GetProperty("jobs").EnumerateArray().Single(j => j.GetProperty("stage").GetString() == "develop");
-        Assert.Equal("ozellik/" + developJob.GetProperty("id").GetGuid().ToString("N")[..8], branch);
+        Assert.Equal("ozellik/01-" + developJob.GetProperty("id").GetGuid().ToString("N")[..8], branch);
+        Assert.Equal(1, developJob.GetProperty("featureSeq").GetInt32());
 
-        // 3. İkinci onay birleştirir.
+        // 4. Birleştirme onayı birleştirir; bekleyen madde kalmadığı için proje biter.
         Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(atReview), true)).StatusCode);
         var merged = await WaitForPhase(client, "merged");
         Assert.Equal("merge", merged.GetProperty("stage").GetString());
         Assert.Equal(JsonValueKind.Null, merged.GetProperty("gate").ValueKind);
         Assert.Equal(branch, merged.GetProperty("branch").GetString());
-        Assert.Equal(["research", "scope", "develop", "verify", "review", "merge"],
+        Assert.Equal(["research", "scope", "plan", "spec", "develop", "verify", "review", "merge"],
             merged.GetProperty("jobs").EnumerateArray().Select(j => j.GetProperty("stage").GetString()));
 
         var dir = Path.Combine(ProjectsRoot, "fatura-takip");
@@ -443,8 +488,7 @@ public sealed class ProjectEndpointsTests : IDisposable
         await CreateProject(client, "duran");
         await WaitForGate(client, "kapsam", "birlesen");
         await WaitForGate(client, "kapsam", "duran");
-        Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(await GetProject(client, "birlesen")), true)).StatusCode);
-        await WaitForGate(client, "birlestirme", "birlesen");
+        await ApproveUntilReview(client, "birlesen");
         Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(await GetProject(client, "birlesen")), true)).StatusCode);
         await WaitForPhase(client, "merged", "birlesen");
         Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(await GetProject(client, "duran")), false, "vazgeçtim")).StatusCode);
@@ -494,8 +538,7 @@ public sealed class ProjectEndpointsTests : IDisposable
         var client = _factory.CreateAuthorizedClient();
         await CreateProject(client);
         await WaitForGate(client, "kapsam", "fatura-takip");
-        await Decide(client, LatestJobId(await GetProject(client)), true);
-        var atReview = await WaitForGate(client, "birlestirme", "fatura-takip");
+        var atReview = await ApproveUntilReview(client);
 
         var verify = atReview.GetProperty("jobs").EnumerateArray().Single(j => j.GetProperty("stage").GetString() == "verify");
 

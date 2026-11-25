@@ -118,7 +118,7 @@ public static class ProjectEndpoints
                 return IdTaken();
             }
             queue.Enqueue(pair.FirstJob.Id);
-            return Results.Created($"/api/projects/{id}", ProjectDetail.Of(pair.Project, [pair.FirstJob], await store.LastEventAtAsync(id, CancellationToken.None),
+            return Results.Created($"/api/projects/{id}", ProjectDetail.Of(pair.Project, [pair.FirstJob], [], await store.LastEventAtAsync(id, CancellationToken.None),
                 await store.LastActivityAsync(id, CancellationToken.None)));
         }
         finally
@@ -134,7 +134,7 @@ public static class ProjectEndpoints
         foreach (var project in await store.ListProjectsAsync(ct))
         {
             var jobs = await store.ListAsync(project.Id, ct);
-            if (jobs.Count > 0 && ProjectLimits.IsActive(ProjectPhases.Of(jobs[0])))
+            if (jobs.Count > 0 && ProjectLimits.IsActive(ProjectPhases.Of(jobs, await store.ListFeaturesAsync(project.Id, ct))))
             {
                 active.Add(new ActiveProject(project.Id, project.Name));
             }
@@ -163,7 +163,8 @@ public static class ProjectEndpoints
         var summaries = new List<ProjectSummary>();
         foreach (var project in archived == true ? await store.ListArchivedProjectsAsync(ct) : await store.ListProjectsAsync(ct))
         {
-            summaries.Add(ProjectDetail.Of(project, await store.ListAsync(project.Id, ct), await store.LastEventAtAsync(project.Id, ct),
+            summaries.Add(ProjectDetail.Of(project, await store.ListAsync(project.Id, ct), await store.ListFeaturesAsync(project.Id, ct),
+                await store.LastEventAtAsync(project.Id, ct),
                 await store.LastActivityAsync(project.Id, ct)).ToSummary());
         }
         return Results.Ok(summaries);
@@ -171,7 +172,8 @@ public static class ProjectEndpoints
 
     private static async Task<IResult> GetAsync(string id, IJobStore store, CancellationToken ct) =>
         await store.GetProjectAsync(id, ct) is { } project
-            ? Results.Ok(ProjectDetail.Of(project, await store.ListAsync(id, ct), await store.LastEventAtAsync(id, ct), await store.LastActivityAsync(id, ct)))
+            ? Results.Ok(ProjectDetail.Of(project, await store.ListAsync(id, ct), await store.ListFeaturesAsync(id, ct), await store.LastEventAtAsync(id, ct),
+                await store.LastActivityAsync(id, ct)))
             : NotFound();
 
     private static async Task<IResult> StreamAsync(string id, HttpContext context, IJobStore store, EventHub hub,
