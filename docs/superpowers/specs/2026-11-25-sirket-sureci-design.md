@@ -1,6 +1,6 @@
 # Founder OS şirket süreci: tasarım
 
-Durum: taslak, İlyas'ın onayını bekliyor (25 Kasım 2026). `2026-11-25-ajan-takimi-ilk-dilim-design.md` üzerine kurulur; oradaki kararlar (köprü, ayrı koşular, insan kapıları, yalıtım) geçerlidir.
+Durum: İlyas onayladı (25 Kasım 2026), şu koşulla: sistem her şeyi sormaz, yalnız gerçekten önemli kararları sorar. "İnsan kapıları" bölümü buna göre yazıldı; ilk dilim tasarımındaki "her birleştirme insan kapısıdır" kararının yerini alır. `2026-11-25-ajan-takimi-ilk-dilim-design.md` üzerine kurulur; oradaki kararlar (köprü, ayrı koşular, insan kapıları, yalıtım) geçerlidir.
 
 ## Neden
 
@@ -12,7 +12,7 @@ Aşağıdaki deneme, sohbetteki mimara hiç başvurulmadan geçtiğinde Founder 
 
 1. İlyas telefondan bir fikir, bir tasarım yönü ve en az bir örnek görsel verir.
 2. Ekip araştırır, kapsamı yazar, yol haritasını (en az 5 özellik) ve tasarım yönünü çıkarır; İlyas onaylar ya da düzeltme ister.
-3. Özellikler sırayla yazılır, doğrulanır, incelenir; her biri İlyas'ın onayıyla birleşir. En az bir özellikte İlyas "düzelt" der ve düzeltilmiş hâli gelir.
+3. Özellikler sırayla yazılır, doğrulanır, incelenir ve kalite eşiğini geçince kendiliğinden birleşir; İlyas'a yalnız eşiği geçemeyen özellik gelir. En az bir özellikte İlyas sonradan "düzelt" der ve düzeltme yol haritasına girip yapılır.
 4. Yol haritası bitince sürüm adayı çıkar: kurulabilir APK, sürüm notu, mağaza metinleri taslağı.
 5. Bütün süreçte İlyas bilgisayara dokunmaz; harcanan token proje başına telefonda görünür.
 
@@ -46,18 +46,20 @@ Mağazaya yükleme, sosyal medya ve video bu tanımın dışında, sonraki adım
 3. Geliştirici yazar.
 4. Köprü doğrular (analiz, test). Kırmızıysa geliştirici hata çıktısıyla bir kez daha çalışır; yine kırmızıysa iş takılır ve İlyas'a gelir.
 5. İnceleyici inceler. "Düzeltme gerekli" derse geliştirici bulgularla bir kez daha çalışır, köprü yeniden doğrular, inceleyici yeniden bakar; ikinci kez "düzeltme gerekli" çıkarsa olduğu gibi İlyas'a gelir.
-6. **Kapı: birleştirme (birleştir / düzelt / durdur).**
+6. Kalite eşiği geçildiyse köprü özelliği kendiliğinden ana dala birleştirir ve akışa "<Özellik> birleştirildi" olayını yazar. Geçilemediyse **kapı: birleştirme (birleştir / düzelt / durdur)** İlyas'a gelir.
 7. Birleşince mimar yol haritasını günceller ve sıradaki özelliğe geçer.
 
 **4. Sürüm.** Yol haritası bitince köprü sürüm derlemesini alır, mimar sürüm notunu ve bilinen eksikleri yazar, şef mağaza metinleri taslağını yazar → **kapı: sürüm**.
 
 **Her kapıda "düzelt":** İlyas bir not yazar; aynı aşama o notla yeniden koşar. Proje durmaz. "Durdur" ayrı ve açık bir seçenektir.
 
+**Birleşmiş özelliğe sonradan itiraz:** İlyas birleşmiş her özellik için telefondan "düzeltme iste" diyebilir; not, yol haritasının başına bir düzeltme işi olarak girer. Birleştirme geri alınmaz, üstüne düzeltilir.
+
 **İlyas araya girebilir:** telefondan yol haritasına istek ekler ("şunu da ekle", "şunu çıkar", "önce şunu yap"). İstek mimarın sıradaki koşusunda işlenir ve yol haritası değişikliği olarak İlyas'a gösterilir; koşan iş kesilmez.
 
 ## Kalite eşiği (her özellik için)
 
-Bir özellik ancak şunların hepsi doğruysa birleştirme kapısına gelir: analiz temiz, testler yeşil, her kabul ölçütü için en az bir test, inceleyici hükmü "birleştirilebilir" (ya da iki düzeltme turundan sonra İlyas'ın bilgisine sunulmuş). Geliştirici test kapatamaz; köprü kapatılmış testi doğrulamada yakalar.
+Bir özellik ancak şunların hepsi doğruysa kendiliğinden birleşir: analiz temiz, testler yeşil, inceleyici hükmü "birleştirilebilir", inceleme bulgularında "kritik" ya da "önemli" yok, özellik görev tanımındaki dosya alanının dışına taşmamış, yeni bağımlılık eklenmemiş. Biri tutmuyorsa (iki düzeltme turundan sonra da) karar İlyas'a gelir ve neden geldiği kartta yazar. Geliştirici test kapatamaz; köprü kapatılmış testi doğrulamada yakalar.
 
 ## Hafıza
 
@@ -88,7 +90,20 @@ Ek önlemler:
 
 ## İnsan kapıları
 
-Kapsam, plan, her özelliğin birleştirmesi, sürüm; ayrıca her dış yayın ve harcama (ilk tasarımdaki liste). Birleştirme kapısı her özellikte sorulur. "Testler yeşil ve inceleyici olumluysa kendiliğinden birleştir" seçeneği bilerek yok: ilk tam uygulama bitip ölçüm görülmeden otomatik birleştirme açılmaz.
+İlke (İlyas, 25 Kasım): sistem her şeyi sormaz; yalnız geri alınması pahalı olan, yönü değiştiren ya da ekibin kendi çözemediği kararlar İlyas'a gelir.
+
+| İlyas'a sorulur | Sorulmaz, bilgi olarak akışta görünür |
+|---|---|
+| Kapsam: go / no-go / düzelt | Aşamalar arası geçişler |
+| Plan: yol haritası ve tasarım yönü | Kalite eşiğini geçen özelliğin birleştirilmesi |
+| Kalite eşiğini iki düzeltme turundan sonra da geçemeyen özellik | Doğrulama ve inceleme düzeltme turları |
+| Mimarın yol haritasında kapsamı değiştiren önerisi (özellik ekleme, çıkarma, teknoloji değişikliği) | Yol haritasında kapsamı değiştirmeyen yeniden sıralama |
+| Yeni bağımlılık (paket) ekleme | Görev tanımı ve ekran tarifi |
+| Sürüm | |
+| Her dış yayın ve her harcama | |
+| Ekibin takıldığı her durum (giriş düşmesi, tekrarlayan hata) | |
+
+Beş özellikli bir uygulamada sorunsuz akışta İlyas üç karar verir: kapsam, plan, sürüm. Kendiliğinden birleştirme yalnız projenin kendi deposundaki ana dala yapılır; hiçbir şey dışarı çıkmaz ve sürüm kapısından önce İlyas her özelliğe düzeltme isteyebilir.
 
 ## Değerlendirilen yollar
 
