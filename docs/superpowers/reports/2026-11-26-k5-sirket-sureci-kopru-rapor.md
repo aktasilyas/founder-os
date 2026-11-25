@@ -1,11 +1,11 @@
 # K5 şirket süreci (köprü) — rapor
 
 ## Durum
-Sürüyor. Görev 1-3 bitti.
+Sürüyor. Görev 1-4 bitti.
 
 ## Kaldığı yer
-- Son biten görev: Görev 3 (`feat(bridge): per-role model and run usage`).
-- Sıradaki görev: Görev 4 (belge ayrıştırıcıları, kalite eşiği, tur sınırı, kararlar günlüğü).
+- Son biten görev: Görev 4 (`feat(bridge): document parsers, quality gate and fix budget`).
+- Sıradaki görev: Görev 5 (kuruluş aşaması, görev tanımı, "düzelt" kararı).
 - Yarım kalan iş: yok.
 
 ## Görev notları
@@ -47,8 +47,12 @@ Sürüyor. Görev 1-3 bitti.
 ## Ertelenen bulgular
 - Deneme koşularının `init` satırında `additional_directories` dolu geldi (deneme klasörünün üst yolu). Büyük olasılıkla masaüstü uygulamasının oturumundan geçiyor; köprünün kendi başlattığı koşuda Görev 8'de bakılacak.
 
+- Görev 4 incelemesinden (küçük, kod değişmedi): `Pubspec.Packages` yalnız iki boşluk girintili anahtarları okur (plan böyle; `flutter create` ve `pub add` iki boşluk yazar). `ReviewDocuments` `**Hüküm:**` gibi kalın yazılmış satırı tanımaz; hüküm okunamaz ve iş kapıya gider (güvenli yön). `Markdown.Section` `#1 öncelik` gibi boşluksuz satırı başlık sayar (plan `##Öneri` eşleşsin diye istiyor). `DecisionLog` tarihi işin `UpdatedAt` değerinin kayıtlı ofsetiyle yazar; UTC ise 21:00'den sonraki karar önceki güne düşer.
+
 ## İlyas'tan beklenen
 - Şimdilik yok.
 
 ## Mimara sorular
 - `cupertino_icons`: `flutter create` bu paketi `dependencies` altına ekliyor. `QualityGate`'in paket istisnaları yalnız `flutter`, `flutter_test`, `flutter_localizations`, `flutter_lints`. Denemedeki mimar `cupertino_icons`'ı `## Bağımlılıklar` altına kendisi yazdı (`- \`cupertino_icons\`: \`flutter create\` bunu varsayılan olarak ekliyor…`), bu yüzden sorun çıkmadı. Mimar yazmazsa ilk özellik "Onaylı olmayan paket: cupertino_icons." nedeniyle kendiliğinden birleşmez. İstisna listesine eklemek mi, `mimar-plan.md`'ye bir cümle mi? Plana uydum, kodda istisna eklemeyeceğim.
+- Onaylanmış yeni paket kalıcı değil: bir özellikte görev tanımı `## Yeni bağımlılık` ile bir paket bildirir (neden 6), İlyas birleştirme kapısında onaylar. Ama paket `cikti/mimari.md` `## Bağımlılıklar` listesine girmiyor. Sonraki özellikte aynı paket `pubspec.yaml`'da durduğu için `QualityGate` onu neden 5 ("Onaylı olmayan paket: …", düzeltilebilir) sayar; inceleme düzeltme turları geliştiriciyi onaylı paketi kaldırmaya iter, iş 2 boş turdan sonra kapıya gelir. Seçenekler: (a) onay kararında köprü paketi `mimari.md`'ye ekler, (b) `main`'deki `pubspec.yaml`'da zaten olan paketler onaylı sayılır, (c) mimar görev tanımında yeniden bildirir. Plan bunu tanımlamadığı için kodda bir şey yapmadım; Görev 8'de gerçek koşu yeni paket gerektirirse rapora yazacağım.
+- `QualityGate`: `## Dokunulacak yerler` boşken `pubspec.lock` yine izinli sayılıyor ("bölüm boşsa her dosya alan dışıdır" iki türlü okunabilir). Doğru mu?
