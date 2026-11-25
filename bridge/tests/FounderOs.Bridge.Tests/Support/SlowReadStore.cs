@@ -1,0 +1,32 @@
+using FounderOs.Bridge.Application;
+using FounderOs.Bridge.Domain;
+
+namespace FounderOs.Bridge.Tests.Support;
+
+/// <summary>ReadEventsAsync'i verilen görev bitene dek bekletir; geri kalanı asıl depoya iletir.</summary>
+public sealed class SlowReadStore(IJobStore inner, Task gate) : IJobStore
+{
+    public Task<Job> CreateAsync(string projectId, Stage stage, string input, CancellationToken ct) =>
+        inner.CreateAsync(projectId, stage, input, ct);
+
+    public Task<Job?> GetAsync(Guid id, CancellationToken ct) => inner.GetAsync(id, ct);
+
+    public Task<IReadOnlyList<Job>> ListAsync(string? projectId, CancellationToken ct) => inner.ListAsync(projectId, ct);
+
+    public Task<BridgeEvent?> TryMoveAsync(Guid id, JobStatus from, JobStatus to, JobPatch patch,
+        string agent, EventType type, string text, CancellationToken ct) =>
+        inner.TryMoveAsync(id, from, to, patch, agent, type, text, ct);
+
+    public Task<BridgeEvent> AppendEventAsync(Guid id, string agent, EventType type, string text, CancellationToken ct) =>
+        inner.AppendEventAsync(id, agent, type, text, ct);
+
+    public async Task<IReadOnlyList<BridgeEvent>> ReadEventsAsync(Guid id, long afterSeq, CancellationToken ct)
+    {
+        var snapshot = await inner.ReadEventsAsync(id, afterSeq, ct);
+        await gate.WaitAsync(ct);
+        return snapshot;
+    }
+
+    public Task<IReadOnlyList<Job>> ListByStatusAsync(JobStatus status, CancellationToken ct) =>
+        inner.ListByStatusAsync(status, ct);
+}
