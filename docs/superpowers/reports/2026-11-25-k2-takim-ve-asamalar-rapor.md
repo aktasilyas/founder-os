@@ -4,14 +4,45 @@ Plan: `docs/superpowers/plans/2026-11-25-k2-takim-ve-asamalar.md`
 
 ## Durum
 
-**Sürüyor — Görev 1–2 bitti.**
+**Sürüyor — Görev 1–3 bitti.**
 
 ## Kaldığı yer
 
 - Görev 1 (koşu yalıtımı, süreç bağlama, geliştirici izinleri). Commit `9402135` `feat(bridge): isolate runs and bind child processes to the bridge`.
-- Son biten: Görev 2 (aşamalar, proje kaydı ve şema v2). Commit'ler: `d30bcc9` `feat(bridge): stages, projects and schema v2 migration`; `672079b` `test(bridge): add v1 database fixture` (ilk commit'te `bridge/.gitignore`'daki `*.db` kuralı test verisini dışarıda bırakmıştı; `!tests/FounderOs.Bridge.Tests/Fixtures/*.db` istisnası eklendi); ardından bu rapor güncellemesi.
-- Sıradaki: Görev 3 (git istemcisi ve proje iskeleti).
+- Görev 2 (aşamalar, proje kaydı ve şema v2). Commit'ler: `d30bcc9` `feat(bridge): stages, projects and schema v2 migration`; `672079b` `test(bridge): add v1 database fixture` (ilk commit'te `bridge/.gitignore`'daki `*.db` kuralı test verisini dışarıda bırakmıştı; `!tests/FounderOs.Bridge.Tests/Fixtures/*.db` istisnası eklendi); rapor `3ff3d0d`.
+- Son biten: Görev 3 (git istemcisi ve proje iskeleti). Commit `feat(bridge): git client and project scaffolder` (kod, testler ve bu rapor güncellemesi tek commit'te; hash'i `git log --grep "git client and project scaffolder"` verir).
+- Sıradaki: Görev 4 (aşama işçisi ve zincir).
 - Yarım kalan: yok.
+
+## Görev 3 sonuçları
+
+- `Application/IGitClient.cs`: `GitException` ve plandaki sekiz yöntemli `IGitClient` (imzalar plandaki gibi).
+- `Infrastructure/GitCliClient.cs`: `git`'i `ProcessStartInfo` + `ArgumentList` ile kabuksuz çalıştırır; stdout/stderr UTF-8 (BOM'suz), stdin hemen kapanır. Her çağrıda sabit `-c` ayarları: `core.quotepath=false`, `core.autocrlf=false`, `core.safecrlf=false`, `core.pager=`, `commit.gpgsign=false`, `i18n.commitEncoding=utf-8`, `i18n.logOutputEncoding=utf-8`. Ortam: üst süreçten gelen bütün `GIT_*` değişkenleri çıkarılır (bir hook içinden çağrılsa `GIT_DIR` sızmasın), `GIT_TERMINAL_PROMPT=0`, `GIT_EDITOR=true`, `GIT_SEQUENCE_EDITOR=true`, `GIT_PAGER=`, `GIT_ASKPASS=`, `GCM_INTERACTIVE=never`. Commit ve merge `-m` ile, merge ayrıca `--no-edit`; ikisi de `--no-verify` (proje deposundaki hook'lar çalışmaz). Sıfırdan farklı çıkışta `GitException` (stderr'in ilk 500 karakteri; stderr boşsa komut adı ve çıkış kodu). Klasör yoksa ya da `git` başlatılamazsa da `GitException`. İptalde süreç ağacı öldürülür.
+  - `InitAsync`: klasörü açar, `git init -q -b main`.
+  - `CommitAllAsync`: `add -A`, ardından `status --porcelain --untracked-files=no` boşsa `false`; değilse `commit -q --no-verify -m`. Boş depoda (henüz commit yok) da çalışır.
+  - `CreateBranchAsync`: `switch -q -c <ad> main` (hangi daldan çağrılırsa çağrılsın `main`'den açar). `CheckoutAsync`: `switch -q <ad>`.
+  - `DiffAsync`: `diff --no-color --no-ext-diff <base>...<head> --` (üç nokta: dalın ortak atadan beri getirdiği fark).
+  - `MergeNoFfAsync`: `merge -q --no-ff --no-edit --no-verify -m <ileti> <dal>`; başarısızsa ve `MERGE_HEAD` varsa `merge --abort` yapılır, sonra hata atılır (çakışmada ağaç temiz, geçerli dalda kalır).
+  - `CurrentBranchAsync`: `branch --show-current`. `IsCleanAsync`: `status --porcelain --untracked-files=all` boşsa `true` (yok sayılan dosyalar sayılmaz).
+  - Dal/ref adı boşsa ya da `-` ile başlıyorsa `GitException` (seçenek enjeksiyonu: `--orphan`, `--output=x` gibi).
+  - **Commit kimliği:** her commit/merge öncesi aynı klasörde `git config --get user.name` ve `user.email` (çıkış kodu 1 hata sayılmaz). İkisi de doluysa makinenin kimliği; biri eksikse `-c user.name=Founder OS -c user.email=kopru@founder-os.local`. Bu makinede `user.name=aktasilyas` tanımlı; proje commit'leri bu kimlikle atılır.
+  - Uzak depo eklenmez, `push`/`fetch` yöntemi yok.
+- `Application/ProjectScaffolder.cs` (`ProjectScaffolder(BridgeOptions, IGitClient)`): şablonu özyinelemeli kopyalar (`.gitignore` ve `cikti/.gitkeep` dahil). NUL baytı olmayan ve geçerli UTF-8 olan her dosya metin sayılır: `{{PROJE_ADI}}` ve `{{FIKIR}}` tek geçişte (regex) doldurulur — ad ya da fikir içindeki `{{…}}` ikinci kez açılmaz —, satır sonları LF'ye çevrilir, UTF-8 BOM'suz yazılır. Diğer dosyalar bayt bayt kopyalanır. Sonra `InitAsync` + `CommitAllAsync("chore: project skeleton")`.
+  - Klasör var ve doluysa `InvalidOperationException("Proje klasörü zaten var.")`, klasöre dokunulmaz. **Var ve boşsa kullanılır.** Yoksa üst klasörleriyle açılır. Klasörü bu çağrı açtıysa ve kurulum (kopya, init, commit) hata verirse klasör silinir; önceden var olan boş klasör silinmez.
+- `BridgeOptions.TemplatesDir`: varsayılan `DefaultTemplatesDir()`, `RolesDir` gibi `AppContext.BaseDirectory`'den yukarı doğru `templates/proje/AGENTS.md` taşıyan ilk klasör. `Validate()` artık beş rol dosyasını (`RoleFiles`: `degismez-kurallar.md`, `arastirmaci.md`, `sef.md`, `gelistirici.md`, `inceleyici.md`) tek tek denetler — "Rol dosyası bulunamadı (<klasör>): <eksikler>" — ve şablonu ("Proje şablonu bulunamadı: <klasör>", ölçüt `AGENTS.md`'nin varlığı).
+- `Program.cs`: `IGitClient` → `GitCliClient`, `ProjectScaffolder` singleton olarak kaydedildi (Görev 4 kullanacak; henüz kimse çağırmıyor).
+- Testler: **283 yeşil** (257 → 283). Yeni: `Infrastructure/GitCliClientTests` (12, gerçek `git`), `Application/ProjectScaffolderTests` (6), `Application/BridgeOptionsTests` (8). Destek: `Support/TempDir` (`%TEMP%\founder-os-bridge-tests\<önek>-<guid>`, silmeden önce salt-okunur öznitelikleri temizler), `Support/GitRaw` (doğrulama için istemciden bağımsız `git`). Test projesi `bridge/templates/proje/**` dosyalarını çıktıya `templates/proje/` olarak bağlar (`.gitignore` ve `cikti/.gitkeep` dahil kopyalandığı doğrulandı); `BridgeFactory` `Bridge:TemplatesDir`'i buraya ayarlar. Kimlik testleri `GitCliClient`'ın ortam sözlüğüyle `GIT_CONFIG_GLOBAL` (boş/kişili geçici dosya) ve `GIT_CONFIG_NOSYSTEM=1` verir; makinenin genel ayarına dokunulmaz.
+- Kırmızı aşaması derleme hatasıyla görüldü (`GitCliClient`, `ProjectScaffolder` yok); uygulama sonrası ilk koşuda hepsi yeşil.
+
+## Görev 3 — plandan sapmalar
+
+- **`core.autocrlf=false` her çağrıda:** bu makinede genel `core.autocrlf=true`. Plan bir şey demiyordu. Seçim: depoya dosya diskte nasılsa öyle girer; `IsCleanAsync` ve fark makinenin ayarından bağımsız ve öngörülebilir, "LF will be replaced by CRLF" uyarıları stderr'e düşmez. Bedeli: ajan bir dosyayı CRLF yazarsa depoda CRLF kalır (Flutter araçları LF yazar). Test: `Line_endings_are_stored_as_written_and_tree_stays_clean`.
+- **İskelet LF'ye çevrilir:** bu repo `autocrlf=true` ile açıldığı için `bridge/templates/proje/` dosyaları diskte CRLF olabilir; iskelet makineden bağımsız olsun diye metin dosyaları LF yazılır.
+- `GitCliClient` kurucusu isteğe bağlı bir ortam sözlüğü alır (yalnız testlerin kimlik senaryosu için; DI'da boş).
+- `--no-verify`, `commit.gpgsign=false`, `GIT_*` temizliği, ref adı denetimi ve çakışmada `merge --abort` plan dışı sertleştirmelerdir.
+- `Validate()` iletisi "Rol dosyaları bulunamadı: <klasör>" → "Rol dosyası bulunamadı (<klasör>): <eksikler>" oldu (eski iletiye bağlı test yoktu).
+
+Sözleşmesi değişen K1/K2 testleri: yok (yalnız `Support/BridgeFactory` `Bridge:TemplatesDir` ayarı ve test csproj'una şablon bağlantısı eklendi; `JobWorkerTests` seçenekleri varsayılan `TemplatesDir`'i kullanıyor, değişmedi).
 
 ## Görev 2 sonuçları
 
@@ -67,6 +98,10 @@ Görev 2: sorun çıkmadı (testler ilk uygulamada yeşil; kırmızı aşaması 
 
 ## Ertelenen bulgular
 
+- **(Görev 3) `CheckoutAsync` kirli ağaçta:** `git switch` çakışmayan yerel değişiklikleri yeni dala taşır, çakışanda hata verir. Görev 4 `develop` hata/iptal yolunda önce `CommitAllAsync("wip: …")` yaptığı için `main`'e sızma beklenmez; yine de işçi aşama başında `IsCleanAsync` denetlemeli (plan `research`/`scope` için bunu istiyor).
+- **(Görev 3) Uzun yollar:** Flutter projelerinde Windows'un 260 karakter sınırına takılan dosya olursa `git add` hata verebilir; `core.longpaths=true` eklenmedi. `ProjectsRoot` kısa (`C:\FounderOS\projeler`) olduğu için şimdilik sorun beklenmez.
+- **(Görev 3) Git yokluğu açılışta denetlenmiyor:** `git` kurulu değilse ilk proje oluşturmada "git başlatılamadı" `GitException`'ı çıkar; `Validate()` `git`'i aramıyor.
+
 - **(Görev 2) `GlobalId` = `events.rowid`:** SQLite, açık `INTEGER PRIMARY KEY`'i olmayan tablolarda `VACUUM` sırasında rowid'leri yeniden numaralayabilir. Olaylar silinmediği ve köprü `VACUUM` çalıştırmadığı için şimdilik sorun değil; ileride `events`'e açık bir `id INTEGER PRIMARY KEY` eklenirse bu güvenceye bağlanır (tablo yeniden kurulup tetikleyiciler yeniden yazılmalı).
 - **(Görev 2) Geçişte ad = kimlik:** v1'den gelen projelerin adı kimlikleri (`k2-surec-deneme` gibi); arayüzde okunaklı ad gerekirse elle düzeltme ya da ad değiştirme ucu gerekir.
 - **(Görev 2) Geçişte yedek yok:** v1→v2 tek transaction'da; başarısız olursa geri alınır, ama dosya yedeği alınmıyor. Gerçek veritabanı küçük olduğu için açılışta `bridge.db.v1.bak` kopyası alınması istenirse kolay eklenir.
@@ -79,6 +114,7 @@ Görev 2: sorun çıkmadı (testler ilk uygulamada yeşil; kırmızı aşaması 
 
 ## İlyas'tan beklenen
 
+- Görev 3: yok.
 - Görev 2: yok. Bilgin olsun: köprü bir sonraki açılışta `%LOCALAPPDATA%\FounderOS\bridge.db` dosyasını v2'ye geçirecek (eski işler ve olaylar korunur; geri dönüş için önceden elle kopya almak istersen köprüyü başlatmadan önce al).
 - Görev 1: yok. İstersen `C:\FounderOS\projeler\k2-surec-deneme` deneme klasörünü ve veritabanındaki iki deneme işini silebilirsin; zararsızlar.
 
@@ -88,3 +124,5 @@ Görev 2: sorun çıkmadı (testler ilk uygulamada yeşil; kırmızı aşaması 
 2. `--restricted` sabit komuta eklendi (klasör dışına yazmayı yalnız o durduruyor). `bridge/AGENTS.md` kural 10 ve plan Global Constraints'teki bayrak listesi buna göre güncellensin mi?
 3. (Görev 2) `POST /api/jobs` Görev 5'e dek yalnız `research` kabul ediyor ve eksik proje kaydını kendisi açıyor. Uygun mu, yoksa Görev 5'ten önce de kapatılsın mı?
 4. (Görev 2) `jobs.project_id → projects(id)` yabancı anahtarı eklendi. Plan bunu açıkça istemiyordu; kalsın mı?
+5. (Görev 3) Proje depolarında `core.autocrlf=false` (dosya diskte nasılsa depoda öyle) seçildi. Proje deposuna bir `.gitattributes` (`* text=auto eol=lf`) koymak istenirse bu şablonun (`bridge/templates/proje/`) işi; eklensin mi?
+6. (Görev 3) Commit kimliği makinede tanımlıysa makinenin kimliği (`aktasilyas`) kullanılıyor; köprünün attığı commit'lerin her zaman "Founder OS" kimliğiyle ayırt edilmesi istenir mi?

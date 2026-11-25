@@ -1,0 +1,193 @@
+using System.Diagnostics;
+using System.Text;
+using FounderOs.Bridge.Application;
+
+namespace FounderOs.Bridge.Infrastructure;
+
+/// <summary>
+/// Makinedeki `git` ile <see cref="IGitClient"/>. Kabuk yok (`ArgumentList`), çıktı UTF-8, `core.quotepath=false`.
+/// Satır sonları dönüştürülmez (`core.autocrlf=false`): dosya diskte nasılsa depoya öyle girer, `IsCleanAsync` ve fark
+/// makinenin genel `autocrlf` ayarından etkilenmez. Düzenleyici, sayfalayıcı ve parola istemi açılmaz.
+/// </summary>
+public sealed class GitCliClient(IReadOnlyDictionary<string, string>? environment = null) : IGitClient
+{
+    public const string FallbackName = "Founder OS";
+    public const string FallbackEmail = "kopru@founder-os.local";
+    private const int MaxErrorLength = 500;
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+
+    private static readonly string[] FixedConfig =
+    [
+        "-c", "core.quotepath=false",
+        "-c", "core.autocrlf=false",
+        "-c", "core.safecrlf=false",
+        "-c", "core.pager=",
+        "-c", "commit.gpgsign=false",
+        "-c", "i18n.commitEncoding=utf-8",
+        "-c", "i18n.logOutputEncoding=utf-8",
+    ];
+
+    public Task InitAsync(string dir, CancellationToken ct)
+    {
+        Directory.CreateDirectory(dir);
+        return RunAsync(dir, ["init", "-q", "-b", "main"], ct);
+    }
+
+    public async Task<bool> CommitAllAsync(string dir, string message, CancellationToken ct)
+    {
+        await RunAsync(dir, ["add", "-A"], ct);
+        var staged = await RunAsync(dir, ["status", "--porcelain", "--untracked-files=no"], ct);
+        if (staged.Length == 0)
+        {
+            return false;
+        }
+        await RunAsync(dir, [.. await IdentityAsync(dir, ct), "commit", "-q", "--no-verify", "-m", message], ct);
+        return true;
+    }
+
+    public Task CreateBranchAsync(string dir, string name, CancellationToken ct) =>
+        RunAsync(dir, ["switch", "-q", "-c", RefArg(name), "main"], ct);
+
+    public Task CheckoutAsync(string dir, string name, CancellationToken ct) =>
+        RunAsync(dir, ["switch", "-q", RefArg(name)], ct);
+
+    public Task<string> DiffAsync(string dir, string baseRef, string headRef, CancellationToken ct) =>
+        RunAsync(dir, ["diff", "--no-color", "--no-ext-diff", $"{RefArg(baseRef)}...{RefArg(headRef)}", "--"], ct);
+
+    public async Task MergeNoFfAsync(string dir, string branch, string message, CancellationToken ct)
+    {
+        var identity = await IdentityAsync(dir, ct);
+        try
+        {
+            await RunAsync(dir, [.. identity, "merge", "-q", "--no-ff", "--no-edit", "--no-verify", "-m", message, RefArg(branch)], ct);
+        }
+        catch (GitException)
+        {
+            if (File.Exists(Path.Combine(dir, ".git", "MERGE_HEAD")))
+            {
+                await RunAsync(dir, ["merge", "--abort"], CancellationToken.None);
+            }
+            throw;
+        }
+    }
+
+    public async Task<string> CurrentBranchAsync(string dir, CancellationToken ct) =>
+        (await RunAsync(dir, ["branch", "--show-current"], ct)).Trim();
+
+    public async Task<bool> IsCleanAsync(string dir, CancellationToken ct) =>
+        (await RunAsync(dir, ["status", "--porcelain", "--untracked-files=all"], ct)).Length == 0;
+
+    /// <summary>Makinede `user.name` ve `user.email` tanımlıysa boş; değilse köprünün kimliği.</summary>
+    private async Task<string[]> IdentityAsync(string dir, CancellationToken ct)
+    {
+        var name = await TryGetConfigAsync(dir, "user.name", ct);
+        var email = await TryGetConfigAsync(dir, "user.email", ct);
+        return string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(email)
+            ? ["-c", "user.name=" + FallbackName, "-c", "user.email=" + FallbackEmail]
+            : [];
+    }
+
+    private async Task<string> TryGetConfigAsync(string dir, string key, CancellationToken ct)
+    {
+        var (exit, stdout, _) = await ExecAsync(dir, ["config", "--get", key], ct);
+        return exit == 0 ? stdout.Trim() : "";
+    }
+
+    /// <summary>Seçenek gibi okunabilecek dal ve ref adları reddedilir.</summary>
+    private static string RefArg(string name) =>
+        string.IsNullOrWhiteSpace(name) || name.StartsWith('-')
+            ? throw new GitException($"Geçersiz dal ya da ref adı: {name}")
+            : name;
+
+    private async Task<string> RunAsync(string dir, string[] args, CancellationToken ct)
+    {
+        var (exit, stdout, stderr) = await ExecAsync(dir, args, ct);
+        if (exit != 0)
+        {
+            var message = stderr.Trim();
+            if (message.Length == 0)
+            {
+                message = $"git {args.FirstOrDefault(a => !a.StartsWith('-') && !a.Contains('='))} çıkış kodu {exit}";
+            }
+            throw new GitException(message.Length > MaxErrorLength ? message[..MaxErrorLength] : message);
+        }
+        return stdout;
+    }
+
+    private async Task<(int Exit, string Stdout, string Stderr)> ExecAsync(string dir, string[] args, CancellationToken ct)
+    {
+        if (!Directory.Exists(dir))
+        {
+            throw new GitException($"Klasör bulunamadı: {dir}");
+        }
+        var psi = new ProcessStartInfo("git")
+        {
+            WorkingDirectory = dir,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Utf8NoBom,
+            StandardErrorEncoding = Utf8NoBom,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        foreach (var arg in FixedConfig.Concat(args))
+        {
+            psi.ArgumentList.Add(arg);
+        }
+        PrepareEnvironment(psi.Environment);
+
+        using var process = new Process { StartInfo = psi };
+        try
+        {
+            process.Start();
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            throw new GitException($"git başlatılamadı: {ex.Message}");
+        }
+        process.StandardInput.Close();
+        var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
+        var stderrTask = process.StandardError.ReadToEndAsync(ct);
+        try
+        {
+            await process.WaitForExitAsync(ct);
+            return (process.ExitCode, await stdoutTask, await stderrTask);
+        }
+        catch (OperationCanceledException)
+        {
+            try
+            {
+                process.Kill(entireProcessTree: true);
+            }
+            catch (InvalidOperationException)
+            {
+            }
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Üst süreçten gelen `GIT_*` değişkenleri (ör. bir hook'un `GIT_DIR`'i) çıkarılır; istem, düzenleyici ve sayfalayıcı kapatılır.
+    /// </summary>
+    private void PrepareEnvironment(IDictionary<string, string?> env)
+    {
+        foreach (var key in env.Keys.Where(k => k.StartsWith("GIT_", StringComparison.OrdinalIgnoreCase)).ToList())
+        {
+            env.Remove(key);
+        }
+        env["GIT_TERMINAL_PROMPT"] = "0";
+        env["GIT_EDITOR"] = "true";
+        env["GIT_SEQUENCE_EDITOR"] = "true";
+        env["GIT_PAGER"] = "";
+        env["GIT_ASKPASS"] = "";
+        env["GCM_INTERACTIVE"] = "never";
+        if (environment is not null)
+        {
+            foreach (var (key, value) in environment)
+            {
+                env[key] = value;
+            }
+        }
+    }
+}

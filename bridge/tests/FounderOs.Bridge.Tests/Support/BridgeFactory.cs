@@ -27,6 +27,7 @@ public sealed class BridgeFactory : WebApplicationFactory<Program>
             ["Bridge:ProjectsRoot"] = Path.Combine(_dir, "projeler"),
             ["Bridge:DbPath"] = Path.Combine(_dir, "bridge.db"),
             ["Bridge:RolesDir"] = Path.Combine(AppContext.BaseDirectory, "roles"),
+            ["Bridge:TemplatesDir"] = Path.Combine(AppContext.BaseDirectory, "templates", "proje"),
             ["Bridge:TempDir"] = Path.Combine(_dir, "tmp"),
         };
     }

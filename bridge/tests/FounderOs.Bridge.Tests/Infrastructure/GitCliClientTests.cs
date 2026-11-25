@@ -1,0 +1,209 @@
+using System.Text;
+using FounderOs.Bridge.Application;
+using FounderOs.Bridge.Infrastructure;
+using FounderOs.Bridge.Tests.Support;
+
+namespace FounderOs.Bridge.Tests.Infrastructure;
+
+public sealed class GitCliClientTests : IDisposable
+{
+    private static readonly CancellationToken Ct = CancellationToken.None;
+    private readonly TempDir _tmp = new();
+    private readonly GitCliClient _git = new();
+
+    public void Dispose() => _tmp.Dispose();
+
+    private string Repo => _tmp.Combine("repo");
+
+    private async Task InitWithFirstCommit()
+    {
+        await _git.InitAsync(Repo, Ct);
+        File.WriteAllText(Path.Combine(Repo, "README.md"), "# deneme\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "chore: first", Ct));
+    }
+
+    [Fact]
+    public async Task Init_creates_repo_on_main_and_it_is_clean()
+    {
+        await _git.InitAsync(Repo, Ct);
+
+        Assert.True(Directory.Exists(Path.Combine(Repo, ".git")));
+        Assert.Equal("main", await _git.CurrentBranchAsync(Repo, Ct));
+        Assert.True(await _git.IsCleanAsync(Repo, Ct));
+    }
+
+    [Fact]
+    public async Task Commit_without_changes_returns_false()
+    {
+        await _git.InitAsync(Repo, Ct);
+        Assert.False(await _git.CommitAllAsync(Repo, "chore: empty", Ct));
+
+        File.WriteAllText(Path.Combine(Repo, "README.md"), "# deneme\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "chore: first", Ct));
+        Assert.False(await _git.CommitAllAsync(Repo, "chore: nothing", Ct));
+        Assert.Equal("1", GitRaw.Run(Repo, "rev-list", "--count", "HEAD").Trim());
+    }
+
+    [Fact]
+    public async Task Commit_includes_new_modified_and_deleted_files_and_leaves_tree_clean()
+    {
+        await InitWithFirstCommit();
+        File.WriteAllText(Path.Combine(Repo, "yeni.txt"), "yeni\n");
+        Directory.CreateDirectory(Path.Combine(Repo, "alt"));
+        File.WriteAllText(Path.Combine(Repo, "alt", "derin.txt"), "derin\n");
+        Assert.False(await _git.IsCleanAsync(Repo, Ct));
+
+        Assert.True(await _git.CommitAllAsync(Repo, "feat: ekle", Ct));
+        Assert.True(await _git.IsCleanAsync(Repo, Ct));
+
+        File.Delete(Path.Combine(Repo, "yeni.txt"));
+        File.WriteAllText(Path.Combine(Repo, "README.md"), "# değişti\n");
+        Assert.False(await _git.IsCleanAsync(Repo, Ct));
+        Assert.True(await _git.CommitAllAsync(Repo, "chore: değiştir", Ct));
+        Assert.True(await _git.IsCleanAsync(Repo, Ct));
+        Assert.Equal("chore: değiştir", GitRaw.Run(Repo, "log", "-1", "--format=%s").Trim());
+        Assert.Equal("3", GitRaw.Run(Repo, "rev-list", "--count", "HEAD").Trim());
+    }
+
+    [Fact]
+    public async Task Branch_commit_diff_checkout_and_no_ff_merge()
+    {
+        await InitWithFirstCommit();
+
+        await _git.CreateBranchAsync(Repo, "ozellik/abc12345", Ct);
+        Assert.Equal("ozellik/abc12345", await _git.CurrentBranchAsync(Repo, Ct));
+        File.WriteAllText(Path.Combine(Repo, "özellik.txt"), "çğıöşü\n", new UTF8Encoding(false));
+        Assert.True(await _git.CommitAllAsync(Repo, "feat: ilk özellik", Ct));
+
+        var diff = await _git.DiffAsync(Repo, "main", "ozellik/abc12345", Ct);
+        Assert.Contains("özellik.txt", diff);
+        Assert.Contains("+çğıöşü", diff);
+
+        await _git.CheckoutAsync(Repo, "main", Ct);
+        Assert.Equal("main", await _git.CurrentBranchAsync(Repo, Ct));
+        Assert.False(File.Exists(Path.Combine(Repo, "özellik.txt")));
+
+        await _git.MergeNoFfAsync(Repo, "ozellik/abc12345", "merge: ilk özellik", Ct);
+
+        Assert.True(File.Exists(Path.Combine(Repo, "özellik.txt")));
+        Assert.Equal("main", await _git.CurrentBranchAsync(Repo, Ct));
+        var parents = GitRaw.Run(Repo, "rev-list", "--parents", "-n", "1", "HEAD").Trim().Split(' ');
+        Assert.Equal(3, parents.Length);
+        Assert.Equal("merge: ilk özellik", GitRaw.Run(Repo, "log", "-1", "--format=%s").Trim());
+        Assert.True(await _git.IsCleanAsync(Repo, Ct));
+    }
+
+    [Fact]
+    public async Task Create_branch_starts_from_main_even_when_on_another_branch()
+    {
+        await InitWithFirstCommit();
+        await _git.CreateBranchAsync(Repo, "ozellik/a", Ct);
+        File.WriteAllText(Path.Combine(Repo, "a.txt"), "a\n");
+        await _git.CommitAllAsync(Repo, "feat: a", Ct);
+
+        await _git.CreateBranchAsync(Repo, "ozellik/b", Ct);
+
+        Assert.Equal("ozellik/b", await _git.CurrentBranchAsync(Repo, Ct));
+        Assert.False(File.Exists(Path.Combine(Repo, "a.txt")));
+    }
+
+    [Fact]
+    public async Task Checkout_of_missing_branch_throws_git_exception_with_stderr()
+    {
+        await InitWithFirstCommit();
+
+        var ex = await Assert.ThrowsAsync<GitException>(() => _git.CheckoutAsync(Repo, "olmayan-dal", Ct));
+
+        Assert.Contains("olmayan-dal", ex.Message);
+        Assert.True(ex.Message.Length <= 500);
+        Assert.Equal("main", await _git.CurrentBranchAsync(Repo, Ct));
+    }
+
+    [Fact]
+    public async Task Option_like_ref_names_are_rejected()
+    {
+        await InitWithFirstCommit();
+
+        await Assert.ThrowsAsync<GitException>(() => _git.CheckoutAsync(Repo, "--orphan", Ct));
+        await Assert.ThrowsAsync<GitException>(() => _git.CreateBranchAsync(Repo, "-x", Ct));
+        await Assert.ThrowsAsync<GitException>(() => _git.DiffAsync(Repo, "main", "--output=x", Ct));
+        await Assert.ThrowsAsync<GitException>(() => _git.MergeNoFfAsync(Repo, "--abort", "m", Ct));
+        Assert.False(File.Exists(Path.Combine(Repo, "x")));
+    }
+
+    [Fact]
+    public async Task Conflicting_merge_throws_and_is_aborted()
+    {
+        await InitWithFirstCommit();
+        await _git.CreateBranchAsync(Repo, "ozellik/c", Ct);
+        File.WriteAllText(Path.Combine(Repo, "README.md"), "# dal\n");
+        await _git.CommitAllAsync(Repo, "feat: dal", Ct);
+        await _git.CheckoutAsync(Repo, "main", Ct);
+        File.WriteAllText(Path.Combine(Repo, "README.md"), "# ana\n");
+        await _git.CommitAllAsync(Repo, "feat: ana", Ct);
+
+        await Assert.ThrowsAsync<GitException>(() => _git.MergeNoFfAsync(Repo, "ozellik/c", "merge: c", Ct));
+
+        Assert.False(File.Exists(Path.Combine(Repo, ".git", "MERGE_HEAD")));
+        Assert.True(await _git.IsCleanAsync(Repo, Ct));
+        Assert.Equal("# ana\n", File.ReadAllText(Path.Combine(Repo, "README.md")));
+    }
+
+    [Fact]
+    public async Task Line_endings_are_stored_as_written_and_tree_stays_clean()
+    {
+        await _git.InitAsync(Repo, Ct);
+        File.WriteAllBytes(Path.Combine(Repo, "crlf.txt"), Encoding.ASCII.GetBytes("a\r\nb\r\n"));
+        File.WriteAllBytes(Path.Combine(Repo, "lf.txt"), Encoding.ASCII.GetBytes("a\nb\n"));
+
+        Assert.True(await _git.CommitAllAsync(Repo, "chore: eol", Ct));
+
+        Assert.True(await _git.IsCleanAsync(Repo, Ct));
+        Assert.Equal("a\r\nb\r\n", GitRaw.Run(Repo, "-c", "core.autocrlf=false", "show", "HEAD:crlf.txt"));
+        Assert.Equal("a\nb\n", GitRaw.Run(Repo, "-c", "core.autocrlf=false", "show", "HEAD:lf.txt"));
+    }
+
+    [Fact]
+    public async Task Without_machine_identity_commits_as_founder_os()
+    {
+        var emptyConfig = _tmp.Combine("bos.gitconfig");
+        File.WriteAllText(emptyConfig, "");
+        var git = new GitCliClient(new Dictionary<string, string>
+        {
+            ["GIT_CONFIG_GLOBAL"] = emptyConfig,
+            ["GIT_CONFIG_NOSYSTEM"] = "1",
+        });
+        await git.InitAsync(Repo, Ct);
+        File.WriteAllText(Path.Combine(Repo, "a.txt"), "a\n");
+
+        Assert.True(await git.CommitAllAsync(Repo, "chore: a", Ct));
+
+        Assert.Equal("Founder OS <kopru@founder-os.local>", GitRaw.Run(Repo, "log", "-1", "--format=%an <%ae>").Trim());
+        Assert.Equal("Founder OS <kopru@founder-os.local>", GitRaw.Run(Repo, "log", "-1", "--format=%cn <%ce>").Trim());
+    }
+
+    [Fact]
+    public async Task With_machine_identity_commits_as_that_identity()
+    {
+        var config = _tmp.Combine("kisi.gitconfig");
+        File.WriteAllText(config, "[user]\n\tname = Deneme Kişi\n\temail = deneme@example.test\n", new UTF8Encoding(false));
+        var git = new GitCliClient(new Dictionary<string, string>
+        {
+            ["GIT_CONFIG_GLOBAL"] = config,
+            ["GIT_CONFIG_NOSYSTEM"] = "1",
+        });
+        await git.InitAsync(Repo, Ct);
+        File.WriteAllText(Path.Combine(Repo, "a.txt"), "a\n");
+
+        Assert.True(await git.CommitAllAsync(Repo, "chore: a", Ct));
+
+        Assert.Equal("Deneme Kişi <deneme@example.test>", GitRaw.Run(Repo, "log", "-1", "--format=%an <%ae>").Trim());
+    }
+
+    [Fact]
+    public async Task Missing_folder_or_non_repository_is_a_git_exception()
+    {
+        await Assert.ThrowsAsync<GitException>(() => _git.CurrentBranchAsync(_tmp.Combine("yok"), Ct));
+        await Assert.ThrowsAsync<GitException>(() => _git.IsCleanAsync(_tmp.Combine("yok"), Ct));
+    }
+}

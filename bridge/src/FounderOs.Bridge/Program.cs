@@ -26,6 +26,8 @@ builder.Services.AddSingleton<IJobStore>(sp =>
 builder.Services.AddSingleton<EventHub>();
 builder.Services.AddSingleton<JobQueue>();
 builder.Services.AddSingleton<IAgentRunner, ClaudeCliRunner>();
+builder.Services.AddSingleton<IGitClient>(_ => new GitCliClient());
+builder.Services.AddSingleton<ProjectScaffolder>();
 builder.Services.AddHostedService<JobWorker>();
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
