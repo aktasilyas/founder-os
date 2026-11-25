@@ -1,0 +1,516 @@
+using FounderOs.Bridge.Application;
+using FounderOs.Bridge.Domain;
+using FounderOs.Bridge.Infrastructure;
+using FounderOs.Bridge.Tests.Support;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace FounderOs.Bridge.Tests.Application;
+
+/// <summary>Özellik döngüsü: görev tanımı → geliştirme → doğrulama → inceleme → birleştirme, düzeltme turlarıyla (Görev 6).</summary>
+public sealed partial class JobWorkerTests
+{
+    private const string Mergeable = "## Hüküm\nHüküm: birleştirilebilir\n\n## Bulgular\nBulgu yok\n";
+    private const string NeedsFix = "## Hüküm\nHüküm: düzeltme gerekli\n\n## Bulgular\n- [küçük] lib/f1.dart:1: ad\n";
+    private const string Folder1 = "cikti/ozellikler/01-not-ekleme";
+
+    /// <summary>Mimar, geliştirici ve inceleyici koşularının senaryosu. Koşu numaraları 1'den başlar.</summary>
+    private sealed class Team
+    {
+        public string[] Titles { get; init; } = ["Not ekleme"];
+        public string Places { get; init; } = "- `lib/`\n- `pubspec.yaml`";
+        public string NewDeps { get; init; } = "Yok";
+        public string Pubspec { get; init; } = "name: deneme\n";
+        public Func<int, string> Review { get; set; } = _ => Mergeable;
+        public Func<int, int> DevelopExit { get; init; } = _ => 0;
+        public Action<string>? Extra { get; init; }
+
+        public int DevelopRuns;
+        public int ReviewRuns;
+
+        private string Plan =>
+            "# Mimari\n\n## Teknoloji\n- Flutter.\n\n## Bağımlılıklar\nYok\n\n## Kararlar\nYok\n\n# Yol haritası\n\n## Özellikler\n"
+            + string.Join("\n", Titles.Select((t, i) => $"{i + 1}. {t}: {t} yapılır.")) + "\n";
+
+        private string Task =>
+            $"# Görev: iş\n\n## Amaç\nx\n\n## Dokunulacak yerler\n{Places}\n\n## Yeni bağımlılık\n{NewDeps}\n\n## Notlar\nYok\n\n## Kararlar\nYok\n\n## İtirazlar\nYok\n";
+
+        public RunScript? Script(AgentRunSpec spec) => FakeAgentRunner.RoleOf(spec) switch
+        {
+            "mimar-plan.md" => new RunScript(FakeAgentRunner.ResultLines(Plan)),
+            "mimar-gorev.md" => new RunScript(FakeAgentRunner.ResultLines(Task)),
+            "gelistirici.md" => Develop(),
+            "inceleyici.md" => new RunScript(FakeAgentRunner.ResultLines(Review(Interlocked.Increment(ref ReviewRuns)))),
+            _ => null,
+        };
+
+        private RunScript Develop()
+        {
+            var n = Interlocked.Increment(ref DevelopRuns);
+            var exit = DevelopExit(n);
+            return new RunScript(exit == 0 ? FakeAgentRunner.ResultLines($"Geliştirme {n}.") : [], exit, dir =>
+            {
+                Directory.CreateDirectory(Path.Combine(dir, "lib"));
+                File.WriteAllText(Path.Combine(dir, "lib", $"f{n}.dart"), $"// {n}\n");
+                File.WriteAllText(Path.Combine(dir, "pubspec.yaml"), Pubspec);
+                Extra?.Invoke(dir);
+            });
+        }
+    }
+
+    /// <summary>Projeyi açar, kapsam ve plan kapılarını onaylar; zincir ilk maddenin görev tanımına geçer.</summary>
+    private async Task StartCompany(string projectId, Team team, IGitClient? git = null)
+    {
+        _runner.Lines = Samples.Lines("basit");
+        _runner.Script = team.Script;
+        await NewProject(projectId, "Not defteri", git);
+        await Approve(await WaitForLatest(projectId, Is(Stage.Scope, JobStatus.WaitingGate)));
+        Assert.Equal(Stage.Plan, (await _pipeline.AdvanceAsync(projectId, Ct))?.Stage);
+        await Approve(await WaitForLatest(projectId, Is(Stage.Plan, JobStatus.WaitingGate)));
+        Assert.Equal(Stage.Spec, (await _pipeline.AdvanceAsync(projectId, Ct))?.Stage);
+    }
+
+    /// <summary>Projenin işleri (yeni → eski) koşulu sağlayana dek bekler.</summary>
+    private async Task<IReadOnlyList<Job>> WaitForJobs(string projectId, Func<IReadOnlyList<Job>, bool> done)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        while (true)
+        {
+            var jobs = await _store.ListAsync(projectId, Ct);
+            if (done(jobs))
+            {
+                return jobs;
+            }
+            Assert.True(DateTime.UtcNow < deadline,
+                "Proje zamanında ilerlemedi: " + string.Join(", ", jobs.Reverse().Select(j => $"{j.Stage}/{j.Status}")));
+            await Task.Delay(20);
+        }
+    }
+
+    private static Func<Job, bool> MergedSeq(int seq) => j => j.Stage == Stage.Merge && j.FeatureSeq == seq && j.Status == JobStatus.Done;
+
+    private static List<Job> Oldest(IEnumerable<Job> jobs, Stage stage) => jobs.Where(j => j.Stage == stage).Reverse().ToList();
+
+    private async Task<IReadOnlyList<string>> ProjectTexts(string projectId) =>
+        (await _store.ReadProjectEventsAsync(projectId, 0, Ct)).Select(e => e.Text).ToList();
+
+    private List<AgentRunSpec> DeveloperRuns() => _runner.Specs.Where(s => _runner.RoleRan(s) == "gelistirici.md").ToList();
+
+    [Fact]
+    public async Task Two_clean_items_merge_on_their_own_with_real_git()
+    {
+        var git = new GitCliClient();
+        var team = new Team { Titles = ["Not ekleme", "Not silme"] };
+        var worker = CreateWorker(git);
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team, git);
+            var jobs = await WaitForJobs("not-defteri", js => js.Any(MergedSeq(2)));
+
+            Assert.DoesNotContain(jobs, j => j.Stage == Stage.Review && j.Status != JobStatus.Done);
+            Assert.Equal(2, jobs.Count(j => j.Stage == Stage.Merge && j.Status == JobStatus.Done));
+            Assert.All(jobs.Where(j => j.Stage == Stage.Review), j => Assert.True(j.Quality!.Passed));
+            Assert.Null(await _pipeline.AdvanceAsync("not-defteri", Ct));
+            Assert.Equal(ProjectPhase.Merged, ProjectPhases.Of(jobs, await _store.ListFeaturesAsync("not-defteri", Ct)));
+            var texts = await ProjectTexts("not-defteri");
+            Assert.Contains("Not ekleme ana dala birleştirildi.", texts);
+            Assert.Contains("Not silme ana dala birleştirildi.", texts);
+
+            var dir = Dir("not-defteri");
+            Assert.Equal("main", await git.CurrentBranchAsync(dir, Ct));
+            Assert.True(await git.IsCleanAsync(dir, Ct));
+            var onMain = GitRaw.Run(dir, "ls-tree", "-r", "--name-only", "main").Split('\n');
+            foreach (var folder in new[] { Folder1, "cikti/ozellikler/02-not-silme" })
+            {
+                foreach (var file in new[] { "gorev.md", "gelistirme.md", "degisiklik.patch", "dogrulama.md", "inceleme.md" })
+                {
+                    Assert.Contains($"{folder}/{file}", onMain);
+                }
+            }
+            Assert.Contains("lib/f1.dart", onMain);
+            Assert.Contains("lib/f2.dart", onMain);
+            var subjects = GitRaw.Run(dir, "log", "--first-parent", "--format=%s", "main");
+            Assert.Contains("merge: Not ekleme", subjects);
+            Assert.Contains("merge: Not silme", subjects);
+            var develops = Oldest(jobs, Stage.Develop);
+            Assert.Contains("feat: Not ekleme", GitRaw.Run(dir, "log", "--format=%s", develops[0].Branch!));
+
+            // İkinci maddenin farkı yalnız kendi kodunu içerir: ne `cikti/` belgeleri ne önceki yama.
+            var patch = GitRaw.Run(dir, "show", "main:cikti/ozellikler/02-not-silme/degisiklik.patch");
+            Assert.Contains("lib/f2.dart", patch);
+            Assert.DoesNotContain("lib/f1.dart", patch);
+            Assert.DoesNotContain("cikti/", patch);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Red_verification_opens_one_fix_on_the_same_branch_then_continues()
+    {
+        var testRuns = 0;
+        _commands.Handler = (_, command) => command == "flutter test" && Interlocked.Increment(ref testRuns) == 1
+            ? new CommandResult(1, "satır\nSome tests failed.")
+            : new CommandResult(0, "00:01 +3: All tests passed!");
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", new Team());
+            var jobs = await WaitForJobs("not-defteri", js => js.Any(MergedSeq(1)));
+
+            var verifies = Oldest(jobs, Stage.Verify);
+            Assert.Equal(JobStatus.Failed, verifies[0].Status);
+            Assert.Equal((false, true), (verifies[0].Quality!.Passed, verifies[0].Quality!.Fixable));
+            Assert.Equal(["Doğrulama başarısız: flutter test"], verifies[0].Quality!.Issues);
+            var develops = Oldest(jobs, Stage.Develop);
+            Assert.Equal([JobReason.Initial, JobReason.VerifyFix], develops.Select(d => d.Reason));
+            Assert.Equal(develops[0].Branch, develops[1].Branch);
+            Assert.Contains($"Rapor: {Folder1}/dogrulama.md", DeveloperRuns()[1].Prompt);
+            Assert.Contains((develops[0].Branch!, "fix: Not ekleme"), _git.Commits);
+            Assert.Single(_git.Calls, c => c == $"branch {develops[0].Branch}");
+            Assert.True(File.Exists(Path.Combine(Dir("not-defteri"), Folder1, "dogrulama.md")));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Second_red_verification_in_a_row_fails_the_project_without_a_new_job()
+    {
+        _commands.Handler = (_, command) => command == "flutter test" ? new CommandResult(1, "Some tests failed.") : new CommandResult(0, "");
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", new Team());
+            var jobs = await WaitForJobs("not-defteri", js => js.Count(j => j.Stage == Stage.Verify && j.Status == JobStatus.Failed) == 2);
+
+            Assert.Null(await _pipeline.AdvanceAsync("not-defteri", Ct));
+            jobs = await _store.ListAsync("not-defteri", Ct);
+            Assert.Equal(Stage.Verify, jobs[0].Stage);
+            Assert.Equal(2, jobs.Count(j => j.Stage == Stage.Develop));
+            Assert.Equal(ProjectPhase.Failed, ProjectPhases.Of(jobs, await _store.ListFeaturesAsync("not-defteri", Ct)));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Review_needing_fixes_gets_two_rounds_the_second_escalated_then_the_merge_gate()
+    {
+        var team = new Team { Review = _ => NeedsFix };
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team);
+            var gate = await WaitForLatest("not-defteri", Is(Stage.Review, JobStatus.WaitingGate));
+
+            Assert.Null(await _pipeline.AdvanceAsync("not-defteri", Ct));
+            var jobs = await _store.ListAsync("not-defteri", Ct);
+            Assert.Equal(3, jobs.Count(j => j.Stage == Stage.Review));
+            Assert.DoesNotContain(jobs, j => j.Stage == Stage.Merge);
+            var develops = Oldest(jobs, Stage.Develop);
+            Assert.Equal([JobReason.Initial, JobReason.ReviewFix, JobReason.ReviewFix], develops.Select(d => d.Reason));
+            Assert.Equal([null, null, "opus"], develops.Select(d => d.Model));
+            Assert.Equal(["sonnet", "sonnet", "opus"], DeveloperRuns().Select(s => s.Model));
+            Assert.All(develops, d => Assert.Equal(develops[0].Branch, d.Branch));
+            Assert.Contains("Köprünün denetiminde kalanlar:\n- İnceleyicinin hükmü: düzeltme gerekli.", DeveloperRuns()[2].Prompt);
+            Assert.Equal((false, true), (gate.Quality!.Passed, gate.Quality.Fixable));
+            Assert.Equal(["İnceleyicinin hükmü: düzeltme gerekli."], gate.Quality.Issues);
+            var events = await _store.ReadEventsAsync(gate.Id, 0, Ct);
+            Assert.Equal((EventType.Gate, "birlestirme"), (events[^1].Type, events[^1].Text));
+            Assert.Equal(NeedsFix, File.ReadAllText(Path.Combine(Dir("not-defteri"), Folder1, "inceleme.md")));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Skipped_test_fails_verification_with_the_exact_message_and_opens_a_fix()
+    {
+        var testRuns = 0;
+        _commands.Handler = (_, command) => command == "flutter test"
+            ? new CommandResult(0, Interlocked.Increment(ref testRuns) == 1 ? "00:02 +5 ~1: All tests passed!\n" : "00:02 +6: All tests passed!\n")
+            : new CommandResult(0, "");
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", new Team());
+            var jobs = await WaitForJobs("not-defteri", js => js.Any(MergedSeq(1)));
+
+            var verify = Oldest(jobs, Stage.Verify)[0];
+            Assert.Equal(JobStatus.Failed, verify.Status);
+            Assert.Equal("Doğrulama başarısız: kapatılmış test var (1)", verify.Error);
+            Assert.Equal(["Doğrulama başarısız: kapatılmış test var (1)"], verify.Quality!.Issues);
+            Assert.Equal(JobReason.VerifyFix, Oldest(jobs, Stage.Develop)[1].Reason);
+            var events = await _store.ReadEventsAsync(verify.Id, 0, Ct);
+            Assert.Contains(events, e => e.Type == EventType.Tool && e.Text == "flutter test: başarısız (kapatılmış test: 1)");
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Verification_interrupted_by_a_restart_fails_without_quality_and_opens_no_fix()
+    {
+        var research = await NewProject(enqueue: false);
+        await Move(research, JobStatus.Running, JobStatus.Done);
+        var verify = (await _store.CreateNextAsync(research.Id, new NextJob(Stage.Verify, "fikir", 1, Branch: "ozellik/01-abcdef12"), Ct))!;
+        await Move(verify, JobStatus.Running);
+        _git.SetBranch("ozellik/01-abcdef12");
+
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            var failed = await WaitForStatus(verify.Id, s => s != JobStatus.Running);
+
+            Assert.Equal(JobStatus.Failed, failed.Status);
+            Assert.Equal(JobWorker.RestartedMessage, failed.Error);
+            Assert.Null(failed.Quality);
+            Assert.Null(await _pipeline.AdvanceAsync("deneme", Ct));
+            Assert.Equal(2, (await _store.ListAsync("deneme", Ct)).Count);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Review_without_a_verdict_line_fails_and_retry_runs_a_new_review_on_the_same_branch()
+    {
+        var team = new Team { Review = n => n == 1 ? "## Bulgular\nBulgu yok\n" : Mergeable };
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team);
+            var failed = await WaitForLatest("not-defteri", Is(Stage.Review, JobStatus.Failed));
+
+            Assert.Equal("İnceleme beklenen biçimde değil: hüküm satırı yok.", failed.Error);
+            Assert.Null(failed.Quality);
+            Assert.Null(await _pipeline.AdvanceAsync("not-defteri", Ct));
+            Assert.False(File.Exists(Path.Combine(Dir("not-defteri"), Folder1, "inceleme.md")));
+
+            var retried = (await _store.CreateNextAsync(failed.Id, PipelineService.RetryOf(failed), Ct))!;
+            _queue.Enqueue(retried.Id);
+            await WaitForLatest("not-defteri", MergedSeq(1));
+
+            retried = (await _store.GetAsync(retried.Id, Ct))!;
+            Assert.Equal((Stage.Review, 1, failed.Branch), (retried.Stage, retried.FeatureSeq, retried.Branch));
+            Assert.True(retried.Quality!.Passed);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task File_outside_the_task_scope_blocks_automatic_merge()
+    {
+        var team = new Team
+        {
+            Extra = dir =>
+            {
+                Directory.CreateDirectory(Path.Combine(dir, "android"));
+                File.WriteAllText(Path.Combine(dir, "android", "x.txt"), "x\n");
+            },
+        };
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team);
+            await WaitForLatest("not-defteri", Is(Stage.Review, JobStatus.WaitingGate));
+
+            var jobs = await _store.ListAsync("not-defteri", Ct);
+            Assert.DoesNotContain(jobs, j => j.Stage == Stage.Merge);
+            var first = Oldest(jobs, Stage.Review)[0];
+            Assert.Contains("Görev tanımı dışında değişen dosya: android/x.txt", first.Quality!.Issues);
+            Assert.True(first.Quality.Fixable);
+            Assert.Empty(_git.Merges);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Declared_new_package_goes_straight_to_the_gate_without_a_fix_round()
+    {
+        var team = new Team { NewDeps = "- `uuid`: kimlik için", Pubspec = "name: deneme\ndependencies:\n  uuid: ^4.0.0\n" };
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team);
+            var gate = await WaitForLatest("not-defteri", Is(Stage.Review, JobStatus.WaitingGate));
+
+            Assert.Equal((false, false), (gate.Quality!.Passed, gate.Quality.Fixable));
+            Assert.Equal(["Yeni paket İlyas'ın onayını bekliyor: uuid."], gate.Quality.Issues);
+            Assert.Single(await _store.ListAsync("not-defteri", Ct), j => j.Stage == Stage.Develop);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Revise_at_the_merge_gate_opens_a_user_fix_and_resets_the_review_count()
+    {
+        var team = new Team { Review = n => n <= 4 ? NeedsFix : Mergeable };
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team);
+            var gate = await WaitForLatest("not-defteri", Is(Stage.Review, JobStatus.WaitingGate));
+            Assert.NotNull(await _store.TryMoveAsync(gate.Id, JobStatus.WaitingGate, JobStatus.Revised,
+                new JobPatch(DecisionNote: "Boş not eklenmesin."), "kullanici", EventType.Status, "Düzeltme istendi", Ct));
+            var userFix = (await _pipeline.AdvanceAsync("not-defteri", Ct))!;
+
+            Assert.Equal((Stage.Develop, JobReason.UserFix, "Boş not eklenmesin."), (userFix.Stage, userFix.Reason, userFix.Note));
+            var jobs = await WaitForJobs("not-defteri", js => js.Any(MergedSeq(1)));
+
+            var develops = Oldest(jobs, Stage.Develop);
+            Assert.Equal([JobReason.Initial, JobReason.ReviewFix, JobReason.ReviewFix, JobReason.UserFix, JobReason.ReviewFix],
+                develops.Select(d => d.Reason));
+            // İlyas'ın düzeltmesinden sonra sayaç sıfırdan: dördüncü inceleme kapıya gitmez, ilk tur olarak varsayılan modelle düzeltilir.
+            Assert.Equal([null, null, "opus", null, null], develops.Select(d => d.Model));
+            Assert.All(develops, d => Assert.Equal(develops[0].Branch, d.Branch));
+            Assert.Contains("Not: Boş not eklenmesin.", DeveloperRuns()[3].Prompt);
+            Assert.Equal(5, jobs.Count(j => j.Stage == Stage.Review));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Approval_at_the_merge_gate_merges_and_the_next_item_starts_with_its_spec()
+    {
+        var team = new Team
+        {
+            Titles = ["Not ekleme", "Not silme"],
+            NewDeps = "- `uuid`: kimlik için",
+            Pubspec = "name: deneme\ndependencies:\n  uuid: ^4.0.0\n",
+        };
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team);
+            var gate = await WaitForLatest("not-defteri", Is(Stage.Review, JobStatus.WaitingGate));
+            await Approve(gate);
+            Assert.Equal(Stage.Merge, (await _pipeline.AdvanceAsync("not-defteri", Ct))?.Stage);
+
+            // İkinci maddede `uuid` artık `main`'de: yeniden sorulmaz, madde kendiliğinden birleşir.
+            var jobs = await WaitForJobs("not-defteri", js => js.Any(MergedSeq(2)));
+
+            var spec2 = Assert.Single(jobs, j => j.Stage == Stage.Spec && j.FeatureSeq == 2);
+            var merge1 = Assert.Single(jobs.Where(MergedSeq(1)));
+            Assert.True(jobs.ToList().IndexOf(spec2) < jobs.ToList().IndexOf(merge1));
+            var develops = Oldest(jobs, Stage.Develop);
+            Assert.Equal([(develops[0].Branch!, "merge: Not ekleme"), (develops[1].Branch!, "merge: Not silme")], _git.Merges);
+            Assert.True(Oldest(jobs, Stage.Review)[1].Quality!.Passed);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Failed_review_fix_keeps_its_work_and_retry_stays_on_the_branch_and_counts_as_the_same_round()
+    {
+        var team = new Team { Review = _ => NeedsFix, DevelopExit = n => n == 2 ? 1 : 0 };
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team);
+            var failed = await WaitForLatest("not-defteri", Is(Stage.Develop, JobStatus.Failed));
+
+            Assert.Equal(JobReason.ReviewFix, failed.Reason);
+            Assert.Equal((failed.Branch!, WipMessage), _git.Commits[^1]);
+            Assert.Equal(failed.Branch, _git.Branch);
+
+            var retry = PipelineService.RetryOf(failed);
+            Assert.Equal((Stage.Develop, (int?)1, JobReason.ReviewFix, failed.Branch), (retry.Stage, retry.FeatureSeq, retry.Reason, retry.Branch));
+            var retried = (await _store.CreateNextAsync(failed.Id, retry, Ct))!;
+            _queue.Enqueue(retried.Id);
+            var gate = await WaitForLatest("not-defteri", Is(Stage.Review, JobStatus.WaitingGate));
+
+            var jobs = await _store.ListAsync("not-defteri", Ct);
+            var develops = Oldest(jobs, Stage.Develop);
+            // Elle yeniden deneme tur hakkı vermez: ikinci inceleme ikinci tur sayılır, sonraki düzeltme yükseltilir, üçüncü kapıya gider.
+            Assert.Equal([JobReason.Initial, JobReason.ReviewFix, JobReason.ReviewFix, JobReason.ReviewFix], develops.Select(d => d.Reason));
+            Assert.Equal([null, null, null, "opus"], develops.Select(d => d.Model));
+            Assert.Equal(3, jobs.Count(j => j.Stage == Stage.Review));
+            Assert.Single(_git.Calls, c => c == $"branch {failed.Branch}");
+            Assert.All(develops, d => Assert.Equal(failed.Branch, d.Branch));
+            Assert.False(gate.Quality!.Passed);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Old_project_waiting_at_the_merge_gate_in_v3_data_merges_after_approval()
+    {
+        using var db = new TempDb();
+        db.CopyFixture("bridge-v3.db");
+        var store = db.CreateStore();
+        var queue = new JobQueue();
+        var pipeline = new PipelineService(store, queue, _options);
+        var dir = Dir("kafe-defteri");
+        Directory.CreateDirectory(Path.Combine(dir, ".git"));
+        _git.SetBranch("ozellik/aaaaaaa3");
+        var review = Guid.Parse("aaaaaaa5-5555-4555-8555-555555555555");
+        Assert.NotNull(await store.TryMoveAsync(review, JobStatus.WaitingGate, JobStatus.Approved, new JobPatch(), "kullanici", EventType.Status, "Onaylandı.", Ct));
+        _runner.Lines = Samples.Lines("basit");
+
+        var worker = new JobWorker(store, new EventHub(store), queue, _runner, _git, pipeline, new Verifier(_commands), new ModelPolicy(_options),
+            _options, NullLogger<JobWorker>.Instance);
+        await worker.StartAsync(Ct);
+        try
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            Job? merge;
+            while ((merge = (await store.ListAsync("kafe-defteri", Ct)).FirstOrDefault(j => j.Stage == Stage.Merge)) is not { Status: JobStatus.Done })
+            {
+                Assert.True(DateTime.UtcNow < deadline, $"Birleştirme bitmedi: {merge?.Status}");
+                await Task.Delay(20);
+            }
+
+            Assert.Null(merge.FeatureSeq);
+            Assert.Equal([("ozellik/aaaaaaa3", "merge: ilk özellik")], _git.Merges);
+            Assert.Contains(await store.ReadEventsAsync(merge.Id, 0, Ct), e => e.Text == "Ana dala birleştirildi.");
+            Assert.Equal(ProjectPhase.Merged, ProjectPhases.Of(await store.ListAsync("kafe-defteri", Ct), []));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+}

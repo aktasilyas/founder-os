@@ -75,7 +75,7 @@ public sealed class GitCliClientTests : IDisposable
         File.WriteAllText(Path.Combine(Repo, "özellik.txt"), "çğıöşü\n", new UTF8Encoding(false));
         Assert.True(await _git.CommitAllAsync(Repo, "feat: ilk özellik", Ct));
 
-        var diff = await _git.DiffAsync(Repo, "main", "ozellik/abc12345", Ct);
+        var diff = await _git.DiffAsync(Repo, "main", "ozellik/abc12345", null, Ct);
         Assert.Contains("özellik.txt", diff);
         Assert.Contains("+çğıöşü", diff);
 
@@ -126,7 +126,7 @@ public sealed class GitCliClientTests : IDisposable
 
         await Assert.ThrowsAsync<GitException>(() => _git.CheckoutAsync(Repo, "--orphan", Ct));
         await Assert.ThrowsAsync<GitException>(() => _git.CreateBranchAsync(Repo, "-x", Ct));
-        await Assert.ThrowsAsync<GitException>(() => _git.DiffAsync(Repo, "main", "--output=x", Ct));
+        await Assert.ThrowsAsync<GitException>(() => _git.DiffAsync(Repo, "main", "--output=x", null, Ct));
         await Assert.ThrowsAsync<GitException>(() => _git.MergeNoFfAsync(Repo, "--abort", "m", Ct));
         Assert.False(File.Exists(Path.Combine(Repo, "x")));
     }
@@ -211,6 +211,89 @@ public sealed class GitCliClientTests : IDisposable
             ["Founder OS <kopru@founder-os.local> chore: a", "Founder OS <kopru@founder-os.local> feat: b", "Founder OS <kopru@founder-os.local> merge: b"],
             GitRaw.Run(Repo, "log", "--format=%an <%ae> %s", "main").Trim().Split('\n').Order(StringComparer.Ordinal));
         Assert.Equal("Founder OS <kopru@founder-os.local>", GitRaw.Run(Repo, "log", "-1", "--format=%cn <%ce>").Trim());
+    }
+
+    private void Write(string relative, string text)
+    {
+        var path = Path.Combine(Repo, relative.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text);
+    }
+
+    [Fact]
+    public async Task Diff_and_changed_files_exclude_the_output_folder_and_never_contain_the_previous_patch()
+    {
+        await InitWithFirstCommit();
+        await _git.CreateBranchAsync(Repo, "ozellik/01-abc", Ct);
+        Write("cikti/x.md", "belge\n");
+        Write("lib/a.dart", "void a() {}\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "feat: a", Ct));
+
+        var diff = await _git.DiffAsync(Repo, "main", "ozellik/01-abc", "cikti", Ct);
+        var changed = await _git.ChangedFilesAsync(Repo, "main", "ozellik/01-abc", "cikti", Ct);
+
+        Assert.Contains("lib/a.dart", diff);
+        Assert.DoesNotContain("cikti/x.md", diff);
+        Assert.Equal(["lib/a.dart"], changed);
+        Assert.Equal(["cikti/x.md", "lib/a.dart"], await _git.ChangedFilesAsync(Repo, "main", "ozellik/01-abc", null, Ct));
+
+        // İkinci tur: önceki yama commit'li; yeni fark onu içermez.
+        Write("cikti/ozellikler/01-a/degisiklik.patch", diff);
+        Assert.True(await _git.CommitAllAsync(Repo, "docs: degisiklik", Ct));
+        Write("lib/b.dart", "void b() {}\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "fix: b", Ct));
+
+        var second = await _git.DiffAsync(Repo, "main", "ozellik/01-abc", "cikti", Ct);
+
+        Assert.Contains("lib/b.dart", second);
+        Assert.DoesNotContain("degisiklik.patch", second);
+        Assert.DoesNotContain("diff --git a/cikti", second);
+        Assert.Equal(["lib/a.dart", "lib/b.dart"], await _git.ChangedFilesAsync(Repo, "main", "ozellik/01-abc", "cikti", Ct));
+    }
+
+    [Fact]
+    public async Task Option_like_exclude_path_is_rejected()
+    {
+        await InitWithFirstCommit();
+
+        await Assert.ThrowsAsync<GitException>(() => _git.DiffAsync(Repo, "main", "main", "--output=x", Ct));
+        await Assert.ThrowsAsync<GitException>(() => _git.ChangedFilesAsync(Repo, "main", "main", "-x", Ct));
+    }
+
+    [Fact]
+    public async Task Clean_ignored_removes_ignored_files_only()
+    {
+        await _git.InitAsync(Repo, Ct);
+        Write(".gitignore", "build/\n*.log\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "chore: ignore", Ct));
+        Write("build/out.txt", "x\n");
+        Write("a.log", "x\n");
+        Write("yeni.txt", "izlenmiyor\n");
+
+        await _git.CleanIgnoredAsync(Repo, Ct);
+
+        Assert.False(Directory.Exists(Path.Combine(Repo, "build")));
+        Assert.False(File.Exists(Path.Combine(Repo, "a.log")));
+        Assert.True(File.Exists(Path.Combine(Repo, "yeni.txt")));
+        Assert.True(File.Exists(Path.Combine(Repo, ".gitignore")));
+    }
+
+    [Fact]
+    public async Task Read_at_merge_base_returns_main_file_where_the_branch_started()
+    {
+        await InitWithFirstCommit();
+        Assert.Null(await _git.ReadAtMergeBaseAsync(Repo, "main", "main", "pubspec.yaml", Ct));
+        Write("pubspec.yaml", "name: ilk\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "chore: pubspec", Ct));
+        await _git.CreateBranchAsync(Repo, "ozellik/02-x", Ct);
+        Write("pubspec.yaml", "name: dal\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "feat: dal", Ct));
+        await _git.CheckoutAsync(Repo, "main", Ct);
+        Write("pubspec.yaml", "name: sonra\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "chore: sonra", Ct));
+
+        Assert.Equal("name: ilk\n", await _git.ReadAtMergeBaseAsync(Repo, "main", "ozellik/02-x", "pubspec.yaml", Ct));
+        Assert.Null(await _git.ReadAtMergeBaseAsync(Repo, "main", "ozellik/02-x", "yok.yaml", Ct));
     }
 
     [Fact]

@@ -54,8 +54,35 @@ public sealed class GitCliClient(IReadOnlyDictionary<string, string>? environmen
     public Task CheckoutAsync(string dir, string name, CancellationToken ct) =>
         RunAsync(dir, ["switch", "-q", RefArg(name)], ct);
 
-    public Task<string> DiffAsync(string dir, string baseRef, string headRef, CancellationToken ct) =>
-        RunAsync(dir, ["diff", "--no-color", "--no-ext-diff", $"{RefArg(baseRef)}...{RefArg(headRef)}", "--"], ct);
+    public Task<string> DiffAsync(string dir, string baseRef, string headRef, string? excludePath, CancellationToken ct) =>
+        RunAsync(dir, ["diff", "--no-color", "--no-ext-diff", $"{RefArg(baseRef)}...{RefArg(headRef)}", .. PathFilter(excludePath)], ct);
+
+    public async Task<IReadOnlyList<string>> ChangedFilesAsync(string dir, string baseRef, string headRef, string? excludePath, CancellationToken ct)
+    {
+        var output = await RunAsync(dir,
+            ["diff", "--no-color", "--no-ext-diff", "--name-only", $"{RefArg(baseRef)}...{RefArg(headRef)}", .. PathFilter(excludePath)], ct);
+        return output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
+
+    public Task CleanIgnoredAsync(string dir, CancellationToken ct) => RunAsync(dir, ["clean", "-q", "-fdX"], ct);
+
+    public async Task<string?> ReadAtMergeBaseAsync(string dir, string baseRef, string headRef, string path, CancellationToken ct)
+    {
+        var mergeBase = (await RunAsync(dir, ["merge-base", RefArg(baseRef), RefArg(headRef)], ct)).Trim();
+        var spec = $"{mergeBase}:{PathArg(path)}";
+        var (exit, _, _) = await ExecAsync(dir, ["cat-file", "-e", spec], ct);
+        return exit == 0 ? await RunAsync(dir, ["show", spec], ct) : null;
+    }
+
+    /// <summary>Boşsa yalnız `--`; doluysa `-- . :(exclude)&lt;yol&gt;`.</summary>
+    private static string[] PathFilter(string? excludePath) =>
+        excludePath is null ? ["--"] : ["--", ".", $":(exclude){PathArg(excludePath)}"];
+
+    /// <summary>Seçenek gibi okunabilecek ya da pathspec büyüsü taşıyan yollar reddedilir.</summary>
+    private static string PathArg(string path) =>
+        string.IsNullOrWhiteSpace(path) || path.StartsWith('-') || path.StartsWith(':') || Path.IsPathRooted(path)
+            ? throw new GitException($"Geçersiz yol: {path}")
+            : path;
 
     public async Task MergeNoFfAsync(string dir, string branch, string message, CancellationToken ct)
     {

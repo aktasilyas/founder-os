@@ -47,7 +47,18 @@ public sealed class JobWorker(
     public const string RoadmapFile = "cikti/yol-haritasi.md";
     public const string DecisionLogFile = "cikti/kararlar.md";
     public const string PlanCommitMessage = "docs: plan";
+    public const string ReviewFormatMessage = "İnceleme beklenen biçimde değil: hüküm satırı yok.";
     private const string TaskHeading = "# Görev";
+
+    /// <summary>Köprünün belgeleri; maddesi olan işin farkına ve dosya alanı denetimine girmez.</summary>
+    public const string OutputDir = "cikti";
+    public const string PubspecFile = "pubspec.yaml";
+
+    // Maddenin klasöründeki (Features.Folder) dosyalar.
+    public const string DevelopNotesFile = "gelistirme.md";
+    public const string FeaturePatchFile = "degisiklik.patch";
+    public const string VerifyReportFile = "dogrulama.md";
+    public const string ReviewFile = "inceleme.md";
 
     /// <summary>Araştırma aşamasının araçları (<see cref="StageProfiles"/>'tan).</summary>
     public static readonly IReadOnlyList<string> ResearchTools = StageProfiles.Of(Stage.Research).Tools;
@@ -121,7 +132,7 @@ public sealed class JobWorker(
         }
         try
         {
-            var branch = job.Stage == Stage.Develop ? BranchName(job) : await DevelopBranchAsync(job.ProjectId);
+            var branch = job.Stage == Stage.Develop ? BranchName(job) : await BranchOfAsync(job);
             if (branch is not null && await git.CurrentBranchAsync(workDir, None) == branch)
             {
                 if (job.Stage == Stage.Develop)
@@ -192,25 +203,38 @@ public sealed class JobWorker(
                 return;
             }
 
+            // Maddesi olan iş: maddesi yol haritasında olmalı. Maddesiz eski (K4) işler K4 yolunu izler.
+            Feature? feature = null;
+            if (job.FeatureSeq is not null && (feature = await FeatureOfAsync(job)) is null)
+            {
+                await FailAsync(job.Id, null, MissingFeatureMessage);
+                return;
+            }
+
             switch (job.Stage)
             {
                 case Stage.Research or Stage.Scope or Stage.Plan or Stage.Spec:
-                    if (job.Stage == Stage.Spec && await FeatureOfAsync(job) is null)
-                    {
-                        await FailAsync(job.Id, null, MissingFeatureMessage);
-                        return;
-                    }
                     if (await git.CurrentBranchAsync(workDir, None) != MainBranch)
                     {
                         await git.CheckoutAsync(workDir, MainBranch, None);
                     }
                     break;
+                case Stage.Develop when feature is not null && job.Reason != JobReason.Initial:
+                    // Düzeltme turu: maddenin dalında sürer, yeni dal açılmaz.
+                    branch = BranchName(job);
+                    await git.CheckoutAsync(workDir, branch, None);
+                    break;
                 case Stage.Develop:
+                    if (feature is not null)
+                    {
+                        // Önceki maddenin dalda ürettiği yok sayılan dosyalar yeni dala taşınmasın.
+                        await git.CleanIgnoredAsync(workDir, None);
+                    }
                     await git.CreateBranchAsync(workDir, BranchName(job), None);
                     branch = BranchName(job);
                     break;
                 case Stage.Review:
-                    if (await DevelopBranchAsync(job.ProjectId) is not { } reviewed)
+                    if (await BranchOfAsync(job) is not { } reviewed)
                     {
                         await FailAsync(job.Id, null, MissingBranchMessage);
                         return;
@@ -218,10 +242,10 @@ public sealed class JobWorker(
                     await git.CheckoutAsync(workDir, reviewed, None);
                     break;
                 case Stage.Verify:
-                    await VerifyAsync(job, profile, workDir, runToken, stoppingToken);
+                    await VerifyAsync(job, feature, profile, workDir, runToken, stoppingToken);
                     return;
                 case Stage.Merge:
-                    await MergeAsync(job, workDir, runToken);
+                    await MergeAsync(job, feature, workDir, runToken);
                     return;
             }
 
@@ -247,7 +271,7 @@ public sealed class JobWorker(
                 return;
             }
 
-            await CompleteAsync(job, profile, workDir, outcome.SessionId, outcome.Result!, usage);
+            await CompleteAsync(job, feature, profile, workDir, outcome.SessionId, outcome.Result!, usage);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -265,7 +289,7 @@ public sealed class JobWorker(
     }
 
     /// <summary>Koşu başarılı: çıktıyı yazar, aşamanın commit'lerini atar, kapıya ya da Done'a taşır.</summary>
-    private async Task CompleteAsync(Job job, StageProfile profile, string workDir, string? sessionId, string result, RunUsage? usage)
+    private async Task CompleteAsync(Job job, Feature? feature, StageProfile profile, string workDir, string? sessionId, string result, RunUsage? usage)
     {
         var patch = new JobPatch(SessionId: sessionId, Result: result, Usage: usage);
         switch (job.Stage)
@@ -273,15 +297,26 @@ public sealed class JobWorker(
             case Stage.Develop:
                 var branch = BranchName(job);
                 // Önce yalnız ajanın değişiklikleri; çıktı dosyaları ayrı commit'te.
-                if (!await git.CommitAllAsync(workDir, FeatureCommitMessage, None))
+                if (!await git.CommitAllAsync(workDir, DevelopCommitMessage(job, feature), None))
                 {
                     await git.CheckoutAsync(workDir, MainBranch, None);
                     await FailAsync(job.Id, sessionId, FailureMessages.NoChanges, usage);
                     return;
                 }
-                var diff = await git.DiffAsync(workDir, MainBranch, branch, None);
-                await WriteOutputAsync(workDir, profile.OutputFile!, result);
-                await WriteOutputAsync(workDir, PatchFile, diff);
+                if (feature is null)
+                {
+                    var diff = await git.DiffAsync(workDir, MainBranch, branch, null, None);
+                    await WriteOutputAsync(workDir, profile.OutputFile!, result);
+                    await WriteOutputAsync(workDir, PatchFile, diff);
+                }
+                else
+                {
+                    // Fark `cikti/`'yı içermez: önceki turun yaması ve belgeler sonraki turun farkına karışmaz.
+                    var diff = await git.DiffAsync(workDir, MainBranch, branch, OutputDir, None);
+                    var folder = Features.Folder(feature);
+                    await WriteOutputAsync(workDir, $"{folder}/{DevelopNotesFile}", result);
+                    await WriteOutputAsync(workDir, $"{folder}/{FeaturePatchFile}", diff);
+                }
                 await git.CommitAllAsync(workDir, PatchCommitMessage, None);
                 break;
             case Stage.Plan:
@@ -308,7 +343,7 @@ public sealed class JobWorker(
                     await FailAsync(job.Id, sessionId, SpecFormatMessage, usage);
                     return;
                 }
-                if (await FeatureOfAsync(job) is not { } feature)
+                if (feature is null)
                 {
                     await FailAsync(job.Id, sessionId, MissingFeatureMessage, usage);
                     return;
@@ -317,6 +352,9 @@ public sealed class JobWorker(
                 await WriteDecisionLogAsync(job with { Result = result }, workDir);
                 await git.CommitAllAsync(workDir, $"docs: gorev {feature.Seq:00}", None);
                 break;
+            case Stage.Review when feature is not null:
+                await CompleteReviewAsync(job, feature, workDir, patch);
+                return;
             default:
                 await WriteOutputAsync(workDir, profile.OutputFile!, result);
                 await git.CommitAllAsync(workDir, OutputCommitMessage(job.Stage), None);
@@ -334,10 +372,57 @@ public sealed class JobWorker(
         }
     }
 
-    /// <summary>Birleştirme: ajan yok. `main`'e geçer, projenin son geliştirme dalını `--no-ff` birleştirir.</summary>
-    private async Task MergeAsync(Job job, string workDir, CancellationToken runToken)
+    /// <summary>
+    /// Maddesi olan inceleme: hüküm satırı yoksa iş düşer. Varsa <c>inceleme.md</c> commit'lenir, eşik (<see cref="QualityGate"/>) köprünün
+    /// ölçtükleriyle değerlendirilir ve <see cref="FixBudget.Decide"/> kapıya mı (<c>birlestirme</c>) yoksa Done'a mı gidileceğini söyler;
+    /// Done'dan sonra <see cref="Pipeline"/> birleştirmeyi ya da düzeltme turunu açar. İki durumda da sonuç işe yazılır.
+    /// </summary>
+    private async Task CompleteReviewAsync(Job job, Feature feature, string workDir, JobPatch patch)
     {
-        if (await DevelopBranchAsync(job.ProjectId) is not { } branch)
+        var review = patch.Result!;
+        if (ReviewDocuments.Mergeable(review) is null)
+        {
+            await FailAsync(job.Id, patch.SessionId, ReviewFormatMessage, patch.Usage);
+            return;
+        }
+        var folder = Features.Folder(feature);
+        var branch = BranchName(job);
+        await WriteOutputAsync(workDir, $"{folder}/{ReviewFile}", review);
+        await git.CommitAllAsync(workDir, OutputCommitMessage(Stage.Review), None);
+
+        var featureJobs = (await store.ListAsync(job.ProjectId, None)).Where(j => j.FeatureSeq == feature.Seq).ToList();
+        var lastVerify = featureJobs.FirstOrDefault(j => j.Stage == Stage.Verify);
+        var input = new QualityInput(
+            VerifyRan: lastVerify is { Status: JobStatus.Done, Result: { } report } && !report.Contains(Verifier.NotDefinedMessage, StringComparison.Ordinal),
+            Review: review,
+            Task: ReadOutput(workDir, $"{folder}/{StageProfiles.Of(Stage.Spec).OutputFile}") ?? "",
+            Architecture: ReadOutput(workDir, ArchitectureFile) ?? "",
+            ChangedFiles: await git.ChangedFilesAsync(workDir, MainBranch, branch, OutputDir, None),
+            Pubspec: ReadOutput(workDir, PubspecFile),
+            BasePubspec: await git.ReadAtMergeBaseAsync(workDir, MainBranch, branch, PubspecFile, None));
+        var verdict = QualityGate.Evaluate(input);
+        // O an koşan inceleme henüz Done değil; sayılmaz.
+        var outcome = FixBudget.Decide(verdict, FixBudget.FailedReviews(featureJobs));
+        patch = patch with { Quality = verdict };
+        if (outcome == ReviewOutcome.Gate)
+        {
+            await MoveAsync(job.Id, JobStatus.Running, JobStatus.WaitingGate, patch, EventType.Gate, StageProfiles.Of(Stage.Review).Gate!);
+            return;
+        }
+        var text = outcome == ReviewOutcome.AutoMerge ? "Kalite eşiği geçti." : "Kalite eşiği geçilemedi; düzeltme turu açılıyor.";
+        if (await MoveAsync(job.Id, JobStatus.Running, JobStatus.Done, patch, EventType.Status, text) is not null)
+        {
+            await AdvanceAsync(job.ProjectId);
+        }
+    }
+
+    /// <summary>
+    /// Birleştirme: ajan yok. `main`'e geçer, işin dalını (eski işte projenin son geliştirme dalını) `--no-ff` birleştirir.
+    /// Yalnız proje deposunun `main` dalına yapılır.
+    /// </summary>
+    private async Task MergeAsync(Job job, Feature? feature, string workDir, CancellationToken runToken)
+    {
+        if (await BranchOfAsync(job) is not { } branch)
         {
             await FailAsync(job.Id, null, MissingBranchMessage);
             return;
@@ -348,22 +433,25 @@ public sealed class JobWorker(
             return;
         }
         await git.CheckoutAsync(workDir, MainBranch, None);
-        await git.MergeNoFfAsync(workDir, branch, MergeCommitMessage, None);
-        if (await MoveAsync(job.Id, JobStatus.Running, JobStatus.Done, new JobPatch(), EventType.Status, MergedMessage) is not null)
+        await git.MergeNoFfAsync(workDir, branch, feature is null ? MergeCommitMessage : $"merge: {feature.Title}", None);
+        var text = feature is null ? MergedMessage : $"{feature.Title} ana dala birleştirildi.";
+        if (await MoveAsync(job.Id, JobStatus.Running, JobStatus.Done, new JobPatch(), EventType.Status, text) is not null)
         {
             await AdvanceAsync(job.ProjectId);
         }
     }
 
     /// <summary>
-    /// Doğrulama: ajan yok. Geliştirme dalında sabit komutları koşar, her komut için bir olay yazar, raporu dalda commit eder
+    /// Doğrulama: ajan yok. Geliştirme dalında sabit komutları koşar, her komut bittikçe bir olay yazar, raporu dalda commit eder
     /// (komutların değiştirdiği izlenen dosyalar da bu commit'e girer) ve dalda kalır. `main`'e dönülmez: geliştiricinin dalda
     /// eklediği `.gitignore` dosyalarının yok saydığı üretilmiş dosyalar (`flutter pub get` çıktıları) `main`'de izlenmeyen
-    /// dosya olur ve sonraki aşamanın temizlik denetimini düşürür. Başarısız komutta iş Failed olur.
+    /// dosya olur ve sonraki aşamanın temizlik denetimini düşürür. Başarısız komutta ya da kapatılmış testte iş Failed olur; maddesi
+    /// olan işte sonuç (düzeltilebilir) işe yazılır ve zincir ilerletilir: <see cref="Pipeline"/> düzeltme işini açar ya da açmaz.
     /// </summary>
-    private async Task VerifyAsync(Job job, StageProfile profile, string workDir, CancellationToken runToken, CancellationToken stoppingToken)
+    private async Task VerifyAsync(Job job, Feature? feature, StageProfile profile, string workDir, CancellationToken runToken,
+        CancellationToken stoppingToken)
     {
-        if (await DevelopBranchAsync(job.ProjectId) is not { } branch)
+        if (await BranchOfAsync(job) is not { } branch)
         {
             await FailAsync(job.Id, null, MissingBranchMessage);
             return;
@@ -372,7 +460,8 @@ public sealed class JobWorker(
         VerifyReport report;
         try
         {
-            report = await verifier.RunAsync(workDir, runToken);
+            report = await verifier.RunAsync(workDir, runToken,
+                step => PublishAsync(job.Id, EventType.Tool, $"{step.Command}: {Verifier.Describe(step)}"));
         }
         catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested)
         {
@@ -385,18 +474,33 @@ public sealed class JobWorker(
         {
             await PublishAsync(job.Id, EventType.Message, Verifier.NotDefinedMessage);
         }
-        foreach (var step in report.Steps)
-        {
-            await PublishAsync(job.Id, EventType.Tool, $"{step.Command}: {Verifier.Describe(step)}");
-        }
         var markdown = report.ToMarkdown();
-        await SaveVerifyAsync(workDir, (profile.OutputFile!, markdown));
+        var reportPath = feature is null ? profile.OutputFile! : $"{Features.Folder(feature)}/{VerifyReportFile}";
+        await SaveVerifyAsync(workDir, (reportPath, markdown));
 
         if (report.Ran && !report.Passed)
         {
             var failed = report.Steps[^1];
-            var tail = failed.Tail.Length > MaxVerifyTail ? failed.Tail[^MaxVerifyTail..] : failed.Tail;
-            await FailAsync(job.Id, null, VerifyFailedPrefix + failed.Command + "\n" + tail);
+            string error;
+            if (failed.ExitCode == 0 && failed.Skipped > 0)
+            {
+                error = $"{VerifyFailedPrefix}kapatılmış test var ({failed.Skipped})";
+            }
+            else
+            {
+                var tail = failed.Tail.Length > MaxVerifyTail ? failed.Tail[^MaxVerifyTail..] : failed.Tail;
+                error = VerifyFailedPrefix + failed.Command + "\n" + tail;
+            }
+            if (feature is null)
+            {
+                await FailAsync(job.Id, null, error);
+                return;
+            }
+            var quality = new QualityVerdict(false, [error.Split('\n')[0]], true);
+            if (await FailAsync(job.Id, null, error, quality: quality) is not null)
+            {
+                await AdvanceAsync(job.ProjectId);
+            }
             return;
         }
         if (await MoveAsync(job.Id, JobStatus.Running, JobStatus.Done, new JobPatch(Result: markdown), EventType.Status,
@@ -550,7 +654,30 @@ public sealed class JobWorker(
         await WriteOutputAsync(workDir, DecisionLogFile, DecisionLog.Render(oldestFirst, features, TimeZoneInfo.Local));
     }
 
-    private async Task<string?> DevelopBranchAsync(string projectId) => LatestDevelopBranch(await store.ListAsync(projectId, None));
+    /// <summary>
+    /// Doğrulama, inceleme ve birleştirmenin dalı: işin kendi dalı; boşsa (v3'ten kalan eski iş) maddenin, madde yoksa projenin son
+    /// geliştirme işinin dalı.
+    /// </summary>
+    private async Task<string?> BranchOfAsync(Job job)
+    {
+        if (job.Branch is { } own)
+        {
+            return own;
+        }
+        var jobs = await store.ListAsync(job.ProjectId, None);
+        return LatestDevelopBranch(job.FeatureSeq is null ? jobs : jobs.Where(j => j.FeatureSeq == job.FeatureSeq));
+    }
+
+    /// <summary>Geliştirme commit'i: eski işte K4 iletisi; maddenin ilk yazımında <c>feat: {ad}</c>, düzeltmede <c>fix: {ad}</c>.</summary>
+    private static string DevelopCommitMessage(Job job, Feature? feature) => feature is null
+        ? FeatureCommitMessage
+        : job.Reason == JobReason.Initial ? $"feat: {feature.Title}" : $"fix: {feature.Title}";
+
+    private static string? ReadOutput(string workDir, string relativePath)
+    {
+        var path = Path.Combine(workDir, relativePath.Replace('/', Path.DirectorySeparatorChar));
+        return File.Exists(path) ? File.ReadAllText(path, Encoding.UTF8) : null;
+    }
 
     /// <summary>Projenin son geliştirme işinin dalı; geliştirme işi yoksa null. <paramref name="newestFirst"/>: yeni → eski.</summary>
     public static string? LatestDevelopBranch(IEnumerable<Job> newestFirst) =>
@@ -575,10 +702,11 @@ public sealed class JobWorker(
         await File.WriteAllTextAsync(path, text, Utf8NoBom, None);
     }
 
-    private Task<BridgeEvent?> FailAsync(Guid id, string? sessionId, string rawError, RunUsage? usage = null)
+    private Task<BridgeEvent?> FailAsync(Guid id, string? sessionId, string rawError, RunUsage? usage = null, QualityVerdict? quality = null)
     {
         var error = FailureMessages.Describe(rawError);
-        return MoveAsync(id, JobStatus.Running, JobStatus.Failed, new JobPatch(SessionId: sessionId, Error: error, Usage: usage), EventType.Error,
+        return MoveAsync(id, JobStatus.Running, JobStatus.Failed,
+            new JobPatch(SessionId: sessionId, Error: error, Usage: usage, Quality: quality), EventType.Error,
             error.Length > MaxEventText ? string.Concat(error.AsSpan(0, MaxEventText - 1), "…") : error);
     }
 

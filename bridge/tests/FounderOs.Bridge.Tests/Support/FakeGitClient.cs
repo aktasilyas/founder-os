@@ -4,13 +4,18 @@ namespace FounderOs.Bridge.Tests.Support;
 
 /// <summary>
 /// Bellekte git: dal adı, dal listesi, commit ve birleştirme kayıtları tutar. Değişiklik, klasördeki dosyaların
-/// (<c>.git</c> hariç) son commit'teki anlık görüntüyle karşılaştırılmasıdır; dallar ayrı içerik taşımaz.
+/// (<c>.git</c> hariç) son commit'teki anlık görüntüyle karşılaştırılmasıdır; dallar ayrı içerik taşımaz. Dal açılırken klasörün
+/// anlık görüntüsü dalın tabanı olarak saklanır: <see cref="ChangedFilesAsync"/> ve <see cref="ReadAtMergeBaseAsync"/> ona bakar.
 /// </summary>
 public sealed class FakeGitClient : IGitClient
 {
     private readonly object _lock = new();
     private readonly List<string> _calls = [];
     private readonly Dictionary<string, Dictionary<string, string>> _snapshots = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Dictionary<string, string>> _branchBases = new(StringComparer.Ordinal);
+
+    /// <summary>Temizlenen klasörler (<see cref="CleanIgnoredAsync"/>).</summary>
+    public List<string> Cleaned { get; } = [];
 
     public string Branch { get; private set; } = "main";
 
@@ -75,6 +80,7 @@ public sealed class FakeGitClient : IGitClient
             throw new GitException($"dal zaten var: {name}");
         }
         Branch = name;
+        _branchBases[name] = Scan(dir);
         return Task.CompletedTask;
     }
 
@@ -89,10 +95,45 @@ public sealed class FakeGitClient : IGitClient
         return Task.CompletedTask;
     }
 
-    public Task<string> DiffAsync(string dir, string baseRef, string headRef, CancellationToken ct)
+    public Task<string> DiffAsync(string dir, string baseRef, string headRef, string? excludePath, CancellationToken ct)
     {
         Record($"diff {baseRef}...{headRef}", nameof(DiffAsync));
-        return Task.FromResult($"sahte fark {baseRef}...{headRef}\n");
+        return Task.FromResult(excludePath is null
+            ? $"sahte fark {baseRef}...{headRef}\n"
+            : $"sahte fark {baseRef}...{headRef} -{excludePath}\n");
+    }
+
+    /// <summary>Dal açıldığından bu yana klasörde değişen (eklenen, değişen, silinen) dosyalar; dal burada açılmadıysa boş.</summary>
+    public Task<IReadOnlyList<string>> ChangedFilesAsync(string dir, string baseRef, string headRef, string? excludePath, CancellationToken ct)
+    {
+        Record($"changed {baseRef}...{headRef}", nameof(ChangedFilesAsync));
+        if (!_branchBases.TryGetValue(headRef, out var start))
+        {
+            return Task.FromResult<IReadOnlyList<string>>([]);
+        }
+        var now = Scan(dir);
+        var changed = start.Keys.Union(now.Keys)
+            .Where(k => !start.TryGetValue(k, out var a) || !now.TryGetValue(k, out var b) || a != b)
+            .Select(k => k.Replace(Path.DirectorySeparatorChar, '/'))
+            .Where(k => excludePath is null || !(k == excludePath || k.StartsWith(excludePath + "/", StringComparison.Ordinal)))
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        return Task.FromResult<IReadOnlyList<string>>(changed);
+    }
+
+    public Task CleanIgnoredAsync(string dir, CancellationToken ct)
+    {
+        Record("clean", nameof(CleanIgnoredAsync));
+        Cleaned.Add(dir);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Dal açılırken klasörde olan dosyanın metni; yoksa null.</summary>
+    public Task<string?> ReadAtMergeBaseAsync(string dir, string baseRef, string headRef, string path, CancellationToken ct)
+    {
+        Record($"base {path}", nameof(ReadAtMergeBaseAsync));
+        var key = path.Replace('/', Path.DirectorySeparatorChar);
+        return Task.FromResult(_branchBases.TryGetValue(headRef, out var start) && start.TryGetValue(key, out var text) ? text : null);
     }
 
     public Task MergeNoFfAsync(string dir, string branch, string message, CancellationToken ct)

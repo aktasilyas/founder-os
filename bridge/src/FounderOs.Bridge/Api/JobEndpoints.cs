@@ -112,7 +112,8 @@ public static class JobEndpoints
     }
 
     /// <summary>
-    /// İş projenin son işiyse ve <c>failed</c>/<c>cancelled</c> ise aynı aşamada yeni iş açar (<see cref="IJobStore.CreateNextAsync"/>
+    /// İş projenin son işiyse ve <c>failed</c>/<c>cancelled</c> ise aynı aşamada yeni iş açar; madde, neden, not, model ve dal
+    /// <see cref="PipelineService.RetryOf"/> ile taşınır, tur sayacı sıfırlanmaz (<see cref="IJobStore.CreateNextAsync"/>
     /// "son iş" denetimini yazma transaction'ında yapar; eşzamanlı iki deneme tek iş açar).
     /// </summary>
     private static async Task<IResult> RetryAsync(Guid id, IJobStore store, EventHub hub, JobQueue queue, IGitClient git,
@@ -131,7 +132,7 @@ public static class JobEndpoints
             return Conflict(ApiMessages.DirtyTree);
         }
         if (job.Status is not (JobStatus.Failed or JobStatus.Cancelled)
-            || await store.CreateNextAsync(id, new NextJob(job.Stage, job.Input), CancellationToken.None) is not { } retried)
+            || await store.CreateNextAsync(id, PipelineService.RetryOf(job), CancellationToken.None) is not { } retried)
         {
             return Conflict(ApiMessages.NotRetryable);
         }

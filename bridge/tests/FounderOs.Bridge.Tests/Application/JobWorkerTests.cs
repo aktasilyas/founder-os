@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FounderOs.Bridge.Tests.Application;
 
-public sealed class JobWorkerTests : IDisposable
+public sealed partial class JobWorkerTests : IDisposable
 {
     private const string WipMessage = "wip: yarım kalan geliştirme";
     private static readonly CancellationToken Ct = CancellationToken.None;

@@ -46,14 +46,27 @@ public sealed class ProjectEndpointsTests : IDisposable
         1. İlk ekran: Uygulama açılınca ilk ekran görünür.
         """;
 
+    /// <summary>Görev yeni bir paket bildirir: eşik onu İlyas'a sorar, iş birleştirme kapısında bekler (kendiliğinden birleşmez).</summary>
     private const string OneTask = """
         # Görev: İlk ekran
 
         ## Amaç
         Uygulama açılınca ilk ekran görünür.
+
+        ## Dokunulacak yerler
+        - `lib/`
+        - `pubspec.yaml`
+
+        ## Yeni bağımlılık
+        - `uuid`: kimlik için.
         """;
 
-    /// <summary>Mimar koşuları tek maddelik plan ve görev döner; geliştirici proje klasörüne dosya yazar.</summary>
+    private const string MergeableReview = "## Hüküm\nHüküm: birleştirilebilir\n\n## Bulgular\nBulgu yok\n";
+
+    /// <summary>
+    /// Mimar koşuları tek maddelik plan ve görev döner; geliştirici proje klasörüne dosya ve bildirilmiş paketli `pubspec.yaml` yazar;
+    /// inceleyici birleştirilebilir der.
+    /// </summary>
     private static RunScript? WriteFileInDevelop(AgentRunSpec spec) => FakeAgentRunner.RoleOf(spec) switch
     {
         "mimar-plan.md" => new RunScript(FakeAgentRunner.ResultLines(OneItemPlan)),
@@ -62,8 +75,9 @@ public sealed class ProjectEndpointsTests : IDisposable
         {
             Directory.CreateDirectory(Path.Combine(dir, "lib"));
             File.WriteAllText(Path.Combine(dir, "lib", "ozellik.dart"), "void main() {}\n");
-            File.WriteAllText(Path.Combine(dir, "pubspec.yaml"), "name: deneme\n");
+            File.WriteAllText(Path.Combine(dir, "pubspec.yaml"), "name: deneme\ndependencies:\n  uuid: ^4.0.0\n");
         }),
+        "inceleyici.md" => new RunScript(FakeAgentRunner.ResultLines(MergeableReview)),
         _ => null,
     };
 
@@ -347,10 +361,10 @@ public sealed class ProjectEndpointsTests : IDisposable
 
         var dir = Path.Combine(ProjectsRoot, "fatura-takip");
         Assert.Equal("void main() {}\n", GitRaw.Run(dir, "show", "main:lib/ozellik.dart"));
-        Assert.Equal("merge: ilk özellik", GitRaw.Run(dir, "log", "-1", "--format=%s", "main").Trim());
+        Assert.Equal("merge: İlk ekran", GitRaw.Run(dir, "log", "-1", "--format=%s", "main").Trim());
         Assert.Equal("# kilit\n", GitRaw.Run(dir, "show", "main:pubspec.lock"));
-        Assert.Contains("flutter test", GitRaw.Run(dir, "show", "main:cikti/dogrulama.md"));
-        var last = await ReadProjectEvents(client, "fatura-takip", r => r.Data.GetProperty("text").GetString() == "Ana dala birleştirildi.",
+        Assert.Contains("flutter test", GitRaw.Run(dir, "show", "main:cikti/ozellikler/01-ilk-ekran/dogrulama.md"));
+        var last = await ReadProjectEvents(client, "fatura-takip", r => r.Data.GetProperty("text").GetString() == "İlk ekran ana dala birleştirildi.",
             lastEventId: second[^1].Id);
         Assert.Equal("merge", last[^1].Stage);
     }
@@ -648,6 +662,33 @@ public sealed class ProjectEndpointsTests : IDisposable
             Assert.Equal("Bu iş yeniden denenemez.", await Error(again));
         }
         Assert.Equal(3, (await GetProject(client)).GetProperty("jobs").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Retry_of_a_failed_spec_keeps_its_item()
+    {
+        var specRuns = 0;
+        _factory.Runner.Script = spec =>
+            FakeAgentRunner.RoleOf(spec) == "mimar-gorev.md" && Interlocked.Increment(ref specRuns) == 1
+                ? new RunScript(FakeAgentRunner.ResultLines("Görevi yazamadım."))
+                : WriteFileInDevelop(spec);
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client);
+        await WaitForGate(client, "kapsam", "fatura-takip");
+        Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(await GetProject(client)), true)).StatusCode);
+        var atPlan = await WaitForGate(client, "plan", "fatura-takip");
+        Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(atPlan), true)).StatusCode);
+        var failed = await WaitForPhase(client, "failed");
+        var failedJob = failed.GetProperty("jobs").EnumerateArray().Last();
+        Assert.Equal("spec", failedJob.GetProperty("stage").GetString());
+
+        var retry = await client.PostAsync($"/api/jobs/{failedJob.GetProperty("id").GetGuid()}/retry", null);
+
+        Assert.Equal(HttpStatusCode.Created, retry.StatusCode);
+        var retried = await Json(retry);
+        Assert.Equal("spec", retried.GetProperty("stage").GetString());
+        Assert.Equal(1, retried.GetProperty("featureSeq").GetInt32());
+        await WaitForGate(client, "birlestirme", "fatura-takip");
     }
 
     [Fact]

@@ -44,6 +44,20 @@ public sealed class PipelineService(IJobStore store, JobQueue queue, BridgeOptio
         return job;
     }
 
+    /// <summary>
+    /// Başarısız ya da iptal edilmiş işin yeniden denemesi: aynı aşama; <c>FeatureSeq</c>, <c>Reason</c>, <c>Note</c>, <c>Model</c> taşınır
+    /// (tur sayacı sıfırlanmaz). Maddenin ilk geliştirmesi yeni işin kimliğiyle yeni dal açar; diğer işler aynı dalda sürer. Maddesiz eski
+    /// geliştirme işinin dalı boş kalır (dal adı yeni işin kimliğinden türer, K4).
+    /// </summary>
+    public static NextJob RetryOf(Job failed)
+    {
+        var id = Guid.NewGuid();
+        var branch = failed.Stage == Stage.Develop && failed.Reason == JobReason.Initial
+            ? failed.FeatureSeq is { } seq ? FeatureBranch(seq, id) : null
+            : failed.Branch;
+        return new NextJob(failed.Stage, failed.Input, failed.FeatureSeq, failed.Reason, failed.Note, branch, failed.Model, id);
+    }
+
     /// <summary>Maddenin ilk geliştirme dalı, ör. <c>ozellik/03-1a2b3c4d</c>.</summary>
     public static string FeatureBranch(int seq, Guid developId) => $"{JobWorker.BranchPrefix}{seq:00}-{developId.ToString("N")[..8]}";
 }

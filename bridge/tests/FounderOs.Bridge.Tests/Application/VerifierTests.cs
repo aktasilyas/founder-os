@@ -88,6 +88,64 @@ public sealed class VerifierTests : IDisposable
     }
 
     [Fact]
+    public async Task On_step_is_called_after_each_step_in_order()
+    {
+        var seen = new List<string>();
+        _commands.Handler = (_, c) =>
+        {
+            seen.Add("koşu " + c);
+            return new CommandResult(0, "");
+        };
+
+        await new Verifier(_commands).RunAsync(_dir, Ct, step =>
+        {
+            seen.Add("bitti " + step.Command);
+            return Task.CompletedTask;
+        });
+
+        Assert.Equal(
+            ["koşu flutter pub get", "bitti flutter pub get", "koşu flutter analyze", "bitti flutter analyze", "koşu flutter test", "bitti flutter test"],
+            seen);
+    }
+
+    [Fact]
+    public async Task Skipped_tests_are_counted_and_fail_the_report()
+    {
+        _commands.Handler = (_, c) => new CommandResult(0, c == "flutter test" ? "00:01 +4: a\n00:02 +5 ~1: All tests passed!\n\n" : "");
+
+        var report = await Run();
+
+        Assert.Equal(1, report.SkippedTests);
+        Assert.True(report.Ran);
+        Assert.False(report.Passed);
+        Assert.Equal(3, report.Steps.Count);
+        Assert.Contains("Kapatılmış test: 1", report.ToMarkdown());
+    }
+
+    [Theory]
+    [InlineData("00:00 +2 ~1: All tests passed!", 1)]
+    [InlineData("00:03 +12 ~3 -1: Some tests failed.", 3)]
+    [InlineData("00:02 +5: All tests passed!", 0)]
+    [InlineData("", 0)]
+    public void Skipped_count_comes_from_the_last_non_empty_line(string last, int expected)
+    {
+        Assert.Equal(expected, Verifier.SkippedCount("00:00 +0: başlangıç\n" + last + "\n\n"));
+        Assert.Equal(0, Verifier.SkippedCount("00:00 +0 ~9: ara satır\n00:01 +1: All tests passed!\n"));
+    }
+
+    [Fact]
+    public async Task No_skipped_tests_passes_with_zero()
+    {
+        _commands.Handler = (_, c) => new CommandResult(0, c == "flutter test" ? "00:02 +5: All tests passed!\n" : "");
+
+        var report = await Run();
+
+        Assert.Equal(0, report.SkippedTests);
+        Assert.True(report.Passed);
+        Assert.DoesNotContain("Kapatılmış test", report.ToMarkdown());
+    }
+
+    [Fact]
     public async Task Cancellation_propagates()
     {
         using var cts = new CancellationTokenSource();

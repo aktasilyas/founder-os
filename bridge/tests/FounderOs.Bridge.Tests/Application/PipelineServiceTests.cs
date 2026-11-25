@@ -217,4 +217,57 @@ public sealed class PipelineServiceTests : IDisposable
         Assert.Equal("en çok 4 özellik", again.Note);
         Assert.Null(again.FeatureSeq);
     }
+
+    private static readonly DateTimeOffset T0 = new(2026, 11, 26, 9, 0, 0, TimeSpan.Zero);
+
+    private static Job Failed(Stage stage, int? seq, JobReason reason, string? branch, string? note = null, string? model = null) =>
+        new(Guid.NewGuid(), "p", stage, "fikir", JobStatus.Failed, null, null, "hata", null, T0, T0, seq, reason, note, branch, model);
+
+    [Theory]
+    [InlineData(Stage.Spec, JobReason.Initial)]
+    [InlineData(Stage.Develop, JobReason.VerifyFix)]
+    [InlineData(Stage.Develop, JobReason.ReviewFix)]
+    [InlineData(Stage.Develop, JobReason.UserFix)]
+    [InlineData(Stage.Verify, JobReason.Initial)]
+    [InlineData(Stage.Review, JobReason.Initial)]
+    [InlineData(Stage.Merge, JobReason.Initial)]
+    public void Retry_keeps_feature_reason_note_model_and_branch(Stage stage, JobReason reason)
+    {
+        var failed = Failed(stage, 3, reason, stage == Stage.Spec ? null : "ozellik/03-aaaaaaaa", "not", "opus");
+
+        var next = PipelineService.RetryOf(failed);
+
+        Assert.Equal((stage, "fikir", (int?)3, reason, "not", failed.Branch, "opus"),
+            (next.Stage, next.Input, next.FeatureSeq, next.Reason, next.Note, next.Branch, next.Model));
+        Assert.NotNull(next.Id);
+        Assert.NotEqual(failed.Id, next.Id);
+    }
+
+    [Fact]
+    public void Retry_of_a_first_develop_opens_a_new_branch_named_after_the_new_job()
+    {
+        var failed = Failed(Stage.Develop, 3, JobReason.Initial, "ozellik/03-aaaaaaaa");
+
+        var next = PipelineService.RetryOf(failed);
+
+        Assert.Equal(PipelineService.FeatureBranch(3, next.Id!.Value), next.Branch);
+        Assert.NotEqual(failed.Branch, next.Branch);
+    }
+
+    [Fact]
+    public void Retry_of_an_old_develop_without_feature_leaves_the_branch_to_the_job_id()
+    {
+        var next = PipelineService.RetryOf(Failed(Stage.Develop, null, JobReason.Initial, "ozellik/aaaaaaa3"));
+
+        Assert.Null(next.Branch);
+        Assert.Null(next.FeatureSeq);
+    }
+
+    [Fact]
+    public void Retry_of_a_revised_scope_keeps_the_note()
+    {
+        var next = PipelineService.RetryOf(Failed(Stage.Scope, null, JobReason.Revise, null, "daha dar"));
+
+        Assert.Equal((Stage.Scope, JobReason.Revise, "daha dar"), (next.Stage, next.Reason, next.Note));
+    }
 }
