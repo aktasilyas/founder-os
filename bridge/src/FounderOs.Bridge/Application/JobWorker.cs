@@ -383,10 +383,11 @@ public sealed class JobWorker(
         await git.CheckoutAsync(workDir, MainBranch, None);
     }
 
-    private async Task<string?> DevelopBranchAsync(string projectId) =>
-        (await store.ListAsync(projectId, None)).FirstOrDefault(j => j.Stage == Stage.Develop) is { } develop
-            ? BranchName(develop)
-            : null;
+    private async Task<string?> DevelopBranchAsync(string projectId) => LatestDevelopBranch(await store.ListAsync(projectId, None));
+
+    /// <summary>Projenin son geliştirme işinin dalı; geliştirme işi yoksa null. <paramref name="newestFirst"/>: yeni → eski.</summary>
+    public static string? LatestDevelopBranch(IEnumerable<Job> newestFirst) =>
+        newestFirst.FirstOrDefault(j => j.Stage == Stage.Develop) is { } develop ? BranchName(develop) : null;
 
     private async Task AdvanceAsync(string projectId)
     {

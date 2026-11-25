@@ -85,7 +85,8 @@ public sealed partial class ProjectScaffolder(BridgeOptions options, IGitClient 
         }
     }
 
-    private static void TryDelete(string dir)
+    /// <summary>Klasörü (salt-okunur git nesneleri dahil) siler; silinemezse sessizce bırakır.</summary>
+    public static void TryDelete(string dir)
     {
         try
         {

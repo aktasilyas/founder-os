@@ -4,16 +4,56 @@ Plan: `docs/superpowers/plans/2026-11-25-k2-takim-ve-asamalar.md`
 
 ## Durum
 
-**Sürüyor — Görev 1–4 bitti.**
+**Sürüyor — Görev 1–5 bitti.**
 
 ## Kaldığı yer
 
 - Görev 1 (koşu yalıtımı, süreç bağlama, geliştirici izinleri). Commit `9402135` `feat(bridge): isolate runs and bind child processes to the bridge`.
 - Görev 2 (aşamalar, proje kaydı ve şema v2). Commit'ler: `d30bcc9` `feat(bridge): stages, projects and schema v2 migration`; `672079b` `test(bridge): add v1 database fixture` (ilk commit'te `bridge/.gitignore`'daki `*.db` kuralı test verisini dışarıda bırakmıştı; `!tests/FounderOs.Bridge.Tests/Fixtures/*.db` istisnası eklendi); rapor `3ff3d0d`.
 - Görev 3 (git istemcisi ve proje iskeleti). Commit `d49dd3c` `feat(bridge): git client and project scaffolder`; rapor `f80ca83`.
-- Son biten: Görev 4 (aşama işçisi ve zincir). Commit `b5cf284` `feat(bridge): staged worker and pipeline chaining` (kod, testler, rapor); hash bu satıra ayrı bir rapor commit'iyle yazıldı.
-- Sıradaki: Görev 5 (proje API'si).
+- Görev 4 (aşama işçisi ve zincir). Commit `b5cf284` `feat(bridge): staged worker and pipeline chaining`; rapor `4e7ca70`.
+- Son biten: Görev 5 (proje API'si). Commit `<GOREV5>` `feat(bridge): project api, project event stream and retry` (kod, testler, rapor); hash bu satıra ayrı bir rapor commit'iyle yazıldı.
+- Sıradaki: Görev 6 (gerçek uçtan uca koşu, `bridge/README.md`). README hâlâ K1 uçlarını (`POST /api/jobs`) anlatıyor; Görev 6 güncelleyecek.
 - Yarım kalan: yok.
+
+## Görev 5 sonuçları
+
+- `Api/ProjectEndpoints.cs`: plandaki tablo.
+  - `POST /api/projects` `{"id","name","idea"}` → `201`, `Location: /api/projects/{id}`, gövde proje ayrıntısı (aşağıda; `jobs` tek `research` işi). Doğrulama sırası: gövde yok ("İstek gövdesi boş olamaz.") → kimlik ("Proje kimliği geçersiz.") → ad (kırpılır; "Proje adı boş olamaz.", 80 sınırı "Proje adı en çok 80 karakter olabilir.") → fikir ("Fikir metni boş olamaz.", "Fikir metni en çok 8000 karakter olabilir."; fikir kırpılmadan saklanır).
+  - **Oluşturma sırası ve hata durumları (karar):** tek bir kilit (`SemaphoreSlim`) altında: (1) kayıt varsa `409 "Bu kimlikle bir proje zaten var."`; (2) `ProjectScaffolder.CreateAsync` klasörü şablondan kurar — klasör var ve doluysa `409 "Proje klasörü zaten var."` (klasöre ve veritabanına dokunulmaz; ör. K1'den kalma `k2-surec-deneme`), git/dosya hatasında `500 "Proje klasörü kurulamadı: <ileti>"` (iskelet kendi açtığı klasörü siler, kayıt yazılmaz); (3) `CreateProjectAsync` proje + ilk işi tek transaction'da yazar (`CancellationToken.None`: klasör kurulduktan sonra istemci koparsa da yazılır); yazılamazsa ya da `null` dönerse kurulan klasör silinir (`ProjectScaffolder.TryDelete`, artık `public static`); (4) iş kuyruğa girer. Böylece işçi klasörsüz iş görmez; kayıtsız klasör ya da klasörsüz kayıt kalmaz. Kilit, aynı kimlikle eşzamanlı iki isteğin ikisinin de iskelet kurmasını önler.
+  - `GET /api/projects` yeni → eski, her biri **özet**: `id, name, idea, createdAt, phase, stage, gate, branch` (`jobs` yok). `GET /api/projects/{id}` aynı alanlar + `jobs` (eski → yeni, K1 iş biçimi). Bilinmeyen proje `404 "Proje bulunamadı."`.
+  - Türetme (`Api/Contracts.cs` `ProjectDetail.Of`): `phase` = `ProjectPhases.Of(son iş)` (camelCase: `working`/`awaitingDecision`/`stopped`/`failed`/`merged`); `stage` son işin aşaması; `gate` son iş `waitingGate` ise `StageProfiles.Of(aşama).Gate` (`kapsam`/`birlestirme`), değilse `null`; `branch` = `JobWorker.LatestDevelopBranch(işler)` (yeni ortak yardımcı; işçinin `review`/`merge` için dal bulduğu kural: son `develop` işinin `ozellik/<ilk 8 hane>` adı), `develop` işi yoksa `null`. İşi olmayan proje (pratikte oluşmaz) `phase`/`stage` `null` döner.
+  - `GET /api/projects/{id}/events`: SSE, kayıt `id: <globalId>`, `event: <tür>`, `data` = K1 alanları (`jobId, seq, ts, agent, type, text`) + `stage` + `globalId`; `Last-Event-ID` = `globalId`; 15 sn `: ping`. Akış projenin bütün işlerini (sonradan açılanlar dahil) taşır.
+- `Application/EventHub.cs`: `SubscribeProjectAsync(projectId, afterGlobalId)` ve `ProjectSubscriberCount`. Önce canlı kanala kayıt, sonra depodan `ReadProjectEventsAsync`; canlı olay yalnız uyandırır: `GlobalId` son verilenden büyükse ve iş projeye aitse (iş→proje eşlemesi abone başına önbellekli; bilinmeyen iş için bir `GetAsync`) son verilenden sonrası depodan okunur. Yazmalar tek yazıcıyla sıralı commit'lendiğinden yayınlanan bir olayın öncekileri okunabilir durumdadır: boşluk yok, yineleme yok (`GlobalId` ile atılır), sıra `GlobalId`. Yayınlanmamış olaylar (ör. depo içinden yazılan "Sıraya alındı") da bu yolla akışa girer. İş akışı (`SubscribeAsync`) değişmedi. `PublishStoredAsync(jobId)`: işin depodaki olaylarını yayınlar (yeni işin "Sıraya alındı" olayı canlı abonelere hemen gitsin diye; abonelikler yinelemeyi atar).
+- `Api/ServerSentEvents.cs`: K1 iş akışındaki SSE döngüsü (başlıklar, ping, iptal) ortak yardımcıya taşındı; iş ve proje akışı onu kullanır. İş akışının biçimi aynı (`id: <seq>`).
+- `Api/JobEndpoints.cs`:
+  - `POST /api/jobs` kalktı (geçici iskele kurma yolu da). Aynı yolda `GET /api/jobs` durduğu için çerçeve `405` dönüyordu; sözleşme `404` istediği için açıkça eşlendi: `404 {"error":"İş doğrudan açılamaz; proje oluşturun (POST /api/projects)."}`.
+  - `POST /api/jobs/{id}/decision`: onaydan sonra `PipelineService.AdvanceAsync(projectId)` (`CancellationToken.None`), oluşan işin olayları yayınlanır. İlerletme hata verirse günlüğe yazılır, karar yine `200` (onay kalıcı; açılış kurtarması zinciri ilerletir). Ret zinciri ilerletmez.
+  - `POST /api/jobs/{id}/retry`: bilinmeyen iş `404 "İş bulunamadı."`; iş `failed`/`cancelled` değilse ya da projenin son işi değilse `409 "Bu iş yeniden denenemez."`; değilse `CreateNextAsync(id, aynı aşama, işin girdisi)` → kuyruk → `201`, `Location: /api/jobs/{yeni}`, gövde yeni iş. "Son iş mi" denetimi deponun yazma transaction'ında (eşzamanlı iki deneme tek iş açar). `develop` yeniden denenirse yeni işin kimliğinden yeni dal açılır; eski dal (yarım `wip` commit'iyle) durur; `review`/`merge` son `develop` işinin dalını kullanır.
+  - `GET /api/jobs`, `GET /api/jobs/{id}`, `GET /api/jobs/{id}/events`, `POST /api/jobs/{id}/cancel`, `GET /api/health` değişmedi.
+- `Program.cs`: `app.MapProjectEndpoints()`. Yeni uçlar da `BearerTokenMiddleware` arkasında.
+- `IJobStore.CreateAsync` (K1 yolu) API'den kalktı ama arayüzde duruyor: depo ve olay testleri (`SqliteJobStoreTests`, `EventHubTests`, bir `JobWorkerTests`) iş açmak için kullanıyor; belge yorumu güncellendi.
+- **Kirli ağaçta `retry` (Görev 4 ertelenen bulgusu):** uç ağacı denetlemez, sözleşmedeki gibi `201` döner; yeni iş koşucu çağrılmadan "Proje klasöründe commit edilmemiş değişiklik var; aşama başlatılmadı." ile `failed` olur (proje `phase: failed`). Elle `git` (commit ya da temizlik) gerekir, sonra yeniden `retry`. Test: `Retry_on_a_dirty_tree_creates_a_job_that_fails_with_the_dirty_tree_message`.
+- Testler: **343 yeşil** (319 → 343), üç kez koşuldu, üçü de yeşil (~13 sn). Kırmızı derleme hatasıyla görüldü (`SubscribeProjectAsync` yok); uygulamadan sonra ilk koşuda tek kırmızı `POST /api/jobs` → `405` idi (yukarıdaki açık eşleme).
+  - Yeni `Api/ProjectEndpointsTests` (22 test satırı: 13 test + iki teori; `JobEndpointsTests` teorisi 4 → 3 satır; sahte koşucu + `BridgeFactory`'nin gerçek git'i; geliştirme senaryosu `lib/ozellik.dart` yazar): oluşturma `201` + iskelet + ilk commit; aynı kimlik `409` (hiçbir şey yazılmaz); dolu klasör `409` (klasör ve veritabanı aynen); 4 doğrulama satırı; ad 80/81 ve fikir 8000/8001 sınırı; **tam zincir** (akışta `stage` sırası `research`→`scope`, `globalId` kesin artan ve `id` ile aynı; `awaitingDecision` + `kapsam`; onay → `Last-Event-ID` ile bağlanan akışta `scope`→`develop`→`review`, `gelistirici` ve `inceleyici` olayları, `birlestirme`; `branch` = `ozellik/<develop işinin ilk 8 hanesi>`; onay → `merged`, `stage: merge`, `gate: null`, dosya `main`'de, birleştirme commit'i); ret (notlu) → `stopped`, iş sayısı 2; `Last-Event-ID` ile yeniden bağlanma boşluksuz ve yinelemesiz; başarısız (`giris-yok.jsonl`, `LoginExpired`) işte `retry` → `201` aynı aşama, zincir kapsam kapısına ilerler; son olmayan başarısız iş, başarılı iş ve kapıdaki iş → `409`; iptal edilmiş iş `retry` → `201`; kirli ağaçta `retry`; liste yeni → eski ve `jobs`'suz; bilinmeyen proje/iş `404`; `POST /api/jobs` → `404` ve klasör açılmaz; 5 proje ucu belirteçsiz `401` (gövdesiz).
+  - `EventHubTests`'e 3 test: proje akışı `afterGlobalId` sonrasını oynatıp işler arası canlı sürer (yayınlanmamış "Sıraya alındı" depodan tamamlanır, iki kez yayınlanan olay bir kez gelir); depo okuması sürerken yayınlanan olay kaybolmaz ve yinelenmez (`SlowReadStore`); başka projenin olayı gelmez (`a` ve `ab` kimlikleri).
+
+## Görev 5 — plandan sapmalar
+
+- `POST /api/jobs` `404`'ü açık bir eşlemeyle (gövdede Türkçe ileti) veriliyor; uç kaldırılınca çerçeve `405` dönüyordu.
+- `GET /api/projects` listesinde `jobs` yok (plan "her biri aşağıdaki özetle" diyor; özet = ayrıntının `jobs` dışındaki alanları olarak okundu).
+- Planda olmayan iletiler: "Proje bulunamadı." (`404`), "Proje klasörü zaten var." (`409`, iskeletin iletisi), "Proje klasörü kurulamadı: <ileti>" (`500`), "İş doğrudan açılamaz; proje oluşturun (POST /api/projects)." (`404`).
+- Ad kırpılarak saklanır; fikir kırpılmaz (K1 girdisi gibi).
+- `retry` girdisi başarısız işin girdisidir (zincirin `AdvanceAsync`'i proje fikrini kullanır; ikisi aynı metin). Kirli ağaç denetimi uçta yapılmıyor (yukarıda).
+- Karar ucu ilerletmeyi `CancellationToken.None` ile yapar ve ilerletme hatasında `200` döner (onay geri alınmaz).
+- SSE döngüsü `Api/ServerSentEvents.cs`'e taşındı (plan dosya listesinde yoktu); `EventHub.PublishStoredAsync` ve `JobWorker.LatestDevelopBranch` eklendi.
+
+Sözleşmesi değişen mevcut testler (Görev 5), hepsi `Api/JobEndpointsTests`:
+- Yardımcı `NewJob` → `NewProject` (`{id, name, idea}`); `CreateJob` artık `POST /api/projects` ile proje açıp ilk işin kimliğini döner. Bunu kullanan `Research_is_done_then_scope_waits_at_gate_and_approval_is_final`, `Rejection_requires_a_note`, `Last_event_id_resumes_without_gaps_or_duplicates`, `Decision_on_running_job_is_409_and_cancel_stops_it` yalnız bu yönden değişti.
+- `Missing_or_wrong_token_is_401_without_body`: belirteçsiz istek `POST /api/projects`'e.
+- `Invalid_requests_are_400_with_turkish_message`: `POST /api/projects`; "Bilinmeyen aşama." satırları (`build`, `scope`) çıktı (aşama artık istekte yok), "Proje adı boş olamaz." satırı geldi.
+- `Input_over_8000_characters_is_400`: `POST /api/projects`.
+- `List_is_newest_first_and_filters_by_project`: bir projede iki araştırma işi açılamadığı için üç ayrı proje (`not-defteri`, `baska`, `ucuncu`); filtre tek iş döner.
 
 ## Görev 4 sonuçları
 
@@ -137,7 +177,15 @@ Görev 2: sorun çıkmadı (testler ilk uygulamada yeşil; kırmızı aşaması 
 
 Görev 4: sorun çıkmadı (kırmızı derleme hatasıyla görüldü; uygulamadan sonra 319 test ilk koşuda ve iki tekrarda yeşil).
 
+Görev 5: `POST /api/jobs` kaldırılınca `404` yerine `405 Method Not Allowed` döndü (aynı yolda `GET` eşli) — açık `404` eşlemesiyle çözüldü. Açık sorun yok.
+
 ## Ertelenen bulgular
+
+- **(Görev 5) Kirli ağaçta `retry`:** uç `201` döner, yeni iş hemen "commit edilmemiş değişiklik var" ile düşer; köprünün ağacı temizleme ya da kirli değişiklikleri saklama seçeneği yok. Telefondan çözülemez; elle `git` gerekir. Sık görülürse `retry` öncesi ağaç denetimi (`409` + açıklayıcı ileti) ya da köprünün araştırma/kapsam çıktısını yeniden commit etmesi düşünülebilir.
+- **(Görev 5) Proje akışı canlı olayda depoyu okur:** projeye ait her yeni olay abone başına bir `ReadProjectEventsAsync` sorgusu yapar. Tek kullanıcı ve birkaç abone için önemsiz.
+- **(Görev 5) `IJobStore.CreateAsync`:** API'den kalktı, arayüzde test kolaylığı için duruyor. Kaldırılırsa depo/olay testleri `CreateProjectAsync`'e taşınmalı.
+- **(Görev 5) Proje oluşturma kilidi süreç içi:** aynı makinede iki köprü aynı veritabanı ve `ProjectsRoot` ile koşarsa kilit korumaz (K1'den beri tek köprü varsayımı).
+- **(Görev 5) Silinmiş proje klasörü:** kayıt var, klasör yoksa yeni iş "Proje klasörü bulunamadı ya da git deposu değil." ile düşer; `retry` aynı sonucu verir. Klasörü yeniden kurma ucu yok.
 
 - **(Görev 4) Şablonun `.gitignore`'u Flutter çıktısını dışlamıyor:** `bridge/templates/proje/.gitignore` yalnız `.env` ve `*.local` içeriyor. Geliştirici `flutter create`/`flutter test` çalıştırınca `build/`, `.dart_tool/` gibi klasörler oluşur ve köprü `feat: ilk özellik` commit'ine (`git add -A`) bunları da alır; `degisiklik.patch` de şişer (`flutter create` kendi `.gitignore`'unu proje kökü yerine alt klasöre yazarsa). Şablon mimarın; Görev 6'daki gerçek koşudan önce bakılmalı.
 - **(Görev 4) Araştırma/kapsam çıktısı yazıldıktan sonra commit git hatası verirse** dosya commit'lenmeden kalır; iş `failed` olur ve aynı projede sonraki aşama ya da `retry` "commit edilmemiş değişiklik var" ile durur. Elle `git` gerekir. Seyrek; Görev 5'in `retry`'ı için not.
@@ -161,6 +209,8 @@ Görev 4: sorun çıkmadı (kırmızı derleme hatasıyla görüldü; uygulamada
 
 ## İlyas'tan beklenen
 
+- Görev 5: yok. Bilgin olsun: K1'in `POST /api/jobs` ucu kalktı; iş artık `POST /api/projects` ile açılıyor. `bridge/README.md` hâlâ eski ucu anlatıyor, Görev 6 güncelleyecek. `ProjectsRoot` altında K1'den kalma klasörlerle aynı kimlikte proje açılamaz (`409 "Proje klasörü zaten var."`).
+
 - Görev 4: yok. Bilgin olsun: Görev 5'e dek köprü çalıştırılırsa `POST /api/jobs` ile açılan iş araştırmadan sonra kendiliğinden kapsama geçer; kapsam onayından sonraki aşama ancak köprü yeniden açılınca başlar (karar ucu Görev 5'te zinciri ilerletecek). K1'den kalma `k2-surec-deneme` klasörü git deposu olmadığından orada yeni iş "Proje klasörü bulunamadı ya da git deposu değil." ile düşer.
 - Görev 3: yok.
 - Görev 2: yok. Bilgin olsun: köprü bir sonraki açılışta `%LOCALAPPDATA%\FounderOS\bridge.db` dosyasını v2'ye geçirecek (eski işler ve olaylar korunur; geri dönüş için önceden elle kopya almak istersen köprüyü başlatmadan önce al).
@@ -177,3 +227,6 @@ Görev 4: sorun çıkmadı (kırmızı derleme hatasıyla görüldü; uygulamada
 7. (Görev 4) Şablonun `.gitignore`'una Flutter çıktıları (`build/`, `.dart_tool/`, `.flutter-plugins*`, `*.iml`, `.idea/`) eklensin mi? Eklenmezse ilk `feat` commit'i ve `degisiklik.patch` derleme çıktısı taşıyabilir.
 8. (Görev 4) İskele kararı: işçi klasör açmıyor, klasör yoksa ya da git deposu değilse işi düşürüyor; klasörü proje oluşturma (Görev 5 `POST /api/projects`, geçici olarak K1 `POST /api/jobs`) açıyor. Uygun mu?
 9. (Görev 4) `research`/`scope` başka bir dalda temiz ağaç bulursa `main`'e geçiyor (plan "main'de olmalı" diyordu; düşürmek yerine geçmek seçildi). Uygun mu?
+10. (Görev 5) `GET /api/projects` listesi `jobs` taşımıyor (özet); K3 listede iş ayrıntısı isterse eklenir. Uygun mu?
+11. (Görev 5) Kirli ağaçta `retry` `201` dönüp yeni işin hemen düşmesine izin veriyor. Uçta önceden denetleyip `409` ile açıklamak mı istenir?
+12. (Görev 5) `POST /api/jobs` için gövdeli `404` ("İş doğrudan açılamaz; proje oluşturun …") uygun mu, yoksa gövdesiz `404` mü?

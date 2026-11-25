@@ -11,8 +11,9 @@ public sealed class JobEndpointsTests : IDisposable
 
     public void Dispose() => _factory.Dispose();
 
-    private static object NewJob(string input = "Serbest çalışanlar için fatura takibi") =>
-        new { projectId = "not-defteri", stage = "research", input };
+    /// <summary>İş artık yalnız proje üzerinden doğar: proje oluşturma ilk (research) işi açar.</summary>
+    private static object NewProject(string idea = "Serbest çalışanlar için fatura takibi", string id = "not-defteri") =>
+        new { id, name = "Not Defteri", idea };
 
     private static async Task<JsonElement> Json(HttpResponseMessage response) =>
         JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
@@ -21,9 +22,9 @@ public sealed class JobEndpointsTests : IDisposable
 
     private async Task<Guid> CreateJob(HttpClient client)
     {
-        var response = await client.PostAsJsonAsync("/api/jobs", NewJob());
+        var response = await client.PostAsJsonAsync("/api/projects", NewProject());
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await Json(response)).GetProperty("id").GetGuid();
+        return (await Json(response)).GetProperty("jobs")[0].GetProperty("id").GetGuid();
     }
 
     /// <summary>Araştırma bitince zincirin açtığı kapsam işi kapsam kapısına gelene dek bekler; onun kimliğini döner.</summary>
@@ -114,7 +115,7 @@ public sealed class JobEndpointsTests : IDisposable
         var wrong = _factory.CreateClient();
         wrong.DefaultRequestHeaders.Authorization = new("Bearer", BridgeFactory.Token + "x");
 
-        var r1 = await anonymous.PostAsJsonAsync("/api/jobs", NewJob());
+        var r1 = await anonymous.PostAsJsonAsync("/api/projects", NewProject());
         var r2 = await wrong.GetAsync("/api/jobs");
 
         Assert.Equal(HttpStatusCode.Unauthorized, r1.StatusCode);
@@ -123,13 +124,12 @@ public sealed class JobEndpointsTests : IDisposable
     }
 
     [Theory]
-    [InlineData("../x", "research", "fikir", "Proje kimliği geçersiz.")]
-    [InlineData("not-defteri", "research", "   ", "Fikir metni boş olamaz.")]
-    [InlineData("not-defteri", "build", "fikir", "Bilinmeyen aşama.")]
-    [InlineData("not-defteri", "scope", "fikir", "Bilinmeyen aşama.")]
-    public async Task Invalid_requests_are_400_with_turkish_message(string projectId, string stage, string input, string message)
+    [InlineData("../x", "Ad", "fikir", "Proje kimliği geçersiz.")]
+    [InlineData("not-defteri", "Ad", "   ", "Fikir metni boş olamaz.")]
+    [InlineData("not-defteri", "", "fikir", "Proje adı boş olamaz.")]
+    public async Task Invalid_requests_are_400_with_turkish_message(string id, string name, string idea, string message)
     {
-        var response = await _factory.CreateAuthorizedClient().PostAsJsonAsync("/api/jobs", new { projectId, stage, input });
+        var response = await _factory.CreateAuthorizedClient().PostAsJsonAsync("/api/projects", new { id, name, idea });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(message, await Error(response));
@@ -140,8 +140,8 @@ public sealed class JobEndpointsTests : IDisposable
     {
         var client = _factory.CreateAuthorizedClient();
 
-        var tooLong = await client.PostAsJsonAsync("/api/jobs", NewJob(new string('ş', 8001)));
-        var justRight = await client.PostAsJsonAsync("/api/jobs", NewJob(new string('ş', 8000)));
+        var tooLong = await client.PostAsJsonAsync("/api/projects", NewProject(new string('ş', 8001)));
+        var justRight = await client.PostAsJsonAsync("/api/projects", NewProject(new string('ş', 8000)));
 
         Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
         Assert.Equal("Fikir metni en çok 8000 karakter olabilir.", await Error(tooLong));
@@ -253,21 +253,22 @@ public sealed class JobEndpointsTests : IDisposable
     [Fact]
     public async Task List_is_newest_first_and_filters_by_project()
     {
-        // Koşu bekletilir: zincir yeni iş açmasın, liste yalnız istekle açılan üç işi taşısın.
+        // Koşu bekletilir: zincir yeni iş açmasın, liste yalnız üç projenin ilk işlerini taşısın.
         _factory.Runner.HoldAfterFirstLine = new TaskCompletionSource().Task;
         var client = _factory.CreateAuthorizedClient();
         var first = await CreateJob(client);
         await Task.Delay(5);
-        var other = await client.PostAsJsonAsync("/api/jobs", new { projectId = "baska", stage = "research", input = "x" });
+        var other = await client.PostAsJsonAsync("/api/projects", NewProject("x", "baska"));
         await Task.Delay(5);
-        var third = await CreateJob(client);
+        var third = await client.PostAsJsonAsync("/api/projects", NewProject("y", "ucuncu"));
+        var thirdId = (await Json(third)).GetProperty("jobs")[0].GetProperty("id").GetGuid();
 
         var all = await Json(await client.GetAsync("/api/jobs"));
         var filtered = await Json(await client.GetAsync("/api/jobs?projectId=not-defteri"));
 
         Assert.Equal(3, all.GetArrayLength());
-        Assert.Equal(third, all[0].GetProperty("id").GetGuid());
-        Assert.Equal([third, first], filtered.EnumerateArray().Select(j => j.GetProperty("id").GetGuid()));
+        Assert.Equal(thirdId, all[0].GetProperty("id").GetGuid());
+        Assert.Equal([first], filtered.EnumerateArray().Select(j => j.GetProperty("id").GetGuid()));
         Assert.Equal(HttpStatusCode.Created, other.StatusCode);
     }
 

@@ -8,7 +8,8 @@ public interface IJobStore
 {
     /// <summary>
     /// İşi <see cref="JobStatus.Queued"/> yazar; aynı transaction'da "Sıraya alındı" olayını ekler.
-    /// Proje kaydı yoksa açar (ad = kimlik, fikir = girdi), varsa dokunmaz. K1 yolu (<c>POST /api/jobs</c>); Görev 5'te kalkar.
+    /// Proje kaydı yoksa açar (ad = kimlik, fikir = girdi), varsa dokunmaz. K1'in <c>POST /api/jobs</c> yolu kalktı (Görev 5);
+    /// API bunu çağırmaz, işler <see cref="CreateProjectAsync"/> ve <see cref="CreateNextAsync"/> ile doğar. Depo ve olay testleri kullanır.
     /// </summary>
     Task<Job> CreateAsync(string projectId, Stage stage, string input, CancellationToken ct);
 

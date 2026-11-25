@@ -46,6 +46,7 @@ if (errors.Count > 0)
 app.UseMiddleware<BearerTokenMiddleware>();
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 app.MapJobEndpoints();
+app.MapProjectEndpoints();
 
 app.Run();
 

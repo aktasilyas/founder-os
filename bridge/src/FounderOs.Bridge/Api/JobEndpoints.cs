@@ -9,18 +9,20 @@ namespace FounderOs.Bridge.Api;
 public static class JobEndpoints
 {
     public const string UserAgent = "kullanici";
-    private static readonly TimeSpan PingInterval = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan CancelWait = TimeSpan.FromSeconds(10);
 
     public static void MapJobEndpoints(this IEndpointRouteBuilder app)
     {
         var jobs = app.MapGroup("/api/jobs");
-        jobs.MapPost("", CreateAsync);
+        // K1'in iş açma ucu kalktı; iş yalnız proje ve zincir üzerinden doğar. Aynı yolda GET olduğu için yol eşleşir ve
+        // çerçeve 405 dönerdi; sözleşme 404 istediği için açıkça eşlenir.
+        jobs.MapPost("", () => Results.NotFound(new ErrorResponse(ApiMessages.JobCreationRemoved)));
         jobs.MapGet("", ListAsync);
         jobs.MapGet("{id:guid}", GetAsync);
         jobs.MapGet("{id:guid}/events", StreamAsync);
         jobs.MapPost("{id:guid}/decision", DecideAsync);
         jobs.MapPost("{id:guid}/cancel", CancelAsync);
+        jobs.MapPost("{id:guid}/retry", RetryAsync);
     }
 
     private static IResult BadRequest(string message) => Results.BadRequest(new ErrorResponse(message));
@@ -29,63 +31,16 @@ public static class JobEndpoints
 
     private static IResult Conflict(string message) => Results.Conflict(new ErrorResponse(message));
 
-    private static async Task<IResult> CreateAsync(CreateJobRequest? body, IJobStore store, JobQueue queue,
-        ProjectScaffolder scaffolder, BridgeOptions options, CancellationToken ct)
-    {
-        if (body is null)
-        {
-            return BadRequest(ApiMessages.EmptyBody);
-        }
-        if (!ProjectId.IsValid(body.ProjectId))
-        {
-            return BadRequest(ApiMessages.InvalidProject);
-        }
-        // K1 yolu yalnız araştırma işi açar; diğer aşamalar zincirden doğar (Görev 4-5).
-        if (!Names.TryParse<Stage>(body.Stage, out var stage) || stage != Stage.Research)
-        {
-            return BadRequest(ApiMessages.UnknownStage);
-        }
-        if (string.IsNullOrWhiteSpace(body.Input))
-        {
-            return BadRequest(ApiMessages.EmptyInput);
-        }
-        if (body.Input.Length > ApiMessages.MaxInputLength)
-        {
-            return BadRequest(ApiMessages.InputTooLong);
-        }
-
-        // İşçi proje klasörünü açmaz; bu geçici K1 yolu klasör yoksa şablondan kurar (Görev 5'te proje ucu yapacak).
-        var workDir = JobWorker.ResolveWorkDir(options.ProjectsRoot, body.ProjectId!);
-        if (workDir is null)
-        {
-            return BadRequest(ApiMessages.InvalidProject);
-        }
-        if (!Directory.Exists(workDir))
-        {
-            try
-            {
-                await scaffolder.CreateAsync(workDir, body.ProjectId!, body.Input, ct);
-            }
-            catch (InvalidOperationException) when (Directory.Exists(workDir))
-            {
-                // Eşzamanlı bir istek klasörü bu arada açtı.
-            }
-        }
-
-        var job = await store.CreateAsync(body.ProjectId!, stage, body.Input, ct);
-        queue.Enqueue(job.Id);
-        return Results.Created($"/api/jobs/{job.Id}", job);
-    }
-
     private static async Task<IResult> ListAsync(string? projectId, IJobStore store, CancellationToken ct) =>
         Results.Ok(await store.ListAsync(string.IsNullOrEmpty(projectId) ? null : projectId, ct));
 
     private static async Task<IResult> GetAsync(Guid id, IJobStore store, CancellationToken ct) =>
         await store.GetAsync(id, ct) is { } job ? Results.Ok(job) : NotFound();
 
-    private static async Task<IResult> DecideAsync(Guid id, DecisionRequest? body, IJobStore store, EventHub hub, CancellationToken ct)
+    private static async Task<IResult> DecideAsync(Guid id, DecisionRequest? body, IJobStore store, EventHub hub,
+        PipelineService pipeline, ILoggerFactory loggers, CancellationToken ct)
     {
-        if (await store.GetAsync(id, ct) is null)
+        if (await store.GetAsync(id, ct) is not { } decided)
         {
             return NotFound();
         }
@@ -107,7 +62,42 @@ public static class JobEndpoints
             return Conflict(ApiMessages.NotWaitingDecision);
         }
         hub.Publish(e);
+        if (approve)
+        {
+            // Onay kalıcı; zincir istemci bağlantıyı kapatsa da ilerler. Hata olursa açılış kurtarması ilerletir.
+            try
+            {
+                if (await pipeline.AdvanceAsync(decided.ProjectId, CancellationToken.None) is { } next)
+                {
+                    await hub.PublishStoredAsync(next.Id, CancellationToken.None);
+                }
+            }
+            catch (Exception ex)
+            {
+                loggers.CreateLogger(typeof(JobEndpoints)).LogError(ex, "Proje {ProjectId}: onaydan sonra zincir ilerletilemedi.", decided.ProjectId);
+            }
+        }
         return Results.Ok(await store.GetAsync(id, ct));
+    }
+
+    /// <summary>
+    /// İş projenin son işiyse ve <c>failed</c>/<c>cancelled</c> ise aynı aşamada yeni iş açar (<see cref="IJobStore.CreateNextAsync"/>
+    /// "son iş" denetimini yazma transaction'ında yapar; eşzamanlı iki deneme tek iş açar).
+    /// </summary>
+    private static async Task<IResult> RetryAsync(Guid id, IJobStore store, EventHub hub, JobQueue queue, CancellationToken ct)
+    {
+        if (await store.GetAsync(id, ct) is not { } job)
+        {
+            return NotFound();
+        }
+        if (job.Status is not (JobStatus.Failed or JobStatus.Cancelled)
+            || await store.CreateNextAsync(id, job.Stage, job.Input, CancellationToken.None) is not { } retried)
+        {
+            return Conflict(ApiMessages.NotRetryable);
+        }
+        queue.Enqueue(retried.Id);
+        await hub.PublishStoredAsync(retried.Id, CancellationToken.None);
+        return Results.Created($"/api/jobs/{retried.Id}", retried);
     }
 
     private static async Task<IResult> CancelAsync(Guid id, IJobStore store, EventHub hub, JobQueue queue, CancellationToken ct)
@@ -144,57 +134,9 @@ public static class JobEndpoints
         {
             return NotFound();
         }
-        var lastId = long.TryParse(context.Request.Headers["Last-Event-ID"].ToString(), out var parsed) && parsed > 0 ? parsed : 0;
-
-        var response = context.Response;
-        response.ContentType = "text/event-stream; charset=utf-8";
-        response.Headers.CacheControl = "no-cache";
-        response.Headers["X-Accel-Buffering"] = "no";
-        await response.Body.FlushAsync(ct);
-
         var serializer = jsonOptions.Value.SerializerOptions;
-        var events = hub.SubscribeAsync(id, lastId, ct).GetAsyncEnumerator(ct);
-        Task<bool>? pending = null;
-        try
-        {
-            while (true)
-            {
-                pending ??= events.MoveNextAsync().AsTask();
-                var finished = await Task.WhenAny(pending, Task.Delay(PingInterval, ct));
-                if (finished != pending)
-                {
-                    await response.WriteAsync(": ping\n\n", ct);
-                    await response.Body.FlushAsync(ct);
-                    continue;
-                }
-                var hasNext = await pending;
-                pending = null;
-                if (!hasNext)
-                {
-                    break;
-                }
-                await response.WriteAsync(Format(events.Current, serializer), ct);
-                await response.Body.FlushAsync(ct);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // İstemci bağlantıyı kapattı.
-        }
-        finally
-        {
-            if (pending is not null)
-            {
-                try
-                {
-                    await pending;
-                }
-                catch (OperationCanceledException)
-                {
-                }
-            }
-            await events.DisposeAsync();
-        }
+        await ServerSentEvents.WriteAsync(context, hub.SubscribeAsync(id, ServerSentEvents.LastEventId(context), ct),
+            e => ValueTask.FromResult(Format(e, serializer)), ct);
         return Results.Empty;
     }
 
