@@ -5,7 +5,7 @@ Görev 1-6 bitti. Görev 7 (telefonda uçtan uca) İlyas'ı bekliyor: telefon ve
 
 ## Kaldığı yer
 - Son biten görev: Görev 6 (`feat(mobile-ui): project detail with live feed, gates and documents`, düzeltme `fix(mobile-ui): reconnect banner and action guards`). Görev 7'nin Step 1'i yapıldı (release APK, köprü duman testi).
-- Sıradaki görev: Görev 7 Step 2-5, telefon bağlıyken (bkz. İlyas'tan beklenen).
+- Sıradaki görev: Görev 7 Step 2-5. Telefon bağlandı; yedek alındı ve K3 release APK kuruldu, veri yerinde (bkz. İlyas'tan beklenen, 1). Kalan: köprüyü başlatıp eşleştirme ve Kronometre koşusu.
 - Yarım kalan iş: yok.
 
 ## Görev notları
@@ -123,7 +123,7 @@ Yok.
 - Köprü: aktif proje sayımı proje başına iş listesini okur; tek kullanıcı ölçeğinde sorun değil.
 
 ## İlyas'tan beklenen
-1. Telefonu USB ile bağla. Yedek: aynı anahtarla imzalı debug APK'yı `adb install -r` ile kurup uygulamayı açmadan `app_flutter/founder_os.sqlite`'ı kopyala (M2 Görev 9 yöntemi). Sonra `adb install -r mobile/build/app/outputs/flutter-apk/app-release.apk`. Kaldır/yeniden kur yapma.
+1. Yapıldı (25 Kasım 20:54): yedek `C:\Users\aktas\founder_os_yedek\k3_oncesi_founder_os.sqlite` (69632 bayt, SHA-1 `1a5f35e3bcb256eb0caedcfccf6c47af29e10738`, `integrity_check` ok, `user_version` 2; 3 fikir, 2 karar, 12 olay); release APK `adb install -r` ile kuruldu, uygulama açıldı, Fikirler verisi yerinde (1 araştırmada, 2 karar).
 2. Köprüyü kendi PowerShell pencerende başlat (`bridge/` içinde `dotnet run --project src/FounderOs.Bridge`). Eşleştirme kodu açılıştan 10 dakika geçerli ve tek kullanımlık; kodu girmeden hemen önce başlat.
 3. Telefonda Ayarlar → adres `http://100.114.146.105:5080` → Eşleştir → kod → "Bağlantıyı dene" → "Bağlı". Fikirler sekmesindeki verinin yerinde olduğuna bak.
 4. Projeler → Yeni proje ("Kronometre", "Başlat, durdur, sıfırla düğmeli basit kronometre.") → akışı izle → kapsam kararını telefondan ver → birleştirme kapısına kadar bekle. **Birleştirme kararı senin**: onaylarsan dal `main`'e birleşir, reddedersen proje durur.
