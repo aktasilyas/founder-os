@@ -11,6 +11,8 @@ enum BridgeLink { notPaired, paired, connected, unreachable, unauthorized }
 /// Eşleştirme denemesinin sonucu.
 enum PairOutcome { paired, wrongCode, unreachable, notConfigured, unexpected }
 
+const _keep = Object();
+
 class SettingsState {
   const SettingsState({
     this.loaded = false,
@@ -37,14 +39,14 @@ class SettingsState {
     String? address,
     BridgeLink? link,
     bool? tried,
-    DateTime? checkedAt,
+    Object? checkedAt = _keep,
     bool? busy,
   }) => SettingsState(
     loaded: loaded ?? this.loaded,
     address: address ?? this.address,
     link: link ?? this.link,
     tried: tried ?? this.tried,
-    checkedAt: checkedAt ?? this.checkedAt,
+    checkedAt: checkedAt == _keep ? this.checkedAt : checkedAt as DateTime?,
     busy: busy ?? this.busy,
   );
 }
@@ -86,6 +88,7 @@ class SettingsController extends Notifier<SettingsState> {
         address: normalized,
         link: BridgeLink.notPaired,
         tried: false,
+        checkedAt: null,
       );
     } else {
       state = state.copyWith(address: normalized);
@@ -100,7 +103,11 @@ class SettingsController extends Notifier<SettingsState> {
     try {
       final token = await ref.read(teamGatewayProvider).pair(address, code);
       await _store.saveToken(token);
-      state = state.copyWith(link: BridgeLink.paired, tried: false);
+      state = state.copyWith(
+        link: BridgeLink.paired,
+        tried: false,
+        checkedAt: null,
+      );
       return PairOutcome.paired;
     } on TeamException catch (e) {
       return switch (e.failure) {
@@ -154,6 +161,10 @@ class SettingsController extends Notifier<SettingsState> {
 
   Future<void> unpair() async {
     await _store.clearToken();
-    state = state.copyWith(link: BridgeLink.notPaired, tried: false);
+    state = state.copyWith(
+      link: BridgeLink.notPaired,
+      tried: false,
+      checkedAt: null,
+    );
   }
 }

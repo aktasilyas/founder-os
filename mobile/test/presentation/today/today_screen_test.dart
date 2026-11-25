@@ -392,6 +392,46 @@ void main() {
     await h.dispose(t);
   });
 
+  testWidgets('arşivlenmiş projeler sayılmaz ve kart olmaz', (t) async {
+    TeamProjectSummary archived(String id, TeamPhase phase) =>
+        TeamProjectSummary(
+          id: id,
+          name: id,
+          idea: 'Fikir',
+          createdAt: _now,
+          phase: phase,
+          stage: TeamStage.scope,
+          gate: phase == TeamPhase.awaitingDecision ? 'kapsam' : null,
+          archivedAt: _now,
+        );
+    final h = await open(
+      t,
+      projects: [
+        faturaSummary(),
+        notSummary(),
+        archived('eski-calisan', TeamPhase.working),
+        archived('eski-karar', TeamPhase.awaitingDecision),
+        archived('eski-takilan', TeamPhase.failed),
+      ],
+      details: [fatura(), notDefteri()],
+    );
+    expect(find.text(l.projectsActive(2, 2)), findsOneWidget);
+    expect(find.byKey(const ValueKey('pending-eski-karar')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('active-project-eski-calisan')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('active-project-eski-takilan')),
+      findsNothing,
+    );
+    await t.drag(find.byType(TodayScreen), const Offset(0, -1000));
+    await t.pumpAndSettle();
+    expect(find.text('eski-calisan'), findsNothing);
+    expect(find.text('eski-karar'), findsNothing);
+    await h.dispose(t);
+  });
+
   testWidgets('390 dp’de sahne 350 genişlikte', (t) async {
     final h = await open(t);
     expect(t.getSize(find.byType(OfficeScene)).width, 350);

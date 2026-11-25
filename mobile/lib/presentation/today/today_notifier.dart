@@ -39,6 +39,10 @@ class TodayState {
 
   bool get loaded => projects != null;
 
+  /// Arşivlenmemiş projeler (odak seçimiyle aynı kural); liste yoksa null.
+  List<TeamProjectSummary>? get liveProjects =>
+      projects?.where((p) => p.archivedAt == null).toList();
+
   TeamProject? get focus => focusId == null ? null : details[focusId];
 
   OfficeState get office => officeState(focus, events);

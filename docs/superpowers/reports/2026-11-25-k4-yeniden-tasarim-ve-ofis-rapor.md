@@ -95,6 +95,7 @@ Sürüyor.
 - Test desteği: `FakeTeamGateway.openStreams` / `maxOpenStreams` (dinlenen akış sayısı).
 - Silinen test: `NotReady` golden testi (sekme artık gerçek ekran) ve K3 `P5`, `P5-eslestir` golden testleri (yerlerine `D9*`; eşleştirme sayfasının golden'ı yok, davranışı widget testlerinde). Yeniden yazılan: `home_shell_test` "hazır olmayan sekme" → "Bugün sekmesi ofisi gösterir"; K3 ayarlar testlerinin bulucuları durum kartına (`bridge-status`) ve menüye taşındı ("Eşleşmeyi kaldır" menüden), "az önce denendi" beklentileri yeni kart metinleriyle.
 - Ek testler: Review Focus 3 (320 dp ve metin ölçeği 2.0: sahne, ekran ve ayarlar taşmaz, balon sahne içinde), 4 (odak değişince eski akış kapanır, açık akış en çok 1; aynı odakta yenileme yeni akış açmaz; odak kalmayınca akış kapanır), 6 (boş, ayarsız, 401, ulaşılamıyor: her biri kendi iletisi ve düğmesi, "çalışıyor" yok); 15 saniyelik yoklama ve gizliyken durma (sekme değişimi ve detay sayfası); hareketi azalt açıkken döngü yok.
+- İnceleme düzeltmesi (`fix(mobile-ui): today and settings edge cases`): göreli zamanda sayı ile birim arasında bölünmez boşluk (`teamAgo*`; 320 dp'de "3 dk" bölünmüyor, `D1-320dp` yenilendi); `SettingsState.copyWith` `checkedAt`'i silebiliyor (eşleşme kaldırma, yeni eşleşme ve adres değişimi deneme anını siler); Bugün ekranı arşivlenmiş projeleri saymaz ve kart çizmez. Kırmızı: 5 test (bölünmez boşluk, D2 zaman metinleri, `checkedAt`, arşiv); yeşil: tam kapı.
 
 ## Ekranlar: D çerçevelerinden farklar
 | Çerçeve | Fark | Neden |

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
+import 'package:founder_os/presentation/settings/settings_providers.dart';
 import 'package:founder_os/presentation/settings/settings_screen.dart';
 import 'package:founder_os/presentation/team/team_providers.dart';
 
@@ -205,6 +207,33 @@ void main() {
     expect(store.address, _address);
     expect(status(l.settingsStatusNotPaired), findsOneWidget);
     expect(find.byTooltip(l.settingsMenu), findsNothing);
+  });
+
+  testWidgets('eşleşme kaldırılınca ya da adres değişince deneme anı silinir', (
+    t,
+  ) async {
+    SettingsState read() =>
+        ProviderScope.containerOf(t.element(find.byType(SettingsScreen)))
+            .read(settingsControllerProvider);
+
+    await open(t, address: _address, token: 'tok');
+    await t.tap(find.text(l.settingsTest));
+    await t.pumpAndSettle();
+    expect(read().checkedAt, isNotNull);
+    await openMenu(t);
+    await t.tap(find.text(l.settingsUnpair));
+    await t.pumpAndSettle();
+    expect(read().checkedAt, isNull);
+    expect(read().tried, isFalse);
+
+    await open(t, address: _address, token: 'tok');
+    await t.tap(find.text(l.settingsTest));
+    await t.pumpAndSettle();
+    expect(read().checkedAt, isNotNull);
+    await typeAddress(t, 'http://100.64.0.9:5080');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    expect(read().checkedAt, isNull);
   });
 
   testWidgets('Eşleştir düğmesine çift dokunuş tek alt sayfa açar', (t) async {

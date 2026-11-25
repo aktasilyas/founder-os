@@ -832,17 +832,17 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String teamAgoMinutes(int count) {
-    return '$count dk önce';
+    return '$count dk önce';
   }
 
   @override
   String teamAgoHours(int count) {
-    return '$count sa önce';
+    return '$count sa önce';
   }
 
   @override
   String teamAgoDays(int count) {
-    return '$count gün önce';
+    return '$count gün önce';
   }
 
   @override

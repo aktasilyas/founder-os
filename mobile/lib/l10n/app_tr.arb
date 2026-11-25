@@ -1152,7 +1152,7 @@
   "@teamNow": {
     "description": "D2 kartı: süren projenin son olayının zamanı."
   },
-  "teamAgoMinutes": "{count} dk önce",
+  "teamAgoMinutes": "{count}\u00a0dk önce",
   "@teamAgoMinutes": {
     "description": "Göreli zaman: dakika.",
     "placeholders": {
@@ -1161,7 +1161,7 @@
       }
     }
   },
-  "teamAgoHours": "{count} sa önce",
+  "teamAgoHours": "{count}\u00a0sa önce",
   "@teamAgoHours": {
     "description": "Göreli zaman: saat.",
     "placeholders": {
@@ -1170,7 +1170,7 @@
       }
     }
   },
-  "teamAgoDays": "{count} gün önce",
+  "teamAgoDays": "{count}\u00a0gün önce",
   "@teamAgoDays": {
     "description": "Göreli zaman: gün.",
     "placeholders": {

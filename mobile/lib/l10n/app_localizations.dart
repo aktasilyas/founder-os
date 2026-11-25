@@ -1459,19 +1459,19 @@ abstract class AppLocalizations {
   /// Göreli zaman: dakika.
   ///
   /// In tr, this message translates to:
-  /// **'{count} dk önce'**
+  /// **'{count} dk önce'**
   String teamAgoMinutes(int count);
 
   /// Göreli zaman: saat.
   ///
   /// In tr, this message translates to:
-  /// **'{count} sa önce'**
+  /// **'{count} sa önce'**
   String teamAgoHours(int count);
 
   /// Göreli zaman: gün.
   ///
   /// In tr, this message translates to:
-  /// **'{count} gün önce'**
+  /// **'{count} gün önce'**
   String teamAgoDays(int count);
 
   /// No description provided for @teamStageResearch.

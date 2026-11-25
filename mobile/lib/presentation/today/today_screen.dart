@@ -95,7 +95,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final limit =
         ref.watch(activeProjectLimitProvider).value ??
         defaultActiveProjectLimit;
-    final projects = s.projects;
+    final projects = s.liveProjects;
     return RefreshIndicator(
       onRefresh: _reload,
       child: ListView(
@@ -158,7 +158,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final l = AppLocalizations.of(context);
     final failure = s.failure;
     if (failure != null) return [_failure(context, failure)];
-    final projects = s.projects;
+    final projects = s.liveProjects;
     if (projects == null) {
       return const [
         Padding(

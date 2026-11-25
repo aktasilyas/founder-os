@@ -275,9 +275,9 @@ void main() {
     expect(bar.showCaption, isFalse);
     expect(find.byKey(const ValueKey('stage-segment')), findsNWidgets(12));
     expect(find.text('2/6 · Kapsam'), findsOneWidget);
-    expect(find.text('3 dk önce'), findsOneWidget);
+    expect(find.text('3\u00a0dk önce'), findsOneWidget);
     expect(find.text('1/6 · Araştırma'), findsOneWidget);
-    expect(find.text('3 sa önce'), findsOneWidget);
+    expect(find.text('3\u00a0sa önce'), findsOneWidget);
     await h.dispose(t);
   });
 
@@ -446,8 +446,8 @@ void main() {
       ],
     );
     expect(find.text(l.teamNow), findsOneWidget);
-    expect(find.text('1 dk önce'), findsNothing);
-    expect(find.text('3 dk önce'), findsOneWidget);
+    expect(find.text('1\u00a0dk önce'), findsNothing);
+    expect(find.text('3\u00a0dk önce'), findsOneWidget);
     await h.dispose(t);
   });
 }
