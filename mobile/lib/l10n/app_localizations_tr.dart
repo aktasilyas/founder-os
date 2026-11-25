@@ -840,6 +840,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get teamAgoNow => 'az önce';
 
   @override
+  String get teamNow => 'şimdi';
+
+  @override
   String teamAgoMinutes(int count) {
     return '$count dk önce';
   }

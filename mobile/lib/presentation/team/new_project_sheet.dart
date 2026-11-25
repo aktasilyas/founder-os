@@ -236,7 +236,7 @@ class _NewProjectSheetState extends ConsumerState<NewProjectSheet> {
           Row(
             children: [
               const _TeamStack(),
-              const SizedBox(width: AppSpacing.inner),
+              const SizedBox(width: AppSpacing.s),
               Expanded(
                 child: Text(
                   l.newProjectStarts,

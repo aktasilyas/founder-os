@@ -1468,6 +1468,12 @@ abstract class AppLocalizations {
   /// **'az önce'**
   String get teamAgoNow;
 
+  /// D2 kartı: süren projenin son olayının zamanı.
+  ///
+  /// In tr, this message translates to:
+  /// **'şimdi'**
+  String get teamNow;
+
   /// Göreli zaman: dakika.
   ///
   /// In tr, this message translates to:

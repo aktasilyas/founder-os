@@ -1169,6 +1169,10 @@
   "@teamAgoNow": {
     "description": "Göreli zaman: bir dakikadan az."
   },
+  "teamNow": "şimdi",
+  "@teamNow": {
+    "description": "D2 kartı: süren projenin son olayının zamanı."
+  },
   "teamAgoMinutes": "{count} dk önce",
   "@teamAgoMinutes": {
     "description": "Göreli zaman: dakika.",

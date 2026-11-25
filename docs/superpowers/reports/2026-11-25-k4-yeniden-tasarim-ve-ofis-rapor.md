@@ -60,11 +60,13 @@ Sürüyor.
 - Silinen test: yok. Yeniden yazılan K3 testleri: "liste P1 sırasıyla" (dört grup testine), "her evre için etiket" (liste metinleriyle), "alt satır" (aşama yazısı ve zaman ayrı), "fikir en çok 2 satır" (fikir yalnız etkinlik yokken, tek satır), "artı düğmesi" (listenin sonundaki düğme). Silinen golden: `P1`, `P1-bos`, `P1-ulasilamadi`, `P2`, `P2-sinir`.
 - Golden'da avatar görselleri gerçek zamanda çözüldüğü için `_decodeImages` (precache) eklendi; yoksa boş daire çıkıyordu.
 - Ek test: metin ölçeği 2.0'da liste ve sayfa taşmaz.
+- İnceleme düzeltmesi: `working` evredeki kartın sağ zamanı "şimdi" (`teamNow`), diğer evreler `agoText`; D8 avatar yığını ile yazı arası `AppSpacing.s`. D2 ve D8 golden'ları yenilendi.
 
 ## Ekranlar: D çerçevelerinden farklar
 | Çerçeve | Fark | Neden |
 |---|---|---|
-| D2 | Zaman "şimdi" yerine "az önce" yazıyor | "şimdi" yalnız koşan işin son olayı için tanımlı; liste için `agoText` ortak (D-EKRANLAR "göreli zaman") |
+| D2 | Son etkinlik yoksa (eski köprü) son durum satırında avatarsız, tek satır fikir | `lastActivity` yokken gösterilecek metin belirtilmemiş; boş satır yerine fikir |
+| D2 | Evresi bilinmeyen proje "Çalışıyor" grubunda | D-EKRANLAR bilinmeyen evreyi söylemiyor; "Aktif n" sayısına katılmaz |
 | D2 | Birleştirilmiş projede son durum satırında "K" avatarı ve "Köprü ..." öneki var, görüntüde avatarsız | `lastActivity` köprüden gelince avatar ve rol adı kuralı aynı; görüntüdeki avatarsız satır belirtilmemiş |
 | D2 | Çalışan kartta uzun dosya adı satırı iki satıra kırılıyor | Golden örneği daha uzun bir dosya adı kullanıyor; satır en çok 2 satır (metin ölçeği 2.0 için) |
 | D2 | Bölüm başlığı 15/21 (görüntü 15/20), kart başlığı 15/21 (belge 16/22) | Yeni yazı stili yasak; mevcut `cardTitle` |

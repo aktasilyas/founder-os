@@ -34,7 +34,9 @@ class ProjectCard extends StatelessWidget {
       progress.current + 1,
       stageName(l, stageFromKey(progress.captionKey)),
     );
-    final ago = agoText(l, project.lastEventAt ?? project.createdAt, now);
+    final ago = project.phase == TeamPhase.working
+        ? l.teamNow
+        : agoText(l, project.lastEventAt ?? project.createdAt, now);
     final muted = AppTextStyles.label.copyWith(
       color: c.textMuted,
       fontWeight: FontWeight.w400,

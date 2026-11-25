@@ -253,12 +253,14 @@ void main() {
           'a',
           name: 'A',
           stage: TeamStage.scope,
+          phase: TeamPhase.awaitingDecision,
           lastEventAt: DateTime.utc(2026, 11, 25, 15, 3),
         ),
         summary(
           'b',
           name: 'B',
           stage: TeamStage.research,
+          phase: TeamPhase.stopped,
           createdAt: DateTime.utc(2026, 11, 25, 12, 6),
         ),
       ],
@@ -426,6 +428,26 @@ void main() {
     await t.tap(newProjectButton());
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
+    await h.dispose(t);
+  });
+
+  testWidgets('süren kartta zaman "şimdi"; diğer evrelerde göreli zaman', (
+    t,
+  ) async {
+    final h = await open(
+      t,
+      projects: [
+        summary('a', lastEventAt: DateTime.utc(2026, 11, 25, 15, 5)),
+        summary(
+          'b',
+          phase: TeamPhase.awaitingDecision,
+          lastEventAt: DateTime.utc(2026, 11, 25, 15, 3),
+        ),
+      ],
+    );
+    expect(find.text(l.teamNow), findsOneWidget);
+    expect(find.text('1 dk önce'), findsNothing);
+    expect(find.text('3 dk önce'), findsOneWidget);
     await h.dispose(t);
   });
 }
