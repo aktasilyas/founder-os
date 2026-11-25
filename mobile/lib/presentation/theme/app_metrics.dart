@@ -106,3 +106,11 @@ abstract final class AppBrief {
   /// kısaltılır).
   static const double chipMaxWidth = 160;
 }
+
+/// K3 proje detayı (P3): akış satırında saat ve ajan sütunu genişlikleri,
+/// takıldı kartında hatanın gösterilen en çok satırı.
+abstract final class AppTeam {
+  static const double feedTime = 40;
+  static const double feedAgent = 84;
+  static const int failureLines = 6;
+}

@@ -8,6 +8,8 @@ import 'package:founder_os/presentation/ideas/ideas_screen.dart';
 import 'package:founder_os/presentation/settings/settings_screen.dart';
 import 'package:founder_os/presentation/shell/home_shell.dart';
 import 'package:founder_os/presentation/shell/not_ready_screen.dart';
+import 'package:founder_os/presentation/team/document_screen.dart';
+import 'package:founder_os/presentation/team/project_detail_screen.dart';
 import 'package:founder_os/presentation/team/projects_screen.dart';
 import 'package:go_router/go_router.dart';
 
@@ -42,11 +44,22 @@ final routerProvider = Provider<GoRouter>((ref) {
           _branch('/ayarlar', (_) => const SettingsScreen()),
         ],
       ),
-      // Görev 6 (P3 proje detayı) bu yer tutucuyu gerçek ekranla değiştirir.
       GoRoute(
         path: '/proje/:id',
         parentNavigatorKey: rootKey,
-        builder: (context, state) => const Scaffold(body: NotReadyScreen()),
+        builder: (context, state) =>
+            ProjectDetailScreen(projectId: state.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'belge',
+            parentNavigatorKey: rootKey,
+            builder: (context, state) => DocumentScreen(
+              document: state.extra is ProjectDocument
+                  ? state.extra! as ProjectDocument
+                  : null,
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: '/fikir/:id',

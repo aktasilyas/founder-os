@@ -911,4 +911,120 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get newProjectSubmit => 'Ekibe ver';
+
+  @override
+  String get projectMenu => 'Seçenekler';
+
+  @override
+  String get projectCancelJob => 'İşi iptal et';
+
+  @override
+  String get projectCancelJobBody =>
+      'Süren iş durur. Sonra yeniden deneyebilirsin.';
+
+  @override
+  String get projectArchive => 'Projeyi kaldır';
+
+  @override
+  String get projectArchiveBody =>
+      'Proje listeden kalkar; bilgisayardaki klasör silinmez.';
+
+  @override
+  String get teamBoardTitle => 'Takım';
+
+  @override
+  String get teamMemberWorking => 'çalışıyor';
+
+  @override
+  String get teamMemberDone => 'tamam';
+
+  @override
+  String get teamMemberIdle => 'başlamadı';
+
+  @override
+  String get teamMemberFailed => 'takıldı';
+
+  @override
+  String get teamMemberRejected => 'reddedildi';
+
+  @override
+  String get gateReadDocument => 'Belgeyi oku';
+
+  @override
+  String get gateViewChange => 'Değişikliği gör';
+
+  @override
+  String get gateApprove => 'Onayla';
+
+  @override
+  String get gateReject => 'Reddet';
+
+  @override
+  String get gateApproved => 'Onaylandı';
+
+  @override
+  String get gateRejectTitle => 'Projeyi durdur';
+
+  @override
+  String get gateRejectBody => 'Reddedersen proje durur.';
+
+  @override
+  String get gateRejectReason => 'Neden reddediyorsun?';
+
+  @override
+  String get verifyPassed => 'Doğrulama: geçti';
+
+  @override
+  String get verifyNotRun => 'Doğrulama: koşulmadı';
+
+  @override
+  String get failureSeeAll => 'Tümünü gör';
+
+  @override
+  String get failureCancelled => 'İş iptal edildi.';
+
+  @override
+  String get failureUnknown => 'İş hata verdi.';
+
+  @override
+  String get feedTitle => 'Akış';
+
+  @override
+  String get feedEmpty => 'Henüz olay yok.';
+
+  @override
+  String get feedNewEvents => 'Yeni olaylar ↓';
+
+  @override
+  String get feedReconnecting => 'Bağlantı koptu, yeniden deneniyor…';
+
+  @override
+  String get documentMessage => 'İleti';
+
+  @override
+  String get documentError => 'Hata';
+
+  @override
+  String get documentCopy => 'Kopyala';
+
+  @override
+  String get documentCopied => 'Kopyalandı';
+
+  @override
+  String get documentMissing => 'Belge bulunamadı.';
+
+  @override
+  String gateTitle(String stage) {
+    return 'Karar: $stage';
+  }
+
+  @override
+  String gateChiefRecommendation(String value) {
+    return 'Şefin önerisi: $value';
+  }
+
+  @override
+  String gateReviewerVerdict(String value) {
+    return 'İnceleyicinin hükmü: $value';
+  }
 }

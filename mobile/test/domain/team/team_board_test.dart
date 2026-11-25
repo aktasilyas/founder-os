@@ -83,6 +83,18 @@ void main() {
       expect(board[3].state, MemberState.done);
     });
 
+    test('reddedilen kapının sahibi rejected olur (tamam işareti değil)', () {
+      final board = teamBoard(
+        project([
+          jobJson(id: 'j-research', stage: 'research', status: 'done'),
+          jobJson(id: 'j-scope', stage: 'scope', status: 'rejected'),
+        ]),
+        [],
+      );
+      expect(board[1].state, MemberState.rejected);
+      expect(board[0].state, MemberState.done);
+    });
+
     test('geliştirme düştüyse gelistirici failed olur', () {
       final board = teamBoard(
         project([

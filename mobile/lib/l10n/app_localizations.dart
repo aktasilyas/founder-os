@@ -1593,6 +1593,222 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Ekibe ver'**
   String get newProjectSubmit;
+
+  /// P3 menü düğmesi ipucu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Seçenekler'**
+  String get projectMenu;
+
+  /// P3 menü: koşan ya da sıradaki işi iptal et.
+  ///
+  /// In tr, this message translates to:
+  /// **'İşi iptal et'**
+  String get projectCancelJob;
+
+  /// İptal onayı gövdesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Süren iş durur. Sonra yeniden deneyebilirsin.'**
+  String get projectCancelJobBody;
+
+  /// P3 menü: projeyi listeden kaldır.
+  ///
+  /// In tr, this message translates to:
+  /// **'Projeyi kaldır'**
+  String get projectArchive;
+
+  /// Kaldırma onayı gövdesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Proje listeden kalkar; bilgisayardaki klasör silinmez.'**
+  String get projectArchiveBody;
+
+  /// P3 takım kartı başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Takım'**
+  String get teamBoardTitle;
+
+  /// Takım kartı: rol çalışıyor.
+  ///
+  /// In tr, this message translates to:
+  /// **'çalışıyor'**
+  String get teamMemberWorking;
+
+  /// Takım kartı: rolün işi bitti (erişilebilirlik etiketi).
+  ///
+  /// In tr, this message translates to:
+  /// **'tamam'**
+  String get teamMemberDone;
+
+  /// Takım kartı: rol henüz başlamadı (erişilebilirlik etiketi).
+  ///
+  /// In tr, this message translates to:
+  /// **'başlamadı'**
+  String get teamMemberIdle;
+
+  /// Takım kartı: rolün işi düştü.
+  ///
+  /// In tr, this message translates to:
+  /// **'takıldı'**
+  String get teamMemberFailed;
+
+  /// Takım kartı: rolün kapısı reddedildi.
+  ///
+  /// In tr, this message translates to:
+  /// **'reddedildi'**
+  String get teamMemberRejected;
+
+  /// Karar kartı: belgeyi P4'te aç.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belgeyi oku'**
+  String get gateReadDocument;
+
+  /// Birleştirme kapısı: inceleme belgesini aç.
+  ///
+  /// In tr, this message translates to:
+  /// **'Değişikliği gör'**
+  String get gateViewChange;
+
+  /// Karar kartı: onay.
+  ///
+  /// In tr, this message translates to:
+  /// **'Onayla'**
+  String get gateApprove;
+
+  /// Karar kartı: ret.
+  ///
+  /// In tr, this message translates to:
+  /// **'Reddet'**
+  String get gateReject;
+
+  /// Onay bildirimi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Onaylandı'**
+  String get gateApproved;
+
+  /// Ret alt sayfası başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Projeyi durdur'**
+  String get gateRejectTitle;
+
+  /// Ret alt sayfası gövdesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Reddedersen proje durur.'**
+  String get gateRejectBody;
+
+  /// Ret gerekçe alanı etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Neden reddediyorsun?'**
+  String get gateRejectReason;
+
+  /// Birleştirme kapısı: doğrulama geçti.
+  ///
+  /// In tr, this message translates to:
+  /// **'Doğrulama: geçti'**
+  String get verifyPassed;
+
+  /// Birleştirme kapısı: doğrulama yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Doğrulama: koşulmadı'**
+  String get verifyNotRun;
+
+  /// Takıldı kartı: hatanın tamamı P4'te.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tümünü gör'**
+  String get failureSeeAll;
+
+  /// Takıldı kartı: iş iptal edildi, hata metni yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'İş iptal edildi.'**
+  String get failureCancelled;
+
+  /// Takıldı kartı: hata metni yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'İş hata verdi.'**
+  String get failureUnknown;
+
+  /// P3 akış başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Akış'**
+  String get feedTitle;
+
+  /// P3 akış boş.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz olay yok.'**
+  String get feedEmpty;
+
+  /// Kullanıcı yukarıdayken gelen olay çipi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni olaylar ↓'**
+  String get feedNewEvents;
+
+  /// Akış koptuğunda şerit.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bağlantı koptu, yeniden deneniyor…'**
+  String get feedReconnecting;
+
+  /// P4 başlığı: ileti olayı.
+  ///
+  /// In tr, this message translates to:
+  /// **'İleti'**
+  String get documentMessage;
+
+  /// P4 başlığı: hata metni.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hata'**
+  String get documentError;
+
+  /// P4 kopyala düğmesi ipucu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kopyala'**
+  String get documentCopy;
+
+  /// P4 kopyalama bildirimi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kopyalandı'**
+  String get documentCopied;
+
+  /// P4: belge içeriği yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belge bulunamadı.'**
+  String get documentMissing;
+
+  /// Karar kartı başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Karar: {stage}'**
+  String gateTitle(String stage);
+
+  /// Kapsam kapısı: belgedeki Öneri satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şefin önerisi: {value}'**
+  String gateChiefRecommendation(String value);
+
+  /// Birleştirme kapısı: belgedeki Hüküm satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnceleyicinin hükmü: {value}'**
+  String gateReviewerVerdict(String value);
 }
 
 class _AppLocalizationsDelegate

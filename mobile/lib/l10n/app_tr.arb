@@ -1226,5 +1226,164 @@
   "newProjectSubmit": "Ekibe ver",
   "@newProjectSubmit": {
     "description": "P2 gönder düğmesi."
+  },
+  "projectMenu": "Seçenekler",
+  "@projectMenu": {
+    "description": "P3 menü düğmesi ipucu."
+  },
+  "projectCancelJob": "İşi iptal et",
+  "@projectCancelJob": {
+    "description": "P3 menü: koşan ya da sıradaki işi iptal et."
+  },
+  "projectCancelJobBody": "Süren iş durur. Sonra yeniden deneyebilirsin.",
+  "@projectCancelJobBody": {
+    "description": "İptal onayı gövdesi."
+  },
+  "projectArchive": "Projeyi kaldır",
+  "@projectArchive": {
+    "description": "P3 menü: projeyi listeden kaldır."
+  },
+  "projectArchiveBody": "Proje listeden kalkar; bilgisayardaki klasör silinmez.",
+  "@projectArchiveBody": {
+    "description": "Kaldırma onayı gövdesi."
+  },
+  "teamBoardTitle": "Takım",
+  "@teamBoardTitle": {
+    "description": "P3 takım kartı başlığı."
+  },
+  "teamMemberWorking": "çalışıyor",
+  "@teamMemberWorking": {
+    "description": "Takım kartı: rol çalışıyor."
+  },
+  "teamMemberDone": "tamam",
+  "@teamMemberDone": {
+    "description": "Takım kartı: rolün işi bitti (erişilebilirlik etiketi)."
+  },
+  "teamMemberIdle": "başlamadı",
+  "@teamMemberIdle": {
+    "description": "Takım kartı: rol henüz başlamadı (erişilebilirlik etiketi)."
+  },
+  "teamMemberFailed": "takıldı",
+  "@teamMemberFailed": {
+    "description": "Takım kartı: rolün işi düştü."
+  },
+  "teamMemberRejected": "reddedildi",
+  "@teamMemberRejected": {
+    "description": "Takım kartı: rolün kapısı reddedildi."
+  },
+  "gateReadDocument": "Belgeyi oku",
+  "@gateReadDocument": {
+    "description": "Karar kartı: belgeyi P4'te aç."
+  },
+  "gateViewChange": "Değişikliği gör",
+  "@gateViewChange": {
+    "description": "Birleştirme kapısı: inceleme belgesini aç."
+  },
+  "gateApprove": "Onayla",
+  "@gateApprove": {
+    "description": "Karar kartı: onay."
+  },
+  "gateReject": "Reddet",
+  "@gateReject": {
+    "description": "Karar kartı: ret."
+  },
+  "gateApproved": "Onaylandı",
+  "@gateApproved": {
+    "description": "Onay bildirimi."
+  },
+  "gateRejectTitle": "Projeyi durdur",
+  "@gateRejectTitle": {
+    "description": "Ret alt sayfası başlığı."
+  },
+  "gateRejectBody": "Reddedersen proje durur.",
+  "@gateRejectBody": {
+    "description": "Ret alt sayfası gövdesi."
+  },
+  "gateRejectReason": "Neden reddediyorsun?",
+  "@gateRejectReason": {
+    "description": "Ret gerekçe alanı etiketi."
+  },
+  "verifyPassed": "Doğrulama: geçti",
+  "@verifyPassed": {
+    "description": "Birleştirme kapısı: doğrulama geçti."
+  },
+  "verifyNotRun": "Doğrulama: koşulmadı",
+  "@verifyNotRun": {
+    "description": "Birleştirme kapısı: doğrulama yok."
+  },
+  "failureSeeAll": "Tümünü gör",
+  "@failureSeeAll": {
+    "description": "Takıldı kartı: hatanın tamamı P4'te."
+  },
+  "failureCancelled": "İş iptal edildi.",
+  "@failureCancelled": {
+    "description": "Takıldı kartı: iş iptal edildi, hata metni yok."
+  },
+  "failureUnknown": "İş hata verdi.",
+  "@failureUnknown": {
+    "description": "Takıldı kartı: hata metni yok."
+  },
+  "feedTitle": "Akış",
+  "@feedTitle": {
+    "description": "P3 akış başlığı."
+  },
+  "feedEmpty": "Henüz olay yok.",
+  "@feedEmpty": {
+    "description": "P3 akış boş."
+  },
+  "feedNewEvents": "Yeni olaylar ↓",
+  "@feedNewEvents": {
+    "description": "Kullanıcı yukarıdayken gelen olay çipi."
+  },
+  "feedReconnecting": "Bağlantı koptu, yeniden deneniyor…",
+  "@feedReconnecting": {
+    "description": "Akış koptuğunda şerit."
+  },
+  "documentMessage": "İleti",
+  "@documentMessage": {
+    "description": "P4 başlığı: ileti olayı."
+  },
+  "documentError": "Hata",
+  "@documentError": {
+    "description": "P4 başlığı: hata metni."
+  },
+  "documentCopy": "Kopyala",
+  "@documentCopy": {
+    "description": "P4 kopyala düğmesi ipucu."
+  },
+  "documentCopied": "Kopyalandı",
+  "@documentCopied": {
+    "description": "P4 kopyalama bildirimi."
+  },
+  "documentMissing": "Belge bulunamadı.",
+  "@documentMissing": {
+    "description": "P4: belge içeriği yok."
+  },
+  "gateTitle": "Karar: {stage}",
+  "@gateTitle": {
+    "description": "Karar kartı başlığı.",
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "gateChiefRecommendation": "Şefin önerisi: {value}",
+  "@gateChiefRecommendation": {
+    "description": "Kapsam kapısı: belgedeki Öneri satırı.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "gateReviewerVerdict": "İnceleyicinin hükmü: {value}",
+  "@gateReviewerVerdict": {
+    "description": "Birleştirme kapısı: belgedeki Hüküm satırı.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
   }
 }

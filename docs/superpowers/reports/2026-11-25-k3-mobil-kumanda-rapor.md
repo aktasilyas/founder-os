@@ -4,8 +4,8 @@
 Sürüyor.
 
 ## Kaldığı yer
-- Son biten görev: Görev 5 (Projeler listesi ve yeni proje; commit: bkz. git log, `feat(mobile-ui): projects list and new project sheet`).
-- Sıradaki görev: Görev 6.
+- Son biten görev: Görev 6 (Proje detayı ve belge; commit: bkz. git log, `feat(mobile-ui): project detail with live feed, gates and documents`; öncesinde `fix(mobile-data): end event stream on 404 and cancel backoff timer`).
+- Sıradaki görev: Görev 7.
 - Yarım kalan iş: yok.
 
 ## Görev notları
@@ -53,22 +53,45 @@ Sürüyor.
 
 - Görev 5 düzeltmesi (`fix(mobile-ui): projects error state and limit sheet`): ulaşılamadı durumu tek ileti + tek düğme; `showRuleSheet` `titleOverride` verilince kural gövdesini göstermez (K2 metinleri Fikirler sekmesi için aynen duruyor).
 
+### Görev 6
+- Kırmızı: (1) köprü düzeltmeleri: eski kodla `404` testi hiç bitmedi (akış sonsuza dek yeniden deniyordu); zamanlayıcı testi `Expected: empty / Actual: [Instance of '_Timer']` (iptalden sonra `Future.delayed` zamanlayıcısı canlı). (2) `MemberState.rejected` testi derlenmedi (değer yok). (3) Ekran testleri yer tutucu rotayla (`NotReady`) `+1 -19` düştü. Notifier testleri gerçeklemeyle birlikte yazıldı (ayrı kırmızı kanıtı yok); ilk koşuda `retry son işi, cancel koşan işi hedefler` gerçek bir hata yakaladı: uçuştaki okumaya katılan `reload()` hemen dönüyordu, şimdi o okumanın bitişini bekliyor.
+- Yeşil: tam kapı: biçim, analiz (0), 544 test, `tool/audit.sh` temiz, debug APK. Golden'lar (P3-calisiyor, P3-kapsam-karari, P3-birlestirme-karari, P3-takildi, P3-birlestirildi, P4) tek tek açılıp bakıldı: teknik kod yok, yinelenen düğme yok, taşma yok.
+- Köprü düzeltmeleri (ayrı commit): akışta `404` köprünün iletisiyle `Rejected` olarak eklenir ve akış kapanır, yeniden denenmez. Varsayılan bekleme iptal edilebilir `Timer`; abonelik iptal edilince zamanlayıcı da iptal edilir. Test açık zamanlayıcıları bir `Zone` ile sayar (`testWidgets` + `MockClient` FakeAsync içinde asılı kaldığı için düz `test`).
+- `ProjectDetailNotifier` (`NotifierProvider.autoDispose.family`): yükleme ve abonelik `build`'den sonra mikro görevde; akış `cancelOnError: false`. `Unreachable`/`Unexpected` → `reconnecting`, sonraki olay → `live`. `Unauthorized`/`NotConfigured` kalıcı: abonelik kapanır, başka istek atılmaz (döngü yok). Akıştan gelen `Rejected` (404) proje henüz yüklenmediyse gösterilir. Yeniden okumalar birleştirilir (uçuştayken gelen istekler tek ek okumaya iner); açılışta geçmiş olaylar tekrar oynatılırken `getProject` yağmuru olmaz.
+- Eylemler (`approve`, `reject`, `retry`, `cancel`, `archive`) yalnız dokunuştan; `busyAction` ilk `await`'ten önce kurulur, ikinci çağrı `ActionIgnored` (çift dokunuşta tek istek). Karar `Rejected` (409) → hata yok, proje yeniden okunur. Diğer eylemlerde `Rejected` köprünün iletisiyle bildirim + yeniden okuma; `Unreachable` → köprü ipucu; `Unexpected` → "Bir şey ters gitti (kod)".
+- **Ret kararı (Görev 2'den ertelenen):** `rejected` iş artık `MemberState.rejected`: kartta çarpı simgesi ve "reddedildi" (ret tonunda). Gerekçe: kapı reddedilince proje durur; onay işareti "iş tamam, hat ilerliyor" gibi okunuyordu. Rol başarısız değil, bu yüzden `failed` (uyarı) da değil.
+- Takım kartında "dönen işaret" durağan `loader_circle` simgesi: sonsuz animasyon `pumpAndSettle`'ı ve golden'ları kilitler, §10.1 süsleme hareketini de istemiyor; durumu "çalışıyor" metni taşır.
+- Akışın kaydırma kuralı: kullanıcı hiç kaydırmadıysa yeni olay sayfayı kaydırmaz ve çip çıkmaz (açılışta tekrar oynatılan geçmiş olaylar karar kartını ekrandan itmesin). Kaydırdıktan sonra: en alttaysa (24 birim pay) alta kayar, değilse "Yeni olaylar ↓" çipi; çipe dokunmak ya da elle en alta inmek çipi kaldırır. Liste tek `CustomScrollView` içinde `SliverList.builder` (200 olay testi tembel çizimi doğrular).
+- Belge (P4): rota `extra`'sıyla `ProjectDocument(title, body)`; `extra`'sız açılırsa "Belge bulunamadı.". Markdown `selectable`, tema yazı stilleriyle; bağlantı `AgentBridge.openExternal` (yalnız tam http(s); Fikirler köprüsü değişmedi), görseller indirilmez (yalnız alt metin; §15.1). Kopyala `AgentBridge.copyText` (`Clipboard.setData`) + "Kopyalandı".
+- Olaya dokunma: `message` → "İleti" (olay metni); `result` → işin belgesi varsa o (başlık aşamanın adı), yoksa olay metni. Dokunulabilir satır en az 48 yüksek, sağda chevron.
+- `ScreenHeader`'a isteğe bağlı `trailing` (sağda 48×48 düğme); mevcut çağrılar değişmedi. `app_metrics.dart`'a `AppTeam` (akış saat/ajan sütunu, hata satır sınırı); yeni renk ya da yazı stili yok.
+- Test desteği: `FakeTeamGateway` `details`, `getFailure`, eylem çağrı listeleri, `actionFailures`, `actionGate` (yanıtı bekletir), `history` + `emit`/`emitError`; `test/support/team_details.dart` (proje/iş/olay kurucuları).
+
 ## Ekranlar: K3-EKRANLAR'dan farklar
 | Ekran | Fark | Neden |
 |---|---|---|
 | P5 Ayarlar | Eskizdeki "Durum" satırı düz metin; geçersiz adres için yeni metin "Adres http:// ya da https:// ile başlamalı." (metin K3-EKRANLAR'da yok, kural orada var); "Eşleşmeyi kaldır" yalnız eşleşmişken düğme olarak altta | metin eksiği; düğmenin yeri belirtilmemişti |
 | P5-eslestir (alt sayfa) | Başlık yok, yönerge metni alt sayfanın başında; kod alanı "Kod" etiketli, 6 hane ile sınırlı | eskiz yalnız yönerge, alan ve düğme sayıyor |
-| P1 Projeler | Başlık `ScreenHeader` değil düz `titleXl` (sekme ekranı, geri düğmesi yok; Ayarlar ile aynı); artı düğmesi 48×48 beyaz yuvarlak | ScreenHeader geri düğmeli |
+
+| P1 Projeler | Başlık `ScreenHeader` değil düz `titleXl` (sekme ekranı, geri düğmesi yok; Ayarlar ile aynı); artı düğmesi 48×48 beyaz yuvarlak | ScreenHeader geri düğmeli |
 | P1-bos | Birincil düğme ortalı, içeriğe göre dar | tarif genişlik vermiyor |
 | P1-ulasilamadi | Tek ileti (köprü ipucu) ve tek "Yeniden dene" düğmesi, boş durumla aynı ortalı blok; teknik "Bir şey ters gitti" metni yok (401 ve ayarsız durumlar da tek ileti + tek düğme) | denetçi geri bildirimi; tarifteki LoadFailure yalnız beklenmeyen hatalarda kaldı |
 | P2 Yeni proje | Alan etiketleri kayan etiket (Ad, Fikir); sayaç sağa yaslı | tema `InputDecoration` |
 | P2-sinir | Başlık köprü iletisi ("En çok 2 aktif proje olabilir."), altında aktif proje adları; K2 gövde metni yok (köprüde duraklatma yok, yanıltıcıydı); düğmeler "Vazgeç" / "Gerekçeyle aş"; arka planda iki aktif proje listesi | K3-EKRANLAR yalnız başlık ve adları belirtiyor |
+| P3-calisiyor | Başlık `ScreenHeader` + sağda menü (⋯); evre etiketi başlığın altında, sola yaslı; takım kartı "Takım" etiketli 2×2; "çalışıyor" ve son araç olayı adın altında; dönen işaret durağan simge; akışta ajan adı sabit sütun, metin en çok 2 satır; dokunulabilir (`message`/`result`) satırlarda chevron | eskizdeki tek satır 390 genişliğe sığmıyor; animasyon golden'ı ve `pumpAndSettle`'ı kilitler |
+| P3-kapsam-karari | "Belgeyi oku" tam genişlik ikincil düğme (belge simgeli), altında "Reddet" / "Onayla" yarım genişlik | tarif düğme boyutu vermiyor |
+| P3-birlestirme-karari | Öneri satırı "İnceleyicinin hükmü: …" (belgedeki "Hüküm:"); "Doğrulama: geçti" simgeli satır; yalnız "Değişikliği gör" (ayrı "Belgeyi oku" yok) | ikisi aynı inceleme belgesini açıyordu, yinelenen düğme kaldırıldı; hüküm metni tarifte yok |
+| P3-takildi | Uyarı simgesi + ilk satır kalın ret tonunda; "Tümünü gör" yalnız ikinci satır varsa; "Yeniden dene" simgeli birincil, tam genişlik; hata metni yokken "İş iptal edildi." / "İş hata verdi." | tarif hata metni yokken ne yazılacağını söylemiyor |
+| P3-birlestirildi | Karar ya da takıldı kartı yok; menüde yalnız "Projeyi kaldır" | süren iş yok |
+| P4 | Başlık ortalı, sağda kopyala (simge, ipucu "Kopyala"); Markdown tema stilleriyle; görseller çizilmez, alt metni görünür | §15.1: başka alan adına istek yok |
+| P3 menü onayları | Onaylar alt sayfa (onay düğmesi bekleme tonunda); "İşi iptal et" gövdesi "Süren iş durur. Sonra yeniden deneyebilirsin." | tarif "onay ister" diyor, metin vermiyor; uygulamada diyalog kalıbı yok |
 
 ## Paketler
 | Paket | Sürüm | Neden | Lisans | Ağ |
 |---|---|---|---|---|
 | `http` (onay: mobile/AGENTS.md §15.2) | 1.6.0 | köprü istekleri ve SSE | BSD-3-Clause (Dart projesi) | yalnız kullanıcının Ayarlar'da girdiği köprü adresi |
 | `flutter_secure_storage` (onay: mobile/AGENTS.md §15.2) | 11.2.0 | köprü belirteci ve adresi | BSD-3-Clause | yok (yerel Keystore) |
+| `flutter_markdown_plus` (onay: mobile/AGENTS.md §15.2) | ^1.0.12 (1.0.12; geçişli `markdown` 7.3.1) | P4 belge gösterimi; yerleşik karşılığı yok. Bakımı sürüyor (doğrulanmış yayıncı foresightmobile.com, pub puanı 160/160), ardıla gerek yok | BSD-3-Clause | yok (görsel oluşturucu kapalı; bağlantılar yalnız `AgentBridge.openExternal` ile dış tarayıcıda) |
 
 ## Plandan sapmalar
 - Görev 1, Görev 2'den sonra yapıldı (K2b'nin gerçek koşusu sürerken köprü çalışıyordu).
@@ -76,6 +99,9 @@ Sürüyor.
 - Görev 3: `BridgeSettingsStore` arayüzü, `BridgeSettings` ve `normalizeBaseUrl` `lib/domain/team/bridge_settings.dart` içinde (sunum katmanı `data/`'yı içe aktaramaz); güvenli depo gerçeklemesi `lib/data/team/bridge_settings_store.dart` (`SecureBridgeSettingsStore`). Arayüze `Future<String?> readAddress()` eklendi (belirteç yokken eşleştirme ve `health` için adres).
 - Görev 3: Provider'lar (`teamGatewayProvider`, `bridgeSettingsStoreProvider`) `lib/presentation/team/team_providers.dart` içinde; `bootstrap.dart` bağlar.
 - Görev 3: §15.1 denetimi yorum satırlarını süzer (bkz. Görev 3 notu).
+- Görev 6: köprü kapısındaki iki ertelenmiş bulgu (akışta 404, iptal edilemeyen bekleme) ayrı bir `fix(mobile-data)` commit'inde.
+- Görev 6: birleştirme kapısında "Belgeyi oku" yerine yalnız "Değişikliği gör". Akışta otomatik kaydırma ve çip yalnız kullanıcı en az bir kez kaydırdıktan sonra (bkz. Görev 6 notu).
+- Görev 6: K3-EKRANLAR'da olmayan yeni metinler: "Takım", "Akış", "Henüz olay yok.", "Seçenekler", "Kopyala", "Belge bulunamadı.", "İş iptal edildi.", "İş hata verdi.", iptal onay gövdesi, "İnceleyicinin hükmü: …", rol durumları ("tamam", "başlamadı", "takıldı", "reddedildi").
 
 ## Sorunlar
 Yok.

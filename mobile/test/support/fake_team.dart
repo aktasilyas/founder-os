@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:founder_os/domain/team/bridge_settings.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
@@ -73,8 +75,21 @@ class FakeTeamGateway implements TeamGateway {
     return projects;
   }
 
+  /// `getProject` yanıtları; yoksa `Rejected('Proje bulunamadı.')`.
+  final Map<String, TeamProject> details = {};
+
+  /// Doluysa `getProject` bununla başarısız olur.
+  TeamFailure? getFailure;
+  final List<String> getCalls = [];
+
   @override
-  Future<TeamProject> getProject(String id) => throw UnimplementedError();
+  Future<TeamProject> getProject(String id) async {
+    getCalls.add(id);
+    if (getFailure case final f?) throw TeamException(f);
+    final p = details[id];
+    if (p == null) throw const TeamException(Rejected('Proje bulunamadı.'));
+    return p;
+  }
 
   @override
   Future<TeamProject> createProject({
@@ -97,20 +112,77 @@ class FakeTeamGateway implements TeamGateway {
     );
   }
 
-  @override
-  Future<void> decide(String jobId, {required bool approve, String? note}) =>
-      throw UnimplementedError();
+  /// (jobId, approve, note)
+  final List<(String, bool, String?)> decideCalls = [];
+  final List<String> retryCalls = [];
+  final List<String> cancelCalls = [];
+  final List<String> archiveCalls = [];
+
+  /// Sıradaki eylem çağrıları bunlarla sırayla başarısız olur.
+  final List<TeamFailure> actionFailures = [];
+
+  /// Doluysa eylem yanıtı bu tamamlanana dek bekler (çift dokunma testi).
+  Completer<void>? actionGate;
+
+  Future<void> _action() async {
+    final gate = actionGate;
+    if (gate != null) await gate.future;
+    if (actionFailures.isNotEmpty) {
+      throw TeamException(actionFailures.removeAt(0));
+    }
+  }
 
   @override
-  Future<void> retry(String jobId) => throw UnimplementedError();
+  Future<void> decide(String jobId, {required bool approve, String? note}) {
+    decideCalls.add((jobId, approve, note));
+    return _action();
+  }
 
   @override
-  Future<void> cancel(String jobId) => throw UnimplementedError();
+  Future<void> retry(String jobId) {
+    retryCalls.add(jobId);
+    return _action();
+  }
 
   @override
-  Future<void> archiveProject(String id) => throw UnimplementedError();
+  Future<void> cancel(String jobId) {
+    cancelCalls.add(jobId);
+    return _action();
+  }
 
   @override
-  Stream<TeamEvent> projectEvents(String projectId, {int afterGlobalId = 0}) =>
-      throw UnimplementedError();
+  Future<void> archiveProject(String id) {
+    archiveCalls.add(id);
+    return _action();
+  }
+
+  /// Akış açılınca önce bunlar verilir.
+  final List<TeamEvent> history = [];
+  final List<(String, int)> streamCalls = [];
+  StreamController<TeamEvent>? _events;
+
+  /// Açık akış var mı (abonelik iptal edilince false).
+  bool get streamOpen => _events?.hasListener ?? false;
+
+  void emit(TeamEvent event) => _events?.add(event);
+
+  void emitError(TeamFailure failure) =>
+      _events?.addError(TeamException(failure));
+
+  Future<void> closeStream() async => _events?.close();
+
+  @override
+  Stream<TeamEvent> projectEvents(String projectId, {int afterGlobalId = 0}) {
+    streamCalls.add((projectId, afterGlobalId));
+    late final StreamController<TeamEvent> c;
+    c = StreamController<TeamEvent>(
+      onListen: () {
+        for (final e in history) {
+          if (e.globalId > afterGlobalId) c.add(e);
+        }
+      },
+    );
+    _events = c;
+    return c.stream;
+  }
 }

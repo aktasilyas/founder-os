@@ -1,0 +1,194 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/team/team_errors.dart';
+import 'package:founder_os/domain/team/team_event.dart';
+import 'package:founder_os/domain/team/team_job.dart';
+import 'package:founder_os/domain/team/team_project.dart';
+import 'package:founder_os/presentation/team/project_detail_notifier.dart';
+import 'package:founder_os/presentation/team/team_providers.dart';
+
+import '../../support/fake_team.dart';
+import '../../support/team_details.dart';
+
+void main() {
+  late FakeTeamGateway team;
+  late ProviderContainer container;
+  late ProviderSubscription<ProjectDetailState> sub;
+  var disposed = false;
+
+  ProjectDetailState read() =>
+      container.read(projectDetailProvider('not-defteri'));
+  ProjectDetailNotifier notifier() =>
+      container.read(projectDetailProvider('not-defteri').notifier);
+
+  Future<void> settle() async {
+    for (var i = 0; i < 5; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+  }
+
+  Future<void> open() async {
+    container = ProviderContainer(
+      overrides: [teamGatewayProvider.overrideWithValue(team)],
+    );
+    sub = container.listen(projectDetailProvider('not-defteri'), (_, _) {});
+    await settle();
+  }
+
+  setUp(() {
+    disposed = false;
+    team = FakeTeamGateway();
+    team.details['not-defteri'] = scopeGateProject();
+  });
+
+  tearDown(() {
+    if (disposed) return;
+    sub.close();
+    container.dispose();
+  });
+
+  test('projeyi yükler ve akışa baştan abone olur', () async {
+    await open();
+    expect(read().project?.gate, 'kapsam');
+    expect(team.streamCalls, [('not-defteri', 0)]);
+    expect(read().connection, FeedConnection.live);
+  });
+
+  test('olaylar globalId sırasıyla ve yinelemesiz', () async {
+    team.history.addAll([event(2), event(1)]);
+    await open();
+    team
+      ..emit(event(2))
+      ..emit(event(3));
+    await settle();
+    expect(read().events.map((e) => e.globalId), [1, 2, 3]);
+  });
+
+  test('gate, result ve error olayında proje yeniden okunur', () async {
+    await open();
+    for (final type in [
+      TeamEventType.gate,
+      TeamEventType.result,
+      TeamEventType.error,
+    ]) {
+      final before = team.getCalls.length;
+      team.emit(event(10 + type.index, type: type));
+      await settle();
+      expect(team.getCalls.length, greaterThan(before), reason: type.name);
+    }
+  });
+
+  test('aşama değişen ilk olayda yeniden okur, sonrakilerde okumaz', () async {
+    team.history.add(event(1));
+    await open();
+    final before = team.getCalls.length;
+    team.emit(event(2, stage: TeamStage.scope, agent: 'sef'));
+    await settle();
+    expect(team.getCalls.length, before + 1);
+    team.emit(event(3, stage: TeamStage.scope, agent: 'sef'));
+    await settle();
+    expect(team.getCalls.length, before + 1);
+  });
+
+  test('Unreachable hatası şeridi açar, sonraki olay kapatır', () async {
+    await open();
+    team.emitError(const Unreachable());
+    await settle();
+    expect(read().connection, FeedConnection.reconnecting);
+    team.emit(event(5));
+    await settle();
+    expect(read().connection, FeedConnection.live);
+    expect(read().events.single.globalId, 5);
+  });
+
+  test('akıştan 401: yetkisiz, abonelik kapanır, yeniden okuma yok', () async {
+    await open();
+    team.emitError(const Unauthorized());
+    await settle();
+    expect(read().failure, isA<Unauthorized>());
+    expect(team.streamOpen, isFalse);
+    final before = team.getCalls.length;
+    team.emit(event(9, type: TeamEventType.gate));
+    await settle();
+    expect(team.getCalls.length, before);
+  });
+
+  test('yüklemede 401: yetkisiz', () async {
+    team.getFailure = const Unauthorized();
+    await open();
+    expect(read().failure, isA<Unauthorized>());
+    expect(read().project, isNull);
+  });
+
+  test(
+    'approve: çift çağrıda tek istek; busyAction eşzamanlı kurulur',
+    () async {
+      await open();
+      final gate = team.actionGate = Completer<void>();
+      final first = notifier().approve();
+      expect(read().busyAction, DetailAction.approve);
+      final second = notifier().approve();
+      gate.complete();
+      expect(await first, isA<ActionDone>());
+      expect(await second, isA<ActionIgnored>());
+      expect(team.decideCalls, [('j-scope', true, null)]);
+      expect(read().busyAction, isNull);
+    },
+  );
+
+  test('approve 409: hata yok, proje yeniden okunur', () async {
+    await open();
+    team.actionFailures.add(const Rejected('İş kapıda değil.'));
+    final before = team.getCalls.length;
+    final outcome = await notifier().approve();
+    await settle();
+    expect(outcome, isA<ActionIgnored>());
+    expect(team.getCalls.length, greaterThan(before));
+  });
+
+  test('reject gerekçeyi note olarak gönderir', () async {
+    await open();
+    await notifier().reject('Kapsam çok geniş');
+    expect(team.decideCalls, [('j-scope', false, 'Kapsam çok geniş')]);
+  });
+
+  test('retry son işi, cancel koşan işi hedefler', () async {
+    team.details['not-defteri'] = failedProject();
+    await open();
+    await notifier().retry();
+    expect(team.retryCalls, ['j-verify']);
+
+    team.details['not-defteri'] = workingProject();
+    await notifier().reload();
+    await notifier().cancel();
+    expect(team.cancelCalls, ['j-develop']);
+  });
+
+  test('retry Unreachable: hata döner', () async {
+    team.details['not-defteri'] = failedProject();
+    await open();
+    team.actionFailures.add(const Unreachable());
+    final outcome = await notifier().retry();
+    expect(outcome, isA<ActionFailed>());
+    expect((outcome as ActionFailed).failure, isA<Unreachable>());
+  });
+
+  test('archive projeyi kaldırır', () async {
+    team.details['not-defteri'] = project(phase: TeamPhase.stopped);
+    await open();
+    expect(await notifier().archive(), isA<ActionDone>());
+    expect(team.archiveCalls, ['not-defteri']);
+  });
+
+  test('ekran kapanınca akış kapanır', () async {
+    await open();
+    expect(team.streamOpen, isTrue);
+    sub.close();
+    container.dispose();
+    await settle();
+    expect(team.streamOpen, isFalse);
+    disposed = true;
+  });
+}

@@ -2,7 +2,8 @@ import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 
-enum MemberState { idle, working, done, failed }
+/// `rejected`: rolün kapısı reddedildi; proje durdu, iş başarısız değil.
+enum MemberState { idle, working, done, failed, rejected }
 
 class TeamMember {
   const TeamMember({
@@ -61,8 +62,8 @@ MemberState _state(TeamJobStatus status) => switch (status) {
   TeamJobStatus.running => MemberState.working,
   TeamJobStatus.done ||
   TeamJobStatus.approved ||
-  TeamJobStatus.rejected ||
   TeamJobStatus.waitingGate => MemberState.done,
+  TeamJobStatus.rejected => MemberState.rejected,
   TeamJobStatus.failed || TeamJobStatus.cancelled => MemberState.failed,
   TeamJobStatus.queued || TeamJobStatus.unknown => MemberState.idle,
 };
