@@ -76,3 +76,13 @@ Dilim üç kısa plana bölündü: K1 köprü çekirdeği, K2 takım ve aşamala
 ## Yeni oturum
 
 İlyas yeni sohbeti şu cümleyle açar: "Founder OS'un mimarısın. `docs/superpowers/MIMAR-DEVIR.md` dosyasını oku ve oradan devam et." Bu dosya her aşamada güncellenir.
+
+## Durum (25 Kasım, 21:30): K3 bitti, yeniden tasarım başladı
+
+- K2b ve K3 bitti. İlyas telefondan "kronometre" projesini uçtan uca koşturdu, çalıştı (`C:\FounderOS\projeler\kronometre`). K2b ve K3 raporları ayrıntılı okunmadı; "genel kontrol" sıradaki adımın işi (raporlardaki Mimara sorular, Plandan sapmalar, K3-EKRANLAR'a eklenen metinler).
+- İlyas K3 ekranlarını beğenmedi: önceki tasarımlara (A ve B çerçeveleri) benzemiyor, kullanıcı dostu değil. İstek: tasarımlar Figma'da yapılsın; bir sonraki adımda hem yeni ekranlar hem ofis görünümü çalışır olsun.
+- Figma koltuğu artık **Full** (pro); ayda 20 çağrı sınırı (A17) geçerli değil.
+- Figma'da yeni bölüm: `D · Köprü ve ofis` (`34:509`). Çerçeveler: D1 Bugün/ofis `34:510`, D2 Projeler `36:576`, D3 Proje çalışıyor `37:612`, D4 Proje kapsam kararı `37:3155`. Mevcut değişkenler, `Etiket`/`Düğme` bileşenleri ve üretilen karakter çizimleri (OFIS.md) kullanıldı. Görüntü: `docs/flutter/ekranlar/d/D1-D4-taslak.png`. İlyas'ın onayı bekleniyor.
+- Tasarım kararları (mimar): aşama ilerlemesi 6 parçalı çubuk; akış ham araç adları yerine insan diliyle cümleler ve ajan avatarları ("Tüm adımlar" ayrı); karar kartında belgeden özet (v1 kapsamı, ilk özellik); Bugün sekmesi = ofis sahnesi + "Senden beklenen" + aktif projeler. İnsan diliyle cümleler için köprünün ya da telefonun araç olaylarını çevirmesi gerekir (K4'te karar verilecek).
+- Eksik çerçeveler (onaydan sonra): birleştirme kararı, takıldı durumu, belge ekranı, yeni proje sayfası, Ayarlar/eşleştirme, boş ve hata durumları.
+- Sıradaki: onay → kalan çerçeveler → K4 planı (genel kontrol bulguları + yeniden tasarım + ofis). Ofis parçalarının SVG dışa aktarımı hâlâ açık (OFIS.md).
