@@ -9,15 +9,17 @@ public static class DecisionLog
 {
     /// <summary>
     /// Tarih işin <c>UpdatedAt</c> alanıdır (karar durumu yazıldığı an). Mimarın kararları yalnız geçerli sonuçlardan
-    /// (<c>Revised</c> ve <c>Rejected</c> olan eski sürümler atlanır) toplanır.
+    /// (<c>Revised</c> ve <c>Rejected</c> olan eski sürümler atlanır) toplanır. Gün <paramref name="timeZone"/> saatine çevrilerek alınır
+    /// (köprünün makinesinin yerel saati; null ise UTC): UTC kayıtta gece yarısına yakın karar önceki güne düşmez.
     /// </summary>
-    public static string Render(IReadOnlyList<Job> oldestFirst, IReadOnlyList<Feature> features)
+    public static string Render(IReadOnlyList<Job> oldestFirst, IReadOnlyList<Feature> features, TimeZoneInfo? timeZone = null)
     {
+        var zone = timeZone ?? TimeZoneInfo.Utc;
         var sb = new StringBuilder();
         sb.Append("# Kararlar\n\n## İlyas'ın notları\n");
         AppendLines(sb, oldestFirst
             .Where(j => !string.IsNullOrWhiteSpace(j.DecisionNote) && Verdict(j.Status) is not null && Gate(j.Stage) is not null)
-            .Select(j => $"- {j.UpdatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} · {Gate(j.Stage)} · {Verdict(j.Status)}: {OneLine(j.DecisionNote!)}"));
+            .Select(j => $"- {TimeZoneInfo.ConvertTime(j.UpdatedAt, zone).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} · {Gate(j.Stage)} · {Verdict(j.Status)}: {OneLine(j.DecisionNote!)}"));
 
         sb.Append("\n## İstekler\n");
         AppendLines(sb, features

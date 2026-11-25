@@ -547,7 +547,7 @@ public sealed class JobWorker(
     {
         var oldestFirst = (await store.ListAsync(finished.ProjectId, None)).Reverse().Select(j => j.Id == finished.Id ? finished : j).ToList();
         features ??= await store.ListFeaturesAsync(finished.ProjectId, None);
-        await WriteOutputAsync(workDir, DecisionLogFile, DecisionLog.Render(oldestFirst, features));
+        await WriteOutputAsync(workDir, DecisionLogFile, DecisionLog.Render(oldestFirst, features, TimeZoneInfo.Local));
     }
 
     private async Task<string?> DevelopBranchAsync(string projectId) => LatestDevelopBranch(await store.ListAsync(projectId, None));

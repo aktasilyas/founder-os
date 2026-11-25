@@ -19,9 +19,11 @@ public sealed class QualityGateTests
         string? review = null,
         string? task = null,
         string[]? files = null,
-        string? pubspec = Pubspec) =>
-        new(verifyRan, review ?? GoodReview, task ?? Task("- `lib/a/`\n- `pubspec.yaml`"), Architecture,
-            files ?? ["lib/a/x.dart", "pubspec.yaml", "pubspec.lock"], pubspec);
+        string? pubspec = Pubspec,
+        string? basePubspec = null,
+        string architecture = Architecture) =>
+        new(verifyRan, review ?? GoodReview, task ?? Task("- `lib/a/`\n- `pubspec.yaml`"), architecture,
+            files ?? ["lib/a/x.dart", "pubspec.yaml", "pubspec.lock"], pubspec, basePubspec);
 
     [Fact]
     public void Clean_input_passes()
@@ -198,5 +200,50 @@ public sealed class QualityGateTests
                 "Onaylı olmayan paket: zeta.",
             ],
             verdict.Issues);
+    }
+
+    [Fact]
+    public void Packages_already_on_main_are_neither_unapproved_nor_waiting()
+    {
+        var pubspec = Pubspec.Replace("  path_provider: ^2.0.0\n", "  path_provider: ^2.0.0\n  uuid: ^4.0.0\n  zeta: ^1.0.0\n");
+        var task = Task("- `lib/a/`\n- `pubspec.yaml`", "- `uuid`: kimlik için");
+
+        var verdict = QualityGate.Evaluate(Clean(task: task, pubspec: pubspec, basePubspec: pubspec));
+
+        Assert.True(verdict.Passed);
+        Assert.Empty(verdict.Issues);
+    }
+
+    [Fact]
+    public void Base_pubspec_only_excuses_its_own_packages()
+    {
+        var pubspec = Pubspec.Replace("  path_provider: ^2.0.0\n", "  path_provider: ^2.0.0\n  uuid: ^4.0.0\n  zeta: ^1.0.0\n");
+        var basePubspec = Pubspec.Replace("  path_provider: ^2.0.0\n", "  path_provider: ^2.0.0\n  zeta: ^1.0.0\n");
+
+        var verdict = QualityGate.Evaluate(Clean(pubspec: pubspec, basePubspec: basePubspec));
+
+        Assert.Equal(["Onaylı olmayan paket: uuid."], verdict.Issues);
+    }
+
+    [Fact]
+    public void Null_base_pubspec_keeps_the_check_as_before()
+    {
+        // İlk işte `main`'de `pubspec.yaml` yoktur: BasePubspec null.
+        var pubspec = Pubspec.Replace("  path_provider: ^2.0.0\n", "  path_provider: ^2.0.0\n  zeta: ^1.0.0\n");
+
+        var verdict = QualityGate.Evaluate(Clean(pubspec: pubspec, basePubspec: null));
+
+        Assert.Equal(["Onaylı olmayan paket: zeta."], verdict.Issues);
+        Assert.True(verdict.Fixable);
+    }
+
+    [Fact]
+    public void Cupertino_icons_is_an_sdk_exception()
+    {
+        var architecture = "# Mimari\n\n## Bağımlılıklar\n- `path_provider`: belge klasörü\n\n## Kararlar\nYok\n";
+
+        var verdict = QualityGate.Evaluate(Clean(architecture: architecture));
+
+        Assert.True(verdict.Passed);
     }
 }

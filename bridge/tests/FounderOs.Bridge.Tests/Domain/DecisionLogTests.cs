@@ -91,4 +91,15 @@ public sealed class DecisionLogTests
 
         Assert.Contains("## İlyas'ın notları\nYok\n", text);
     }
+
+    [Fact]
+    public void Note_date_is_taken_in_the_given_time_zone()
+    {
+        var at = new DateTimeOffset(2026, 11, 26, 22, 30, 0, TimeSpan.Zero);
+        var job = new Job(Guid.NewGuid(), "p", Stage.Scope, "", JobStatus.Approved, null, null, null, "tamam", at, at);
+        var plus3 = TimeZoneInfo.CreateCustomTimeZone("plus3", TimeSpan.FromHours(3), "plus3", "plus3");
+
+        Assert.Contains("- 2026-11-27 · kapsam · onay: tamam\n", DecisionLog.Render([job], [], plus3));
+        Assert.Contains("- 2026-11-26 · kapsam · onay: tamam\n", DecisionLog.Render([job], [], TimeZoneInfo.Utc));
+    }
 }

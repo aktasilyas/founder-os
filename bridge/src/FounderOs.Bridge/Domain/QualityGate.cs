@@ -8,18 +8,23 @@ namespace FounderOs.Bridge.Domain;
 /// <param name="Architecture">Mimari belge (<c>cikti/mimari.md</c>).</param>
 /// <param name="ChangedFiles">Ana dala göre değişen dosyalar.</param>
 /// <param name="Pubspec">Değişiklik sonrası <c>pubspec.yaml</c>; null ise paket denetimi yapılmaz.</param>
+/// <param name="BasePubspec">
+/// İşin dalının ayrıldığı <c>main</c> commit'indeki <c>pubspec.yaml</c>; dosya yoksa null. <c>main</c>'e girmiş paket ya eşiği geçerek
+/// ya da İlyas'ın birleştirme kararıyla girdi; yeniden sorulmaz.
+/// </param>
 public sealed record QualityInput(
     bool VerifyRan,
     string Review,
     string Task,
     string Architecture,
     IReadOnlyList<string> ChangedFiles,
-    string? Pubspec);
+    string? Pubspec,
+    string? BasePubspec = null);
 
 /// <summary>Kendiliğinden birleştirme eşiği. Saf: girdisini köprünün ölçtükleri ve inceleme belgesi oluşturur.</summary>
 public static class QualityGate
 {
-    private static readonly string[] SdkPackages = ["flutter", "flutter_test", "flutter_localizations", "flutter_lints"];
+    private static readonly string[] SdkPackages = ["flutter", "flutter_test", "flutter_localizations", "flutter_lints", "cupertino_icons"];
 
     public static QualityVerdict Evaluate(QualityInput input)
     {
@@ -65,8 +70,9 @@ public static class QualityGate
         {
             var approved = Markdown.Backticked(Markdown.Section(input.Architecture, "Bağımlılıklar")).ToHashSet(StringComparer.Ordinal);
             var declared = Markdown.Backticked(Markdown.Section(input.Task, "Yeni bağımlılık")).ToHashSet(StringComparer.Ordinal);
+            var onMain = input.BasePubspec is null ? new HashSet<string>() : Docs.Pubspec.Packages(input.BasePubspec);
             var extra = Docs.Pubspec.Packages(input.Pubspec)
-                .Where(p => !SdkPackages.Contains(p) && !approved.Contains(p))
+                .Where(p => !SdkPackages.Contains(p) && !approved.Contains(p) && !onMain.Contains(p))
                 .OrderBy(p => p, StringComparer.Ordinal)
                 .ToList();
             var unapproved = extra.Where(p => !declared.Contains(p)).ToList();
