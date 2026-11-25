@@ -10,7 +10,6 @@ Son güncelleme: 25 Kasım 2026, 17:50 (K2 bitti, rapor okundu)
 |---|---|---|---|
 | A12 | Fikir yakalamada kaynak alanı ve ajan komutu yok. İlk üç fikir İlyas'ın isteğiyle tek seferlik betikle eklenir ve açıklama önekiyle ("[Mimar önerisi, …]") işaretlenir | İlyas'ın isteği, 24 Kasım | Ertelendi: fikir öneren ajan bir ürün özelliği olacaksa `ideas` tablosuna kaynak alanı ve yalnızca öneri yazan bir komut tasarıma girer. Karar ilk kullanımdan sonra |
 | A17 | Figma bağlantısı ayda 20 çağrıyla sınırlı (İlyas'ın koltuğu Collab) | Mimar, 24 Kasım | Çerçeveler PNG olarak `docs/flutter/ekranlar/` altında; mimar ve uygulayan ajan oradan çalışır. A8'in son iki parçası PNG'de doğrulandı. Figma değişirse PNG'ler yeniden dışa aktarılır. Kalıcı çözüm: koltuğu Dev ya da Full yapmak |
-| A22 | Tailscale bilgisayarda ve telefonda kurulu değil; köprüye telefondan erişim buna bağlı | Tasarım, 25 Kasım | İlyas kurar (K1 Görev 7 sonundaki adımlar). K3'ten önce bitmeli |
 | A28 | Eski sert sınırlar (tek araştırma, en çok iki aktif proje, gerekçeli aşma) köprü akışında yok; köprü yalnız "aynı anda tek koşu" uygular. Kapıda ret projeyi durdurur, "düzeltip yeniden yaz" yolu yok | Mimar, K2 planı yazılırken | İlyas'a sorulacak: sınırlar köprüye mi taşınsın, telefonda mı kalsın. K3'ten önce karar |
 | A29 | Birleştirme kapısında testlerin geçtiğini kimse doğrulamıyor: inceleyici komut çalıştıramıyor, telefondaki İlyas da çalıştıramaz. K2 denemesinde Code elle koştu | K2 raporu, soru 15 | Köprü, inceleme aşamasından önce geliştirme dalında `flutter analyze` ve `flutter test`'i kendisi koşar, sonucu olay ve `cikti/dogrulama.md` olarak yazar; kırmızıysa iş `failed` olur, kapıya gelmez. K2b planı |
 | A30 | Reddedilen araç çağrıları olay akışında görünmüyor (yalnız Claude'un yerel oturum kaydında) | K2 raporu, soru 15 | Ayrıştırıcı `system/permission_denied` satırını `tool` olayı "Reddedildi: …" olarak yazar. K2b planı |
@@ -38,6 +37,7 @@ Web uygulamasına ara verildi. Bu konular web kodunda düzeltilmez; mobilde kar�
 
 | # | Konu | Neden kapandı |
 |---|---|---|
+| A22 | Tailscale kurulumu | İlyas bilgisayara ve telefona kurdu; telefondan `/api/health` `ok` döndü (25 Kasım 18:34) |
 | A23 | Köprü sert ölünce çocuk `claude` yaşıyordu | K2 Görev 1: Windows Job Object; ölçüm 148 ms |
 | A24 | Kullanıcı eklenti, hook ve MCP'leri koşuya sızıyordu | K2 Görev 1: `--safe-mode --restricted --setting-sources "" --strict-mcp-config --disable-slash-commands`. Klasör dışına yazmayı yalnız `--restricted` durdurdu (Code buldu; plandaki bayraklar yetmiyordu) |
 | A25 | `Agent` ve `ToolSearch` listede olmadan kullanılabiliyordu | K2 Görev 1: `--tools` ile koşuda yoklar |
