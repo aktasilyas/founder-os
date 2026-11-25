@@ -28,7 +28,7 @@ class HttpTeamGateway implements TeamGateway {
       Duration(seconds: 15),
     ],
     Future<void> Function(Duration)? sleep,
-  }) : _sleep = sleep ?? Future<void>.delayed;
+  }) : _sleep = sleep; // ignore: prefer_initializing_formals
 
   final http.Client _client;
   final BridgeSettingsStore _store;
@@ -36,7 +36,9 @@ class HttpTeamGateway implements TeamGateway {
 
   /// Akış yeniden bağlanma aralıkları; sonuncusu sonsuza dek yinelenir.
   final List<Duration> backoff;
-  final Future<void> Function(Duration) _sleep;
+
+  /// Testler için bekleme; verilmezse iptal edilebilir bir `Timer` kullanılır.
+  final Future<void> Function(Duration)? _sleep;
 
   static const _json = {'Content-Type': 'application/json; charset=utf-8'};
 
@@ -206,6 +208,8 @@ class HttpTeamGateway implements TeamGateway {
     var last = afterGlobalId;
     StreamSubscription<SseMessage>? current;
     Completer<void>? connection;
+    Timer? backoffTimer;
+    Completer<void>? backoffWait;
     late final StreamController<TeamEvent> controller;
 
     void fail(TeamFailure failure) {
@@ -241,6 +245,20 @@ class HttpTeamGateway implements TeamGateway {
           if (response.statusCode == 401) {
             unawaited(response.stream.listen((_) {}).cancel());
             fail(const Unauthorized());
+            break;
+          }
+          if (response.statusCode == 404) {
+            // Proje yok (ya da kaldırıldı): yeniden bağlanmak anlamsız.
+            List<int> bytes;
+            try {
+              bytes = (await http.Response.fromStream(
+                response,
+              ).timeout(timeout)).bodyBytes;
+            } on Object {
+              bytes = const [];
+            }
+            if (cancelled) return;
+            fail(_failure(404, bytes));
             break;
           }
           if (response.statusCode != 200) {
@@ -289,7 +307,18 @@ class HttpTeamGateway implements TeamGateway {
             ? Duration.zero
             : backoff[attempt < backoff.length ? attempt : backoff.length - 1];
         attempt++;
-        await _sleep(wait);
+        final sleep = _sleep;
+        if (sleep != null) {
+          await sleep(wait);
+        } else {
+          final waiting = backoffWait = Completer<void>();
+          backoffTimer = Timer(wait, () {
+            if (!waiting.isCompleted) waiting.complete();
+          });
+          await waiting.future;
+          backoffTimer = null;
+          backoffWait = null;
+        }
       }
       if (!controller.isClosed) await controller.close();
     }
@@ -299,6 +328,9 @@ class HttpTeamGateway implements TeamGateway {
       onCancel: () {
         cancelled = true;
         current?.cancel();
+        backoffTimer?.cancel();
+        final sleeping = backoffWait;
+        if (sleeping != null && !sleeping.isCompleted) sleeping.complete();
         final waiting = connection;
         if (waiting != null && !waiting.isCompleted) waiting.complete();
       },

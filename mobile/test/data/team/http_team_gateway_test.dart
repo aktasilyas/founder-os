@@ -401,6 +401,70 @@ void main() {
       expect((errors.single as TeamException).failure, isA<Unauthorized>());
     });
 
+    test('404 (proje yok): Rejected ile biter, yeniden denemez', () async {
+      headers = [];
+      sleeps = [];
+      final g = HttpTeamGateway(
+        MockClient.streaming((request, _) async {
+          headers.add(request.headers);
+          return http.StreamedResponse(
+            Stream.value(utf8.encode('{"error":"Proje bulunamadı."}')),
+            404,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }),
+        _MemoryStore(_settings),
+        sleep: (d) async => sleeps.add(d),
+      );
+      final errors = <Object>[];
+      final done = Completer<void>();
+      g
+          .projectEvents('p1')
+          .listen((_) {}, onError: errors.add, onDone: done.complete);
+      await done.future;
+      expect(headers, hasLength(1));
+      expect(sleeps, isEmpty);
+      final failure = (errors.single as TeamException).failure;
+      expect(failure, isA<Rejected>());
+      expect((failure as Rejected).message, 'Proje bulunamadı.');
+    });
+
+    test('bekleme sırasında iptal: bekleyen zamanlayıcı kalmaz', () async {
+      // Varsayılan bekleme (sleep verilmedi) iptal edilebilir olmalı: widget
+      // testleri bekleyen zamanlayıcıyla düşer.
+      final timers = <Timer>[];
+      final errors = <Object>[];
+      var attempts = 0;
+      await runZoned(
+        () async {
+          final g = HttpTeamGateway(
+            MockClient.streaming((_, _) async {
+              attempts++;
+              throw const SocketException('yok');
+            }),
+            _MemoryStore(_settings),
+          );
+          final sub = g.projectEvents('p1').listen((_) {}, onError: errors.add);
+          while (errors.isEmpty) {
+            await Future<void>.delayed(Duration.zero);
+          }
+          await Future<void>.delayed(Duration.zero);
+          await sub.cancel();
+          await Future<void>.delayed(Duration.zero);
+        },
+        zoneSpecification: ZoneSpecification(
+          createTimer: (self, parent, zone, duration, f) {
+            final timer = parent.createTimer(zone, duration, f);
+            if (duration > Duration.zero) timers.add(timer);
+            return timer;
+          },
+        ),
+      );
+      expect(attempts, 1);
+      expect(timers, isNotEmpty);
+      expect(timers.where((t) => t.isActive), isEmpty);
+    });
+
     test('ayar yok: NotConfigured ile biter', () async {
       final g = HttpTeamGateway(
         MockClient.streaming((_, _) async => fail('istek atılmamalı')),
