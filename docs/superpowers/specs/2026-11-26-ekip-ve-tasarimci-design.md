@@ -48,7 +48,7 @@ Durum: yönü İlyas onayladı (26 Kasım 2026, 00:42). Bu belge ve ekran taslak
 
 **Köprü sözleşmesi (taslak; kesin hâli K6 planında).** `GET /api/team` çalışanları ve kataloğu döner; `POST /api/team` ekler (rol zaten ekipteyse 409); `PATCH /api/team/{id}` isim, model, araç, ek talimat ve aktifliği değiştirir; `DELETE /api/team/{id}` çıkarır (çekirdek rolde 409). Koşu profili (model, `--tools`, `--allowedTools`, MCP dosyası, ek talimat) çalışan kaydından üretilir.
 
-**Ofis.** Yerler tek listede durur (`OfficeLayout.slots`); çalışan masa sırasına göre yerleşir. Dört kişiye kadar bugünkü ölçek, beş ve altı kişide karakter 0,78 ölçek (E5). Bir odaya altı masa sığar; katalog altıyı geçerse ikinci oda ayrıca tasarlanır. Mimar çekirdek rol olduğu için beşinci masa K5b'de gelir; mimar ve tasarımcının dört pozluk karakter çizimi henüz yok (A49).
+**Ofis.** Yerler tek listede durur (`OfficeLayout.slots`); çalışan masa sırasına göre yerleşir. Dört kişiye kadar bugünkü ölçek, beş ve altı kişide karakter 0,78 ölçek (E5). Bir odaya altı masa sığar; katalog altıyı geçerse ikinci oda ayrıca tasarlanır. Mimar çekirdek rol olduğu için beşinci masa K5b'de gelir. Mimar ve tasarımcının kendi karakter çizimi yok; İlyas'ın kararıyla (26 Kasım) şimdilik eldeki çizimler kullanılır: dairelerde harf avatarı, ofiste mimar şefin, tasarımcı araştırmacının çizimiyle oturur. Profesyonel karakter işi sonraya (A49).
 
 ## Tasarımcının kuralları
 
@@ -85,13 +85,13 @@ Figma dosyası `mKBkVjVj1L3Snc8WACw0YW`, sayfa `Mobil v1`, bölüm `E · Ekip ve
 | E2 Ekip | `49:1904` | Çalışan listesi (isim, rol, model), altta "Çalışan ekle" |
 | E3 Çalışan ekle (rol kataloğu) | `49:4811` | Eklenebilir rol kartı (görev, araçlar, İlyas'a sordukları, "Ekibe ekle") ve ekipteki rollerin görevleri |
 | E4 Çalışan (profil ve ayarlar) | `50:806` | İsim, model seçimi, araç anahtarları, ek talimat, "Görev tanımı ve kurallar", pasife al, ekipten çıkar |
-| E5 Bugün (ofis, 6 masa) | `50:2597` | Altı masalı ofis; mimar ve tasarımcı yer tutucu (soluk) |
+| E5 Bugün (ofis, 6 masa) | `50:2597` | Altı masalı ofis; mimar ve tasarımcı geçici olarak şefin ve araştırmacının çizimiyle |
 
-Mimar ve tasarımcı avatarları harfle çizildi; karakter çizimleri gelince değişir.
+Mimar ve tasarımcı avatarları harfle çizildi (A49).
 
 ## K6'dan önce makinede denenecekler
 
-Araştırma raporuna göre (26 Kasım; hiçbiri makinede denenmedi):
+Deneme planı: `docs/superpowers/plans/2026-11-26-k6-deneme.md`. Araştırma raporuna göre (26 Kasım; hiçbiri makinede denenmedi):
 
 1. `--safe-mode` MCP sunucularını yüklemiyor olabilir. `--mcp-config` ile verilen sunucular `--safe-mode` altında araç listesine geliyor mu; gelmiyorsa `--safe-mode` olmadan `--restricted --setting-sources "" --strict-mcp-config --disable-slash-commands` aynı yalıtımı (kullanıcı eklentisi, hook, `CLAUDE.md` sızmıyor) veriyor mu.
 2. Figma yalnız OAuth kabul ediyor. Bir kez `claude mcp login figma` yapıldıktan sonra başsız koşuda `whoami` çalışıyor mu; birkaç gün sonra hâlâ çalışıyor mu.
@@ -109,7 +109,6 @@ Deneme → köprüde katalog, çalışan kaydı ve API → koşu profilinin çal
 
 - Figma OAuth belirteci hesabın eriştiği bütün dosyalara erişir; dosya bazında sınır yoktur. Başlangıçta İlyas'ın kendi hesabı kullanılır ve sınır kuralla ve köprünün koşu sonrası denetimiyle (çağrılardaki dosya anahtarı projeninkiyle aynı mı) tutulur. Gerçek sınır isteyen tek yol tasarımcıya ayrı bir Figma hesabı açmak (ek koltuk ücreti); ihtiyaç görülürse karar İlyas'ındır.
 - Figma'da tuvale yazma beta; ileride kullanıma göre ücretli olacağı duyurulmuş, fiyatı belli değil.
-- Mimar ve tasarımcının karakter çizimi Figma'nın yapay zekâ kredisini harcar; İlyas'ın onayıyla üretilir (A49).
 
 ## Değişen kararlar
 
