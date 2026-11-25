@@ -23,16 +23,38 @@ public sealed class ClaudeCliRunnerTests : IDisposable
     [Fact]
     public void Arguments_are_the_fixed_command()
     {
-        var spec = new AgentRunSpec("C:\\p", "istem", JobWorker.ResearchTools, "C:\\t\\s.md", TimeSpan.FromMinutes(30));
+        var spec = new AgentRunSpec("C:\\p", "istem", JobWorker.ResearchTools, JobWorker.ResearchTools, [],
+            "C:\\t\\s.md", TimeSpan.FromMinutes(30));
 
         var args = ClaudeCliRunner.BuildArguments(spec);
 
         Assert.Equal(
             ["-p", "--output-format", "stream-json", "--verbose", "--permission-mode", "dontAsk",
-             "--allowedTools", "Read,Glob,Grep,WebSearch,WebFetch", "--append-system-prompt-file", "C:\\t\\s.md"],
+             "--safe-mode", "--restricted", "--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands",
+             "--tools", "Read,Glob,Grep,WebSearch,WebFetch",
+             "--allowedTools", "Read,Glob,Grep,WebSearch,WebFetch",
+             "--append-system-prompt-file", "C:\\t\\s.md"],
             args);
         Assert.DoesNotContain(args, a => a.Contains("bare") || a.Contains("bypass") || a.Contains("dangerously"));
         Assert.DoesNotContain("istem", args);
+        Assert.DoesNotContain("--disallowedTools", args);
+    }
+
+    [Fact]
+    public void Tools_and_allowed_rules_come_from_separate_lists_and_disallowed_is_written_when_present()
+    {
+        var spec = new AgentRunSpec("C:\\p", "istem",
+            ["Read", "Glob", "Grep", "Edit", "Write", "Bash"],
+            ["Read", "Glob", "Grep", "Edit", "Write", "Bash(flutter *)", "Bash(dart *)"],
+            ["Bash(flutter pub publish *)", "Bash(dart pub publish *)"],
+            "C:\\t\\s.md", TimeSpan.FromMinutes(45));
+
+        var args = ClaudeCliRunner.BuildArguments(spec).ToList();
+
+        Assert.Equal("Read,Glob,Grep,Edit,Write,Bash", args[args.IndexOf("--tools") + 1]);
+        Assert.Equal("Read,Glob,Grep,Edit,Write,Bash(flutter *),Bash(dart *)", args[args.IndexOf("--allowedTools") + 1]);
+        Assert.Equal("Bash(flutter pub publish *),Bash(dart pub publish *)", args[args.IndexOf("--disallowedTools") + 1]);
+        Assert.Equal("C:\\t\\s.md", args[^1]);
     }
 
     [Fact]

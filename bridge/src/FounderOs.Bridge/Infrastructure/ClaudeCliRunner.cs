@@ -5,13 +5,27 @@ using Microsoft.Extensions.Logging;
 
 namespace FounderOs.Bridge.Infrastructure;
 
-/// <summary>`claude -p` sürecini başlatır; istemi stdin'den verir, stdout'u satır satır iletir.</summary>
-public sealed class ClaudeCliRunner(BridgeOptions options, ILogger<ClaudeCliRunner> logger) : IAgentRunner
+/// <summary>
+/// `claude -p` sürecini başlatır; istemi stdin'den verir, stdout'u satır satır iletir. Başlattığı her süreç
+/// köprüyle yaşayan tek bir <see cref="ChildProcessJob"/>'a eklenir: köprü sert biçimde ölse de çocuk ölür.
+/// </summary>
+public sealed class ClaudeCliRunner(BridgeOptions options, ILogger<ClaudeCliRunner> logger) : IAgentRunner, IDisposable
 {
     private const int MaxStderrKept = 4000;
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
+    /// <summary>
+    /// Koşuyu kullanıcının ayarlarından, eklentilerinden, hook'larından, MCP sunucularından ve komutlarından ayırır;
+    /// dosya araçlarını çalışma klasörüne hapseder (`--restricted`). Makinede doğrulandı: `bridge/spike/K2.md`.
+    /// </summary>
+    public static readonly IReadOnlyList<string> IsolationFlags =
+        ["--safe-mode", "--restricted", "--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands"];
+
+    private readonly ChildProcessJob _job = new();
+
     public string LastStderr { get; private set; } = "";
+
+    public void Dispose() => _job.Dispose();
 
     public async Task<int> RunAsync(AgentRunSpec spec, Func<string, Task> onStdoutLine, CancellationToken ct)
     {
@@ -38,6 +52,14 @@ public sealed class ClaudeCliRunner(BridgeOptions options, ILogger<ClaudeCliRunn
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
         using var process = new Process { StartInfo = psi };
         process.Start();
+        try
+        {
+            _job.Add(process);
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            logger.LogWarning(ex, "claude süreci köprüye bağlanamadı; köprü sert biçimde ölürse süreç yaşayabilir.");
+        }
         logger.LogInformation("claude başladı (pid {Pid}) {Dir}", process.Id, spec.WorkingDirectory);
         var stderrTask = ReadCappedAsync(process.StandardError);
         try
@@ -67,15 +89,27 @@ public sealed class ClaudeCliRunner(BridgeOptions options, ILogger<ClaudeCliRunn
     }
 
     /// <summary>Sabit komut satırı. `--bare`, `bypassPermissions` ve `--dangerously-skip-permissions` yoktur.</summary>
-    public static IReadOnlyList<string> BuildArguments(AgentRunSpec spec) =>
-    [
-        "-p",
-        "--output-format", "stream-json",
-        "--verbose",
-        "--permission-mode", "dontAsk",
-        "--allowedTools", string.Join(',', spec.AllowedTools),
-        "--append-system-prompt-file", spec.SystemPromptFile,
-    ];
+    public static IReadOnlyList<string> BuildArguments(AgentRunSpec spec)
+    {
+        List<string> args =
+        [
+            "-p",
+            "--output-format", "stream-json",
+            "--verbose",
+            "--permission-mode", "dontAsk",
+            .. IsolationFlags,
+            "--tools", string.Join(',', spec.Tools),
+            "--allowedTools", string.Join(',', spec.AllowedTools),
+        ];
+        if (spec.DisallowedTools.Count > 0)
+        {
+            args.Add("--disallowedTools");
+            args.Add(string.Join(',', spec.DisallowedTools));
+        }
+        args.Add("--append-system-prompt-file");
+        args.Add(spec.SystemPromptFile);
+        return args;
+    }
 
     /// <summary>
     /// API anahtarı ve belirteci çıkarır; köprü bir Claude oturumunun içinden başlatılmışsa o oturumun

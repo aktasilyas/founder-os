@@ -248,7 +248,9 @@ public sealed class JobWorkerTests : IDisposable
 
         var spec = Assert.Single(_runner.Specs);
         Assert.Equal(input, spec.Prompt);
+        Assert.Equal("Read,Glob,Grep,WebSearch,WebFetch", string.Join(',', spec.Tools));
         Assert.Equal("Read,Glob,Grep,WebSearch,WebFetch", string.Join(',', spec.AllowedTools));
+        Assert.Empty(spec.DisallowedTools);
         Assert.Equal(Path.GetFullPath(Path.Combine(_root, "not-defteri")), spec.WorkingDirectory);
         Assert.Equal(TimeSpan.FromMinutes(30), spec.Timeout);
         Assert.Equal(JobStatus.WaitingGate, job.Status);

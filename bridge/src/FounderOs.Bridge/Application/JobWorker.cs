@@ -108,7 +108,7 @@ public sealed class JobWorker(
         var systemFile = WriteSystemPrompt(options, job.Id);
         try
         {
-            var spec = new AgentRunSpec(workDir, job.Input, ResearchTools, systemFile, options.RunTimeout);
+            var spec = new AgentRunSpec(workDir, job.Input, ResearchTools, ResearchTools, [], systemFile, options.RunTimeout);
             exitCode = await runner.RunAsync(spec, async line =>
             {
                 foreach (var parsed in parser.Parse(line))
