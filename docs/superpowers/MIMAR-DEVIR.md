@@ -56,8 +56,9 @@ Dilim üç kısa plana bölündü: K1 köprü çekirdeği, K2 takım ve aşamala
 
 - K1 planı: `docs/superpowers/plans/2026-11-25-k1-kopru-cekirdegi.md` (7 görev; ilki atılabilir deneme, dur kuralı var). Rapor: `docs/superpowers/reports/2026-11-25-k1-kopru-cekirdegi-rapor.md`. Code'a verildi.
 - Mimarın yazdığı dosyalar: `bridge/AGENTS.md`, `bridge/roles/degismez-kurallar.md`, `bridge/roles/arastirmaci.md`.
-- Sıradaki: K1 raporunu izle, önce Görev 1 bulguları (`bridge/spike/README.md`). Deneme tutarsa K2 ve K3 planlarını yaz; K3'ten önce API sözleşmesini (K1 Görev 6 tablosu) gerçek çıktıyla karşılaştır. Tutmazsa tasarımı İlyas'la yeniden ele al.
-- Açık: A12, A17, A21 (abonelikle programatik kullanım), A22 (Tailscale kurulumu İlyas'ta). A16 ve A18 yeni yönle düştü.
+- K1 bitti (25 Kasım 15:03, `4c3961c`): 7 görev, gerçek araştırma koşusu uçtan uca çalıştı, abonelikle. Rapor okundu, kod satır satır incelenmedi (yalnız koşu komutu, ortam temizliği ve gizli değer taraması). İlyas'ın kabulü ve Tailscale kurulumu bekleniyor.
+- Sıradaki: K2 planı (takım ve aşamalar). İlk görevi A23 (yetim süreç) ve A24 (koşu yalıtımı); ayrıca A25, A27. Sonra K3 (mobil); API sözleşmesi K1 Görev 6 tablosu ve rapordaki ekler.
+- Açık: A12, A17, A22 (Tailscale, İlyas'ta), A23-A27 (K1 bulguları, kararları ACIK-KONULAR'da).
 
 ## Sıradaki (eski, beklemede)
 
