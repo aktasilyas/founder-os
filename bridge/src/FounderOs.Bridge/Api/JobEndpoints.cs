@@ -39,7 +39,8 @@ public static class JobEndpoints
         {
             return BadRequest(ApiMessages.InvalidProject);
         }
-        if (!Names.TryParse<Stage>(body.Stage, out var stage))
+        // K1 yolu yalnız araştırma işi açar; diğer aşamalar zincirden doğar (Görev 4-5).
+        if (!Names.TryParse<Stage>(body.Stage, out var stage) || stage != Stage.Research)
         {
             return BadRequest(ApiMessages.UnknownStage);
         }

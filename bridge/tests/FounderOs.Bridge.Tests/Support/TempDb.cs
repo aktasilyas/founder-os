@@ -17,6 +17,21 @@ public sealed class TempDb : IDisposable
         return store;
     }
 
+    /// <summary>Test çıktısındaki Fixtures klasöründen bir veritabanını bu geçici yola kopyalar; asıl dosya açılmaz.</summary>
+    public void CopyFixture(string name)
+    {
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
+        File.Copy(System.IO.Path.Combine(AppContext.BaseDirectory, "Fixtures", name), Path, overwrite: true);
+    }
+
+    /// <summary>Depodan bağımsız, havuzsuz ham bağlantı.</summary>
+    public SqliteConnection OpenRaw()
+    {
+        var conn = new SqliteConnection($"Data Source={Path};Pooling=False");
+        conn.Open();
+        return conn;
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();

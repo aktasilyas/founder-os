@@ -159,4 +159,170 @@ public sealed class SqliteJobStoreTests : IDisposable
         Assert.Equal([second.Id], (await store.ListByStatusAsync(JobStatus.Running, Ct)).Select(j => j.Id));
         Assert.Equal([first.Id, third.Id], (await store.ListByStatusAsync(JobStatus.Queued, Ct)).Select(j => j.Id));
     }
+
+    [Fact]
+    public async Task Running_job_can_move_to_done()
+    {
+        var store = _db.CreateStore();
+        var job = await store.CreateAsync("a", Stage.Research, "x", Ct);
+        await store.TryMoveAsync(job.Id, JobStatus.Queued, JobStatus.Running, new JobPatch(), "kopru", EventType.Status, "başladı", Ct);
+
+        var e = await store.TryMoveAsync(job.Id, JobStatus.Running, JobStatus.Done, new JobPatch(Result: "r"), "kopru", EventType.Result, "bitti", Ct);
+
+        Assert.NotNull(e);
+        Assert.Equal(JobStatus.Done, (await store.GetAsync(job.Id, Ct))!.Status);
+    }
+
+    [Fact]
+    public async Task Create_project_writes_project_first_research_job_and_its_event()
+    {
+        var store = _db.CreateStore();
+
+        var created = await store.CreateProjectAsync("fatura-takip", "Fatura Takip", "Faturaları çğıöşü takip et", Ct);
+
+        Assert.NotNull(created);
+        var (project, job) = created!.Value;
+        Assert.Equal(new Project("fatura-takip", "Fatura Takip", "Faturaları çğıöşü takip et", _db.Clock.UtcNow), project);
+        Assert.Equal(project, await store.GetProjectAsync("fatura-takip", Ct));
+        Assert.Equal("fatura-takip", job.ProjectId);
+        Assert.Equal(Stage.Research, job.Stage);
+        Assert.Equal(JobStatus.Queued, job.Status);
+        Assert.Equal("Faturaları çğıöşü takip et", job.Input);
+        Assert.Equal(job, await store.GetAsync(job.Id, Ct));
+        Assert.Equal("Sıraya alındı", (await store.ReadEventsAsync(job.Id, 0, Ct)).Single().Text);
+    }
+
+    [Fact]
+    public async Task Create_project_twice_with_same_id_returns_null_and_keeps_one_job()
+    {
+        var store = _db.CreateStore();
+
+        var first = await store.CreateProjectAsync("a", "A", "fikir", Ct);
+        var second = await store.CreateProjectAsync("a", "B", "başka fikir", Ct);
+
+        Assert.NotNull(first);
+        Assert.Null(second);
+        Assert.Single(await store.ListAsync("a", Ct));
+        Assert.Equal("A", (await store.GetProjectAsync("a", Ct))!.Name);
+    }
+
+    [Fact]
+    public async Task Projects_are_listed_newest_first_and_unknown_is_null()
+    {
+        var store = _db.CreateStore();
+        await store.CreateProjectAsync("a", "A", "1", Ct);
+        _db.Clock.UtcNow = _db.Clock.UtcNow.AddSeconds(1);
+        await store.CreateProjectAsync("b", "B", "2", Ct);
+
+        Assert.Equal(["b", "a"], (await store.ListProjectsAsync(Ct)).Select(p => p.Id));
+        Assert.Null(await store.GetProjectAsync("yok", Ct));
+    }
+
+    [Fact]
+    public async Task Legacy_create_adds_a_project_row_once_and_keeps_an_existing_one()
+    {
+        var store = _db.CreateStore();
+        await store.CreateProjectAsync("var", "Var Olan", "ilk fikir", Ct);
+
+        await store.CreateAsync("yeni", Stage.Research, "eski yoldan fikir", Ct);
+        await store.CreateAsync("yeni", Stage.Research, "ikinci", Ct);
+        await store.CreateAsync("var", Stage.Research, "ek iş", Ct);
+
+        Assert.Equal(new Project("yeni", "yeni", "eski yoldan fikir", _db.Clock.UtcNow), await store.GetProjectAsync("yeni", Ct));
+        Assert.Equal("Var Olan", (await store.GetProjectAsync("var", Ct))!.Name);
+        Assert.Equal(2, (await store.ListProjectsAsync(Ct)).Count);
+    }
+
+    [Fact]
+    public async Task Create_next_twice_with_same_after_creates_one_job()
+    {
+        var store = _db.CreateStore();
+        var (_, first) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
+
+        var next = await store.CreateNextAsync(first.Id, Stage.Scope, "fikir", Ct);
+        var again = await store.CreateNextAsync(first.Id, Stage.Scope, "fikir", Ct);
+
+        Assert.NotNull(next);
+        Assert.Null(again);
+        Assert.Equal(Stage.Scope, next!.Stage);
+        Assert.Equal(JobStatus.Queued, next.Status);
+        Assert.Equal("a", next.ProjectId);
+        Assert.Equal("Sıraya alındı", (await store.ReadEventsAsync(next.Id, 0, Ct)).Single().Text);
+        Assert.Equal([next.Id, first.Id], (await store.ListAsync("a", Ct)).Select(j => j.Id));
+    }
+
+    [Fact]
+    public async Task Create_next_in_parallel_creates_exactly_one_job()
+    {
+        var store = _db.CreateStore();
+        var (_, first) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 8)
+            .Select(_ => Task.Run(() => store.CreateNextAsync(first.Id, Stage.Scope, "fikir", Ct))));
+
+        Assert.Single(results, r => r is not null);
+        Assert.Equal(2, (await store.ListAsync("a", Ct)).Count);
+    }
+
+    [Fact]
+    public async Task Create_next_after_a_job_that_is_not_the_latest_returns_null()
+    {
+        var store = _db.CreateStore();
+        var (_, first) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
+        await store.CreateNextAsync(first.Id, Stage.Scope, "fikir", Ct);
+
+        Assert.Null(await store.CreateNextAsync(first.Id, Stage.Develop, "fikir", Ct));
+        Assert.Null(await store.CreateNextAsync(Guid.NewGuid(), Stage.Scope, "fikir", Ct));
+        Assert.Equal(2, (await store.ListAsync("a", Ct)).Count);
+    }
+
+    [Fact]
+    public async Task Create_next_is_latest_even_if_clock_went_back()
+    {
+        var store = _db.CreateStore();
+        var (_, first) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
+        _db.Clock.UtcNow = _db.Clock.UtcNow.AddMinutes(-5);
+
+        var next = await store.CreateNextAsync(first.Id, Stage.Scope, "fikir", Ct);
+
+        Assert.Equal(next!.Id, (await store.ListAsync("a", Ct))[0].Id);
+        Assert.Null(await store.CreateNextAsync(first.Id, Stage.Scope, "fikir", Ct));
+        Assert.NotNull(await store.CreateNextAsync(next.Id, Stage.Develop, "fikir", Ct));
+    }
+
+    [Fact]
+    public async Task Global_id_is_returned_from_append_and_move_and_matches_reads()
+    {
+        var store = _db.CreateStore();
+        var job = await store.CreateAsync("a", Stage.Research, "x", Ct);
+
+        var moved = await store.TryMoveAsync(job.Id, JobStatus.Queued, JobStatus.Running, new JobPatch(), "kopru", EventType.Status, "başladı", Ct);
+        var appended = await store.AppendEventAsync(job.Id, "arastirmaci", EventType.Message, "m", Ct);
+
+        var read = await store.ReadEventsAsync(job.Id, 0, Ct);
+        Assert.Equal([1L, 2, 3], read.Select(e => e.GlobalId));
+        Assert.Equal(read[1], moved);
+        Assert.Equal(read[2], appended);
+    }
+
+    [Fact]
+    public async Task Project_events_span_jobs_in_global_order_and_resume_after_global_id()
+    {
+        var store = _db.CreateStore();
+        var (_, first) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
+        var (_, other) = (await store.CreateProjectAsync("b", "B", "başka", Ct))!.Value;
+        var second = (await store.CreateNextAsync(first.Id, Stage.Scope, "fikir", Ct))!;
+        await store.AppendEventAsync(other.Id, "arastirmaci", EventType.Message, "b", Ct);
+        var last = await store.AppendEventAsync(first.Id, "arastirmaci", EventType.Message, "geç", Ct);
+
+        var all = await store.ReadProjectEventsAsync("a", 0, Ct);
+        var after = await store.ReadProjectEventsAsync("a", all[0].GlobalId, Ct);
+
+        Assert.Equal([first.Id, second.Id, first.Id], all.Select(e => e.JobId));
+        Assert.Equal(all.Select(e => e.GlobalId).Order(), all.Select(e => e.GlobalId));
+        Assert.Equal(last, all[2]);
+        Assert.Equal(all.Skip(1), after);
+        Assert.Empty(await store.ReadProjectEventsAsync("a", last.GlobalId, Ct));
+        Assert.Empty(await store.ReadProjectEventsAsync("yok", 0, Ct));
+    }
 }

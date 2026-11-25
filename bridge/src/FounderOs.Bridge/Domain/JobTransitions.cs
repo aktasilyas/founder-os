@@ -7,6 +7,7 @@ public static class JobTransitions
         (JobStatus.Queued, JobStatus.Running) => true,
         (JobStatus.Queued, JobStatus.Cancelled) => true,
         (JobStatus.Running, JobStatus.WaitingGate) => true,
+        (JobStatus.Running, JobStatus.Done) => true,
         (JobStatus.Running, JobStatus.Failed) => true,
         (JobStatus.Running, JobStatus.Cancelled) => true,
         (JobStatus.WaitingGate, JobStatus.Approved) => true,

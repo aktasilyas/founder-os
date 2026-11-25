@@ -107,6 +107,7 @@ public sealed class JobEndpointsTests : IDisposable
     [InlineData("../x", "research", "fikir", "Proje kimliği geçersiz.")]
     [InlineData("not-defteri", "research", "   ", "Fikir metni boş olamaz.")]
     [InlineData("not-defteri", "build", "fikir", "Bilinmeyen aşama.")]
+    [InlineData("not-defteri", "scope", "fikir", "Bilinmeyen aşama.")]
     public async Task Invalid_requests_are_400_with_turkish_message(string projectId, string stage, string input, string message)
     {
         var response = await _factory.CreateAuthorizedClient().PostAsJsonAsync("/api/jobs", new { projectId, stage, input });

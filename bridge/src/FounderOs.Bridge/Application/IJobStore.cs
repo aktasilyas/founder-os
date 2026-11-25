@@ -6,8 +6,28 @@ public sealed record JobPatch(string? SessionId = null, string? Result = null, s
 
 public interface IJobStore
 {
-    /// <summary>İşi <see cref="JobStatus.Queued"/> yazar; aynı transaction'da "Sıraya alındı" olayını ekler.</summary>
+    /// <summary>
+    /// İşi <see cref="JobStatus.Queued"/> yazar; aynı transaction'da "Sıraya alındı" olayını ekler.
+    /// Proje kaydı yoksa açar (ad = kimlik, fikir = girdi), varsa dokunmaz. K1 yolu (<c>POST /api/jobs</c>); Görev 5'te kalkar.
+    /// </summary>
     Task<Job> CreateAsync(string projectId, Stage stage, string input, CancellationToken ct);
+
+    Task<Project?> GetProjectAsync(string id, CancellationToken ct);
+
+    /// <summary>Yeni → eski.</summary>
+    Task<IReadOnlyList<Project>> ListProjectsAsync(CancellationToken ct);
+
+    /// <summary>Projeyi ve ilk (research) işini tek transaction'da yazar; kimlik varsa null.</summary>
+    Task<(Project Project, Job FirstJob)?> CreateProjectAsync(string id, string name, string idea, CancellationToken ct);
+
+    /// <summary>
+    /// Sonraki işi yalnız <paramref name="after"/> projenin son işiyse ve ardından iş yoksa oluşturur; aksi hâlde null.
+    /// Denetim ve yazma aynı yazma transaction'ındadır.
+    /// </summary>
+    Task<Job?> CreateNextAsync(Guid after, Stage stage, string input, CancellationToken ct);
+
+    /// <summary>Projenin bütün işlerinin olayları, <see cref="BridgeEvent.GlobalId"/> sırasıyla.</summary>
+    Task<IReadOnlyList<BridgeEvent>> ReadProjectEventsAsync(string projectId, long afterGlobalId, CancellationToken ct);
 
     Task<Job?> GetAsync(Guid id, CancellationToken ct);
 

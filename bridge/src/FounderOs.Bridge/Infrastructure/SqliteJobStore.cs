@@ -29,17 +29,115 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
         using var reader = new StreamReader(stream);
         var sql = reader.ReadToEnd();
         using var conn = Open();
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = sql;
-        cmd.ExecuteNonQuery();
+        Migrations.Apply(conn, sql);
     }
 
     public async Task<Job> CreateAsync(string projectId, Stage stage, string input, CancellationToken ct)
     {
         var now = clock.UtcNow;
-        var job = new Job(Guid.NewGuid(), projectId, stage, input, JobStatus.Queued, null, null, null, null, now, now);
         await using var conn = await OpenAsync(ct);
         await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
+        // K1 yolu: proje kaydı yoksa geçişteki kuralla açılır (ad = kimlik, fikir = girdi).
+        await InsertProjectAsync(conn, tx, projectId, projectId, input, now, ct);
+        var job = await InsertJobAsync(conn, tx, projectId, stage, input, now, ct);
+        await tx.CommitAsync(ct);
+        return job;
+    }
+
+    public async Task<Project?> GetProjectAsync(string id, CancellationToken ct)
+    {
+        await using var conn = await OpenAsync(ct);
+        return (await QueryProjectsAsync(conn, "WHERE id = $id", ct, ("$id", id))).SingleOrDefault();
+    }
+
+    public async Task<IReadOnlyList<Project>> ListProjectsAsync(CancellationToken ct)
+    {
+        await using var conn = await OpenAsync(ct);
+        return await QueryProjectsAsync(conn, "ORDER BY created_at DESC, rowid DESC", ct);
+    }
+
+    public async Task<(Project Project, Job FirstJob)?> CreateProjectAsync(string id, string name, string idea, CancellationToken ct)
+    {
+        var now = clock.UtcNow;
+        await using var conn = await OpenAsync(ct);
+        await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
+        if (!await InsertProjectAsync(conn, tx, id, name, idea, now, ct))
+        {
+            await tx.RollbackAsync(ct);
+            return null;
+        }
+        var job = await InsertJobAsync(conn, tx, id, Stage.Research, idea, now, ct);
+        await tx.CommitAsync(ct);
+        return (new Project(id, name, idea, FromMs(now.ToUnixTimeMilliseconds())), job);
+    }
+
+    public async Task<Job?> CreateNextAsync(Guid after, Stage stage, string input, CancellationToken ct)
+    {
+        await using var conn = await OpenAsync(ct);
+        // BEGIN IMMEDIATE: yazma kilidi baştan alınır; denetim ile yazma arasına başka yazıcı giremez.
+        await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
+        string? projectId = null;
+        long latestCreated = 0;
+        await using (var cmd = conn.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                SELECT l.project_id, l.created_at, l.id
+                FROM jobs a
+                JOIN jobs l ON l.project_id = a.project_id
+                WHERE a.id = $after
+                ORDER BY l.created_at DESC, l.rowid DESC
+                LIMIT 1
+                """;
+            cmd.Parameters.AddWithValue("$after", Key(after));
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            if (await r.ReadAsync(ct) && r.GetString(2) == Key(after))
+            {
+                projectId = r.GetString(0);
+                latestCreated = r.GetInt64(1);
+            }
+        }
+        if (projectId is null)
+        {
+            await tx.RollbackAsync(ct);
+            return null;
+        }
+        // Saat geri gitse bile yeni iş projenin son işi olur.
+        var now = clock.UtcNow;
+        if (now.ToUnixTimeMilliseconds() < latestCreated)
+        {
+            now = FromMs(latestCreated);
+        }
+        var job = await InsertJobAsync(conn, tx, projectId, stage, input, now, ct);
+        await tx.CommitAsync(ct);
+        return job;
+    }
+
+    public async Task<IReadOnlyList<BridgeEvent>> ReadProjectEventsAsync(string projectId, long afterGlobalId, CancellationToken ct)
+    {
+        await using var conn = await OpenAsync(ct);
+        return await QueryEventsAsync(conn,
+            "WHERE e.job_id IN (SELECT id FROM jobs WHERE project_id = $p) AND e.rowid > $after ORDER BY e.rowid", ct,
+            ("$p", projectId), ("$after", afterGlobalId));
+    }
+
+    private static async Task<bool> InsertProjectAsync(SqliteConnection conn, SqliteTransaction tx,
+        string id, string name, string idea, DateTimeOffset now, CancellationToken ct)
+    {
+        await using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "INSERT INTO projects (id, name, idea, created_at) VALUES ($id, $name, $idea, $now) ON CONFLICT (id) DO NOTHING";
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$name", name);
+        cmd.Parameters.AddWithValue("$idea", idea);
+        cmd.Parameters.AddWithValue("$now", now.ToUnixTimeMilliseconds());
+        return await cmd.ExecuteNonQueryAsync(ct) == 1;
+    }
+
+    private static async Task<Job> InsertJobAsync(SqliteConnection conn, SqliteTransaction tx,
+        string projectId, Stage stage, string input, DateTimeOffset now, CancellationToken ct)
+    {
+        var job = new Job(Guid.NewGuid(), projectId, stage, input, JobStatus.Queued, null, null, null, null, now, now);
         await using (var cmd = conn.CreateCommand())
         {
             cmd.Transaction = tx;
@@ -53,8 +151,25 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
             await cmd.ExecuteNonQueryAsync(ct);
         }
         await InsertEventAsync(conn, tx, job.Id, "kopru", EventType.Status, "Sıraya alındı", now, ct);
-        await tx.CommitAsync(ct);
         return Normalize(job);
+    }
+
+    private static async Task<List<Project>> QueryProjectsAsync(SqliteConnection conn, string tail, CancellationToken ct,
+        params (string Name, object Value)[] parameters)
+    {
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = $"SELECT id, name, idea, created_at FROM projects {tail}";
+        foreach (var (name, value) in parameters)
+        {
+            cmd.Parameters.AddWithValue(name, value);
+        }
+        var list = new List<Project>();
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            list.Add(new Project(r.GetString(0), r.GetString(1), r.GetString(2), FromMs(r.GetInt64(3))));
+        }
+        return list;
     }
 
     public async Task<Job?> GetAsync(Guid id, CancellationToken ct)
@@ -130,16 +245,26 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
     public async Task<IReadOnlyList<BridgeEvent>> ReadEventsAsync(Guid id, long afterSeq, CancellationToken ct)
     {
         await using var conn = await OpenAsync(ct);
+        return await QueryEventsAsync(conn, "WHERE e.job_id = $id AND e.seq > $after ORDER BY e.seq", ct,
+            ("$id", Key(id)), ("$after", afterSeq));
+    }
+
+    // GlobalId = events.rowid. Olaylar silinmez ve VACUUM çalıştırılmaz; rowid ekleme sırasıyla artar.
+    private static async Task<List<BridgeEvent>> QueryEventsAsync(SqliteConnection conn, string tail, CancellationToken ct,
+        params (string Name, object Value)[] parameters)
+    {
         await using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT seq, ts, agent, type, text FROM events WHERE job_id = $id AND seq > $after ORDER BY seq";
-        cmd.Parameters.AddWithValue("$id", Key(id));
-        cmd.Parameters.AddWithValue("$after", afterSeq);
+        cmd.CommandText = $"SELECT e.job_id, e.seq, e.ts, e.agent, e.type, e.text, e.rowid FROM events e {tail}";
+        foreach (var (name, value) in parameters)
+        {
+            cmd.Parameters.AddWithValue(name, value);
+        }
         var list = new List<BridgeEvent>();
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct))
         {
-            list.Add(new BridgeEvent(id, r.GetInt64(0), FromMs(r.GetInt64(1)), r.GetString(2),
-                Names.Parse<EventType>(r.GetString(3)), r.GetString(4)));
+            list.Add(new BridgeEvent(Guid.Parse(r.GetString(0)), r.GetInt64(1), FromMs(r.GetInt64(2)), r.GetString(3),
+                Names.Parse<EventType>(r.GetString(4)), r.GetString(5), r.GetInt64(6)));
         }
         return list;
     }
@@ -152,15 +277,16 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
         cmd.CommandText = """
             INSERT INTO events (job_id, seq, ts, agent, type, text)
             VALUES ($id, (SELECT COALESCE(MAX(seq), 0) + 1 FROM events WHERE job_id = $id), $ts, $agent, $type, $text)
-            RETURNING seq
+            RETURNING seq, rowid
             """;
         cmd.Parameters.AddWithValue("$id", Key(id));
         cmd.Parameters.AddWithValue("$ts", now.ToUnixTimeMilliseconds());
         cmd.Parameters.AddWithValue("$agent", agent);
         cmd.Parameters.AddWithValue("$type", Names.Of(type));
         cmd.Parameters.AddWithValue("$text", text);
-        var seq = (long)(await cmd.ExecuteScalarAsync(ct))!;
-        return new BridgeEvent(id, seq, FromMs(now.ToUnixTimeMilliseconds()), agent, type, text);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        await r.ReadAsync(ct);
+        return new BridgeEvent(id, r.GetInt64(0), FromMs(now.ToUnixTimeMilliseconds()), agent, type, text, r.GetInt64(1));
     }
 
     private static async Task<List<Job>> QueryJobsAsync(SqliteConnection conn, string tail, CancellationToken ct,

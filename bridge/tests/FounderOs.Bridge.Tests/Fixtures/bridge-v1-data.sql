@@ -1,0 +1,12 @@
+BEGIN;
+INSERT INTO jobs VALUES ('11111111-1111-4111-8111-111111111111', 'eski-fikir', 'research', 'Çay ocağı için sipariş defteri: ğüşıöç', 'approved', 'oturum-1', 'Araştırma sonucu: pazar küçük ama sadık.', NULL, 'iyi görünüyor', 1795000000000, 1795000060000);
+INSERT INTO events VALUES ('11111111-1111-4111-8111-111111111111', 1, 1795000000000, 'kopru', 'status', 'Sıraya alındı');
+INSERT INTO events VALUES ('11111111-1111-4111-8111-111111111111', 2, 1795000001000, 'kopru', 'status', 'Araştırma koşusu başladı.');
+INSERT INTO events VALUES ('11111111-1111-4111-8111-111111111111', 3, 1795000002000, 'sef', 'message', 'Pazarı inceliyorum: çğıöşüİ');
+INSERT INTO events VALUES ('11111111-1111-4111-8111-111111111111', 4, 1795000030000, 'kopru', 'gate', 'kapsam');
+INSERT INTO events VALUES ('11111111-1111-4111-8111-111111111111', 5, 1795000060000, 'kullanici', 'status', 'Onaylandı: iyi görünüyor');
+INSERT INTO jobs VALUES ('22222222-2222-4222-8222-222222222222', 'eski-fikir', 'research', 'İkinci deneme', 'failed', NULL, NULL, 'Köprü yeniden başladı, koşu yarıda kaldı.', NULL, 1795000100000, 1795000200000);
+INSERT INTO events VALUES ('22222222-2222-4222-8222-222222222222', 1, 1795000100000, 'kopru', 'status', 'Sıraya alındı');
+INSERT INTO events VALUES ('22222222-2222-4222-8222-222222222222', 2, 1795000101000, 'kopru', 'status', 'Araştırma koşusu başladı.');
+INSERT INTO events VALUES ('22222222-2222-4222-8222-222222222222', 3, 1795000200000, 'kopru', 'error', 'Köprü yeniden başladı, koşu yarıda kaldı.');
+COMMIT;

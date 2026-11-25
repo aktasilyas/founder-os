@@ -1,0 +1,114 @@
+using Microsoft.Data.Sqlite;
+
+namespace FounderOs.Bridge.Infrastructure;
+
+/// <summary>
+/// Şema sürümü <c>PRAGMA user_version</c> ile tutulur. K1 (v1) sürüm yazmadı: <c>user_version = 0</c> ve <c>jobs</c> tablosu
+/// varsa veritabanı v1 sayılır. Boş veritabanı doğrudan v2 kurulur. Güncel sürümde hiçbir şey yazılmaz.
+/// </summary>
+internal static class Migrations
+{
+    public const int CurrentVersion = 2;
+
+    private const string V1ToV2 = """
+        CREATE TABLE projects (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            idea TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+
+        CREATE INDEX projects_created ON projects (created_at);
+
+        -- Her farklı project_id için bir proje: ad = kimlik, fikir ve zaman = projenin ilk işi.
+        INSERT INTO projects (id, name, idea, created_at)
+        SELECT j.project_id, j.project_id, j.input, j.created_at
+        FROM jobs j
+        WHERE j.rowid = (SELECT f.rowid FROM jobs f WHERE f.project_id = j.project_id ORDER BY f.created_at, f.rowid LIMIT 1);
+
+        CREATE TABLE jobs_v2 (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL REFERENCES projects (id),
+            stage TEXT NOT NULL CHECK (stage IN ('research', 'scope', 'develop', 'review', 'merge')),
+            input TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('queued', 'running', 'waitingGate', 'approved', 'rejected', 'failed', 'cancelled', 'done')),
+            session_id TEXT,
+            result TEXT,
+            error TEXT,
+            decision_note TEXT,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+        );
+
+        -- rowid de taşınır: aynı zamanlı işlerin sırası (created_at, rowid) korunur.
+        INSERT INTO jobs_v2 (rowid, id, project_id, stage, input, status, session_id, result, error, decision_note, created_at, updated_at)
+        SELECT rowid, id, project_id, stage, input, status, session_id, result, error, decision_note, created_at, updated_at
+        FROM jobs;
+
+        DROP TABLE jobs;
+        ALTER TABLE jobs_v2 RENAME TO jobs;
+
+        CREATE INDEX jobs_project_created ON jobs (project_id, created_at);
+        CREATE INDEX jobs_status_created ON jobs (status, created_at);
+        """;
+
+    public static void Apply(SqliteConnection conn, string freshSchema)
+    {
+        // journal_mode transaction içinde değiştirilemez.
+        Execute(conn, null, "PRAGMA journal_mode = WAL");
+
+        var version = Convert.ToInt32(Scalar(conn, null, "PRAGMA user_version"));
+        if (version > CurrentVersion)
+        {
+            throw new InvalidOperationException(
+                $"Veritabanı şema sürümü {version}, bu köprü en çok {CurrentVersion} sürümünü tanıyor.");
+        }
+        if (version == CurrentVersion)
+        {
+            return;
+        }
+
+        var hasJobs = Convert.ToInt64(Scalar(conn, null,
+            "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'jobs'")) > 0;
+
+        // Tablo yeniden kurulurken yabancı anahtarlar kapalı olmalı; PRAGMA transaction içinde etkisizdir.
+        Execute(conn, null, "PRAGMA foreign_keys = OFF");
+        try
+        {
+            using var tx = conn.BeginTransaction();
+            Execute(conn, tx, hasJobs ? V1ToV2 : freshSchema);
+            using (var check = conn.CreateCommand())
+            {
+                check.Transaction = tx;
+                check.CommandText = "PRAGMA foreign_key_check";
+                using var r = check.ExecuteReader();
+                if (r.Read())
+                {
+                    throw new InvalidOperationException($"Şema geçişi yabancı anahtar denetiminden geçmedi: {r.GetString(0)}.");
+                }
+            }
+            Execute(conn, tx, $"PRAGMA user_version = {CurrentVersion}");
+            tx.Commit();
+        }
+        finally
+        {
+            Execute(conn, null, "PRAGMA foreign_keys = ON");
+        }
+    }
+
+    private static void Execute(SqliteConnection conn, SqliteTransaction? tx, string sql)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = sql;
+        cmd.ExecuteNonQuery();
+    }
+
+    private static object? Scalar(SqliteConnection conn, SqliteTransaction? tx, string sql)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = sql;
+        return cmd.ExecuteScalar();
+    }
+}

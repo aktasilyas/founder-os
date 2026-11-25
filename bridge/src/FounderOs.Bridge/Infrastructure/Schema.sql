@@ -1,11 +1,20 @@
-PRAGMA journal_mode = WAL;
+-- Şema v2 (boş veritabanı). v1 → v2 geçişi: Migrations.cs. Sürüm PRAGMA user_version ile tutulur.
 
-CREATE TABLE IF NOT EXISTS jobs (
+CREATE TABLE projects (
     id TEXT PRIMARY KEY,
-    project_id TEXT NOT NULL,
-    stage TEXT NOT NULL CHECK (stage IN ('research')),
+    name TEXT NOT NULL,
+    idea TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+
+CREATE INDEX projects_created ON projects (created_at);
+
+CREATE TABLE jobs (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects (id),
+    stage TEXT NOT NULL CHECK (stage IN ('research', 'scope', 'develop', 'review', 'merge')),
     input TEXT NOT NULL,
-    status TEXT NOT NULL CHECK (status IN ('queued', 'running', 'waitingGate', 'approved', 'rejected', 'failed', 'cancelled')),
+    status TEXT NOT NULL CHECK (status IN ('queued', 'running', 'waitingGate', 'approved', 'rejected', 'failed', 'cancelled', 'done')),
     session_id TEXT,
     result TEXT,
     error TEXT,
@@ -14,10 +23,10 @@ CREATE TABLE IF NOT EXISTS jobs (
     updated_at INTEGER NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS jobs_project_created ON jobs (project_id, created_at);
-CREATE INDEX IF NOT EXISTS jobs_status_created ON jobs (status, created_at);
+CREATE INDEX jobs_project_created ON jobs (project_id, created_at);
+CREATE INDEX jobs_status_created ON jobs (status, created_at);
 
-CREATE TABLE IF NOT EXISTS events (
+CREATE TABLE events (
     job_id TEXT NOT NULL REFERENCES jobs (id),
     seq INTEGER NOT NULL,
     ts INTEGER NOT NULL,
@@ -27,12 +36,12 @@ CREATE TABLE IF NOT EXISTS events (
     PRIMARY KEY (job_id, seq)
 );
 
-CREATE TRIGGER IF NOT EXISTS events_no_update BEFORE UPDATE ON events
+CREATE TRIGGER events_no_update BEFORE UPDATE ON events
 BEGIN
     SELECT RAISE(ABORT, 'events are append-only');
 END;
 
-CREATE TRIGGER IF NOT EXISTS events_no_delete BEFORE DELETE ON events
+CREATE TRIGGER events_no_delete BEFORE DELETE ON events
 BEGIN
     SELECT RAISE(ABORT, 'events are append-only');
 END;
