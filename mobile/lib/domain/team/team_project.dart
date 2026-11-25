@@ -1,7 +1,25 @@
+import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_job.dart';
 
 /// Proje evresi (köprüde son işten türetilir).
 enum TeamPhase { working, awaitingDecision, stopped, failed, merged, unknown }
+
+/// Projenin son `message` dışı olayı (köprü `lastActivity`; eski köprülerde yok).
+class TeamLastActivity {
+  const TeamLastActivity({
+    required this.agent,
+    required this.type,
+    required this.text,
+    required this.ts,
+    required this.stage,
+  });
+
+  final String agent;
+  final TeamEventType type;
+  final String text;
+  final DateTime ts;
+  final TeamStage stage;
+}
 
 class TeamProjectSummary {
   const TeamProjectSummary({
@@ -15,6 +33,7 @@ class TeamProjectSummary {
     this.branch,
     this.lastEventAt,
     this.archivedAt,
+    this.lastActivity,
   });
 
   final String id;
@@ -31,6 +50,9 @@ class TeamProjectSummary {
   /// Hiç olay yoksa null.
   final DateTime? lastEventAt;
   final DateTime? archivedAt;
+
+  /// Köprü göndermediyse ya da hiç etkinlik yoksa null.
+  final TeamLastActivity? lastActivity;
 }
 
 class TeamProject extends TeamProjectSummary {
@@ -45,6 +67,7 @@ class TeamProject extends TeamProjectSummary {
     super.branch,
     super.lastEventAt,
     super.archivedAt,
+    super.lastActivity,
     this.jobs = const [],
   });
 

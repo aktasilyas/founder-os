@@ -2,8 +2,9 @@ import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 
-/// `rejected`: rolün kapısı reddedildi; proje durdu, iş başarısız değil.
-enum MemberState { idle, working, done, failed, rejected }
+/// Takım şeridinin durumları (D3): Bitti, Çalışıyor, Sırada, Takıldı, Seni
+/// bekliyor. Reddedilen kapının sahibi de `done` sayılır (D-EKRANLAR poz tablosu).
+enum MemberState { done, working, queued, stuck, awaitingYou }
 
 class TeamMember {
   const TeamMember({
@@ -30,7 +31,7 @@ const _roles = <(String, TeamStage)>[
 
 /// Takım kartı: dört rol, sabit sıra. Durum, rolün aşamasındaki son işten;
 /// son etkinlik, o işte rolün son `tool` olayından türetilir. Sıradaki
-/// (`queued`) iş henüz başlamadığı için `idle` sayılır.
+/// iş henüz başlamadığı için `queued` sayılır.
 List<TeamMember> teamBoard(TeamProject project, List<TeamEvent> events) {
   return [
     for (final (agent, stage) in _roles) _member(agent, stage, project, events),
@@ -43,8 +44,8 @@ TeamMember _member(
   TeamProject project,
   List<TeamEvent> events,
 ) {
-  final job = _lastJob(project, stage);
-  if (job == null) return TeamMember(agent: agent, state: MemberState.idle);
+  final job = lastJobOfStage(project, stage);
+  if (job == null) return TeamMember(agent: agent, state: MemberState.queued);
   TeamEvent? last;
   for (final e in events) {
     if (e.agent != agent || e.type != TeamEventType.tool) continue;
@@ -62,13 +63,14 @@ MemberState _state(TeamJobStatus status) => switch (status) {
   TeamJobStatus.running => MemberState.working,
   TeamJobStatus.done ||
   TeamJobStatus.approved ||
-  TeamJobStatus.waitingGate => MemberState.done,
-  TeamJobStatus.rejected => MemberState.rejected,
-  TeamJobStatus.failed || TeamJobStatus.cancelled => MemberState.failed,
-  TeamJobStatus.queued || TeamJobStatus.unknown => MemberState.idle,
+  TeamJobStatus.rejected => MemberState.done,
+  TeamJobStatus.waitingGate => MemberState.awaitingYou,
+  TeamJobStatus.failed || TeamJobStatus.cancelled => MemberState.stuck,
+  TeamJobStatus.queued || TeamJobStatus.unknown => MemberState.queued,
 };
 
-TeamJob? _lastJob(TeamProject project, TeamStage stage) {
+/// Aşamanın son işi (yeniden denemede en yenisi); yoksa null.
+TeamJob? lastJobOfStage(TeamProject project, TeamStage stage) {
   for (final job in project.jobs.reversed) {
     if (job.stage == stage) return job;
   }
@@ -102,7 +104,7 @@ TeamJob? gateJob(TeamProject project) {
 
 /// Son `verify` işi: done → true, failed → false, yok ya da sürüyor → null.
 bool? verifyPassed(TeamProject project) {
-  final job = _lastJob(project, TeamStage.verify);
+  final job = lastJobOfStage(project, TeamStage.verify);
   return switch (job?.status) {
     TeamJobStatus.done => true,
     TeamJobStatus.failed => false,

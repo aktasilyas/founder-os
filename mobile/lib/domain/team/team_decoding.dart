@@ -17,6 +17,7 @@ TeamProject decodeProject(Map<String, Object?> json) {
     branch: _optString(json, 'branch'),
     lastEventAt: _optDate(json, 'lastEventAt'),
     archivedAt: _optDate(json, 'archivedAt'),
+    lastActivity: _lastActivity(json['lastActivity']),
     jobs: jobs == null ? const [] : _list(jobs, _job),
   );
 }
@@ -34,6 +35,22 @@ TeamEvent decodeEvent(Map<String, Object?> json) => TeamEvent(
   text: _string(json, 'text', allowEmpty: true),
   stage: _stage(json['stage']),
 );
+
+/// Eski köprülerde alan yoktur; bozuk değer de listeyi düşürmez, null olur.
+TeamLastActivity? _lastActivity(Object? raw) {
+  if (raw is! Map<String, Object?>) return null;
+  try {
+    return TeamLastActivity(
+      agent: _string(raw, 'agent'),
+      type: _eventType(raw['type']),
+      text: _string(raw, 'text', allowEmpty: true),
+      ts: _date(raw, 'ts'),
+      stage: _stage(raw['stage']),
+    );
+  } on FormatException {
+    return null;
+  }
+}
 
 TeamProjectSummary _summary(Map<String, Object?> json) => decodeProject(json);
 

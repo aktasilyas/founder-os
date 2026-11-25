@@ -26,7 +26,7 @@ TeamEvent ev(
 
 void main() {
   group('teamBoard', () {
-    test('hiç iş yoksa dört rol sabit sırayla idle olur', () {
+    test('hiç iş yoksa dört rol sabit sırayla sırada (queued) olur', () {
       final board = teamBoard(project([]), []);
       expect(board.map((m) => m.agent), [
         'arastirmaci',
@@ -34,7 +34,7 @@ void main() {
         'gelistirici',
         'inceleyici',
       ]);
-      expect(board.every((m) => m.state == MemberState.idle), isTrue);
+      expect(board.every((m) => m.state == MemberState.queued), isTrue);
       expect(board.every((m) => m.lastActivity == null), isTrue);
     });
 
@@ -56,11 +56,11 @@ void main() {
       expect(board[1].agent, 'sef');
       expect(board[1].state, MemberState.working);
       expect(board[1].lastActivity, 'Grep: lib');
-      expect(board[2].state, MemberState.idle);
-      expect(board[3].state, MemberState.idle);
+      expect(board[2].state, MemberState.queued);
+      expect(board[3].state, MemberState.queued);
     });
 
-    test('sıradaki (queued) iş idle sayılır', () {
+    test('sıradaki (queued) iş sırada sayılır', () {
       final board = teamBoard(
         project([
           jobJson(id: 'j-research', stage: 'research', status: 'done'),
@@ -68,10 +68,10 @@ void main() {
         ]),
         [],
       );
-      expect(board[1].state, MemberState.idle);
+      expect(board[1].state, MemberState.queued);
     });
 
-    test('kapıda bekleyen ve onaylanan işin sahibi done olur', () {
+    test('onaylanan işin sahibi done, kapıda bekleyen seni bekliyor', () {
       final board = teamBoard(
         project([
           jobJson(id: 'j-scope', stage: 'scope', status: 'approved'),
@@ -80,22 +80,25 @@ void main() {
         [],
       );
       expect(board[1].state, MemberState.done);
-      expect(board[3].state, MemberState.done);
+      expect(board[3].state, MemberState.awaitingYou);
     });
 
-    test('reddedilen kapının sahibi rejected olur (tamam işareti değil)', () {
-      final board = teamBoard(
-        project([
-          jobJson(id: 'j-research', stage: 'research', status: 'done'),
-          jobJson(id: 'j-scope', stage: 'scope', status: 'rejected'),
-        ]),
-        [],
-      );
-      expect(board[1].state, MemberState.rejected);
-      expect(board[0].state, MemberState.done);
-    });
+    test(
+      'reddedilen kapının sahibi done olur (D-EKRANLAR: rejected → bitti)',
+      () {
+        final board = teamBoard(
+          project([
+            jobJson(id: 'j-research', stage: 'research', status: 'done'),
+            jobJson(id: 'j-scope', stage: 'scope', status: 'rejected'),
+          ]),
+          [],
+        );
+        expect(board[1].state, MemberState.done);
+        expect(board[0].state, MemberState.done);
+      },
+    );
 
-    test('geliştirme düştüyse gelistirici failed olur', () {
+    test('geliştirme düştüyse gelistirici stuck olur', () {
       final board = teamBoard(
         project([
           jobJson(id: 'j-research', stage: 'research', status: 'done'),
@@ -110,7 +113,7 @@ void main() {
         [],
       );
       expect(board[2].agent, 'gelistirici');
-      expect(board[2].state, MemberState.failed);
+      expect(board[2].state, MemberState.stuck);
       expect(board[0].state, MemberState.done);
     });
 
@@ -164,7 +167,7 @@ void main() {
         project([jobJson(stage: 'deploy', status: 'running')]),
         [],
       );
-      expect(board.every((m) => m.state == MemberState.idle), isTrue);
+      expect(board.every((m) => m.state == MemberState.queued), isTrue);
     });
   });
 

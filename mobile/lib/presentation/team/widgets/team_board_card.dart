@@ -55,7 +55,7 @@ class _Member extends StatelessWidget {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
     final (icon, color, stateLabel) = switch (member.state) {
-      MemberState.done => (
+      MemberState.done || MemberState.awaitingYou => (
         LucideIcons.circle_check,
         c.statusGoFg,
         l.teamMemberDone,
@@ -65,22 +65,17 @@ class _Member extends StatelessWidget {
         c.statusResearchFg,
         l.teamMemberWorking,
       ),
-      MemberState.idle => (LucideIcons.circle, c.textMuted, l.teamMemberIdle),
-      MemberState.failed => (
+      MemberState.queued => (LucideIcons.circle, c.textMuted, l.teamMemberIdle),
+      MemberState.stuck => (
         LucideIcons.triangle_exclamation_point,
         c.statusNoGoFg,
         l.teamMemberFailed,
-      ),
-      MemberState.rejected => (
-        LucideIcons.circle_x,
-        c.statusNoGoFg,
-        l.teamMemberRejected,
       ),
     };
     // "çalışıyor", "takıldı", "reddedildi" satırda yazılır; tamam ve boşta
     // yalnız simgedir (anlamı Semantics taşır).
     final showState = switch (member.state) {
-      MemberState.working || MemberState.failed || MemberState.rejected => true,
+      MemberState.working || MemberState.stuck => true,
       _ => false,
     };
     final activity = member.state == MemberState.working

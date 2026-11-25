@@ -379,7 +379,9 @@ void main() {
     await h.dispose(t);
   });
 
-  testWidgets('reddedilen kapı: rol "reddedildi", karar kartı yok', (t) async {
+  testWidgets('reddedilen kapı: rol "bitti" sayılır, karar kartı yok', (
+    t,
+  ) async {
     final h = await open(
       t,
       project(
@@ -391,7 +393,7 @@ void main() {
         ],
       ),
     );
-    expect(find.text(l.teamMemberRejected), findsOneWidget);
+    expect(find.text(l.teamMemberRejected), findsNothing);
     expect(find.text(l.teamPhaseStopped), findsOneWidget);
     expect(find.text(l.gateApprove), findsNothing);
     await h.dispose(t);

@@ -4,8 +4,8 @@
 Sürüyor.
 
 ## Kaldığı yer
-- Son biten görev: Görev 1 (köprü ekleri); commit'i `feat(bridge): last activity, limit in health, rule code, wip stays on branch`.
-- Sıradaki görev: Görev 2.
+- Son biten görev: Görev 2 (saf türetmeler); commit'i `feat(mobile-domain): activity text, document summaries, stage progress, office state`.
+- Sıradaki görev: Görev 3 (varlıklar ve ortak parçalar).
 - Yarım kalan iş: yok.
 
 ## Görev notları
@@ -18,6 +18,19 @@ Sürüyor.
 - K2b'den ertelenen bulgu kapandı: `SaveWipAsync` artık `main`'e dönmez; düşen, iptal edilen ve köprü yeniden başlarken yarıda kalan `develop` işinde wip dalda saklanır ve dalda kalınır. `develop` retry'ı yeni dalı `git switch -c <yeni> main` ile yine `main`'den açar. Gerçek git testi: dalda `.gitignore` + yok sayılan dosya, çıkış kodu 1, ağaç temiz, ardından retry yeni dalda `Done`; yeni dalda eski dalın yarım işi yok.
 - Üç mevcut test (başarısız develop, iptal, açılışta yarıda kalan) "dalda kalır" olarak güncellendi.
 - Not: yerel köprü süreci Debug çıktısını kilitlediği için kapılar `-c Release` ile koşuldu.
+
+### Görev 2
+- Kırmızı: yeni test dosyaları (`stage_progress`, `activity_text`, `doc_summary`, `feed_highlights`, `office_state`) ve güncellenen `team_board`/`team_decoding` testleri, olmayan kütüphaneler ve `MemberState.queued`/`lastActivity` yüzünden yüklenemedi (7 dosya "loading" hatası).
+- Yeşil: `flutter test` 725 geçti, 0 başarısız; `dart format`, `flutter analyze` (0), `tool/audit.sh` (temiz), `flutter build apk --debug` ve domain saflık denetimi temiz.
+- `ActivityText` kind + arg'a ek olarak `tense` taşır (şimdiki zamanı l10n kurabilsin diye) ve `muted` (reddedilen komut) verir. Ham metin 80 karakteri aşmaz, boş dönmez (boşsa `…`). `message`/`error` ilk dolu satır; `result` yalnız araştırma, kapsam, geliştirme ve incelemede `stageFinished` (arg aşama adı), diğerinde ham. Kullanıcı kararı kapıyı olayın aşamasından türetir (`scope` → `kapsam`, `review` → `birlestirme`).
+- `kopru` doğrulama satırları aşama bakmadan metinle tanınır; `pub get: başarısız` için tablo satırı olmadığından ham kalır. Komut sınıflaması `flutter`/`dart` ile başlayan komutlara bakar; `PowerShell` aracı `Bash` gibi ele alınır; `commandRun` arg'ı ilk 40 karakterdir (üç nokta yok, sunum ekler).
+- `stageProgress`: `merged` için `done` 6, `current` 5; bilinmeyen aşama ilk parça ve `captionKey = 'unknown'`; bilinmeyen evre `working` gibi çizilir (evre olduğu gibi döner).
+- Belge özetleri: başlık eşleşmesi düzeyden, büyük-küçük harften (Türkçe `İ`/`I` elle eşlenir), `##Öneri`, `## Öneri:` ve kalın yazıdan bağımsız; bölüm aynı ya da üst düzeyli sonraki başlıkta biter, alt başlıklar bölümün içindedir ama madde olmaz (inceleyicinin `### Kritik` altındaki bulgusu kaybolmasın diye). Öneri ve hüküm önce kendi bölümünde, bulunamazsa belgenin her yerinde aranır. Bölüm madde işaretliyse maddeler, değilse dolu satırlar alınır.
+- `feedHighlights`: koşan işin (`running`) `kopru` olmayan son `tool` olayı, her `result`/`error`, `kullanici` durumları ve `kopru` `tool` satırları; globalId'ye göre tekilleştirilir, yeni → eski. `kullanici` "İptal edildi." durumu da öne çıkar (ham metinle).
+- `officeState`: poz tablosu aynen; `queued` ve iş yok `done`. Ruh hali projenin evresi ve son işinin aşamasından: `working` + rol aşaması → `agentWorking`, `verify`/`merge` → `bridgeWorking`, `awaitingDecision`, `failed` → `stuck` (takılan iş köprününse `activeRole` null), `stopped`/`merged`/işi olmayan → `idle`. `focusProjectId`: arşivlenmişler sayılmaz, etkinlik `lastEventAt ?? createdAt`, eşitlikte küçük kimlik.
+- `lastActivity`: `TeamLastActivity` (`team_project.dart`) ve `team_decoding.dart`'ta toleranslı çözümleme: yok, `null` ya da bozuk değer `null` olur (eski köprü ve liste düşmez). Sağlık/`activeProjectLimit` çözümü bu görevde yok (Görev 4/6).
+- `MemberState` yeniden biçimlendi: `done, working, queued, stuck, awaitingYou`. `rejected` → `done`, `waitingGate` → `awaitingYou`, `failed`/`cancelled` → `stuck`, iş yok ve `queued` → `queued`. `lastJobOfStage` (eski `_lastJob`) `team_board.dart`'tan açıldı. Sunum yalnız derlensin diye uyarlandı (`awaitingYou` K3'teki gibi tamam simgesi); Görev 5 bu widget'ı yeniden yazar.
+- Değiştirilen test (silinen yok): `team_board_test` durum adları ve iki beklenti (kapıda bekleyen `awaitingYou`, reddedilen `done`); `project_detail_screen_test` "reddedilen kapı" testi artık "reddedildi" etiketini beklemez (`findsNothing`), çünkü reddedilen rol `done` sayılıyor. `teamMemberRejected` l10n anahtarı kullanılmaz kaldı; Görev 3/5 temizler.
 
 ## Ekranlar: D çerçevelerinden farklar
 | Çerçeve | Fark | Neden |

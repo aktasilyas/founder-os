@@ -58,6 +58,69 @@ void main() {
       expect(p.archivedAt, isNull);
     });
 
+    group('lastActivity', () {
+      Map<String, Object?> withActivity(Object? value) => {
+        ...projectSummaryJson(),
+        'lastActivity': value,
+      };
+
+      test('dolu gelirse çözülür', () {
+        final p = decodeProject(
+          withActivity({
+            'agent': 'gelistirici',
+            'type': 'tool',
+            'text': 'Write: lib/a.dart',
+            'ts': '2026-11-25T15:03:00+00:00',
+            'stage': 'develop',
+          }),
+        );
+        final a = p.lastActivity!;
+        expect(a.agent, 'gelistirici');
+        expect(a.type, TeamEventType.tool);
+        expect(a.text, 'Write: lib/a.dart');
+        expect(a.ts, DateTime.utc(2026, 11, 25, 15, 3));
+        expect(a.stage, TeamStage.develop);
+      });
+
+      test('null, yok ve bozuk değer null olur (eski köprüler)', () {
+        expect(decodeProject(withActivity(null)).lastActivity, isNull);
+        expect(decodeProject(projectSummaryJson()).lastActivity, isNull);
+        expect(decodeProject(withActivity('x')).lastActivity, isNull);
+        expect(
+          decodeProject(withActivity({'agent': 'sef'})).lastActivity,
+          isNull,
+        );
+      });
+
+      test('bilinmeyen tür ve aşama unknown olur', () {
+        final p = decodeProject(
+          withActivity({
+            'agent': 'sef',
+            'type': 'x',
+            'text': '',
+            'ts': '2026-11-25T15:03:00+00:00',
+            'stage': 'y',
+          }),
+        );
+        expect(p.lastActivity!.type, TeamEventType.unknown);
+        expect(p.lastActivity!.stage, TeamStage.unknown);
+        expect(p.lastActivity!.text, '');
+      });
+
+      test('liste öğesinde de çözülür', () {
+        final list = decodeProjectList([
+          withActivity({
+            'agent': 'sef',
+            'type': 'tool',
+            'text': 'Read: a',
+            'ts': '2026-11-25T15:03:00+00:00',
+            'stage': 'scope',
+          }),
+        ]);
+        expect(list.single.lastActivity?.text, 'Read: a');
+      });
+    });
+
     test('archivedAt dolu gelirse çözülür', () {
       final p = decodeProject(
         projectDetailJson(
