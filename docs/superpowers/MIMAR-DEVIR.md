@@ -94,3 +94,10 @@ Dilim üç kısa plana bölündü: K1 köprü çekirdeği, K2 takım ve aşamala
 - K4 planı: `docs/superpowers/plans/2026-11-25-k4-yeniden-tasarim-ve-ofis.md` (7 görev). Komut İlyas'a verildi; Code yeni oturumda başlamalı.
 - Genel kontrol (K2b ve K3 raporlarının Plandan sapmalar, Sorunlar, Ertelenen, Mimara sorular bölümleri okundu; kod incelenmedi): K2b'nin `SaveWipAsync` sorusu → evet, dalda kalsın (K4 Görev 1); K3 ertelenenleri (liste yenilenmesi, `rule` kodu) K4 Görev 1 ve 4'te; K3'ün eklediği metinler D-EKRANLAR ile yeniden tanımlandı. Yeni açık konular A34-A37.
 - Sıradaki: K4 raporunu izle (golden farkları, çevrilemeyen olay metinleri). Sonra: fikir havuzunu projelere bağlama (A37), köprüyü Windows servisi yapma, tasarımcı ajan.
+
+## Durum (25 Kasım, 21:55): şirket süreci tasarımı yazıldı, onay bekliyor
+
+- İlyas K4 komutunu yeni Code oturumuna verdi. Geliştiricinin "bekliyor" pozuna telefonda görünce karar verecek.
+- İlyas'ın sorusu: "sana ihtiyacım olmadan bütün süreci yönetebilecek miyim?" Yanıt: henüz hayır; eksikler özellik döngüsü, mimar ajan, tasarım girdisi/tasarımcı, düzeltme döngüsü, yayın. İlyas sırayı onayladı (önce özellik döngüsü + mimar, sonra tasarım) ve şunları istedi: rollerin modelleri belirlensin (gereksiz token olmasın), süreç bir şirketteki gibi otursun, eksikler büyük ölçüde kapansın; hedef "Founder OS baştan sona her şeyi yapabiliyor" diyebilmek.
+- Tasarım: `docs/superpowers/specs/2026-11-25-sirket-sureci-design.md` (roller, süreç, kalite eşiği, modeller ve token önlemleri, kapılar, K5-K7 dilimleri, "bitti" denemesi). **İlyas henüz onaylamadı.** Onaydan önce K5 planı yazılmaz.
+- Sıradaki: onay → K5 planı (K4 bitmeden Code'a verilmez; ikisi de köprüye ve mobil koda dokunuyor).

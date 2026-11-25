@@ -1,0 +1,116 @@
+# Founder OS şirket süreci: tasarım
+
+Durum: taslak, İlyas'ın onayını bekliyor (25 Kasım 2026). `2026-11-25-ajan-takimi-ilk-dilim-design.md` üzerine kurulur; oradaki kararlar (köprü, ayrı koşular, insan kapıları, yalıtım) geçerlidir.
+
+## Neden
+
+İlk dilim tek bir özelliği fikirden birleştirmeye götürüyor ve orada duruyor. İlyas'ın istediği, mimarla (sohbetteki Claude) konuşmaya gerek kalmadan profesyonel bir uygulamanın bütün sürecini telefondan yönetmek: bir şirketteki gibi roller, sıra, kalite eşikleri ve karar noktaları belli olmalı; gereksiz token harcanmamalı.
+
+## "Bitti" ne demek
+
+Aşağıdaki deneme, sohbetteki mimara hiç başvurulmadan geçtiğinde Founder OS "bir uygulamayı baştan sona yürütebiliyor" sayılır:
+
+1. İlyas telefondan bir fikir, bir tasarım yönü ve en az bir örnek görsel verir.
+2. Ekip araştırır, kapsamı yazar, yol haritasını (en az 5 özellik) ve tasarım yönünü çıkarır; İlyas onaylar ya da düzeltme ister.
+3. Özellikler sırayla yazılır, doğrulanır, incelenir; her biri İlyas'ın onayıyla birleşir. En az bir özellikte İlyas "düzelt" der ve düzeltilmiş hâli gelir.
+4. Yol haritası bitince sürüm adayı çıkar: kurulabilir APK, sürüm notu, mağaza metinleri taslağı.
+5. Bütün süreçte İlyas bilgisayara dokunmaz; harcanan token proje başına telefonda görünür.
+
+Mağazaya yükleme, sosyal medya ve video bu tanımın dışında, sonraki adımdır.
+
+## Roller
+
+| Rol | Bir şirketteki karşılığı | Ne üretir | Araçlar |
+|---|---|---|---|
+| Araştırmacı | pazar araştırması | `cikti/arastirma.md` | okuma, web |
+| Şef | ürün yöneticisi | `cikti/kapsam.md`: ne yapılacak, ne yapılmayacak, kime | okuma, web |
+| Mimar (yeni) | teknik lider | `cikti/mimari.md` (teknik kararlar), `cikti/yol-haritasi.md` (sıralı özellik listesi), her özellik için `cikti/ozellikler/<n>-<ad>.md` (görev tanımı, kabul ölçütleri, dokunulacak yerler) | okuma |
+| Tasarımcı (yeni, K6) | ürün tasarımcısı | `cikti/tasarim.md` (yön: renk, yazı, bileşenler), özellik başına ekran tarifi; denenirse Figma çerçeveleri | okuma, web; Figma yalnız bu rolde ve denendikten sonra |
+| Geliştirici | yazılımcı | kod ve testler, `cikti/gelistirme.md` | okuma, yazma, `flutter`/`dart` |
+| İnceleyici | kod inceleme | `cikti/inceleme.md` | okuma |
+| Köprü (ajan değil) | CI ve sürüm yönetimi | doğrulama raporu, git işlemleri, birleştirme, sürüm derlemesi | — |
+| İlyas | kurucu | kararlar | telefon |
+
+Şef "ne"yi, mimar "nasıl ve hangi sırayla"yı, tasarımcı "nasıl görünecek"i yazar. Hiçbir rol başkasının belgesini değiştirmez; itirazını kendi çıktısına yazar.
+
+## Süreç
+
+**1. Keşif.** Araştırma → kapsam → **kapı: kapsam (go / no-go / düzelt)**. Bugünkü hâliyle aynı, "düzelt" eklenir.
+
+**2. Kuruluş.** Mimar mimariyi ve yol haritasını yazar; tasarımcı (K6'dan sonra) İlyas'ın verdiği yön ve örneklerden tasarım yönünü çıkarır → **kapı: plan (onayla / düzelt)**. Telefonda yol haritası özellik listesi olarak, tasarım yönü belge olarak görünür. Tek kapıdır; ikisi birlikte onaylanır.
+
+**3. Yapım döngüsü**, yol haritasındaki her özellik için:
+
+1. Mimar özelliğin görev tanımını yazar (önceki özelliklerin inceleme bulgularını ve kodun güncel hâlini okuyarak).
+2. Arayüzü olan özellikte tasarımcı ekran tarifini yazar (K6).
+3. Geliştirici yazar.
+4. Köprü doğrular (analiz, test). Kırmızıysa geliştirici hata çıktısıyla bir kez daha çalışır; yine kırmızıysa iş takılır ve İlyas'a gelir.
+5. İnceleyici inceler. "Düzeltme gerekli" derse geliştirici bulgularla bir kez daha çalışır, köprü yeniden doğrular, inceleyici yeniden bakar; ikinci kez "düzeltme gerekli" çıkarsa olduğu gibi İlyas'a gelir.
+6. **Kapı: birleştirme (birleştir / düzelt / durdur).**
+7. Birleşince mimar yol haritasını günceller ve sıradaki özelliğe geçer.
+
+**4. Sürüm.** Yol haritası bitince köprü sürüm derlemesini alır, mimar sürüm notunu ve bilinen eksikleri yazar, şef mağaza metinleri taslağını yazar → **kapı: sürüm**.
+
+**Her kapıda "düzelt":** İlyas bir not yazar; aynı aşama o notla yeniden koşar. Proje durmaz. "Durdur" ayrı ve açık bir seçenektir.
+
+**İlyas araya girebilir:** telefondan yol haritasına istek ekler ("şunu da ekle", "şunu çıkar", "önce şunu yap"). İstek mimarın sıradaki koşusunda işlenir ve yol haritası değişikliği olarak İlyas'a gösterilir; koşan iş kesilmez.
+
+## Kalite eşiği (her özellik için)
+
+Bir özellik ancak şunların hepsi doğruysa birleştirme kapısına gelir: analiz temiz, testler yeşil, her kabul ölçütü için en az bir test, inceleyici hükmü "birleştirilebilir" (ya da iki düzeltme turundan sonra İlyas'ın bilgisine sunulmuş). Geliştirici test kapatamaz; köprü kapatılmış testi doğrulamada yakalar.
+
+## Hafıza
+
+Ajanlar koşular arasında bir şey hatırlamaz; bağlam projedeki belgelerle taşınır. Mimar `cikti/kararlar.md` dosyasını tutar: verilen her teknik karar, İlyas'ın her düzeltme notu ve nedeni. Her rol kendi koşusunun başında yalnız kendisine gereken belgeleri okur (aşağıdaki tablo); bütün geçmiş hiçbir koşuya verilmez.
+
+## Modeller ve token
+
+İlke: pahalı model yalnız az sayıda, etkisi büyük kararda; hacimli iş orta modelde; hiçbir koşu gereğinden fazla belge okumaz.
+
+| Rol | Model | Neden | Koşu başına okur |
+|---|---|---|---|
+| Araştırmacı | orta (`sonnet`) | çok sayfa okur, hacim büyük; yargı şefte | fikir |
+| Şef | orta (`sonnet`) | tek belge, sınırlı girdi | fikir, araştırma |
+| Mimar | en güçlü (`opus`) | az sayıda koşu; yanlış plan her özelliğe yayılır | kapsam, mimari, yol haritası, kararlar, son inceleme bulguları |
+| Tasarımcı | orta (`sonnet`) | tarif ve yön; görsel üretim ayrı ücretli | kapsam, tasarım yönü, özelliğin görev tanımı |
+| Geliştirici | orta (`sonnet`); aynı özellikte ikinci düzeltme turunda en güçlü | hacmin çoğu burada; zorlandığında yükseltmek her zaman güçlü modelden ucuz | görev tanımı, ekran tarifi, mimari |
+| İnceleyici | en güçlü (`opus`) | bağımsız göz; girdi küçük (fark ve görev tanımı) | görev tanımı, fark, geliştirme özeti |
+
+Model adları Claude Code'un takma adlarıdır; hangilerinin İlyas'ın planında ve makinesinde çalıştığı K5'in ilk görevinde denenir. Model, rol başına köprü ayarıdır; İlyas telefondan değiştirmez, mimar (sohbet) ölçüme bakarak ayarlar.
+
+Ek önlemler:
+
+- **Ölçüm:** koşunun sonuç satırındaki token ve süre bilgisi işe yazılır; telefonda proje başına ve rol başına toplam görünür. Ölçmeden kısılmaz.
+- **Küçük özellik:** mimar her özelliği tek geliştirici koşusuna sığacak kadar dar yazar; koşu süre sınırına takılan özellik bölünür.
+- **Sınırlı tur:** doğrulama düzeltmesi 1, inceleme düzeltmesi 2 tur; sonrası İlyas'a gelir. Sonsuz döngü yok.
+- **Araştırma bütçesi:** araştırmacı en çok 12 kaynak açar.
+- **Tek koşu:** aynı anda bir ajan çalışır (abonelik sınırı). Paralel koşu ölçüm sonuçlarına göre ayrıca değerlendirilir.
+
+## İnsan kapıları
+
+Kapsam, plan, her özelliğin birleştirmesi, sürüm; ayrıca her dış yayın ve harcama (ilk tasarımdaki liste). Birleştirme kapısı her özellikte sorulur. "Testler yeşil ve inceleyici olumluysa kendiliğinden birleştir" seçeneği bilerek yok: ilk tam uygulama bitip ölçüm görülmeden otomatik birleştirme açılmaz.
+
+## Değerlendirilen yollar
+
+1. **Sabit süreç, köprü yönetir (seçilen).** Aşama sırası ve döngüler köprüde kodlanmış kuraldır; ajanlar yalnız kendi belgelerini yazar. Öngörülebilir, sınanabilir, ucuz. Bedeli: süreci değiştirmek kod değişikliği ister.
+2. **Yönetici ajan.** Güçlü bir model her adımda kimin ne yapacağına karar verir. Esnek; ama her adımda pahalı bir koşu, sırayı atlama riski ve sınanamayan davranış. İlyas'ın "sistem beni zorlasın" ilkesine ters.
+3. **Hazır çok ajanlı çatı.** Hızlı başlar; ama kapılar, olay kaydı ve telefon akışı yeniden yazılır, köprünün yalıtım ve izin modeli kaybolur.
+
+## Dilimler
+
+| Dilim | İçerik | Bitince |
+|---|---|---|
+| K4 (sürüyor) | yeniden tasarım, ofis | ekranlar ve ofis telefonda |
+| K5 | mimar rolü, yol haritası, özellik döngüsü, düzeltme turları, "düzelt" kapı seçeneği, rol başına model, token ölçümü | çok özellikli bir uygulama baştan sona yürür |
+| K6 | proje açarken tasarım yönü ve örnek görsel, tasarımcı rolü, ekran tarifleri, Figma denemesi | tasarım İlyas'ın yönüyle çıkar |
+| K7 | sürüm aşaması, fikir havuzunun projelere bağlanması, eski akışın kaldırılması, köprünün Windows servisi olması | "bitti" denemesi yapılır |
+| sonra | mağaza yükleme, sosyal medya, video, bulut | — |
+
+Her dilim kendi kısa planıyla, önce uçtan uca ince hâliyle yazılır. "Bitti" denemesi K7'nin son görevidir; geçmeden "baştan sona yürütebiliyor" denmez.
+
+## Açık
+
+- Model takma adlarının ve rol başına model seçmenin abonelikle çalıştığı denenmedi.
+- Figma'nın ekransız koşuda, yalnız tasarımcı rolüne açılarak çalışıp çalışmadığı denenmedi; çalışmazsa tasarımcı yalnız yazılı ekran tarifi üretir.
+- Mimar ajanın yazdığı görev tanımlarının kalitesi ilk gerçek projede görülecek; zayıfsa rol dosyası düzeltilir.
+- Uzun süren projede abonelik sınırı davranışı (günde kaç özellik) ölçülmedi.
