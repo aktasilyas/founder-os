@@ -86,8 +86,8 @@ report "§11.5 hata: print(" filtered "debugPrint" -rn "print(" lib
 # §11.6 boş catch yok
 report "§11.6 hata: boş catch" grep -rnP "catch\s*\([^)]*\)\s*\{\s*\}" lib
 
-# §14.1 ağ: ana manifestte INTERNET izni yok
-report "§14.1 ağ: ana manifestte INTERNET izni" grep -n "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml
+# §15.1 ağ: adres koda yazılmaz (l10n hariç; yorum satırları hariç)
+report "§15.1 ağ: kodda sabit adres" filtered '^lib/l10n/|^[^:]+:\d+:\s*//' -rnE "https?://" lib --include=*.dart
 
 if [ "$found" -ne 0 ]; then
   echo "Denetim: BULGU VAR" >&2

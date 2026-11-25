@@ -1,0 +1,318 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:founder_os/data/team/sse_parser.dart';
+import 'package:founder_os/domain/team/bridge_settings.dart';
+import 'package:founder_os/domain/team/team_decoding.dart';
+import 'package:founder_os/domain/team/team_errors.dart';
+import 'package:founder_os/domain/team/team_event.dart';
+import 'package:founder_os/domain/team/team_gateway.dart';
+import 'package:founder_os/domain/team/team_project.dart';
+import 'package:http/http.dart' as http;
+
+/// [TeamGateway]'in köprüye HTTP ve SSE ile konuşan gerçeklemesi.
+///
+/// Adres ve belirteç her istekte [BridgeSettingsStore]'dan okunur; belirteç
+/// yalnız `Authorization` başlığına yazılır, hata ve günlüğe girmez. Yalnız
+/// okuma istekleri ve akış kendiliğinden yeniden bağlanır; karar, yeniden
+/// deneme, iptal, arşivleme ve sınır aşma isteği asla yinelenmez.
+class HttpTeamGateway implements TeamGateway {
+  HttpTeamGateway(
+    this._client,
+    this._store, {
+    this.timeout = const Duration(seconds: 15),
+    this.backoff = const [
+      Duration(seconds: 2),
+      Duration(seconds: 4),
+      Duration(seconds: 8),
+      Duration(seconds: 15),
+    ],
+    Future<void> Function(Duration)? sleep,
+  }) : _sleep = sleep ?? Future<void>.delayed;
+
+  final http.Client _client;
+  final BridgeSettingsStore _store;
+  final Duration timeout;
+
+  /// Akış yeniden bağlanma aralıkları; sonuncusu sonsuza dek yinelenir.
+  final List<Duration> backoff;
+  final Future<void> Function(Duration) _sleep;
+
+  static const _json = {'Content-Type': 'application/json; charset=utf-8'};
+
+  @override
+  Future<List<TeamProjectSummary>> listProjects() async {
+    final body = await _call('GET', '/api/projects');
+    return _decode(() => decodeProjectList(jsonDecode(body)));
+  }
+
+  @override
+  Future<TeamProject> getProject(String id) async {
+    final body = await _call('GET', '/api/projects/${Uri.encodeComponent(id)}');
+    return _decode(() => decodeProject(_object(body)));
+  }
+
+  @override
+  Future<TeamProject> createProject({
+    required String id,
+    required String name,
+    required String idea,
+    String? overrideReason,
+  }) async {
+    final body = await _call(
+      'POST',
+      '/api/projects',
+      body: {
+        'id': id,
+        'name': name,
+        'idea': idea,
+        'overrideReason': ?overrideReason,
+      },
+    );
+    return _decode(() => decodeProject(_object(body)));
+  }
+
+  @override
+  Future<void> decide(String jobId, {required bool approve, String? note}) =>
+      _call(
+        'POST',
+        '/api/jobs/${Uri.encodeComponent(jobId)}/decision',
+        body: {'approve': approve, 'note': ?note},
+      );
+
+  @override
+  Future<void> retry(String jobId) =>
+      _call('POST', '/api/jobs/${Uri.encodeComponent(jobId)}/retry');
+
+  @override
+  Future<void> cancel(String jobId) =>
+      _call('POST', '/api/jobs/${Uri.encodeComponent(jobId)}/cancel');
+
+  @override
+  Future<void> archiveProject(String id) =>
+      _call('DELETE', '/api/projects/${Uri.encodeComponent(id)}');
+
+  @override
+  Future<bool> health() async {
+    final address = await _store.readAddress();
+    if (address == null) return false;
+    try {
+      final response = await _client
+          .get(Uri.parse('$address/api/health'))
+          .timeout(timeout);
+      return response.statusCode == 200;
+    } on Object {
+      return false;
+    }
+  }
+
+  @override
+  Future<String> pair(String baseUrl, String code) async {
+    final address = normalizeBaseUrl(baseUrl);
+    if (address == null) throw const TeamException(NotConfigured());
+    final body = await _send(
+      http.Request('POST', Uri.parse('$address/api/pair'))
+        ..headers.addAll(_json)
+        ..body = jsonEncode({'code': code}),
+    );
+    return _decode(() {
+      final token = _object(body)['token'];
+      if (token is! String || token.isEmpty) {
+        throw const FormatException('Belirteç yok.');
+      }
+      return token;
+    });
+  }
+
+  Future<String> _call(
+    String method,
+    String path, {
+    Map<String, Object?>? body,
+  }) async {
+    final settings = await _store.read();
+    if (settings == null) throw const TeamException(NotConfigured());
+    final request = http.Request(method, Uri.parse('${settings.baseUrl}$path'))
+      ..headers['Authorization'] = 'Bearer ${settings.token}';
+    if (body != null) {
+      request.headers.addAll(_json);
+      request.body = jsonEncode(body);
+    }
+    return _send(request);
+  }
+
+  Future<String> _send(http.Request request) async {
+    final http.Response response;
+    try {
+      response = await http.Response.fromStream(
+        await _client.send(request).timeout(timeout),
+      ).timeout(timeout);
+    } on TeamException {
+      rethrow;
+    } on Object {
+      throw const TeamException(Unreachable());
+    }
+    final code = response.statusCode;
+    if (code >= 200 && code < 300) return utf8.decode(response.bodyBytes);
+    throw TeamException(_failure(code, response.bodyBytes));
+  }
+
+  TeamFailure _failure(int code, List<int> bodyBytes) {
+    if (code == 401) return const Unauthorized();
+    if (code == 400 || code == 404 || code == 409 || code == 403) {
+      final parsed = _tryParse(bodyBytes);
+      if (code == 403 && parsed == null) return Unexpected('$code');
+      return Rejected(
+        parsed?['error'] is String ? parsed!['error'] as String : '$code',
+        rule: parsed?['rule'] is String ? parsed!['rule'] as String : null,
+        activeNames: [
+          if (parsed?['active'] case final List<Object?> active)
+            for (final item in active)
+              if (item is Map<String, Object?> && item['name'] is String)
+                item['name'] as String,
+        ],
+      );
+    }
+    return Unexpected('$code');
+  }
+
+  Map<String, Object?>? _tryParse(List<int> bytes) {
+    try {
+      final decoded = jsonDecode(utf8.decode(bytes));
+      return decoded is Map<String, Object?> ? decoded : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Map<String, Object?> _object(String body) {
+    final decoded = jsonDecode(body);
+    if (decoded is! Map<String, Object?>) {
+      throw const FormatException('Nesne bekleniyordu.');
+    }
+    return decoded;
+  }
+
+  T _decode<T>(T Function() decode) {
+    try {
+      return decode();
+    } on FormatException {
+      throw const TeamException(Unexpected('format'));
+    }
+  }
+
+  @override
+  Stream<TeamEvent> projectEvents(String projectId, {int afterGlobalId = 0}) {
+    var cancelled = false;
+    var last = afterGlobalId;
+    StreamSubscription<SseMessage>? current;
+    Completer<void>? connection;
+    late final StreamController<TeamEvent> controller;
+
+    void fail(TeamFailure failure) {
+      if (!controller.isClosed) controller.addError(TeamException(failure));
+    }
+
+    Future<void> run() async {
+      var attempt = 0;
+      while (!cancelled) {
+        final settings = await _store.read();
+        if (cancelled) return;
+        if (settings == null) {
+          fail(const NotConfigured());
+          break;
+        }
+        var delivered = false;
+        try {
+          final request = http.Request(
+            'GET',
+            Uri.parse(
+              '${settings.baseUrl}/api/projects/'
+              '${Uri.encodeComponent(projectId)}/events',
+            ),
+          );
+          request.headers['Authorization'] = 'Bearer ${settings.token}';
+          request.headers['Accept'] = 'text/event-stream';
+          if (last > 0) request.headers['Last-Event-ID'] = '$last';
+          final response = await _client.send(request).timeout(timeout);
+          if (cancelled) {
+            unawaited(response.stream.listen((_) {}).cancel());
+            return;
+          }
+          if (response.statusCode == 401) {
+            unawaited(response.stream.listen((_) {}).cancel());
+            fail(const Unauthorized());
+            break;
+          }
+          if (response.statusCode != 200) {
+            unawaited(response.stream.listen((_) {}).cancel());
+            fail(Unexpected('${response.statusCode}'));
+          } else {
+            final done = connection = Completer<void>();
+            // Ping 15 sn'de bir gelir; çok daha uzun sessizlik kopuk bağlantıdır.
+            final messages = parseSse(
+              response.stream.timeout(
+                timeout * 3,
+                onTimeout: (sink) {
+                  sink.addError(TimeoutException('akış sustu'));
+                  sink.close();
+                },
+              ),
+            );
+            current = messages.listen(
+              (message) {
+                final event = _event(message);
+                if (event == null || event.globalId <= last) return;
+                last = event.globalId;
+                delivered = true;
+                if (!controller.isClosed) controller.add(event);
+              },
+              onError: (Object _) {
+                fail(const Unreachable());
+                if (!done.isCompleted) done.complete();
+              },
+              onDone: () {
+                if (!done.isCompleted) done.complete();
+              },
+              cancelOnError: true,
+            );
+            await done.future;
+            current = null;
+            connection = null;
+          }
+        } on Object {
+          if (cancelled) return;
+          fail(const Unreachable());
+        }
+        if (cancelled) return;
+        if (delivered) attempt = 0;
+        final wait = backoff.isEmpty
+            ? Duration.zero
+            : backoff[attempt < backoff.length ? attempt : backoff.length - 1];
+        attempt++;
+        await _sleep(wait);
+      }
+      if (!controller.isClosed) await controller.close();
+    }
+
+    controller = StreamController<TeamEvent>(
+      onListen: () => unawaited(run()),
+      onCancel: () {
+        cancelled = true;
+        current?.cancel();
+        final waiting = connection;
+        if (waiting != null && !waiting.isCompleted) waiting.complete();
+      },
+    );
+    return controller.stream;
+  }
+
+  TeamEvent? _event(SseMessage message) {
+    try {
+      final data = jsonDecode(message.data);
+      if (data is! Map<String, Object?>) return null;
+      return decodeEvent(data);
+    } on FormatException {
+      return null;
+    }
+  }
+}

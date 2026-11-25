@@ -1,0 +1,487 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/data/team/http_team_gateway.dart';
+import 'package:founder_os/domain/team/bridge_settings.dart';
+import 'package:founder_os/domain/team/team_errors.dart';
+import 'package:founder_os/domain/team/team_job.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+import '../../support/team_fixture.dart';
+
+class _MemoryStore implements BridgeSettingsStore {
+  _MemoryStore([this.settings]);
+  BridgeSettings? settings;
+  String? address;
+
+  @override
+  Future<BridgeSettings?> read() async => settings;
+  @override
+  Future<String?> readAddress() async => address ?? settings?.baseUrl;
+  @override
+  Future<void> saveAddress(String baseUrl) async {}
+  @override
+  Future<void> saveToken(String token) async {}
+  @override
+  Future<void> clearToken() async {}
+}
+
+const _base = 'http://bridge.test:5080';
+const _settings = BridgeSettings(baseUrl: _base, token: 'sir');
+
+String _sse(int id, {String text = 'olay'}) =>
+    'id: $id\nevent: status\ndata: ${jsonEncode(eventJson(globalId: id, seq: id, text: text))}\n\n';
+
+http.StreamedResponse _stream(Stream<List<int>> body, {int status = 200}) =>
+    http.StreamedResponse(
+      body,
+      status,
+      headers: {'content-type': 'text/event-stream'},
+    );
+
+void main() {
+  late List<http.BaseRequest> requests;
+  late List<String> bodies;
+
+  HttpTeamGateway build(
+    Future<http.Response> Function(http.Request) handler, {
+    BridgeSettings? settings = _settings,
+  }) {
+    requests = [];
+    bodies = [];
+    return HttpTeamGateway(
+      MockClient((r) async {
+        requests.add(r);
+        bodies.add(r.body);
+        return handler(r);
+      }),
+      _MemoryStore(settings),
+      sleep: (_) async {},
+    );
+  }
+
+  http.Response json(Object? body, [int status = 200]) => http.Response(
+    jsonEncode(body),
+    status,
+    headers: {'content-type': 'application/json; charset=utf-8'},
+  );
+
+  Future<TeamFailure> failureOf(Future<Object?> Function() call) async {
+    try {
+      await call();
+    } on TeamException catch (e) {
+      return e.failure;
+    }
+    fail('TeamException bekleniyordu');
+  }
+
+  group('istekler', () {
+    test('listProjects: GET /api/projects, Bearer başlığı', () async {
+      final g = build((_) async => json([projectSummaryJson()]));
+      final list = await g.listProjects();
+      expect(list.single.id, 'not-defteri');
+      expect(requests.single.method, 'GET');
+      expect(requests.single.url.toString(), '$_base/api/projects');
+      expect(requests.single.headers['Authorization'], 'Bearer sir');
+    });
+
+    test('getProject: GET /api/projects/{id}', () async {
+      final g = build((_) async => json(projectDetailJson()));
+      final p = await g.getProject('not-defteri');
+      expect(p.jobs, hasLength(2));
+      expect(requests.single.url.path, '/api/projects/not-defteri');
+    });
+
+    test(
+      'createProject: POST gövdesi; overrideReason yoksa alan gitmez',
+      () async {
+        final g = build((_) async => json(projectDetailJson(), 201));
+        await g.createProject(id: 'x-1', name: 'Ad', idea: 'Fikir');
+        expect(requests.single.method, 'POST');
+        expect(requests.single.url.path, '/api/projects');
+        expect(requests.single.headers['Authorization'], 'Bearer sir');
+        expect(
+          requests.single.headers['Content-Type'],
+          contains('application/json'),
+        );
+        final body = jsonDecode(bodies.single) as Map<String, Object?>;
+        expect(body, {'id': 'x-1', 'name': 'Ad', 'idea': 'Fikir'});
+        expect(body.containsKey('overrideReason'), isFalse);
+      },
+    );
+
+    test('createProject: overrideReason verilirse gider', () async {
+      final g = build((_) async => json(projectDetailJson(), 201));
+      await g.createProject(
+        id: 'x-1',
+        name: 'Ad',
+        idea: 'Fikir',
+        overrideReason: 'acil',
+      );
+      final body = jsonDecode(bodies.single) as Map<String, Object?>;
+      expect(body['overrideReason'], 'acil');
+    });
+
+    test('decide: onay notsuz, ret notlu', () async {
+      final g = build((_) async => json({}));
+      await g.decide('j1', approve: true);
+      await g.decide('j1', approve: false, note: 'olmaz');
+      expect(requests[0].method, 'POST');
+      expect(requests[0].url.path, '/api/jobs/j1/decision');
+      expect(jsonDecode(bodies[0]), {'approve': true});
+      expect(jsonDecode(bodies[1]), {'approve': false, 'note': 'olmaz'});
+    });
+
+    test('retry ve cancel', () async {
+      final g = build((_) async => json({}, 201));
+      await g.retry('j1');
+      await g.cancel('j2');
+      expect(requests[0].method, 'POST');
+      expect(requests[0].url.path, '/api/jobs/j1/retry');
+      expect(requests[1].method, 'POST');
+      expect(requests[1].url.path, '/api/jobs/j2/cancel');
+    });
+
+    test('archiveProject: DELETE, 204', () async {
+      final g = build((_) async => http.Response('', 204));
+      await g.archiveProject('p1');
+      expect(requests.single.method, 'DELETE');
+      expect(requests.single.url.path, '/api/projects/p1');
+    });
+
+    test('health: belirteçsiz GET /api/health; ulaşılamazsa false', () async {
+      final g = build((_) async => json({'status': 'ok'}));
+      expect(await g.health(), isTrue);
+      expect(requests.single.url.path, '/api/health');
+      expect(requests.single.headers.containsKey('Authorization'), isFalse);
+      final down = build((_) async => throw const SocketException('x'));
+      expect(await down.health(), isFalse);
+      final noAddress = build((_) async => json({}), settings: null);
+      expect(await noAddress.health(), isFalse);
+    });
+
+    test(
+      'pair: verilen adrese, Authorization olmadan, belirteci döner',
+      () async {
+        final g = build((_) async => json({'token': 'yeni'}), settings: null);
+        final token = await g.pair('http://baska.test:9/', '123456');
+        expect(token, 'yeni');
+        expect(requests.single.method, 'POST');
+        expect(requests.single.url.toString(), 'http://baska.test:9/api/pair');
+        expect(requests.single.headers.containsKey('Authorization'), isFalse);
+        expect(jsonDecode(bodies.single), {'code': '123456'});
+      },
+    );
+
+    test('pair: yanlış kod 403 -> Rejected', () async {
+      final g = build(
+        (_) async => json({'error': 'Kod yanlış ya da süresi dolmuş.'}, 403),
+        settings: null,
+      );
+      final f = await failureOf(() => g.pair(_base, '000000'));
+      expect(f, isA<Rejected>());
+      expect((f as Rejected).message, 'Kod yanlış ya da süresi dolmuş.');
+    });
+  });
+
+  group('hata eşlemesi', () {
+    test('ayar yok -> NotConfigured, istek atılmaz', () async {
+      final g = build((_) async => json([]), settings: null);
+      expect(await failureOf(g.listProjects), isA<NotConfigured>());
+      expect(requests, isEmpty);
+    });
+
+    test('SocketException -> Unreachable', () async {
+      final g = build((_) async => throw const SocketException('yok'));
+      expect(await failureOf(g.listProjects), isA<Unreachable>());
+    });
+
+    test('http.ClientException -> Unreachable', () async {
+      final g = build((_) async => throw http.ClientException('koptu'));
+      expect(await failureOf(g.listProjects), isA<Unreachable>());
+    });
+
+    test('zaman aşımı -> Unreachable', () async {
+      requests = [];
+      final g = HttpTeamGateway(
+        MockClient((_) => Completer<http.Response>().future),
+        _MemoryStore(_settings),
+        timeout: const Duration(milliseconds: 20),
+      );
+      expect(await failureOf(g.listProjects), isA<Unreachable>());
+    });
+
+    test('401 -> Unauthorized', () async {
+      final g = build((_) async => json({'error': 'x'}, 401));
+      expect(await failureOf(g.listProjects), isA<Unauthorized>());
+    });
+
+    test('400, 404, 409 -> Rejected(ileti)', () async {
+      for (final code in [400, 404, 409]) {
+        final g = build((_) async => json({'error': 'Hata $code'}, code));
+        final f = await failureOf(g.listProjects);
+        expect(f, isA<Rejected>());
+        expect((f as Rejected).message, 'Hata $code');
+        expect(f.rule, isNull);
+      }
+    });
+
+    test('409 sınır yanıtı: rule ve activeNames', () async {
+      final g = build(
+        (_) async => json({
+          'error': 'En çok 2 aktif proje olabilir.',
+          'rule': 'activeProjects',
+          'active': [
+            {'id': 'a', 'name': 'Birinci'},
+            {'id': 'b', 'name': 'İkinci'},
+          ],
+        }, 409),
+      );
+      final f = await failureOf(
+        () => g.createProject(id: 'c', name: 'C', idea: 'i'),
+      );
+      expect(f, isA<Rejected>());
+      f as Rejected;
+      expect(f.rule, 'activeProjects');
+      expect(f.activeNames, ['Birinci', 'İkinci']);
+    });
+
+    test('gövdesi JSON olmayan 409 yine Rejected', () async {
+      final g = build((_) async => http.Response('düz metin', 409));
+      expect(await failureOf(g.listProjects), isA<Rejected>());
+    });
+
+    test('500 -> Unexpected("500")', () async {
+      final g = build((_) async => http.Response('boom', 500));
+      final f = await failureOf(g.listProjects);
+      expect(f, isA<Unexpected>());
+      expect((f as Unexpected).code, '500');
+    });
+
+    test('başarılı ama bozuk gövde -> Unexpected, belirteç sızmaz', () async {
+      final g = build((_) async => http.Response('{bozuk', 200));
+      final f = await failureOf(g.listProjects);
+      expect(f, isA<Unexpected>());
+      expect(TeamException(f).toString(), isNot(contains('sir')));
+    });
+  });
+
+  group('projectEvents', () {
+    late List<Map<String, String>> headers;
+    late List<StreamController<List<int>>> connections;
+    late List<Duration> sleeps;
+
+    HttpTeamGateway buildStream(
+      StreamController<List<int>> Function(int attempt) connect, {
+      int status = 200,
+      Future<void> Function(Duration)? sleep,
+    }) {
+      headers = [];
+      connections = [];
+      sleeps = [];
+      return HttpTeamGateway(
+        MockClient.streaming((request, _) async {
+          headers.add(request.headers);
+          final c = connect(headers.length);
+          connections.add(c);
+          return _stream(c.stream, status: status);
+        }),
+        _MemoryStore(_settings),
+        backoff: const [Duration(seconds: 2), Duration(seconds: 4)],
+        sleep:
+            sleep ??
+            (d) async {
+              sleeps.add(d);
+            },
+      );
+    }
+
+    List<int> bytes(String s) => utf8.encode(s);
+
+    test(
+      'kopma sonrası Last-Event-ID ile sürer; 5 olay, yinelemesiz',
+      () async {
+        final g = buildStream((attempt) {
+          final c = StreamController<List<int>>();
+          if (attempt == 1) {
+            c.add(bytes(': ping\n\n${_sse(1)}${_sse(2)}'));
+            c.add(bytes(_sse(3)));
+            c.close(); // kopma
+          } else {
+            // Sunucu 3'ü yeniden gönderse bile yinelenmez.
+            c.add(bytes('${_sse(3)}${_sse(4)}'));
+            c.add(bytes(_sse(5)));
+          }
+          return c;
+        });
+        final events = await g.projectEvents('p1').take(5).toList();
+        expect(events.map((e) => e.globalId), [1, 2, 3, 4, 5]);
+        expect(headers, hasLength(2));
+        expect(headers[0].containsKey('Last-Event-ID'), isFalse);
+        expect(headers[1]['Last-Event-ID'], '3');
+        expect(headers[0]['Authorization'], 'Bearer sir');
+        expect(headers[0]['Accept'], 'text/event-stream');
+        expect(sleeps, [const Duration(seconds: 2)]);
+      },
+    );
+
+    test('afterGlobalId ilk bağlantıda Last-Event-ID olur', () async {
+      final g = buildStream((_) {
+        final c = StreamController<List<int>>();
+        c.add(bytes('${_sse(7)}${_sse(8)}'));
+        return c;
+      });
+      final events = await g
+          .projectEvents('p1', afterGlobalId: 7)
+          .take(1)
+          .toList();
+      expect(events.single.globalId, 8);
+      expect(headers.single['Last-Event-ID'], '7');
+    });
+
+    test(
+      'bağlantı hatası yeniden denenir; bekleme aralığı artar, sonda kalır',
+      () async {
+        var attempts = 0;
+        headers = [];
+        sleeps = [];
+        final g = HttpTeamGateway(
+          MockClient.streaming((request, _) async {
+            attempts++;
+            if (attempts <= 4) throw const SocketException('yok');
+            final c = StreamController<List<int>>();
+            c.add(bytes(_sse(1)));
+            return _stream(c.stream);
+          }),
+          _MemoryStore(_settings),
+          backoff: const [Duration(seconds: 2), Duration(seconds: 4)],
+          sleep: (d) async => sleeps.add(d),
+        );
+        final errors = <Object>[];
+        final events = <int>[];
+        final done = Completer<void>();
+        final sub = g.projectEvents('p1').listen((e) {
+          events.add(e.globalId);
+          done.complete();
+        }, onError: errors.add);
+        await done.future;
+        await sub.cancel();
+        expect(sleeps, [
+          const Duration(seconds: 2),
+          const Duration(seconds: 4),
+          const Duration(seconds: 4),
+          const Duration(seconds: 4),
+        ]);
+        expect(events, [1]);
+        expect(errors, hasLength(4));
+        expect(
+          errors.whereType<TeamException>().map((e) => e.failure),
+          everyElement(isA<Unreachable>()),
+        );
+      },
+    );
+
+    test('401: hatayla biter, yeniden denemez', () async {
+      final g = buildStream((_) {
+        final c = StreamController<List<int>>();
+        c.close();
+        return c;
+      }, status: 401);
+      final errors = <Object>[];
+      final done = Completer<void>();
+      g
+          .projectEvents('p1')
+          .listen((_) {}, onError: errors.add, onDone: done.complete);
+      await done.future;
+      expect(headers, hasLength(1));
+      expect(sleeps, isEmpty);
+      expect((errors.single as TeamException).failure, isA<Unauthorized>());
+    });
+
+    test('ayar yok: NotConfigured ile biter', () async {
+      final g = HttpTeamGateway(
+        MockClient.streaming((_, _) async => fail('istek atılmamalı')),
+        _MemoryStore(),
+        sleep: (_) async {},
+      );
+      final errors = <Object>[];
+      final done = Completer<void>();
+      g
+          .projectEvents('p1')
+          .listen((_) {}, onError: errors.add, onDone: done.complete);
+      await done.future;
+      expect((errors.single as TeamException).failure, isA<NotConfigured>());
+    });
+
+    test('iptal bağlantıyı kapatır', () async {
+      late StreamController<List<int>> c;
+      final g = buildStream((_) {
+        c = StreamController<List<int>>();
+        c.add(bytes(_sse(1)));
+        return c;
+      });
+      final first = Completer<void>();
+      final sub = g.projectEvents('p1').listen((_) {
+        if (!first.isCompleted) first.complete();
+      });
+      await first.future;
+      expect(c.hasListener, isTrue);
+      await sub.cancel();
+      await Future<void>.delayed(Duration.zero);
+      expect(c.hasListener, isFalse);
+      expect(headers, hasLength(1));
+    });
+
+    test('bekleme sırasında iptal: yeni istek atılmaz', () async {
+      final release = Completer<void>();
+      final entered = Completer<void>();
+      final g = buildStream(
+        (_) {
+          final c = StreamController<List<int>>();
+          c.close();
+          return c;
+        },
+        sleep: (_) {
+          if (!entered.isCompleted) entered.complete();
+          return release.future;
+        },
+      );
+      final sub = g.projectEvents('p1').listen((_) {});
+      await entered.future;
+      await sub.cancel();
+      release.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(headers, hasLength(1));
+    });
+
+    test('bozuk olay verisi atlanır, akış sürer', () async {
+      final g = buildStream((_) {
+        final c = StreamController<List<int>>();
+        c.add(bytes('id: 1\nevent: status\ndata: {bozuk\n\n${_sse(2)}'));
+        return c;
+      });
+      final events = await g.projectEvents('p1').take(1).toList();
+      expect(events.single.globalId, 2);
+    });
+
+    test(
+      'Türkçe metin çok baytlı karakter sınırında bölünse de çözülür',
+      () async {
+        final all = bytes(_sse(1, text: 'Çiğ Köfte şişmiş'));
+        final g = buildStream((_) {
+          final c = StreamController<List<int>>();
+          for (final b in all) {
+            c.add([b]);
+          }
+          return c;
+        });
+        final events = await g.projectEvents('p1').take(1).toList();
+        expect(events.single.text, 'Çiğ Köfte şişmiş');
+        expect(events.single.stage, TeamStage.research);
+      },
+    );
+  });
+}

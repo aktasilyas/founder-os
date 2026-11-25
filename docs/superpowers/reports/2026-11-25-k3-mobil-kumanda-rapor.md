@@ -4,8 +4,8 @@
 Sürüyor.
 
 ## Kaldığı yer
-- Son biten görev: Görev 1 (köprü ekleri: sınır, eşleştirme, özet alanları).
-- Sıradaki görev: Görev 3 (HTTP geçidi).
+- Son biten görev: Görev 3 (köprü istemcisi ve ayar deposu; commit: bkz. git log, `feat(mobile-data): bridge gateway…`).
+- Sıradaki görev: Görev 4.
 - Yarım kalan iş: yok.
 
 ## Görev notları
@@ -26,6 +26,14 @@ Sürüyor.
 - `recommendationLine` satırı "Öneri: go" biçiminde döner (`**`, madde işareti, baştaki boşluk atılır).
 - `lastEventAt` isteğe bağlı (köprü Görev 1 henüz yok). Olay `type`/`agent`/`globalId` zorunlu; bilinmeyen `type`/`stage` `unknown`.
 
+### Görev 3
+- Kırmızı: `flutter test test/data/team` → `http_team_gateway_test.dart` derlenemedi (`http_team_gateway.dart` yok). Ayrıştırıcı ve depo testleri gerçeklemeden sonra yazıldı (kırmızı kanıtı yok; yeşil). Yeşil: 55 yeni test; tam kapı: biçim, analiz (0), 452 test, `tool/audit.sh` temiz, debug APK; release birleşik manifestinde `INTERNET` ve `usesCleartextTraffic="true"` var.
+- Akış: `projectEvents` bir `StreamController` ile yazıldı (async* değil): bekleme sırasında iptal edilince yeni istek atılmaz, iptal açık bağlantıyı hemen kapatır. Yeniden bağlanma aralığı 2, 4, 8, 15 sn (olay gelince sıfırlanır); `Last-Event-ID` = son verilen `globalId`; küçük ya da eşit `globalId` yinelenmez; bozuk olay verisi atlanır. 45 sn (3 × zaman aşımı) sessizlik kopuk sayılır (ping 15 sn'de bir).
+- **Görev 6 için:** kopma/bağlanamama akışa kapanmadan hata olarak (`TeamException(Unreachable)`) eklenir; yeniden bağlanınca olay gelir. Ekran şeridi için `onError` ile dinleyip hatayı şerit, sonraki olayı şeridi kaldırma işareti sayın (abonelik hatada iptal edilmemeli: `cancelOnError: false`). `401` ve ayar yoksa `Unauthorized`/`NotConfigured` hatasından sonra akış kapanır.
+- `pair` verilen adresi (`normalizeBaseUrl` ile) kullanır, `Authorization` göndermez. `health` belirteçsiz; adres yoksa ya da ulaşılamazsa `false`. `403` (yanlış kod) gövdedeki iletiyle `Rejected`.
+- Belirteç yalnız `Authorization` başlığında; `BridgeSettings.toString` ve `TeamException.toString` belirteç taşımaz.
+- Denetim: §15.1 komutu, `domain/brief/source_url.dart` yorumlarındaki `https://` örnekleri yüzünden yazıldığı gibi temiz çıkmıyordu (Fikirler kodu değiştirilemez); yorum satırları süzüldü (`filtered`).
+
 ## Ekranlar: K3-EKRANLAR'dan farklar
 | Ekran | Fark | Neden |
 |---|---|---|
@@ -33,9 +41,15 @@ Sürüyor.
 ## Paketler
 | Paket | Sürüm | Neden | Lisans | Ağ |
 |---|---|---|---|---|
+| `http` (onay: mobile/AGENTS.md §15.2) | 1.6.0 | köprü istekleri ve SSE | BSD-3-Clause (Dart projesi) | yalnız kullanıcının Ayarlar'da girdiği köprü adresi |
+| `flutter_secure_storage` (onay: mobile/AGENTS.md §15.2) | 11.2.0 | köprü belirteci ve adresi | BSD-3-Clause | yok (yerel Keystore) |
 
 ## Plandan sapmalar
 - Görev 1, Görev 2'den sonra yapıldı (K2b'nin gerçek koşusu sürerken köprü çalışıyordu).
+
+- Görev 3: `BridgeSettingsStore` arayüzü, `BridgeSettings` ve `normalizeBaseUrl` `lib/domain/team/bridge_settings.dart` içinde (sunum katmanı `data/`'yı içe aktaramaz); güvenli depo gerçeklemesi `lib/data/team/bridge_settings_store.dart` (`SecureBridgeSettingsStore`). Arayüze `Future<String?> readAddress()` eklendi (belirteç yokken eşleştirme ve `health` için adres).
+- Görev 3: Provider'lar (`teamGatewayProvider`, `bridgeSettingsStoreProvider`) `lib/presentation/team/team_providers.dart` içinde; `bootstrap.dart` bağlar.
+- Görev 3: §15.1 denetimi yorum satırlarını süzer (bkz. Görev 3 notu).
 
 ## Sorunlar
 Yok.
