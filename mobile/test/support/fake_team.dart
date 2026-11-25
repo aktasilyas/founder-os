@@ -55,6 +55,19 @@ class FakeTeamGateway implements TeamGateway {
   /// Sıradaki `createProject` çağrıları bunlarla sırayla başarısız olur.
   final List<TeamFailure> createFailures = [];
 
+  /// `/api/health` yanıtındaki `activeProjectLimit`; null eski köprüdür.
+  int? activeLimit = 2;
+  int limitCalls = 0;
+
+  @override
+  Future<int?> activeProjectLimit() async {
+    limitCalls++;
+    return activeLimit;
+  }
+
+  /// Doluysa `createProject` bu tamamlanana dek bekler.
+  Completer<void>? createGate;
+
   @override
   Future<bool> health() async {
     if (healthFailure case final f?) throw TeamException(f);
@@ -99,6 +112,7 @@ class FakeTeamGateway implements TeamGateway {
     String? overrideReason,
   }) async {
     createCalls.add((id, name, idea, overrideReason));
+    if (createGate case final gate?) await gate.future;
     if (createFailures.isNotEmpty) {
       throw TeamException(createFailures.removeAt(0));
     }

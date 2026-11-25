@@ -14,6 +14,13 @@ final bridgeSettingsStoreProvider = Provider<BridgeSettingsStore>(
       throw UnimplementedError('bridgeSettingsStoreProvider override edilmedi'),
 );
 
+/// Köprünün aktif proje sınırı (`/api/health`); bildirilmezse ya da okunamazsa
+/// [defaultActiveProjectLimit].
+final activeProjectLimitProvider = FutureProvider.autoDispose<int>((ref) async {
+  final limit = await ref.watch(teamGatewayProvider).activeProjectLimit();
+  return limit ?? defaultActiveProjectLimit;
+});
+
 /// P1 listesi: P1 sırasıyla (karar, takılan, süren, en sonda kapananlar).
 /// Yenilemek için `ref.invalidate` ya da `ref.refresh`; hata `TeamException`
 /// olarak kalır.

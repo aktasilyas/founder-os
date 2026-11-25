@@ -1115,11 +1115,39 @@
   },
   "projectsNew": "Yeni proje",
   "@projectsNew": {
-    "description": "P1 artı düğmesi ipucu, boş durum düğmesi ve P2 başlığı."
+    "description": "D2 \"Yeni proje\" düğmesi, D8 başlığı."
   },
   "projectsEmpty": "Henüz proje yok.",
   "@projectsEmpty": {
     "description": "P1 boş durum."
+  },
+  "projectsActive": "Aktif {n}/{max}",
+  "@projectsActive": {
+    "description": "D2 başlık etiketi: aktif proje sayısı ve köprünün sınırı.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "projectsGroupAwaiting": "Kararını bekleyen",
+  "@projectsGroupAwaiting": {
+    "description": "D2 grup başlığı: karar bekleyen projeler."
+  },
+  "projectsGroupFailed": "Takıldı",
+  "@projectsGroupFailed": {
+    "description": "D2 grup başlığı: takılan projeler."
+  },
+  "projectsGroupWorking": "Çalışıyor",
+  "@projectsGroupWorking": {
+    "description": "D2 grup başlığı: süren projeler."
+  },
+  "projectsGroupDone": "Tamamlanan",
+  "@projectsGroupDone": {
+    "description": "D2 grup başlığı: birleştirilen ve durdurulan projeler."
   },
   "bridgeNotConfigured": "Köprü bağlantısı kurulmadı.",
   "@bridgeNotConfigured": {
@@ -1168,18 +1196,6 @@
       }
     }
   },
-  "projectSubtitle": "{stage} · {when}",
-  "@projectSubtitle": {
-    "description": "P1 kart alt satırı: son aşama ve son olayın zamanı.",
-    "placeholders": {
-      "stage": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
   "teamStageResearch": "Araştırma",
   "teamStageScope": "Kapsam",
   "teamStageDevelop": "Geliştirme",
@@ -1222,6 +1238,14 @@
         "type": "int"
       }
     }
+  },
+  "newProjectIntro": "Fikrini yaz, ekip araştırmadan başlasın. İlk kararı kapsam geldiğinde sen vereceksin.",
+  "@newProjectIntro": {
+    "description": "D8 açıklama metni."
+  },
+  "newProjectStarts": "Araştırmacı hemen başlayacak",
+  "@newProjectStarts": {
+    "description": "D8 avatar satırının yanındaki yazı."
   },
   "newProjectSubmit": "Ekibe ver",
   "@newProjectSubmit": {

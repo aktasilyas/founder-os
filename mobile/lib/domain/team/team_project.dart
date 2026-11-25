@@ -75,6 +75,19 @@ class TeamProject extends TeamProjectSummary {
   final List<TeamJob> jobs;
 }
 
+/// Köprü sınırı bildirmezse (eski köprü) varsayılan aktif proje sınırı.
+const defaultActiveProjectLimit = 2;
+
+/// Aktif sayılan proje sayısı: çalışan, karar bekleyen ve takılan.
+int activeProjectCount(Iterable<TeamProjectSummary> projects) => projects
+    .where(
+      (p) =>
+          p.phase == TeamPhase.working ||
+          p.phase == TeamPhase.awaitingDecision ||
+          p.phase == TeamPhase.failed,
+    )
+    .length;
+
 /// P1 sırası: karar bekleyen, takılan, süren, en sonda durdurulan ve
 /// birleştirilen, ondan sonra bilinmeyen; grup içinde yeni → eski.
 List<TeamProjectSummary> sortForList(List<TeamProjectSummary> projects) {

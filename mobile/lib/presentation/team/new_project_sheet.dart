@@ -9,6 +9,7 @@ import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/common/rule_sheet.dart';
 import 'package:founder_os/presentation/team/team_providers.dart';
+import 'package:founder_os/presentation/team/widgets/agent_avatar.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
@@ -18,13 +19,13 @@ const _nameMax = 80;
 const _ideaMax = 8000;
 const _maxAttempts = 5;
 
-/// Köprünün kimlik çakışması iletisi (`Contracts.ProjectExists`).
-const _projectExists = 'Bu kimlikle bir proje zaten var.';
+/// Köprünün kimlik çakışması kuralı (`rule`); iletinin metnine bakılmaz.
+const _projectIdTakenRule = 'projectIdTaken';
 
 /// Köprünün aktif proje sınırı kuralı.
 const _activeProjectsRule = 'activeProjects';
 
-/// P2 · Yeni proje alt sayfası. Başarıda sayfa kapanır ve `/proje/<id>` açılır.
+/// D8 · Yeni proje alt sayfası. Başarıda sayfa kapanır ve `/proje/<id>` açılır.
 Future<void> showNewProjectSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
@@ -86,12 +87,13 @@ class _NewProjectSheetState extends ConsumerState<NewProjectSheet> {
     }
   }
 
-  /// Kimlik çakışırsa `-2`, `-3` … ile en çok 5 kez dener. Sınır yanıtında
-  /// kural sayfasını açar; gerekçe verilirse aynı istek `overrideReason` ile
-  /// yalnızca o dokunuştan sonra bir kez daha gönderilir.
+  /// Kimlik çakışırsa (`rule: projectIdTaken`) `-2`, `-3` … ile en çok 5 kez
+  /// dener. Sınır yanıtında kural sayfasını açar; gerekçe verilirse aynı istek
+  /// `overrideReason` ile yalnızca o dokunuştan sonra bir kez daha gönderilir.
   Future<void> _create(String? overrideReason) async {
     final l = AppLocalizations.of(context);
     final router = GoRouter.of(context);
+    final container = ProviderScope.containerOf(context);
     final gateway = ref.read(teamGatewayProvider);
     final name = _name.text.trim();
     final idea = _idea.text.trim();
@@ -108,15 +110,13 @@ class _NewProjectSheetState extends ConsumerState<NewProjectSheet> {
         );
       } on TeamException catch (e) {
         last = e.failure;
-        if (last is Rejected &&
-            last.rule != _activeProjectsRule &&
-            last.message == _projectExists) {
-          continue;
-        }
+        if (last is Rejected && last.rule == _projectIdTakenRule) continue;
         break;
       }
+      // Sayfa isteğin ortasında kapatılmış olabilir; liste yine yenilenir.
+      container.invalidate(projectsProvider);
+      container.invalidate(activeProjectLimitProvider);
       if (!mounted) return;
-      ref.invalidate(projectsProvider);
       Navigator.of(context).pop();
       unawaited(router.push<void>('/proje/$id'));
       return;
@@ -173,58 +173,52 @@ class _NewProjectSheetState extends ConsumerState<NewProjectSheet> {
             ),
           ),
           const SizedBox(height: AppSpacing.m),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l.projectsNew,
-                  style: AppTextStyles.titleM.copyWith(color: c.textPrimary),
-                ),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(
-                    AppSpacing.minTouch,
-                    AppSpacing.minTouch,
-                  ),
-                  foregroundColor: c.textSecondary,
-                  textStyle: AppTextStyles.body,
-                ),
-                child: Text(l.cancel),
-              ),
-            ],
+          Text(
+            l.projectsNew,
+            style: AppTextStyles.titleL.copyWith(color: c.textPrimary),
           ),
-          const SizedBox(height: AppSpacing.s),
-          TextField(
-            key: const ValueKey('new-project-name'),
-            controller: _name,
-            autofocus: true,
-            maxLength: _nameMax,
-            textInputAction: TextInputAction.next,
-            textCapitalization: TextCapitalization.sentences,
-            style: AppTextStyles.body.copyWith(color: c.textPrimary),
-            decoration: InputDecoration(
-              labelText: l.newProjectName,
-              counterText: '',
-              errorText: _error,
-              errorMaxLines: 3,
-            ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            l.newProjectIntro,
+            style: AppTextStyles.bodySmall.copyWith(color: c.textSecondary),
           ),
           const SizedBox(height: AppSpacing.m),
-          TextField(
-            key: const ValueKey('new-project-idea'),
-            controller: _idea,
-            minLines: 4,
-            maxLines: 8,
-            maxLength: _ideaMax,
-            keyboardType: TextInputType.multiline,
-            textCapitalization: TextCapitalization.sentences,
-            style: AppTextStyles.body.copyWith(color: c.textPrimary),
-            decoration: InputDecoration(
-              labelText: l.newProjectIdea,
-              alignLabelWithHint: true,
-              counterText: '',
+          _FieldLabel(l.newProjectName),
+          Semantics(
+            label: l.newProjectName,
+            child: TextField(
+              key: const ValueKey('new-project-name'),
+              controller: _name,
+              autofocus: true,
+              maxLength: _nameMax,
+              textInputAction: TextInputAction.next,
+              textCapitalization: TextCapitalization.sentences,
+              style: AppTextStyles.body.copyWith(color: c.textPrimary),
+              decoration: InputDecoration(
+                contentPadding: const EdgeInsets.all(AppSpacing.fieldPadding),
+                counterText: '',
+                errorText: _error,
+                errorMaxLines: 3,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.inner),
+          _FieldLabel(l.newProjectIdea),
+          Semantics(
+            label: l.newProjectIdea,
+            child: TextField(
+              key: const ValueKey('new-project-idea'),
+              controller: _idea,
+              minLines: 4,
+              maxLines: 8,
+              maxLength: _ideaMax,
+              keyboardType: TextInputType.multiline,
+              textCapitalization: TextCapitalization.sentences,
+              style: AppTextStyles.body.copyWith(color: c.textPrimary),
+              decoration: const InputDecoration(
+                contentPadding: EdgeInsets.all(AppSpacing.fieldPadding),
+                counterText: '',
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -238,13 +232,91 @@ class _NewProjectSheetState extends ConsumerState<NewProjectSheet> {
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.m),
+          const SizedBox(height: AppSpacing.inner),
+          Row(
+            children: [
+              const _TeamStack(),
+              const SizedBox(width: AppSpacing.inner),
+              Expanded(
+                child: Text(
+                  l.newProjectStarts,
+                  style: AppTextStyles.chip.copyWith(
+                    color: c.textSecondary,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.inner),
           PrimaryButton(
             key: const ValueKey('new-project-submit'),
             label: l.newProjectSubmit,
             onPressed: _canSubmit ? _submit : null,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s),
+      child: ExcludeSemantics(
+        child: Text(
+          text,
+          style: AppTextStyles.label.copyWith(
+            color: AppColors.of(context).textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dört rolün avatarı üst üste binmiş: 26 çap, 2 `bgCard` kenar, -6 aralık.
+/// Yazı ("Araştırmacı hemen başlayacak") anlamı taşıdığı için avatarlar
+/// ekran okuyucuda okunmaz.
+class _TeamStack extends StatelessWidget {
+  const _TeamStack();
+
+  static const _roles = ['arastirmaci', 'sef', 'gelistirici', 'inceleyici'];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    const outer = AppAvatar.stack + 2 * AppAvatar.stackBorder;
+    const step = outer - AppAvatar.stackOverlap;
+    return ExcludeSemantics(
+      child: SizedBox(
+        key: const ValueKey('new-project-team'),
+        width: step * (_roles.length - 1) + outer,
+        height: outer,
+        child: Stack(
+          children: [
+            for (final (i, role) in _roles.indexed)
+              Positioned(
+                left: step * i,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: c.bgCard,
+                      width: AppAvatar.stackBorder,
+                    ),
+                  ),
+                  child: AgentAvatar(agent: role, size: AppAvatar.stack),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

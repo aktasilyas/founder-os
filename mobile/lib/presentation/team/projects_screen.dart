@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_project.dart';
@@ -8,6 +7,7 @@ import 'package:founder_os/presentation/common/app_bottom_nav.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/common/load_failure.dart';
+import 'package:founder_os/presentation/common/status_tag.dart';
 import 'package:founder_os/presentation/team/new_project_sheet.dart';
 import 'package:founder_os/presentation/team/team_providers.dart';
 import 'package:founder_os/presentation/team/widgets/project_card.dart';
@@ -16,12 +16,13 @@ import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 import 'package:go_router/go_router.dart';
 
-/// P1 · Projeler: köprüdeki projeler, aşağı çekince yenilenir.
+/// D2 · Projeler: köprüdeki projeler dört grupta, aşağı çekince yenilenir.
 class ProjectsScreen extends ConsumerWidget {
   const ProjectsScreen({super.key});
 
   Future<void> _reload(WidgetRef ref) {
     ref.invalidate(projectsProvider);
+    ref.invalidate(activeProjectLimitProvider);
     return ref
         .read(projectsProvider.future)
         .then<void>((_) {}, onError: (Object _) {});
@@ -33,6 +34,9 @@ class ProjectsScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final projects = ref.watch(projectsProvider);
     final now = ref.watch(clockProvider).now();
+    final limit =
+        ref.watch(activeProjectLimitProvider).value ??
+        defaultActiveProjectLimit;
     final Widget body;
     if (projects.hasValue) {
       final list = projects.requireValue;
@@ -57,7 +61,7 @@ class ProjectsScreen extends ConsumerWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
           AppSpacing.screen,
-          MediaQuery.paddingOf(context).top + AppSpacing.xs,
+          MediaQuery.paddingOf(context).top + AppSpacing.s,
           AppSpacing.screen,
           AppBottomNav.contentInset(context),
         ),
@@ -70,21 +74,18 @@ class ProjectsScreen extends ConsumerWidget {
                   style: AppTextStyles.titleXl.copyWith(color: c.textPrimary),
                 ),
               ),
-              IconButton(
-                tooltip: l.projectsNew,
-                style: IconButton.styleFrom(
-                  minimumSize: const Size(
-                    AppSpacing.minTouch,
-                    AppSpacing.minTouch,
+              if (projects.hasValue)
+                StatusTag(
+                  label: l.projectsActive(
+                    activeProjectCount(projects.requireValue),
+                    limit,
                   ),
-                  backgroundColor: c.bgCard,
+                  tone: StatusTone.research,
+                  small: true,
                 ),
-                onPressed: () => showNewProjectSheet(context),
-                icon: Icon(LucideIcons.plus, color: c.textPrimary),
-              ),
             ],
           ),
-          const SizedBox(height: AppSpacing.section),
+          const SizedBox(height: AppSpacing.group),
           body,
         ],
       ),
@@ -123,6 +124,7 @@ class ProjectsScreen extends ConsumerWidget {
   }
 }
 
+/// Dört grup bu sırayla; boş grup çizilmez. Sonda ikincil "Yeni proje".
 class _ProjectList extends StatelessWidget {
   const _ProjectList({required this.projects, required this.now});
 
@@ -131,11 +133,91 @@ class _ProjectList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final groups = [
+      (
+        'awaiting',
+        l.projectsGroupAwaiting,
+        StatusTone.hold,
+        [TeamPhase.awaitingDecision],
+      ),
+      ('failed', l.projectsGroupFailed, StatusTone.noGo, [TeamPhase.failed]),
+      (
+        'working',
+        l.projectsGroupWorking,
+        StatusTone.research,
+        [TeamPhase.working, TeamPhase.unknown],
+      ),
+      (
+        'done',
+        l.projectsGroupDone,
+        StatusTone.go,
+        [TeamPhase.merged, TeamPhase.stopped],
+      ),
+    ];
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        for (final (key, title, tone, phases) in groups)
+          if (projects.any((p) => phases.contains(p.phase))) ...[
+            _Group(
+              key: ValueKey('group-$key'),
+              title: title,
+              tone: tone,
+              projects: [
+                for (final p in projects)
+                  if (phases.contains(p.phase)) p,
+              ],
+              now: now,
+            ),
+            const SizedBox(height: AppSpacing.group),
+          ],
+        SecondaryButton(
+          label: l.projectsNew,
+          onPressed: () => showNewProjectSheet(context),
+        ),
+      ],
+    );
+  }
+}
+
+class _Group extends StatelessWidget {
+  const _Group({
+    required this.title,
+    required this.tone,
+    required this.projects,
+    required this.now,
+    super.key,
+  });
+
+  final String title;
+  final StatusTone tone;
+  final List<TeamProjectSummary> projects;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                title,
+                style: AppTextStyles.cardTitle.copyWith(color: c.textPrimary),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.s),
+            StatusTag(label: '${projects.length}', tone: tone, small: true),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.titleGap),
         for (final (i, p) in projects.indexed) ...[
-          if (i > 0) const SizedBox(height: AppSpacing.m),
+          if (i > 0) const SizedBox(height: AppSpacing.inner),
           ProjectCard(
+            key: ValueKey('project-card-${p.id}'),
             project: p,
             now: now,
             onTap: () => context.push('/proje/${p.id}'),

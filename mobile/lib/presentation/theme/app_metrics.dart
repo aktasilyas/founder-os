@@ -11,6 +11,10 @@ abstract final class AppSpacing {
   static const double section = 20;
   static const double l = 24;
 
+  /// D ekranlarında bölümler arası ve alan iç boşluğu.
+  static const double group = 14;
+  static const double fieldPadding = 14;
+
   static const double cardPadding = 18;
   static const double listCardPadding = 16;
 
@@ -131,4 +135,12 @@ abstract final class AppAvatar {
 
   /// Baş harfin yazı boyutunun daireye oranı.
   static const double initialRatio = 0.42;
+
+  /// D2 kartının son durum satırı.
+  static const double card = 24;
+
+  /// D8'in üst üste binen avatar satırı: boyut, `bgCard` kenar, binme payı.
+  static const double stack = 26;
+  static const double stackBorder = 2;
+  static const double stackOverlap = 6;
 }

@@ -35,6 +35,10 @@ abstract interface class TeamGateway {
 
   Future<bool> health();
 
+  /// `/api/health` yanıtındaki `activeProjectLimit`; eski köprüde, hatada ya da
+  /// geçersiz sayıda null (çağıran [defaultActiveProjectLimit]'e düşer).
+  Future<int?> activeProjectLimit();
+
   /// Eşleştirir ve belirteci döner.
   Future<String> pair(String baseUrl, String code);
 }

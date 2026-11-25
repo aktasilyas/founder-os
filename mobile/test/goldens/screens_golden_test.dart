@@ -161,6 +161,16 @@ Future<void> _tapText(WidgetTester tester, String text) async {
 /// Golden'da imleç yanıp sönmesin; gölgeler Figma'daki gibi bulanık çizilsin
 /// (test ortamı gölgeleri varsayılan olarak keskin çizer). Bayraklar test
 /// gövdesi bitmeden geri alınır; çerçeve bunu denetler.
+/// Avatar görselleri gerçek zamanda çözülür; golden'dan önce beklenir.
+Future<void> _decodeImages(WidgetTester tester) async {
+  await tester.runAsync(() async {
+    for (final e in find.byType(Image).evaluate()) {
+      await precacheImage((e.widget as Image).image, e);
+    }
+  });
+  await tester.pumpAndSettle();
+}
+
 void _golden(String name, Future<void> Function(WidgetTester) body) {
   testWidgets(name, (tester) async {
     EditableText.debugDeterministicCursor = true;
@@ -486,131 +496,130 @@ void main() {
     return h;
   }
 
-  _golden('P1 · Projeler', (tester) async {
-    final h = await projectsOpen(
-      tester,
-      projects: [
-        summary(
-          'sayac',
-          name: 'Sayaç',
-          idea: 'Tek ekranlı bir sayaç: artır, azalt, sıfırla.',
-          stage: TeamStage.develop,
-          createdAt: _now.subtract(const Duration(hours: 3)),
-          lastEventAt: _now.subtract(const Duration(minutes: 12)),
-        ),
-        summary(
-          'not-defteri',
-          name: 'Not Defteri',
-          idea:
-              'Tek ekranlı basit bir not defteri: not ekle, listele, sil. '
-              'Veriler telefonda kalır, hesap ya da senkron yoktur.',
-          phase: TeamPhase.awaitingDecision,
-          stage: TeamStage.scope,
-          createdAt: _now.subtract(const Duration(hours: 5)),
-          lastEventAt: _now.subtract(const Duration(minutes: 3)),
-        ),
-        summary(
-          'fatura',
-          name: 'Fatura Takibi',
-          idea: 'Serbest çalışanlar için fatura ve tahsilat takibi.',
-          phase: TeamPhase.failed,
-          stage: TeamStage.verify,
-          createdAt: _now.subtract(const Duration(days: 1)),
-          lastEventAt: _now.subtract(const Duration(hours: 2)),
-        ),
-        summary(
-          'hesap',
-          name: 'Hesap Makinesi',
-          idea: 'Basit dört işlem hesap makinesi.',
-          phase: TeamPhase.merged,
-          stage: TeamStage.merge,
-          createdAt: _now.subtract(const Duration(days: 4)),
-          lastEventAt: _now.subtract(const Duration(days: 2)),
-        ),
-      ],
-    );
-    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('P1.png'));
+  /// D2 örnek verisi (Figma): karar bekleyen, çalışan ve birleştirilmiş proje.
+  List<TeamProjectSummary> d2Projects() => [
+    summary(
+      'fatura-takibi',
+      name: 'Fatura Takibi',
+      phase: TeamPhase.awaitingDecision,
+      stage: TeamStage.scope,
+      gate: 'kapsam',
+      createdAt: _now.subtract(const Duration(hours: 5)),
+      lastEventAt: _now.subtract(const Duration(minutes: 3)),
+      lastActivity: TeamLastActivity(
+        agent: 'sef',
+        type: TeamEventType.result,
+        text: 'Kapsam yazıldı',
+        ts: _now.subtract(const Duration(minutes: 3)),
+        stage: TeamStage.scope,
+      ),
+    ),
+    summary(
+      'not-defteri',
+      name: 'Not Defteri',
+      stage: TeamStage.develop,
+      createdAt: _now.subtract(const Duration(hours: 3)),
+      lastEventAt: _now.subtract(const Duration(seconds: 20)),
+      lastActivity: TeamLastActivity(
+        agent: 'gelistirici',
+        type: TeamEventType.tool,
+        text: 'Write: test/ilk_ekran_test.dart',
+        ts: _now.subtract(const Duration(seconds: 20)),
+        stage: TeamStage.develop,
+      ),
+    ),
+    summary(
+      'hesap-makinesi',
+      name: 'Hesap Makinesi',
+      phase: TeamPhase.merged,
+      stage: TeamStage.merge,
+      createdAt: _now.subtract(const Duration(days: 4)),
+      lastEventAt: _now.subtract(const Duration(days: 2)),
+      lastActivity: TeamLastActivity(
+        agent: 'kopru',
+        type: TeamEventType.status,
+        text: 'İlk özellik ana dala birleştirildi',
+        ts: _now.subtract(const Duration(days: 2)),
+        stage: TeamStage.merge,
+      ),
+    ),
+  ];
+
+  _golden('D2 · Projeler', (tester) async {
+    final h = await projectsOpen(tester, projects: d2Projects());
+    await _decodeImages(tester);
+    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('D2.png'));
     await h.dispose(tester);
   });
 
-  _golden('P1 · Boş', (tester) async {
+  _golden('D2 · Boş', (tester) async {
     final h = await projectsOpen(tester);
     await expectLater(
       find.byType(FounderOsApp),
-      matchesGoldenFile('P1-bos.png'),
+      matchesGoldenFile('D2-bos.png'),
     );
     await h.dispose(tester);
   });
 
-  _golden('P1 · Köprüye ulaşılamadı', (tester) async {
+  _golden('D2 · Köprüye ulaşılamadı', (tester) async {
     final h = await projectsOpen(tester, failure: const Unreachable());
     await expectLater(
       find.byType(FounderOsApp),
-      matchesGoldenFile('P1-ulasilamadi.png'),
+      matchesGoldenFile('D2-ulasilamadi.png'),
     );
     await h.dispose(tester);
   });
 
-  _golden('P2 · Yeni proje', (tester) async {
-    final h = await projectsOpen(tester);
-    await tester.tap(find.byTooltip(l.projectsNew));
+  Future<void> openNewProject(WidgetTester tester) async {
+    final button = find.widgetWithText(FilledButton, l.projectsNew);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('new-project-name')),
-      'Not Defteri',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('new-project-idea')),
-      'Tek ekranlı basit bir not defteri: not ekle, listele, sil.',
-    );
-    await tester.pumpAndSettle();
-    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('P2.png'));
-    await h.dispose(tester);
-  });
+  }
 
-  _golden('P2 · Sınır', (tester) async {
-    final h = await projectsOpen(
-      tester,
-      projects: [
-        summary(
-          'not-defteri',
-          name: 'Not Defteri',
-          idea: 'Tek ekranlı basit bir not defteri.',
-          createdAt: _now.subtract(const Duration(hours: 5)),
-          lastEventAt: _now.subtract(const Duration(minutes: 3)),
-        ),
-        summary(
-          'sayac',
-          name: 'Sayaç',
-          idea: 'Tek ekranlı bir sayaç.',
-          createdAt: _now.subtract(const Duration(hours: 3)),
-          lastEventAt: _now.subtract(const Duration(minutes: 12)),
-        ),
-      ],
-    );
-    h.team.createFailures.add(
-      const Rejected(
-        'En çok 2 aktif proje olabilir.',
-        rule: 'activeProjects',
-        activeNames: ['Not Defteri', 'Sayaç'],
-      ),
-    );
-    await tester.tap(find.byTooltip(l.projectsNew));
-    await tester.pumpAndSettle();
+  _golden('D8 · Yeni proje', (tester) async {
+    final h = await projectsOpen(tester, projects: d2Projects());
+    await openNewProject(tester);
     await tester.enterText(
       find.byKey(const ValueKey('new-project-name')),
       'Fatura Takibi',
     );
     await tester.enterText(
       find.byKey(const ValueKey('new-project-idea')),
-      'Serbest çalışanlar için fatura takibi.',
+      'Serbest çalışanlar için fatura ve tahsilat takibi: fatura ekle, '
+      'vadesi geçeni hatırlat, aylık özet göster.',
+    );
+    await tester.pumpAndSettle();
+    await _decodeImages(tester);
+    await expectLater(find.byType(FounderOsApp), matchesGoldenFile('D8.png'));
+    await h.dispose(tester);
+  });
+
+  _golden('D8 · Sınır', (tester) async {
+    final h = await projectsOpen(tester, projects: d2Projects());
+    h.team.createFailures.add(
+      const Rejected(
+        'En çok 2 aktif proje olabilir.',
+        rule: 'activeProjects',
+        activeNames: ['Fatura Takibi', 'Not Defteri'],
+      ),
+    );
+    await openNewProject(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('new-project-name')),
+      'Sayaç',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('new-project-idea')),
+      'Tek ekranlı bir sayaç: artır, azalt, sıfırla.',
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('new-project-submit')));
     await tester.pumpAndSettle();
+    await _decodeImages(tester);
     await expectLater(
       find.byType(FounderOsApp),
-      matchesGoldenFile('P2-sinir.png'),
+      matchesGoldenFile('D8-sinir.png'),
     );
     await h.dispose(tester);
   });

@@ -1402,7 +1402,7 @@ abstract class AppLocalizations {
   /// **'Projeler'**
   String get projectsTitle;
 
-  /// P1 artı düğmesi ipucu, boş durum düğmesi ve P2 başlığı.
+  /// D2 "Yeni proje" düğmesi, D8 başlığı.
   ///
   /// In tr, this message translates to:
   /// **'Yeni proje'**
@@ -1413,6 +1413,36 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Henüz proje yok.'**
   String get projectsEmpty;
+
+  /// D2 başlık etiketi: aktif proje sayısı ve köprünün sınırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aktif {n}/{max}'**
+  String projectsActive(int n, int max);
+
+  /// D2 grup başlığı: karar bekleyen projeler.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kararını bekleyen'**
+  String get projectsGroupAwaiting;
+
+  /// D2 grup başlığı: takılan projeler.
+  ///
+  /// In tr, this message translates to:
+  /// **'Takıldı'**
+  String get projectsGroupFailed;
+
+  /// D2 grup başlığı: süren projeler.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çalışıyor'**
+  String get projectsGroupWorking;
+
+  /// D2 grup başlığı: birleştirilen ve durdurulan projeler.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tamamlanan'**
+  String get projectsGroupDone;
 
   /// Köprü adresi ya da belirteci yok.
   ///
@@ -1455,12 +1485,6 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'{count} gün önce'**
   String teamAgoDays(int count);
-
-  /// P1 kart alt satırı: son aşama ve son olayın zamanı.
-  ///
-  /// In tr, this message translates to:
-  /// **'{stage} · {when}'**
-  String projectSubtitle(String stage, String when);
 
   /// No description provided for @teamStageResearch.
   ///
@@ -1587,6 +1611,18 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'{count} / {max}'**
   String newProjectCounter(int count, int max);
+
+  /// D8 açıklama metni.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fikrini yaz, ekip araştırmadan başlasın. İlk kararı kapsam geldiğinde sen vereceksin.'**
+  String get newProjectIntro;
+
+  /// D8 avatar satırının yanındaki yazı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırmacı hemen başlayacak'**
+  String get newProjectStarts;
 
   /// P2 gönder düğmesi.
   ///

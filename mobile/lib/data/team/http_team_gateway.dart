@@ -109,6 +109,22 @@ class HttpTeamGateway implements TeamGateway {
   }
 
   @override
+  Future<int?> activeProjectLimit() async {
+    final address = await _store.readAddress();
+    if (address == null) return null;
+    try {
+      final response = await _client
+          .get(Uri.parse('$address/api/health'))
+          .timeout(timeout);
+      if (response.statusCode != 200) return null;
+      final limit = _tryParse(response.bodyBytes)?['activeProjectLimit'];
+      return limit is int && limit > 0 ? limit : null;
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
   Future<String> pair(String baseUrl, String code) async {
     final address = normalizeBaseUrl(baseUrl);
     if (address == null) throw const TeamException(NotConfigured());

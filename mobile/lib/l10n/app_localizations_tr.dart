@@ -811,6 +811,23 @@ class AppLocalizationsTr extends AppLocalizations {
   String get projectsEmpty => 'Henüz proje yok.';
 
   @override
+  String projectsActive(int n, int max) {
+    return 'Aktif $n/$max';
+  }
+
+  @override
+  String get projectsGroupAwaiting => 'Kararını bekleyen';
+
+  @override
+  String get projectsGroupFailed => 'Takıldı';
+
+  @override
+  String get projectsGroupWorking => 'Çalışıyor';
+
+  @override
+  String get projectsGroupDone => 'Tamamlanan';
+
+  @override
   String get bridgeNotConfigured => 'Köprü bağlantısı kurulmadı.';
 
   @override
@@ -835,11 +852,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String teamAgoDays(int count) {
     return '$count gün önce';
-  }
-
-  @override
-  String projectSubtitle(String stage, String when) {
-    return '$stage · $when';
   }
 
   @override
@@ -908,6 +920,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String newProjectCounter(int count, int max) {
     return '$count / $max';
   }
+
+  @override
+  String get newProjectIntro =>
+      'Fikrini yaz, ekip araştırmadan başlasın. İlk kararı kapsam geldiğinde sen vereceksin.';
+
+  @override
+  String get newProjectStarts => 'Araştırmacı hemen başlayacak';
 
   @override
   String get newProjectSubmit => 'Ekibe ver';

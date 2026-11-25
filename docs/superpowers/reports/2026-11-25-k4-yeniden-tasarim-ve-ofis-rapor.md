@@ -4,8 +4,8 @@
 Sürüyor.
 
 ## Kaldığı yer
-- Son biten görev: Görev 3 (varlıklar ve ortak parçalar); commit'i `feat(mobile-ui): office assets, agent avatar, stage segments, activity sentences`.
-- Sıradaki görev: Görev 4.
+- Son biten görev: Görev 4 (Projeler ve yeni proje, D2 ve D8); commit'i `feat(mobile-ui): redesigned projects list and new project sheet`.
+- Sıradaki görev: Görev 5.
 - Yarım kalan iş: yok.
 
 ## Görev notları
@@ -46,9 +46,33 @@ Sürüyor.
 - `teamMemberRejected` l10n anahtarı silindi; `project_detail_screen_test` içindeki ona bağlı `findsNothing` beklentisi (Görev 2'den kalan) çıkarıldı.
 - Yeni metin (D-EKRANLAR'da olmayan): `teamStageCaption` ("{n}/6 · {stage}") ve `teamStageSemantics` ("Aşama {n}/6: {stage}") D-EKRANLAR'daki biçimin anahtarlarıdır; `activityTruncated` ("{command}…"), `activityWithRole` ("{role} {sentence}") yalnız birleştirme kalıbıdır. ActivityKind'a plan listesinde olmayan bir değer eklendi (köprünün paket satırı ayrı metin istiyor): `packagesVerified` ("Paketler indirildi", iki zamanda aynı); ajanın `flutter pub` komutu `packagesFetched` ("Paketleri indirdi"/"indiriyor") kalır. Kullanıcı baş harfleri varsayılan "S": Fikirler ekranında profil kaynağı yok.
 
+### Görev 4
+- Kırmızı: yeni testler derlenmedi (`activeProjectCount`, `defaultActiveProjectLimit`, `activeProjectLimit`, `projectsActive`, `projectsGroup*`, `newProjectIntro`, `newProjectStarts` yok): 4 dosya "loading" hatası (`team_project_test`, `http_team_gateway_test`, `projects_screen_test`, `new_project_sheet_test`).
+- Yeşil: `flutter test` 795 geçti, 0 başarısız; `dart format`, `flutter analyze` (0), `tool/audit.sh` (temiz), `flutter build apk --debug` temiz. Golden'lar `D2`, `D2-bos`, `D2-ulasilamadi`, `D8`, `D8-sinir` üretildi, tek tek açılıp D görüntüleriyle karşılaştırıldı.
+- Köprünün sınırı: `TeamGateway.activeProjectLimit()` (`/api/health` yanıtındaki `activeProjectLimit`; belirteçsiz GET). Eski köprü, bozuk ya da sıfır sayı, ağ hatası, 200 dışı yanıt, adres yok: null. `health()` bool olarak aynen kaldı. Varsayılan `defaultActiveProjectLimit = 2` (`team_project.dart`) yalnız null'da kullanılır; `activeProjectLimitProvider` (autoDispose) bunu uygular. "Aktif n": `activeProjectCount` (çalışıyor, karar bekliyor, takıldı).
+- Gruplar: Kararını bekleyen, Takıldı, Çalışıyor, Tamamlanan (birleştirilen ve durdurulan); boş grup çizilmez; her grupta sayı etiketi. Evresi `unknown` olan proje "Çalışıyor" grubuna girer (D-EKRANLAR söylemiyor; sayıya katılmaz).
+- Kart: ad + `PhaseTag`; son durum satırı = `AgentAvatar` 24 + `activitySentence(role:)` (süren projede şimdiki zaman; reddedilen komut `textMuted`); aşama çubuğu `showCaption: false`; alt satır solda "n/6 · Aşama", sağda `agoText`. `lastActivity` yoksa (eski köprü) avatarsız, fikir tek satır (K3'te iki satırdı). `stageFromKey` `team_text.dart`'a taşındı (`StageSegments` de kullanır).
+- Artı düğmesi başlıktan kalktı (D2'de yok); listenin sonunda ikincil "Yeni proje", boş listede birincil. Başlıkta "Aktif n/m" etiketi (`research` tonu) yalnız liste yüklenince.
+- D8: açıklama, "Ad"/"Fikir" etiketleri alanın üstünde (ekran okuyucu için `Semantics(label)`), alan iç boşluğu 14, dört avatar 26 (2 dp `bgCard` kenar, -6) + "Araştırmacı hemen başlayacak". "Vazgeç" düğmesi sayfadan kalktı (görüntüde yok; kapatma perde ya da geri). K3 davranışları aynen: hata eşlemeleri, çift dokunma koruması, kimlik türetme, sınır sayfası.
+- Çakışma yalnız `rule == "projectIdTaken"` ile tanınır; ileti metnine bakılmaz. Aynı iletiyi kodsuz taşıyan ret artık yeniden denenmez, alan altında gösterilir (testle).
+- K3'ten ertelenen iki bulgu kapandı: (1) istek sayfa kapatıldıktan sonra başarılı olursa liste ve sınır `ProviderContainer` üzerinden yenilenir (testle: `createGate` ile sayfa istek sürerken kapatılır); (2) çakışma `rule` koduyla tanınır.
+- Yeni metin (D-EKRANLAR'da olmayan): yok; yeni anahtarların hepsi D2/D8 metinleridir (`projectsActive`, `projectsGroup*`, `newProjectIntro`, `newProjectStarts`). `projectSubtitle` anahtarı kullanılmaz kaldığı için silindi. Yeni ölçüler `app_metrics.dart`: `AppSpacing.group/fieldPadding` (14), `AppAvatar.card/stack/stackBorder/stackOverlap`; yeni renk ya da yazı stili yok. D2 bölüm başlığı 15/20 yerine mevcut `cardTitle` (15/21), D8 başlığı 20/26 yerine `titleL` (20/28).
+- Silinen test: yok. Yeniden yazılan K3 testleri: "liste P1 sırasıyla" (dört grup testine), "her evre için etiket" (liste metinleriyle), "alt satır" (aşama yazısı ve zaman ayrı), "fikir en çok 2 satır" (fikir yalnız etkinlik yokken, tek satır), "artı düğmesi" (listenin sonundaki düğme). Silinen golden: `P1`, `P1-bos`, `P1-ulasilamadi`, `P2`, `P2-sinir`.
+- Golden'da avatar görselleri gerçek zamanda çözüldüğü için `_decodeImages` (precache) eklendi; yoksa boş daire çıkıyordu.
+- Ek test: metin ölçeği 2.0'da liste ve sayfa taşmaz.
+
 ## Ekranlar: D çerçevelerinden farklar
 | Çerçeve | Fark | Neden |
 |---|---|---|
+| D2 | Zaman "şimdi" yerine "az önce" yazıyor | "şimdi" yalnız koşan işin son olayı için tanımlı; liste için `agoText` ortak (D-EKRANLAR "göreli zaman") |
+| D2 | Birleştirilmiş projede son durum satırında "K" avatarı ve "Köprü ..." öneki var, görüntüde avatarsız | `lastActivity` köprüden gelince avatar ve rol adı kuralı aynı; görüntüdeki avatarsız satır belirtilmemiş |
+| D2 | Çalışan kartta uzun dosya adı satırı iki satıra kırılıyor | Golden örneği daha uzun bir dosya adı kullanıyor; satır en çok 2 satır (metin ölçeği 2.0 için) |
+| D2 | Bölüm başlığı 15/21 (görüntü 15/20), kart başlığı 15/21 (belge 16/22) | Yeni yazı stili yasak; mevcut `cardTitle` |
+| D2 | "Yeni proje" düğmesinin zemini `bgField` | Mevcut ikincil düğme; görüntüdeki ton buna denk |
+| D8 | Başlık 20/28 (görüntü 20/26) | Yeni yazı stili yasak; `titleL` |
+| D8 | "Vazgeç" düğmesi yok; kapatma perde ya da geri ile | Görüntüde yok; K3'teki düğme kaldırıldı |
+| D8 | Alt sayfa arkasındaki liste D8 görüntüsündeki projelerle aynı değil | Golden örneği D2 örnek verisini kullanıyor |
+| D8-sınır | D8 çerçevesi yok; kural sayfası alt sayfanın üstüne biniyor (K3 ile aynı) | D-EKRANLAR "sınır K3'teki gibi" |
 
 ## Plandan sapmalar
 Yok.

@@ -164,6 +164,36 @@ void main() {
     });
 
     test(
+      'activeProjectLimit: sağlık yanıtındaki sayı; belirteçsiz GET',
+      () async {
+        final g = build(
+          (_) async => json({'status': 'ok', 'activeProjectLimit': 3}),
+        );
+        expect(await g.activeProjectLimit(), 3);
+        expect(requests.single.url.path, '/api/health');
+        expect(requests.single.headers.containsKey('Authorization'), isFalse);
+      },
+    );
+
+    test(
+      'activeProjectLimit: eski köprü, bozuk sayı ya da hata null',
+      () async {
+        final old = build((_) async => json({'status': 'ok'}));
+        expect(await old.activeProjectLimit(), isNull);
+        final bad = build((_) async => json({'activeProjectLimit': 'iki'}));
+        expect(await bad.activeProjectLimit(), isNull);
+        final zero = build((_) async => json({'activeProjectLimit': 0}));
+        expect(await zero.activeProjectLimit(), isNull);
+        final down = build((_) async => throw const SocketException('x'));
+        expect(await down.activeProjectLimit(), isNull);
+        final noAddress = build((_) async => json({}), settings: null);
+        expect(await noAddress.activeProjectLimit(), isNull);
+        final failing = build((_) async => json({'error': 'x'}, 500));
+        expect(await failing.activeProjectLimit(), isNull);
+      },
+    );
+
+    test(
       'pair: verilen adrese, Authorization olmadan, belirteci döner',
       () async {
         final g = build((_) async => json({'token': 'yeni'}), settings: null);

@@ -64,4 +64,23 @@ void main() {
       expect(sortForList([]), isEmpty);
     });
   });
+
+  group('activeProjectCount', () {
+    test('çalışan, karar bekleyen ve takılan sayılır; kalanlar sayılmaz', () {
+      final n = activeProjectCount([
+        p('a', 'working', 1),
+        p('b', 'awaitingDecision', 2),
+        p('c', 'failed', 3),
+        p('d', 'merged', 4),
+        p('e', 'stopped', 5),
+        p('f', 'unknown', 6),
+      ]);
+      expect(n, 3);
+    });
+
+    test('boş liste 0; varsayılan sınır 2', () {
+      expect(activeProjectCount(const []), 0);
+      expect(defaultActiveProjectLimit, 2);
+    });
+  });
 }

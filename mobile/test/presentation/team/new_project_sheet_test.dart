@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/team/widgets/agent_avatar.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/router_location.dart';
 
-const _exists = Rejected('Bu kimlikle bir proje zaten var.');
+const _exists = Rejected(
+  'Bu kimlikle bir proje zaten var.',
+  rule: 'projectIdTaken',
+);
 const _limit = Rejected(
   'En çok 2 aktif proje olabilir.',
   rule: 'activeProjects',
@@ -24,7 +28,7 @@ void main() {
     await h.pump(t);
     await t.tap(find.text(l.navProjects));
     await t.pumpAndSettle();
-    await t.tap(find.byTooltip(l.projectsNew));
+    await t.tap(find.widgetWithText(FilledButton, l.projectsNew));
     await t.pumpAndSettle();
     return h;
   }
@@ -198,6 +202,59 @@ void main() {
     await t.tap(submit, warnIfMissed: false);
     await t.pumpAndSettle();
     expect(h.team.createCalls, hasLength(1));
+    await h.dispose(t);
+  });
+
+  testWidgets('sayfa: başlık, açıklama, etiketler, avatar satırı ve düğme', (
+    t,
+  ) async {
+    final h = await open(t);
+    expect(find.text(l.newProjectIntro), findsOneWidget);
+    expect(find.text(l.newProjectName), findsOneWidget);
+    expect(find.text(l.newProjectIdea), findsOneWidget);
+    expect(find.text(l.newProjectStarts), findsOneWidget);
+    final avatars = t.widgetList<AgentAvatar>(
+      find.descendant(
+        of: find.byKey(const ValueKey('new-project-team')),
+        matching: find.byType(AgentAvatar),
+      ),
+    );
+    expect(avatars.map((a) => a.agent), [
+      'arastirmaci',
+      'sef',
+      'gelistirici',
+      'inceleyici',
+    ]);
+    expect(avatars.every((a) => a.size == 26), isTrue);
+    expect(find.text(l.newProjectSubmit), findsOneWidget);
+    await h.dispose(t);
+  });
+
+  testWidgets('çakışma yalnız rule: projectIdTaken ile tanınır', (t) async {
+    final h = await open(t);
+    h.team.createFailures.add(
+      const Rejected('Tamamen başka bir metin.', rule: 'projectIdTaken'),
+    );
+    await fill(t, 'Not Defteri', 'Fikir');
+    await t.tap(submit);
+    await t.pumpAndSettle();
+    expect(h.team.createCalls.map((c) => c.$1), [
+      'not-defteri',
+      'not-defteri-2',
+    ]);
+    await h.dispose(t);
+  });
+
+  testWidgets('aynı iletiyi kodsuz taşıyan ret çakışma sayılmaz', (t) async {
+    final h = await open(t);
+    h.team.createFailures.add(
+      const Rejected('Bu kimlikle bir proje zaten var.'),
+    );
+    await fill(t, 'Not Defteri', 'Fikir');
+    await t.tap(submit);
+    await t.pumpAndSettle();
+    expect(h.team.createCalls, hasLength(1));
+    expect(find.text('Bu kimlikle bir proje zaten var.'), findsOneWidget);
     await h.dispose(t);
   });
 }

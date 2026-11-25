@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:founder_os/domain/team/stage_progress.dart';
-import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/team/team_text.dart';
@@ -27,7 +26,7 @@ class StageSegments extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
-    final stage = stageName(l, _stageOf(progress.captionKey));
+    final stage = stageName(l, stageFromKey(progress.captionKey));
     final n = progress.current + 1;
     final merged = progress.phase == TeamPhase.merged;
     final bar = Row(
@@ -80,12 +79,5 @@ class StageSegments extends StatelessWidget {
       _ => c.statusResearchFg,
     };
     return fg.withValues(alpha: AppStageBar.currentAlpha);
-  }
-
-  static TeamStage _stageOf(String key) {
-    for (final s in TeamStage.values) {
-      if (s.name == key) return s;
-    }
-    return TeamStage.unknown;
   }
 }

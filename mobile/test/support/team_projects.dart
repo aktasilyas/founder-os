@@ -10,6 +10,8 @@ TeamProjectSummary summary(
   DateTime? createdAt,
   DateTime? lastEventAt,
   String? idea,
+  String? gate,
+  TeamLastActivity? lastActivity,
 }) => TeamProjectSummary(
   id: id,
   name: name ?? id,
@@ -18,4 +20,6 @@ TeamProjectSummary summary(
   phase: phase,
   stage: stage,
   lastEventAt: lastEventAt,
+  gate: gate,
+  lastActivity: lastActivity,
 );
