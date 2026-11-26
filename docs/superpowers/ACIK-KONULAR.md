@@ -2,7 +2,7 @@
 
 Bu dosyayı mimar (sohbet tarafındaki Claude) tutar. Uygulayan ajan değiştirmez; yeni bulguyu kendi raporuna yazar, mimar buraya taşır.
 
-Son güncelleme: 26 Kasım 2026, 01:30 (K5 sürüyor, Görev 1-4 bitti; K5b ve ekip ekranları Figma'da çizildi, İlyas'ın onayını bekliyor; ekip ve tasarımcı tasarımı yazıldı)
+Son güncelleme: 26 Kasım 2026, 10:40 (K5 bitti, `4024ebe`, İlyas'ın kabulünü bekliyor; F0-1 onaylandı, issue #2). 26 Kasım 2026'dan itibaren yeni konular GitHub issue'larına yazılır; buradaki eski kayıtlar yerinde kalır. Güvenlik bulguları (SEC-001…008, N1-N5) `reports/2026-11-26-mevcut-durum-ve-guvenlik-dogrulamasi.md` içindedir; N1 açıktır.
 
 ## Açık
 
