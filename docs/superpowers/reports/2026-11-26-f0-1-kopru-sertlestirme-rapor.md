@@ -3,11 +3,11 @@
 Plan: `docs/superpowers/plans/2026-11-26-f0-1-kopru-sertlestirme.md` (r3). Issue #2. Dal: `f0-1/kopru-sertlestirme`.
 
 ## Durum
-Sürüyor — Görev 1-2 bitti; sıradaki Görev 3.
+Sürüyor — Görev 1-3 bitti; sıradaki Görev 4.
 
 ## Kaldığı yer
-- Son biten görev: Görev 2 (`feat(bridge): child environment allowlist`, `4d58d83`).
-- Sıradaki görev: Görev 3 (kapsama fail-closed, git hook'ları kapalı). Görev 2-5 kurucu başında olmadan yürüyebilir; Görev 6 yeniden kurucu başındayken.
+- Son biten görev: Görev 3 (`fix(bridge): fail-closed process containment, git hooks off`, `85eeb81`).
+- Sıradaki görev: Görev 4 (`git clean` kalkar; yerel exclude ve aşamalanan yol denetimi). Görev 2-5 kurucu başında olmadan yürüyebilir; Görev 6 yeniden kurucu başındayken.
 - Yarım kalan iş: yok.
 
 ## Kapı denetimi (26 Kasım 2026)
@@ -39,6 +39,16 @@ Sürüyor — Görev 1-2 bitti; sıradaki Görev 3.
 - Kırmızı: derleme hatası (`CS0103 'ChildEnvironment'`). Yeşil: biçim temiz, `build -warnaserror -c Release` 0 uyarı, `dotnet test -c Release` 740/740.
 - Görev incelemesi: uygun, kritik ve önemli bulgu yok.
 
+### Görev 3
+- `ChildProcessJob`: `IProcessJob`'u uygular; `EnterSelf()` (KILL_ON_JOB_CLOSE, geçerli süreç, tutamaç statik alanda süreç boyunca açık, kilit altında; ikinci çağrı etkisiz; Windows dışı `PlatformNotSupportedException`), `IsContained`, `ContainmentFailedMessage`. `ProcessContainmentException` aynı dosyada. Ortak adımlar tek yardımcıda (`ProcessContainment.EnsureCanStart` / `Attach`): `Add` hangi istisnayı atarsa atsın süreç ağacı öldürülür ve `ProcessContainmentException` atılır; uyarı yazıp sürme yok.
+- `ClaudeCliRunner`, `ProcessCommandRunner`, `GitCliClient`: kendi job'ına sahip public kurucu ve `IProcessJob` alan internal kurucu. Sahte job yoksa ve `IsContained` false ise süreç başlatmadan istisna. DI yalnız public kurucuları görür. `GitCliClient.ExecAsync` git sürecini de job'a ekler.
+- `GitCliClient.FixedConfig` sonuna `-c core.hooksPath=NUL` (Windows dışında `/dev/null`) ve `-c credential.helper=`.
+- `Program.cs`: ayar doğrulamasından hemen sonra koşulsuz `ChildProcessJob.EnterSelf()`; hata ayar hatasıyla aynı biçimde yazılır, servis açılmaz. Testler yalnız `internal static bool Program.SkipSelfContainmentForTests` ile geçer (`BridgeFactory` kod içinden kurar).
+- `BridgeOptions.cs` değişmedi: r3'te `ContainSelf` ayarı yok; test (d) böyle bir ayarın olmadığını yansımayla doğrular.
+- Testler: (a) sahte job `Add`'i `PING.EXE` torunu doğana dek bekletip `Win32Exception` atar → `ProcessContainmentException`, `ping` 5 sn içinde biter (ToolHelp anlık görüntüsü, kernel32, yalnız testte); `ClaudeCliRunner` için aynı istisna. (b) `post-checkout`, `post-commit`, `post-merge` `HOOK-RAN` yazar; dört işlemden sonra dosya yok, sonda düz `git commit` ile pozitif kontrol dosyayı oluşturur. (c) job yok + kapsanmamış → süreç başlamaz (işaret dosyası yok). (d) `Bridge__ContainSelf=false` hiçbir şey değiştirmez. Görev 2'nin `PATH=` denetimi harf duyarsız yapıldı.
+- Kırmızı: derleme hatası (`IProcessJob` yok) ve `hooksPath` satırı geçici çıkarılınca hook testi kırmızı. Yeşil: biçim temiz, `build -warnaserror -c Release` 0 uyarı, `dotnet test -c Release` 749/749.
+- Görev incelemesi: uygun, kritik ve önemli bulgu yok.
+
 ## Plandan sapmalar
 - Dala F0-1'e ait olmayan üç commit düştü: `b2f4e94`, `3a51f4a`, `5864ccd` (K6 denemesi: `bridge/spike/K6.md`, `bridge/spike/samples/k6-*.jsonl`, K6 deneme raporu). Neden: aynı çalışma klasörünü paylaşan başka bir Code oturumu, dal `f0-1/kopru-sertlestirme` seçiliyken commit atıp push etti. Mimarın issue #2 yorumu ve kurucunun talimatıyla üçü `git revert` ile geri alındı (`303040d`, `d00cca9`, `33052d9`; force ve reset yok). Sonuç ağacı `a90818e` ile aynı. K6 çalışması `k6/deneme-2026-11-26` dalında (`5864ccd`) duruyor.
 - Görev 1 deneme kipleri planın andığı `bridge/spike/Runner/` yerine ayrı bir projede: `bridge/spike/F0Probe/`. Neden: `Runner` K1'in tek dosyalık denemesi; ona kip eklemek K1 kaydını değiştirirdi. Çözüme (`FounderOs.Bridge.sln`) eklenmedi, ürün derlemesine ve testlere girmez.
@@ -47,7 +57,7 @@ Sürüyor — Görev 1-2 bitti; sıradaki Görev 3.
 - Çözülen (deneme düzeyi): Git Bash `/c` argümanını yola çevirdi (`cmd /c set` etkileşimli kabuk açtı); `MSYS_NO_PATHCONV=1` ile düzeldi. `Start-Process -ArgumentList` boşluklu git yolunu böldü ("C:\Program" bulunamadı); yol tırnaklanarak düzeldi. İkisi de deneme kabuğunun sorunu, köprüyü etkilemez.
 
 ## Ertelenen bulgular
-- Görev 2 incelemesi (küçük): `ProcessCommandRunnerTests` içindeki `PATH=` denetimi harf duyarlı; Windows'ta değişken `Path` diye saklanmışsa kırılabilir. Görev 3 bu testlere dokunacağı için orada harf duyarsız yapılacak.
+- Görev 2 incelemesi (küçük): `PATH=` denetimi harf duyarlıydı; Görev 3'te harf duyarsız yapıldı (kapandı).
 - Görev 2 incelemesi (küçük): `ClaudeCliRunnerTests` içindeki ortam testi artık yalnız `ChildEnvironment.Apply`'ı sınıyor; `ClaudeCliRunner` çağrı yeri dolaylı olarak, süreç düzeyi testle kapsanıyor.
 
 ## İlyas'tan beklenen
@@ -55,4 +65,5 @@ Sürüyor — Görev 1-2 bitti; sıradaki Görev 3.
 
 ## Mimara sorular
 - Görev 1 Step 7: `ProjectsRoot` projelerinde Görev 4 exclude bloğunda olmayan yok sayılan kalıplar var: `.dart_tool/`, `build/`, `.idea/`, `*.iml`, `GeneratedPluginRegistrant.{java,h,m}`, `android/gradlew`, `android/gradlew.bat`, `android/gradle/wrapper/gradle-wrapper.jar`. Hepsi sır değil ve projelerin kendi `.gitignore` dosyalarında yok sayılıyor. Plan bloğu birebir verdiği için ekleme yapmıyorum. Eklenmeli mi, yoksa blok yalnız sırlar ve makineye özgü dosyalar için mi kalsın?
+- Görev 3: `JobWorker`'ın git çağrı yerleri (`RecoverAsync` ~151, `TrySaveWipAsync` ~611) yalnız `GitException` yakalıyor. Açılış kurtarmasında git `ProcessContainmentException` atarsa (`EnterSelf` başarılı olduktan sonra `Add` hatası; olası değil) arka plan servisi düşer ve köprü kapanır. Davranış fail-closed (iş önceden `failed` olmuş), ama plan `JobWorker`'ı değiştirmiyor. Yakalanmalı mı, yoksa kapanma doğru davranış mı?
 - Görev 1 Step 6: `--safe-mode` altında `--settings` ile `deny` kuralı çalışıyor, hook çalışmıyor. F0-2 tasarımı için kayıt.
