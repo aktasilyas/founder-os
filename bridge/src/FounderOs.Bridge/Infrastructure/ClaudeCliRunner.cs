@@ -7,9 +7,10 @@ namespace FounderOs.Bridge.Infrastructure;
 
 /// <summary>
 /// `claude -p` sürecini başlatır; istemi stdin'den verir, stdout'u satır satır iletir. Başlattığı her süreç
-/// köprüyle yaşayan tek bir <see cref="ChildProcessJob"/>'a eklenir: köprü sert biçimde ölse de çocuk ölür.
+/// köprüyle yaşayan tek bir <see cref="ChildProcessJob"/>'a eklenir: köprü sert biçimde ölse de çocuk ölür. Eklenemezse süreç
+/// durdurulur ve <see cref="ProcessContainmentException"/> atılır; köprü süreci kapsanmamışsa hiçbir süreç başlatılmaz.
 /// </summary>
-public sealed class ClaudeCliRunner(BridgeOptions options, ILogger<ClaudeCliRunner> logger) : IAgentRunner, IDisposable
+public sealed class ClaudeCliRunner : IAgentRunner, IDisposable
 {
     private const int MaxStderrKept = 4000;
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
@@ -21,16 +22,38 @@ public sealed class ClaudeCliRunner(BridgeOptions options, ILogger<ClaudeCliRunn
     public static readonly IReadOnlyList<string> IsolationFlags =
         ["--safe-mode", "--restricted", "--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands"];
 
-    private readonly ChildProcessJob _job = new();
+    private readonly BridgeOptions _options;
+    private readonly ILogger<ClaudeCliRunner> _logger;
+    private readonly IProcessJob _job;
+    private readonly ChildProcessJob? _ownedJob;
+    private readonly bool _explicitJob;
+
+    public ClaudeCliRunner(BridgeOptions options, ILogger<ClaudeCliRunner> logger)
+    {
+        _options = options;
+        _logger = logger;
+        _ownedJob = new ChildProcessJob();
+        _job = _ownedJob;
+    }
+
+    /// <summary>Testler için: süreçler verilen işe eklenir, köprünün kendi kapsaması aranmaz.</summary>
+    internal ClaudeCliRunner(BridgeOptions options, ILogger<ClaudeCliRunner> logger, IProcessJob job)
+    {
+        _options = options;
+        _logger = logger;
+        _job = job;
+        _explicitJob = true;
+    }
 
     public string LastStderr { get; private set; } = "";
 
-    public void Dispose() => _job.Dispose();
+    public void Dispose() => _ownedJob?.Dispose();
 
     public async Task<int> RunAsync(AgentRunSpec spec, Func<string, Task> onStdoutLine, CancellationToken ct)
     {
         LastStderr = "";
-        var psi = new ProcessStartInfo(ResolveExecutable(options.ClaudePath, Environment.GetEnvironmentVariable("PATH")))
+        ProcessContainment.EnsureCanStart(_explicitJob);
+        var psi = new ProcessStartInfo(ResolveExecutable(_options.ClaudePath, Environment.GetEnvironmentVariable("PATH")))
         {
             WorkingDirectory = spec.WorkingDirectory,
             RedirectStandardInput = true,
@@ -52,15 +75,8 @@ public sealed class ClaudeCliRunner(BridgeOptions options, ILogger<ClaudeCliRunn
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
         using var process = new Process { StartInfo = psi };
         process.Start();
-        try
-        {
-            _job.Add(process);
-        }
-        catch (System.ComponentModel.Win32Exception ex)
-        {
-            logger.LogWarning(ex, "claude süreci köprüye bağlanamadı; köprü sert biçimde ölürse süreç yaşayabilir.");
-        }
-        logger.LogInformation("claude başladı (pid {Pid}) {Dir}", process.Id, spec.WorkingDirectory);
+        ProcessContainment.Attach(_job, process);
+        _logger.LogInformation("claude başladı (pid {Pid}) {Dir}", process.Id, spec.WorkingDirectory);
         var stderrTask = ReadCappedAsync(process.StandardError);
         try
         {
@@ -152,7 +168,7 @@ public sealed class ClaudeCliRunner(BridgeOptions options, ILogger<ClaudeCliRunn
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            logger.LogWarning(ex, "claude süreci durdurulamadı.");
+            _logger.LogWarning(ex, "claude süreci durdurulamadı.");
         }
     }
 

@@ -10,7 +10,7 @@ public sealed class ProjectScaffolderTests : IDisposable
     private const string Name = "Çiğdem'in Şişe Takibi";
     private const string Idea = "Günlük su içmeyi hatırlatan, ölçülü ve sade bir uygulama. İğne, ğ, ü, ş, ı, ö, ç.";
     private readonly TempDir _tmp = new("iskelet");
-    private readonly GitCliClient _git = new();
+    private readonly GitCliClient _git = new(TestJobs.Shared);
     private readonly ProjectScaffolder _scaffolder;
 
     public ProjectScaffolderTests()

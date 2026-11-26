@@ -7,9 +7,11 @@ namespace FounderOs.Bridge.Infrastructure;
 /// <summary>
 /// Makinedeki `git` ile <see cref="IGitClient"/>. Kabuk yok (`ArgumentList`), çıktı UTF-8, `core.quotepath=false`.
 /// Satır sonları dönüştürülmez (`core.autocrlf=false`): dosya diskte nasılsa depoya öyle girer, `IsCleanAsync` ve fark
-/// makinenin genel `autocrlf` ayarından etkilenmez. Düzenleyici, sayfalayıcı ve parola istemi açılmaz.
+/// makinenin genel `autocrlf` ayarından etkilenmez. Düzenleyici, sayfalayıcı ve parola istemi açılmaz. Depo hook'ları
+/// (`core.hooksPath`) ve kimlik bilgisi yardımcısı (`credential.helper`) kapalıdır. Her `git` süreci bir Job Object'e eklenir;
+/// eklenemezse süreç durdurulur ve <see cref="ProcessContainmentException"/> atılır.
 /// </summary>
-public sealed class GitCliClient(IReadOnlyDictionary<string, string>? environment = null) : IGitClient
+public sealed class GitCliClient : IGitClient, IDisposable
 {
     public const string BridgeName = "Founder OS";
     public const string BridgeEmail = "kopru@founder-os.local";
@@ -28,7 +30,31 @@ public sealed class GitCliClient(IReadOnlyDictionary<string, string>? environmen
         "-c", "commit.gpgsign=false",
         "-c", "i18n.commitEncoding=utf-8",
         "-c", "i18n.logOutputEncoding=utf-8",
+        "-c", "core.hooksPath=" + (OperatingSystem.IsWindows() ? "NUL" : "/dev/null"),
+        "-c", "credential.helper=",
     ];
+
+    private readonly IReadOnlyDictionary<string, string>? _environment;
+    private readonly IProcessJob _job;
+    private readonly ChildProcessJob? _ownedJob;
+    private readonly bool _explicitJob;
+
+    public GitCliClient(IReadOnlyDictionary<string, string>? environment = null)
+    {
+        _environment = environment;
+        _ownedJob = new ChildProcessJob();
+        _job = _ownedJob;
+    }
+
+    /// <summary>Testler için: süreçler verilen işe eklenir, köprünün kendi kapsaması aranmaz.</summary>
+    internal GitCliClient(IProcessJob job, IReadOnlyDictionary<string, string>? environment = null)
+    {
+        _environment = environment;
+        _job = job;
+        _explicitJob = true;
+    }
+
+    public void Dispose() => _ownedJob?.Dispose();
 
     public Task InitAsync(string dir, CancellationToken ct)
     {
@@ -133,6 +159,7 @@ public sealed class GitCliClient(IReadOnlyDictionary<string, string>? environmen
         {
             throw new GitException($"Klasör bulunamadı: {dir}");
         }
+        ProcessContainment.EnsureCanStart(_explicitJob);
         var psi = new ProcessStartInfo("git")
         {
             WorkingDirectory = dir,
@@ -159,6 +186,7 @@ public sealed class GitCliClient(IReadOnlyDictionary<string, string>? environmen
         {
             throw new GitException($"git başlatılamadı: {ex.Message}");
         }
+        ProcessContainment.Attach(_job, process);
         process.StandardInput.Close();
         var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
         var stderrTask = process.StandardError.ReadToEndAsync(ct);
@@ -194,9 +222,9 @@ public sealed class GitCliClient(IReadOnlyDictionary<string, string>? environmen
             ["GIT_ASKPASS"] = "",
             ["GCM_INTERACTIVE"] = "never",
         };
-        if (environment is not null)
+        if (_environment is not null)
         {
-            foreach (var (key, value) in environment)
+            foreach (var (key, value) in _environment)
             {
                 extra[key] = value;
             }

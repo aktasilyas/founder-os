@@ -1,4 +1,5 @@
 using FounderOs.Bridge.Application;
+using FounderOs.Bridge.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -23,6 +24,8 @@ public sealed class BridgeFactory : WebApplicationFactory<Program>
 
     public BridgeFactory()
     {
+        // Test süreci kendini Job Object'e almaz; gerçek git istemcisine açık bir job verilir.
+        Program.SkipSelfContainmentForTests = true;
         Settings = new Dictionary<string, string?>
         {
             ["Bridge:Token"] = Token,
@@ -37,7 +40,9 @@ public sealed class BridgeFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureAppConfiguration(c => c.AddInMemoryCollection(Settings));
-        builder.ConfigureTestServices(s => s.AddSingleton<IAgentRunner>(Runner).AddSingleton<ICommandRunner>(Commands));
+        builder.ConfigureTestServices(s => s.AddSingleton<IAgentRunner>(Runner)
+            .AddSingleton<ICommandRunner>(Commands)
+            .AddSingleton<IGitClient>(new GitCliClient(TestJobs.Shared)));
     }
 
     public HttpClient CreateAuthorizedClient()

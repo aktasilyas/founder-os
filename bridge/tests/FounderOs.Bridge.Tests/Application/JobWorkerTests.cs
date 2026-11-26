@@ -325,7 +325,7 @@ public sealed partial class JobWorkerTests : IDisposable
     [Fact]
     public async Task Failed_develop_keeps_partial_work_on_branch_and_stays_there_and_retry_opens_new_branch_from_main()
     {
-        var git = new GitCliClient();
+        var git = new GitCliClient(TestJobs.Shared);
         var developRuns = 0;
         _runner.Lines = Samples.Lines("basit");
         _runner.Script = spec =>
@@ -412,7 +412,7 @@ public sealed partial class JobWorkerTests : IDisposable
     [Fact]
     public async Task Real_git_end_to_end_merges_the_feature_into_main()
     {
-        var git = new GitCliClient();
+        var git = new GitCliClient(TestJobs.Shared);
         _runner.Lines = Samples.Lines("basit");
         _runner.Script = WriteFileInDevelop;
         var worker = CreateWorker(git);
@@ -460,7 +460,7 @@ public sealed partial class JobWorkerTests : IDisposable
     [Fact]
     public async Task Verify_passes_commits_report_and_lock_on_branch_then_review_reaches_gate()
     {
-        var git = new GitCliClient();
+        var git = new GitCliClient(TestJobs.Shared);
         _runner.Lines = Samples.Lines("basit");
         _runner.Script = WriteFlutterProjectInDevelop;
         _commands.Handler = (dir, command) =>
@@ -506,7 +506,7 @@ public sealed partial class JobWorkerTests : IDisposable
     [Fact]
     public async Task Failed_verify_fails_job_creates_no_review_and_retry_runs_verify_again()
     {
-        var git = new GitCliClient();
+        var git = new GitCliClient(TestJobs.Shared);
         _runner.Lines = Samples.Lines("basit");
         _runner.Script = WriteFlutterProjectInDevelop;
         var testsPass = false;
@@ -549,7 +549,7 @@ public sealed partial class JobWorkerTests : IDisposable
     public async Task Files_ignored_only_on_the_branch_do_not_block_review()
     {
         // K2b gerçek koşusu: geliştirici `android/.gitignore` ekledi; `flutter pub get` yalnız o dalda yok sayılan dosyalar üretti.
-        var git = new GitCliClient();
+        var git = new GitCliClient(TestJobs.Shared);
         _runner.Lines = Samples.Lines("basit");
         _runner.Script = spec => FakeAgentRunner.RoleOf(spec) == "gelistirici.md"
             ? new RunScript(Act: dir =>

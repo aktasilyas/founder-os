@@ -9,7 +9,7 @@ public sealed class GitCliClientTests : IDisposable
 {
     private static readonly CancellationToken Ct = CancellationToken.None;
     private readonly TempDir _tmp = new();
-    private readonly GitCliClient _git = new();
+    private readonly GitCliClient _git = new(TestJobs.Shared);
 
     public void Dispose() => _tmp.Dispose();
 
@@ -187,7 +187,7 @@ public sealed class GitCliClientTests : IDisposable
     {
         var emptyConfig = _tmp.Combine("bos.gitconfig");
         File.WriteAllText(emptyConfig, "");
-        var git = new GitCliClient(new Dictionary<string, string>
+        var git = new GitCliClient(TestJobs.Shared, new Dictionary<string, string>
         {
             ["GIT_CONFIG_GLOBAL"] = emptyConfig,
             ["GIT_CONFIG_NOSYSTEM"] = "1",
@@ -206,7 +206,7 @@ public sealed class GitCliClientTests : IDisposable
     {
         var config = _tmp.Combine("kisi.gitconfig");
         File.WriteAllText(config, "[user]\n\tname = Deneme Kişi\n\temail = deneme@example.test\n", new UTF8Encoding(false));
-        var git = new GitCliClient(new Dictionary<string, string>
+        var git = new GitCliClient(TestJobs.Shared, new Dictionary<string, string>
         {
             ["GIT_CONFIG_GLOBAL"] = config,
             ["GIT_CONFIG_NOSYSTEM"] = "1",
@@ -230,6 +230,65 @@ public sealed class GitCliClientTests : IDisposable
             ["Founder OS <kopru@founder-os.local> chore: a", "Founder OS <kopru@founder-os.local> feat: b", "Founder OS <kopru@founder-os.local> merge: b"],
             GitRaw.Run(Repo, "log", "--format=%an <%ae> %s", "main").Trim().Split('\n').Order(StringComparer.Ordinal));
         Assert.Equal("Founder OS <kopru@founder-os.local>", GitRaw.Run(Repo, "log", "-1", "--format=%cn <%ce>").Trim());
+    }
+
+    [Fact]
+    public async Task Repository_hooks_do_not_run_for_bridge_operations()
+    {
+        await _git.InitAsync(Repo, Ct);
+        var canary = _tmp.Combine("HOOK-RAN");
+        var script = $"#!/bin/sh\necho ran >> '{canary.Replace('\\', '/')}'\n";
+        foreach (var hook in new[] { "post-checkout", "post-commit", "post-merge" })
+        {
+            File.WriteAllText(Path.Combine(Repo, ".git", "hooks", hook), script, new UTF8Encoding(false));
+        }
+        File.WriteAllText(Path.Combine(Repo, "README.md"), "# deneme\n");
+
+        Assert.True(await _git.CommitAllAsync(Repo, "chore: first", Ct));
+        await _git.CreateBranchAsync(Repo, "ozellik/kanca", Ct);
+        File.WriteAllText(Path.Combine(Repo, "b.txt"), "b\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "feat: b", Ct));
+        await _git.CheckoutAsync(Repo, "main", Ct);
+        await _git.MergeNoFfAsync(Repo, "ozellik/kanca", "merge: b", Ct);
+
+        Assert.False(File.Exists(canary), "Köprünün git işlemleri depo hook'larını çalıştırmamalı.");
+        // Denetim: hook'lar gerçekten çalışır durumda (köprü dışı git ile).
+        GitRaw.Run(Repo, "-c", "user.name=t", "-c", "user.email=t@example.test", "commit", "-q", "--allow-empty", "-m", "ctrl");
+        Assert.True(File.Exists(canary), "Denetim: hook'lar köprü dışında çalışmalı.");
+    }
+
+    [Fact]
+    public async Task Hooks_path_and_credential_helper_are_fixed()
+    {
+        await _git.InitAsync(Repo, Ct);
+
+        Assert.Equal(OperatingSystem.IsWindows() ? "NUL" : "/dev/null", (await _git.RunAsync(Repo, ["config", "--get", "core.hooksPath"], Ct)).Trim());
+        Assert.Equal("", (await _git.RunAsync(Repo, ["config", "--get", "credential.helper"], Ct)).Trim());
+    }
+
+    [Fact]
+    public async Task Uncontained_client_without_job_starts_nothing_and_throws()
+    {
+        Assert.False(ChildProcessJob.IsContained);
+        var git = new GitCliClient();
+
+        var ex = await Assert.ThrowsAsync<ProcessContainmentException>(() => git.InitAsync(Repo, Ct));
+
+        Assert.Equal(ChildProcessJob.ContainmentFailedMessage, ex.Message);
+        Assert.False(Directory.Exists(Path.Combine(Repo, ".git")));
+    }
+
+    [Fact]
+    public async Task Job_add_failure_throws_containment_exception()
+    {
+        Directory.CreateDirectory(Repo);
+        var job = new ThrowingJob();
+        var git = new GitCliClient(job);
+
+        var ex = await Assert.ThrowsAsync<ProcessContainmentException>(() => git.CurrentBranchAsync(Repo, Ct));
+
+        Assert.Equal(ChildProcessJob.ContainmentFailedMessage, ex.Message);
+        Assert.Equal(1, job.Calls);
     }
 
     private void Write(string relative, string text)

@@ -98,7 +98,7 @@ public sealed partial class JobWorkerTests
     [Fact]
     public async Task Two_clean_items_merge_on_their_own_with_real_git()
     {
-        var git = new GitCliClient();
+        var git = new GitCliClient(TestJobs.Shared);
         var team = new Team { Titles = ["Not ekleme", "Not silme"] };
         var worker = CreateWorker(git);
         await worker.StartAsync(Ct);
