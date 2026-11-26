@@ -34,7 +34,7 @@ public sealed class ProcessCommandRunner(ILogger<ProcessCommandRunner> logger) :
         {
             psi.ArgumentList.Add(arg);
         }
-        ClaudeCliRunner.SanitizeEnvironment(psi.Environment);
+        ChildEnvironment.Apply(psi.Environment, ChildEnvironment.Current());
 
         using var timer = new CancellationTokenSource(timeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timer.Token);

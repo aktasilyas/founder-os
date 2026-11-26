@@ -46,7 +46,7 @@ public sealed class ClaudeCliRunner(BridgeOptions options, ILogger<ClaudeCliRunn
         {
             psi.ArgumentList.Add(arg);
         }
-        SanitizeEnvironment(psi.Environment);
+        ChildEnvironment.Apply(psi.Environment, ChildEnvironment.Current());
 
         using var timeout = new CancellationTokenSource(spec.Timeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
@@ -114,23 +114,6 @@ public sealed class ClaudeCliRunner(BridgeOptions options, ILogger<ClaudeCliRunn
             args.Add(spec.Model);
         }
         return args;
-    }
-
-    /// <summary>
-    /// API anahtarı ve belirteci çıkarır; köprü bir Claude oturumunun içinden başlatılmışsa o oturumun
-    /// `CLAUDECODE`/`CLAUDE_CODE_*` ve diğer `ANTHROPIC_*` değişkenlerini de çıkarır, böylece çocuk süreç kendi abonelik girişini kullanır.
-    /// </summary>
-    public static void SanitizeEnvironment(IDictionary<string, string?> env)
-    {
-        foreach (var key in env.Keys.ToList())
-        {
-            if (key.StartsWith("ANTHROPIC_", StringComparison.OrdinalIgnoreCase)
-                || key.StartsWith("CLAUDE_CODE_", StringComparison.OrdinalIgnoreCase)
-                || key.Equals("CLAUDECODE", StringComparison.OrdinalIgnoreCase))
-            {
-                env.Remove(key);
-            }
-        }
     }
 
     /// <summary>

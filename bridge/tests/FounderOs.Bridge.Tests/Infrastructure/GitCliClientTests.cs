@@ -164,6 +164,25 @@ public sealed class GitCliClientTests : IDisposable
     }
 
     [Fact]
+    public async Task Git_child_does_not_see_parent_canary_variable()
+    {
+        await _git.InitAsync(Repo, Ct);
+        GitRaw.Run(Repo, "config", "alias.envdump", "!set; :");
+        Environment.SetEnvironmentVariable("CANARY_PROC", "CANARY-PROC-5555");
+        try
+        {
+            var output = await _git.RunAsync(Repo, ["envdump"], Ct);
+
+            Assert.DoesNotContain("CANARY-", output);
+            Assert.Contains("GIT_TERMINAL_PROMPT=0", output);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("CANARY_PROC", null);
+        }
+    }
+
+    [Fact]
     public async Task Without_machine_identity_commits_as_founder_os()
     {
         var emptyConfig = _tmp.Combine("bos.gitconfig");

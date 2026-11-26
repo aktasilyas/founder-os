@@ -23,6 +23,24 @@ public sealed class ProcessCommandRunnerTests : IDisposable
     }
 
     [Fact]
+    public async Task Child_does_not_see_parent_canary_variable()
+    {
+        Environment.SetEnvironmentVariable("CANARY_PROC", "CANARY-PROC-5555");
+        try
+        {
+            var result = await _runner.RunAsync(Path.GetTempPath(), "cmd", ["/c", "set"], TimeSpan.FromMinutes(1), Ct);
+
+            Assert.Equal(0, result.ExitCode);
+            Assert.DoesNotContain("CANARY-", result.Output);
+            Assert.Contains("PATH=", result.Output);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("CANARY_PROC", null);
+        }
+    }
+
+    [Fact]
     public async Task Timeout_kills_and_throws()
     {
         await Assert.ThrowsAsync<TimeoutException>(() =>

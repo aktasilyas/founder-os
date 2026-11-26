@@ -62,18 +62,19 @@ public sealed class ClaudeCliRunnerTests : IDisposable
     {
         var env = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
         {
-            ["ANTHROPIC_API_KEY"] = "x",
-            ["ANTHROPIC_AUTH_TOKEN"] = "x",
-            ["ANTHROPIC_BASE_URL"] = "x",
-            ["CLAUDECODE"] = "1",
-            ["CLAUDE_CODE_ENTRYPOINT"] = "x",
-            ["PATH"] = "C:\\bin",
-            ["USERPROFILE"] = "C:\\Users\\u",
+            ["ANTHROPIC_API_KEY"] = "CANARY-x",
+            ["ANTHROPIC_AUTH_TOKEN"] = "CANARY-x",
+            ["ANTHROPIC_BASE_URL"] = "CANARY-x",
+            ["CLAUDECODE"] = "CANARY-1",
+            ["CLAUDE_CODE_ENTRYPOINT"] = "CANARY-x",
+            ["PATH"] = "C:/bin",
+            ["USERPROFILE"] = "C:/Users/u",
         };
+        var target = new Dictionary<string, string?>();
 
-        ClaudeCliRunner.SanitizeEnvironment(env);
+        ChildEnvironment.Apply(target, env);
 
-        Assert.Equal(["PATH", "USERPROFILE"], env.Keys.Order());
+        Assert.Equal(["PATH", "USERPROFILE"], target.Keys.Order());
     }
 
     [Fact]

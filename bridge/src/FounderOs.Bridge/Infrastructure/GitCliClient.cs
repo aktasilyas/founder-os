@@ -112,7 +112,7 @@ public sealed class GitCliClient(IReadOnlyDictionary<string, string>? environmen
             ? throw new GitException($"Geçersiz dal ya da ref adı: {name}")
             : name;
 
-    private async Task<string> RunAsync(string dir, string[] args, CancellationToken ct)
+    internal async Task<string> RunAsync(string dir, string[] args, CancellationToken ct)
     {
         var (exit, stdout, stderr) = await ExecAsync(dir, args, ct);
         if (exit != 0)
@@ -181,26 +181,26 @@ public sealed class GitCliClient(IReadOnlyDictionary<string, string>? environmen
     }
 
     /// <summary>
-    /// Üst süreçten gelen `GIT_*` değişkenleri (ör. bir hook'un `GIT_DIR`'i) çıkarılır; istem, düzenleyici ve sayfalayıcı kapatılır.
+    /// Ortam izin listesinden kurulur (üst sürecin `GIT_*` değişkenleri de geçmez); istem, düzenleyici ve sayfalayıcı kapatılır.
     /// </summary>
     private void PrepareEnvironment(IDictionary<string, string?> env)
     {
-        foreach (var key in env.Keys.Where(k => k.StartsWith("GIT_", StringComparison.OrdinalIgnoreCase)).ToList())
+        var extra = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            env.Remove(key);
-        }
-        env["GIT_TERMINAL_PROMPT"] = "0";
-        env["GIT_EDITOR"] = "true";
-        env["GIT_SEQUENCE_EDITOR"] = "true";
-        env["GIT_PAGER"] = "";
-        env["GIT_ASKPASS"] = "";
-        env["GCM_INTERACTIVE"] = "never";
+            ["GIT_TERMINAL_PROMPT"] = "0",
+            ["GIT_EDITOR"] = "true",
+            ["GIT_SEQUENCE_EDITOR"] = "true",
+            ["GIT_PAGER"] = "",
+            ["GIT_ASKPASS"] = "",
+            ["GCM_INTERACTIVE"] = "never",
+        };
         if (environment is not null)
         {
             foreach (var (key, value) in environment)
             {
-                env[key] = value;
+                extra[key] = value;
             }
         }
+        ChildEnvironment.Apply(env, ChildEnvironment.Current(), extra);
     }
 }
