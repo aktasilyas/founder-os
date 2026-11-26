@@ -203,6 +203,51 @@ public sealed class GitCliClientTests : IDisposable
     }
 
     [Fact]
+    public async Task Without_machine_identity_merges_as_founder_os()
+    {
+        var emptyConfig = _tmp.Combine("bos-merge.gitconfig");
+        File.WriteAllText(emptyConfig, "");
+        var git = new GitCliClient(TestJobs.Shared, new Dictionary<string, string>
+        {
+            ["GIT_CONFIG_GLOBAL"] = emptyConfig,
+            ["GIT_CONFIG_NOSYSTEM"] = "1",
+        });
+        await git.InitAsync(Repo, Ct);
+        File.WriteAllText(Path.Combine(Repo, "a.txt"), "a\n");
+        Assert.True(await git.CommitAllAsync(Repo, "chore: a", Ct));
+        await git.CreateBranchAsync(Repo, "ozellik/kimliksiz", Ct);
+        File.WriteAllText(Path.Combine(Repo, "b.txt"), "b\n");
+        Assert.True(await git.CommitAllAsync(Repo, "feat: b", Ct));
+        await git.CheckoutAsync(Repo, "main", Ct);
+
+        await git.MergeNoFfAsync(Repo, "ozellik/kimliksiz", "merge: b", Ct);
+
+        Assert.Equal(2, GitRaw.Run(Repo, "log", "-1", "--format=%P").Trim().Split(' ').Length);
+        Assert.Equal("Founder OS <kopru@founder-os.local>", GitRaw.Run(Repo, "log", "-1", "--format=%an <%ae>").Trim());
+        Assert.Equal("Founder OS <kopru@founder-os.local>", GitRaw.Run(Repo, "log", "-1", "--format=%cn <%ce>").Trim());
+    }
+
+    [Fact]
+    public async Task Failed_merge_abort_does_not_replace_original_exception()
+    {
+        await InitWithFirstCommit();
+        await _git.CreateBranchAsync(Repo, "ozellik/c2", Ct);
+        File.WriteAllText(Path.Combine(Repo, "README.md"), "# dal\n");
+        await _git.CommitAllAsync(Repo, "feat: dal", Ct);
+        await _git.CheckoutAsync(Repo, "main", Ct);
+        File.WriteAllText(Path.Combine(Repo, "README.md"), "# ana\n");
+        await _git.CommitAllAsync(Repo, "feat: ana", Ct);
+        var real = _git.Exec;
+        _git.Exec = (dir, args, ct) => args.Contains("--abort")
+            ? Task.FromResult((1, "", "ABORT-FAILED"))
+            : real(dir, args, ct);
+
+        var ex = await Assert.ThrowsAsync<GitException>(() => _git.MergeNoFfAsync(Repo, "ozellik/c2", "merge: c2", Ct));
+
+        Assert.DoesNotContain("ABORT-FAILED", ex.Message);
+    }
+
+    [Fact]
     public async Task With_machine_identity_still_commits_and_merges_as_founder_os()
     {
         var config = _tmp.Combine("kisi.gitconfig");

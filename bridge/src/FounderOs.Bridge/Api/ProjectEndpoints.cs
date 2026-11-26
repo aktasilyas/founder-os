@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FounderOs.Bridge.Application;
 using FounderOs.Bridge.Domain;
+using FounderOs.Bridge.Infrastructure;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.Options;
 
@@ -98,7 +99,8 @@ public static class ProjectEndpoints
             {
                 return Error(StatusCodes.Status409Conflict, ApiMessages.FolderExists);
             }
-            catch (Exception ex) when (ex is GitException or IOException or UnauthorizedAccessException or InvalidOperationException)
+            catch (Exception ex) when (ex is GitException or IOException or UnauthorizedAccessException or InvalidOperationException
+                or ProcessContainmentException or ProtectedPathStagedException)
             {
                 return Error(StatusCodes.Status500InternalServerError, $"{ApiMessages.ScaffoldFailed}: {ex.Message}");
             }

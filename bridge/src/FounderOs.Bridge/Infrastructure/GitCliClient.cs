@@ -281,7 +281,7 @@ public sealed class GitCliClient : IGitClient, IDisposable
         var pinned = $"{message}\n\nKaynak: {source}\nHedef: {target}";
         try
         {
-            await RunAsync(dir, ["merge", "-q", "--no-ff", "--no-commit", "--no-verify", source], ct);
+            await RunAsync(dir, [.. Identity, "merge", "-q", "--no-ff", "--no-commit", "--no-verify", source], ct);
             if (!File.Exists(mergeHead))
             {
                 return; // Dal zaten birleşik: yapılacak bir şey yok.
@@ -293,7 +293,14 @@ public sealed class GitCliClient : IGitClient, IDisposable
         {
             if (File.Exists(mergeHead))
             {
-                await RunAsync(dir, ["merge", "--abort"], CancellationToken.None);
+                try
+                {
+                    await RunAsync(dir, ["merge", "--abort"], CancellationToken.None);
+                }
+                catch (Exception)
+                {
+                    // Geri alma başarısızsa asıl hata korunur.
+                }
             }
             throw;
         }
