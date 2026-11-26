@@ -4,7 +4,7 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Sürüm:** 26 Kasım 2026, 15:56 (UTC+3; sistem saati). Yazan: CTO (ilk Code oturumu). Geçiş denemesinin D7 devri bu bloktur.
+- **Sürüm:** 26 Kasım 2026, 16:00 (UTC+3; sistem saati). Yazan: CTO (ilk Code oturumu). Geçiş denemesinin D7 devri bu bloktur.
 - **origin/main:** `843cd67`. PR #11 (geçiş), #12 (F0-2 planı r2) ve #13 (K-020, Y-007) merge commit ile birleşti; #9, #11 ile birlikte kapandı. Güvenlik temeli 1/6.
 - **Açık PR ve dallar:**
   - Bu devir PR'ı (`docs/2026-11-26-d7-devir`).
@@ -27,9 +27,9 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
   - Gece bulut zamanlanmış görevi çalışır (23:47–07:47 UTC+3, saatte bir; yalnız okuma, yorum, `ROADMAP.md` ve bu blok için PR).
   - Sıradaki adıma geçerken sorulmaz. Kurucu 26 Kasım'da şunu ekledi: "her şeyi bana sorma". Y-005 içindeki işler sorulmadan yapılır; kurucuya yalnız K-013 konuları gider.
 - **Bekleyen inceleme:** bu PR (`GECIS-1/D7`). KOORD-1 (issue #6): gece görevinin ilk yazma kanıtı (bu gece 23:47'den sonra) ve 27 Kasım'ın sıfır taşıma ölçümü.
-- **Geçerli yetkiler:** `YETKILER.md` Y-005, Y-006 (denetçi: birleştirme **yok**) ve Y-007 (F0-2 uygulaması, gözetimli). Uygulayıcıyı kurucu başlatır (Seçenek A). B yoktur.
+- **Geçerli yetkiler:** `YETKILER.md` Y-005, Y-006, Y-007 (F0-2 uygulaması, gözetimli) ve Y-008 (denetçi, şartlı birleştirme; bu PR birleşince geçerli). Uygulayıcıyı kurucu başlatır (Seçenek A); B yoktur.
 - **Bekleyen kurucu kararları:**
-  - Denetçinin PR birleştirme yetkisi. Denetçi, kurucunun kendi oturumunda bu talimatı verdiğini ve #11–#13'ü kendisinin birleştirdiğini yazdı (issue #7, yorum 7192557078). GitHub'da birleştiren `aktasilyas` hesabı görünüyor, uygulama izi yok. Kayıt yok. CTO kurucuya sordu (#7, yorum 7192615722). Kayıt girene dek birleştirme kurucudadır.
+  - (Kapandı) Denetçinin birleştirme yetkisi: kurucu 15:59'da şartlı verdi ve #11–#13'ün birleştirilmesini teyit etti (K-021, Y-008).
   - Yerel `deny` kuralları.
   - K5 kabulü ve A44.
 - **Açık riskler:** N1 açık (F0-2 ve F0-4 kapatır). Gözetimsiz yürütme kapalı. `main` korumasız. Kurucunun `gh` girişi başka araçlarca da kullanılabiliyor; GitHub kaydı kimin işlem yaptığını ayırt etmiyor.
@@ -43,7 +43,7 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
   1. Bu devirden, kurucudan açıklama almadan sürdür (D7 kanıtı) ve sonucu #10'a yaz.
   2. D4, D5, D6 teslimi ve D8.
   3. Issue #7'de uygulayıcının izini izle; sistem paketi ACCEPT incelemesini yap.
-  4. Denetçinin birleştirme yetkisi için kurucu kararı geldiyse `YETKILER.md`'yi PR ile güncelle.
+  4. Y-008'in uygulanışını izle: birleşen her PR'da şartların tuttuğunu denetle (uç SHA, ACCEPT, hariç dosyalar).
 
 ## Rol
 
