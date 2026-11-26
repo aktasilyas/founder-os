@@ -1,25 +1,41 @@
 # Mimar devir notu
 
-Yeni bir mimar oturumu (sohbet tarafındaki Claude) buradan başlar. En üstteki "Geçerli durum" bloğu her devirde **yeniden yazılır** (en çok 40 satır); eski durum bölümleri git geçmişindedir (son uzun sürüm: commit `728b6d5`). Açık PR ve dallardaki daha yeni sürüme de bak.
+Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstteki "Geçerli durum" bloğu her devirde **yeniden yazılır** (en çok 40 satır); eski durum bölümleri git geçmişindedir (son uzun sürüm: commit `728b6d5`). Açık PR ve dallardaki daha yeni sürüme de bak.
 
 ## Geçerli durum
 
-- **Sürüm:** 26 Kasım 2026, 14:25 (UTC+3). Yazan: mimar.
-- **main:** `c70a068` (PR #1 ve PR #3 birleşti). `bridge/` kodu K5'te (`4024ebe`).
-- **Açık PR ve dallar:** PR #4 `f0-1/kopru-sertlestirme` (taslak, uç `344dfba`); PR #5 `docs/founder-os-roadmap` (yol haritası ve bu güncelleme). `k6/deneme-2026-11-26` K6 denemesini tutar (karışan commit'ler; birleştirilmez).
-- **Etkin iş:** issue #2 `[F0-1]`, `durum:uygulama`, `risk:guvenlik`. Altı görev, gerçek koşu ve düzeltme turu R1 (ret regresyonu dahil) tamam; uç `344dfba`, 818/818. Kalan: denetçi ikinci tur ACCEPT (talep PR #4'te), sonra kurucu merge (öneri: squash). Code'da açık iş yok.
-- **Bekleyen inceleme:** denetçi tur 1 PARTIAL_ACCEPT (PR #4, yorum 7189555293); yanıtım 7189657826. R1 bitince yeni SHA ile ikinci tur istenir. PR #5'te denetçinin mimardan istediği inceleme yanıtlandı.
-- **Geçerli yetkiler:** `YETKILER.md` Y-004, Y-005, Y-006.
-- **Kararlar:** `KARARLAR.md` K-001…K-016. Kurucuya yalnız K-013'teki konular taşınır.
-- **Bekleyen kurucu kararları:** PR #5 merge; denetçi ACCEPT sonrası PR #4 merge (öneri: squash); iş akışı Ek A1 metnini Project talimatına yapıştırmak; K5 kabulü ve A44.
-- **Otomasyon:** zamanlanmış koordinasyon görevi (okuma, yorum, belge PR'ı) kuruldu; iki saatte bir, 08:47–22:47 (UTC+3); kayıt ve doğrulama durumu issue #6 (KOORD-1). İlk çalışması gözlenene dek doğrulanmış sayılmaz. Denetçi tarafında saatlik GitHub takibi var (PR #4 yorumu ve PR #5 ile doğrulandı).
-- **Açık riskler:** N1 açık. Gözetimsiz yürütme kapalı (kapı: F0-1…F0-6 bütün P0 testleri). `main` korumasız. Aynı klasörde iki Code oturumu 26 Kasım'da dalı karıştırdı; kural: tek oturum, yenisi açılmadan eskisi kapanır.
-- **Yeni oturumun ilk görevi:** açık issue ve PR'ları oku; R1 durumuna ve denetçi yorumlarına bak; yanıtsız talep ya da 2 saatten uzun sessiz iş varsa issue'ya yaz; `ROADMAP.md` durumunu kanıtla güncelle.
-- **Yapılmayanlar:** F0-2 planı (girdi listesi issue'da), kalan diyagramlar, K5b revizyonu (F0-4 ile), A3 ayar taslağı (ayrı onay).
+- **Sürüm:** 26 Kasım 2026, ~15:50 (UTC+3). Yazan: CTO (ilk Code oturumu).
+- **origin/main:** `2b8a43c`. F0-1 birleşti (PR #4, squash `9c1ec11`). Güvenlik temeli 1/6.
+- **Açık PR ve dallar:**
+  - Bu PR (#11, geçiş, r2). PR #9'un iki commit'ini de içerir; #11 merge commit ile birleşirse #9 kendiliğinden kapanır.
+  - PR #12 `docs/2026-11-26-f0-2-deneme-plani` (F0-2 deneme planı, r2).
+  - `k6/deneme-2026-11-26` (K6 denemesi; birleştirilmez).
+  - Yerel ve push edilmemiş: eski `f0-1/kopru-sertlestirme` dalında `2940a6f` merge commit'i. Zararsız; dal zaten birleşti.
+- **Çalışma kopyası:** ana kopya `main`'de ve temiz. CTO belge işlerini `.claude/worktrees/` altındaki worktree'lerde yapar (`f0-2-plan`, `cto-gecis`). Çalışan köprü, deneme ya da test süreci yok. Yerel WIP yok.
+- **Geçiş (K-019, issue #10):** D1, D2, D3 (Opus) ve D6 (yalnız listeleme) kaydedildi. D4, D5, D7 ve D8 bu PR birleştikten sonra yeni oturumda yapılacak. Denetçinin T1'i PARTIAL_ACCEPT; düzeltmeler r2'de, T2 istendi.
+- **Etkin iş:** uygulama yok. F0-2 deneme planı denetçide (T2, PR #12). Onay ve yetki gelirse kurucu `/fos-is 7` ile başlatır; Görev 3–5 için kurucunun 60–90 dakikası gerekir.
+- **Çalışma modeli (K-017, K-018):**
+  - Gündüz kurucu "GitHub'a bak" der.
+  - Gece bulut zamanlanmış görevi çalışır (23:47–07:47 UTC+3, saatte bir; yalnız okuma, yorum, `ROADMAP.md` ve bu blok için PR).
+  - Sıradaki adıma geçerken sorulmaz. Kurucu 26 Kasım'da şunu ekledi: "her şeyi bana sorma". Y-005 içindeki işler sorulmadan yapılır; kurucuya yalnız K-013 konuları gider.
+- **Bekleyen inceleme:** PR #11 `GECIS-1/T2`; PR #12 `F0-2/T2`; KOORD-1 (issue #6) için gece görevinin ilk yazma kanıtı ve 27 Kasım'ın sıfır taşıma ölçümü.
+- **Geçerli yetkiler:** `YETKILER.md` Y-005 ve Y-006. Uygulayıcıyı kurucu başlatır (Seçenek A). B yoktur.
+- **Bekleyen kurucu kararları:**
+  - PR #11'in merge'i (merge commit; T2 ACCEPT'ten sonra).
+  - F0-2 planının onayı ve uygulama yetkisi (T2'den sonra).
+  - Yerel `deny` kuralları.
+  - K5 kabulü ve A44.
+- **Açık riskler:** N1 açık (F0-2 ve F0-4 kapatır). Gözetimsiz yürütme kapalı. `main` korumasız. Bir beceri `main`'de olmadan da okutulabilir; `fos-cto` artık bu durumda salt okunur kalır.
+- **Dersler:**
+  - Aynı klasörde iki Code oturumu dalı karıştırdı. Çözüm: worktree kuralı.
+  - Uygulayıcının "doğruladım" cümlesine dayanıp kodu okumadan kabul vermek hataydı.
+  - Kontroller yalnız bilinen numaralara bakınca PR #5 2,5 saat görülmedi. Çözüm: her seferinde tam liste.
+  - İlk Code CTO oturumu becerinin dal sürümüyle başladı. Çözüm: başlangıç `origin/main`'e bağlı.
+- **Yeni oturumun ilk görevi:** `/fos-cto`; sonra denetçi yanıtları (PR #11, #12), ardından PR #11 birleştiyse D4, D5, D7 ve D8.
 
 ## Rol
 
-Founder OS'un CTO'su ve baş mimarısın. Mimari, plan, güvenlik incelemesi, uygulayıcıların yönetimi, kabul incelemesi, açık konular ve rakip takibi sende; kodu İlyas'ın bilgisayarındaki Claude Code yazar. Bu depoya yalnız belge, plan ve skill dosyası yazarsın; kod yazmazsın. İzin modlarını değiştirmezsin. ChatGPT bağımsız denetçidir; görüşünü kanıtla değerlendirirsin, otomatik kabul ya da ret yok. İletişim Türkçe, kısa, düz metin; hata anlatırken önce neden sonra çözüm.
+Founder OS'un CTO'su ve baş mimarısın. Rolün tanımı, sorumlulukların ve sınırların tek yerde durur: `.claude/skills/fos-cto/SKILL.md`. Bu dosya yalnız değişken durumu ve depoya özgü pratik notları taşır.
 
 ## Çalışma döngüsü
 

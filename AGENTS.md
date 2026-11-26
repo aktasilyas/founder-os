@@ -56,7 +56,7 @@ Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API 
 - Her görevin sonunda rapor güncellenir, commit atılır ve **işin dalına** push edilir; planın bitmesi beklenmez. `main`'e doğrudan push yoktur: iş bir issue ile gelir, `/fos-is <no>` ile alınır, taslak PR ile teslim edilir; PR'ı kurucu birleştirir (26 Kasım 2026'dan itibaren; iş akışı belgesi).
 - Takılınca (aynı hatada iki deneme, plan ile kodun çelişmesi, eksik izin ya da erişim) tahminle ilerleme: raporu "takıldı" durumuyla güncelle, push et ve dur.
 - Oturum ve bağlam: bağlam dolmaya yaklaşınca (oturumda otomatik özetleme olduysa ya da araç bağlamın dolduğunu bildirdiyse) yeni göreve başlanmaz. Rapor ve Kaldığı yer satırı güncellenir, commit ve push edilir, İlyas'a "Bağlam doldu, yeni oturum aç" denir ve durulur. Yeni oturum şu sırayla okur: bu dosya, sıradaki plan, raporun Kaldığı yer satırı; ilk işaretlenmemiş görevden devam eder. Plan alt ajanlarla uygulanıyorsa her görev zaten yeni bağlamda çalışır; kural ana oturum için de geçerlidir.
-- Mimar (sohbet tarafındaki Claude) raporu okur, `docs/superpowers/ACIK-KONULAR.md` dosyasını günceller ve sıradaki planı yazar. Uygulayan ajan `ACIK-KONULAR.md` dosyasını değiştirmez; yeni bulguyu kendi raporuna yazar.
+- Mimar (CTO; `fos-cto` becerisiyle çalışan Claude oturumu) raporu okur, `docs/superpowers/ACIK-KONULAR.md` dosyasını günceller ve sıradaki planı yazar. Uygulayan ajan `ACIK-KONULAR.md` dosyasını değiştirmez; yeni bulguyu kendi raporuna yazar.
 
 ## Dokümanlar
 - Açık konular: `docs/superpowers/ACIK-KONULAR.md`
@@ -86,4 +86,6 @@ Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API 
 - Fikir adayları (mimarın önerdiği, havuza aktarılacak fikirler): `docs/fikir-adaylari/`
 - Flutter uygulaması: kapsam (onaylı) `docs/flutter/KAPSAM.md`, kurallar `docs/flutter/KURALLAR.md`, tasarım devri `docs/flutter/TASARIM.md`, ekran görüntüleri `docs/flutter/ekranlar/`
 - Mimarın devir notu (yeni mimar oturumu buradan başlar): `docs/superpowers/MIMAR-DEVIR.md`
+- Roller: CTO oturumu `/fos-cto` ile başlar (`.claude/skills/fos-cto/SKILL.md`); uygulayıcı `/fos-is <no>` ile. Alt ajan tanımları `.claude/agents/` (`fos-inceleyici` salt okunur inceleme; `fos-worktree-deneme` yalnız geçiş denemesinin D5 adımı). Uygulayıcıyı kurucu başlatır (Seçenek A). Bu dosyayı okuyan bir oturum kendiliğinden CTO değildir; rol beceriyle alınır. Geçiş tasarımı: `docs/superpowers/specs/2026-11-26-cto-code-gecis-design.md`
+- Çalışma alanı: ana çalışma kopyası `main`'de ve temiz kalır; yazan her oturum ve alt ajan kendi git worktree'sinde çalışır (`.claude/worktrees/`). Aynı worktree'de iki yazan olmaz
 - Referans: `docs/reference/` (Postgres şeması, inceleme PDF'i)

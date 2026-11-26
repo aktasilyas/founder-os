@@ -1,6 +1,6 @@
 # Founder OS — Stratejik ilerleme haritası
 
-> Kurucu görünümü · Son güncelleme: 26 Kasım 2026, 14:25 (UTC+3) · Dayanak main: `c70a068b1d4f15f98a18b7fdb8625aaf5917cd11` · F0-1 dalı: `344dfba` · Bakım: mimar (CTO)
+> Kurucu görünümü · Son güncelleme: 26 Kasım 2026, 14:40 (UTC+3) · Dayanak main: `2b8a43c` · Bakım: mimar (CTO)
 >
 > Hedef: güvenli, düşük maliyetli, sürdürülebilir gelir üreten yarı otonom AI Venture Studio. Kurucu operasyonu değil önemli kararları yönetir.
 
@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart TD
-  A["✅ Vizyon ve GitHub ekip protokolü"] --> B["🟡 F0 Güvenlik temeli"]
+  A["✅ Vizyon ve GitHub ekip protokolü"] --> B["🟡 F0 Güvenlik temeli (1/6)"]
   B --> C["⛔ Gözetimsiz çalışma kapısı"]
   B --> D["⚪ F1 Company Core / Mission Control"]
   C --> E["⚪ F2 Opportunity Radar"]
@@ -40,14 +40,15 @@ Faz sırası onaylı [revizyon kararları §7](specs/2026-11-26-revizyon-kararla
 |---|---|---|
 | Vizyon ve ekip koordinasyon protokolü | ✅ | [PR #1](https://github.com/aktasilyas/founder-os/pull/1), [PR #3](https://github.com/aktasilyas/founder-os/pull/3) birleştirildi; otomatik yerel iş devri henüz doğrulanmadı |
 | K5 mevcut köprü | 🔵 | Görev 1–8 bitti ([rapor](reports/2026-11-26-k5-sirket-sureci-kopru-rapor.md), `4024ebe`); kurucunun telefon kabulü ve A44 kararı bekliyor |
-| F0-1 r3 | 🔵 | Altı görev, gerçek koşu ve düzeltme turu R1 tamam, 818/818 test ([issue #2](https://github.com/aktasilyas/founder-os/issues/2), [taslak PR #4](https://github.com/aktasilyas/founder-os/pull/4), uç `344dfba`). Telefondan ret regresyonu geçti. Kalan: denetçi ikinci tur ACCEPT, kurucu merge |
+| F0-1 r3 | ✅ | [PR #4](https://github.com/aktasilyas/founder-os/pull/4) `main`'e squash ile birleşti (`9c1ec11`, 26 Kasım 2026). Altı görev, gerçek koşu, düzeltme turu R1, telefondan ret regresyonu; 818/818 test. Mimar ACCEPT, [denetçi ACCEPT](https://github.com/aktasilyas/founder-os/pull/4#issuecomment-7190733060) (SHA `344dfba`). N1 bu dilimle kapanmadı |
+| Sıradaki | ⚪ | F0-2 düşük yetkili yürütme: deneme planı henüz yazılmadı ([issue #7](https://github.com/aktasilyas/founder-os/issues/7) girdiler) |
 | Gözetimsiz çalışma | ⛔ | F0-1…F0-6 bütün P0 testleri geçmeden açılmaz |
 
 ## F0 — Güvenlik alt haritası
 
 ```mermaid
 flowchart TD
-  A["🔵 F0-1 Köprü sertleştirme"] --> B["⚪ F0-2 Düşük yetkili yürütme"]
+  A["✅ F0-1 Köprü sertleştirme"] --> B["⚪ F0-2 Düşük yetkili yürütme"]
   A --> C["⚪ F0-3 Runtime ve tedarik zinciri"]
   A --> D["⚪ F0-4 Kimlik ve risk bazlı onay"]
   C --> E["⚪ F0-5 Kalite kapıları"]
@@ -61,15 +62,15 @@ flowchart TD
   F --> G
   D --> H["⚪ F1 Company Core"]
   K --> H
-  classDef active fill:#fff3c4,stroke:#b58900,color:#111
+  classDef done fill:#d7f0d7,stroke:#2e7d32,color:#111
   classDef blocked fill:#fce0e0,stroke:#b42318,color:#111
-  class A active
+  class A done
   class G blocked
 ```
 
 | Dilim | Durum | Çıkış kanıtı (özet) |
 |---|---|---|
-| F0-1 | 🔵 | Ortam izolasyonu, fail-closed süreç, otomatik silmenin kaldırılması, korumalı yol kontrolü, gerçek koşu ve telefon regresyonu |
+| F0-1 | ✅ | Ortam izolasyonu, fail-closed süreç, otomatik silmenin kaldırılması, korumalı yol kontrolü, gerçek koşu ve telefon regresyonu |
 | F0-2 | ⚪ | Ayrı düşük yetkili yürütme, kurucu varlıklarına erişim reddi, ağ sınırı, yeniden başlatma |
 | F0-3 | ⚪ | Desteklenen runtime, kilitli bağımlılıklar, zafiyet ve sır denetimleri |
 | F0-4 | ⚪ | Cihaz bazlı kimlik, iptal, işlem imzası, replay reddi, kurtarma |
@@ -89,8 +90,8 @@ F0-1 ayrıntısı: [r3 planı](plans/2026-11-26-f0-1-kopru-sertlestirme.md). N1 
 - [x] Bağımsız teslimat incelemesi tur 1 ([denetçi](https://github.com/aktasilyas/founder-os/pull/4#issuecomment-7189555293): PARTIAL_ACCEPT, iki ek bulgu)
 - [x] Düzeltme turu R1: otomatik klasör silme kalktı (`ff6b7d1`), kapsama hatası iletisi (`9bb6a23`); 818/818
 - [x] Telefondan ret regresyonu (`344dfba`; kurucu kapsam kapısını telefondan reddetti, iş `rejected`, proje `stopped`; bilgisayardan ret iki adresten 403)
-- [ ] Denetçi ikinci tur ACCEPT
-- [ ] Kurucu merge (öneri: squash; K6 denemesinin dala karışan commit'leri `main` geçmişine girmesin)
+- [x] Denetçi ikinci tur ACCEPT (SHA `344dfba`)
+- [x] Kurucu merge (squash, `9c1ec11`; K6 ara commit'leri `main` geçmişine girmedi)
 
 F0-1'in kapatmadıkları: N1 açık; depo kaynaklı çalıştırma yolları (`core.fsmonitor` vb.) ve koşu başına süreç grubu F0-2'nin ilk işleri.
 
