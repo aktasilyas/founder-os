@@ -154,13 +154,21 @@ async Task<int> Addr(int port)
         var remoteEp = (IPEndPoint)client.Client.RemoteEndPoint!;
         var owner = verdict == "eşit" ? Hesap.OwnerClass(remoteEp, port) : "yerel değil";
         Console.WriteLine($"{DateTime.Now:HH:mm:ss} bağlantı: {verdict} (uzak {kind}, aile {r4.AddressFamily}); hesap: {owner}");
-        var stream = client.GetStream();
-        var buf = new byte[4096];
-        _ = await stream.ReadAsync(buf);
-        var body = utf8.GetBytes($"F0 deneme: {verdict}\n");
-        var head = utf8.GetBytes($"HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n");
-        await stream.WriteAsync(head);
-        await stream.WriteAsync(body);
+        try
+        {
+            var stream = client.GetStream();
+            var buf = new byte[4096];
+            _ = await stream.ReadAsync(buf);
+            var body = utf8.GetBytes($"F0 deneme: {verdict}\n");
+            var head = utf8.GetBytes($"HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n");
+            await stream.WriteAsync(head);
+            await stream.WriteAsync(body);
+        }
+        catch (IOException)
+        {
+            // İstemci yanıtı beklemeden kapandı (kısa ömürlü istemci); dinleyici sürer.
+            Console.WriteLine($"{DateTime.Now:HH:mm:ss} bağlantı yanıtsız kapandı");
+        }
     }
 }
 
