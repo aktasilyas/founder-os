@@ -7,6 +7,9 @@
 //       ve CREATE_BREAKAWAY_FROM_JOB ile bir çocuk dener; PID'leri basar ve bekler (dışarıdan öldürülmek için).
 //   addr <port>
 //       TCP dinler; her bağlantıda uzak ve yerel adresin "eşit / farklı" olduğunu basar (adresler basılmaz).
+//   proxy <port> <günlük dosyası> [--izin <dosya>] [--sure <dk>]          (F0-2)
+//       Yalnız 127.0.0.1 üzerinde CONNECT tüneli. Günlüğe yalnız zaman, ana makine:port ve karar yazılır; TLS çözülmez,
+//       içerik yazılmaz. Bkz. Proxy.cs.
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Net;
@@ -51,6 +54,8 @@ switch (args[0])
         return Job(args[1]);
     case "addr":
         return await Addr(int.Parse(args[1]));
+    case "proxy":
+        return await Proxy.RunAsync(args[1..]);
     default:
         Console.Error.WriteLine("bilinmeyen kip");
         return 2;
