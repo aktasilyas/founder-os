@@ -136,3 +136,29 @@ Dilim üç kısa plana bölündü: K1 köprü çekirdeği, K2 takım ve aşamala
 - **Sıradaki, sırayla:** (1) K5 raporunu izle (Görev 5-8; Görev 8 gerçek koşu ve API çıktısı). (2) İlyas D11-D17'yi onaylayınca K5 gerçek koşusunun API çıktısıyla K5b planı (ilk görev A38; mimar masası ve A51 dahil). (3) İlyas E1-E5'i ve tasarım belgesini onaylayınca K6 planı; ilk görevi deneme (A48). (4) K7.
 - Araç notları: yeni çerçeveler mevcut çerçeveler klonlanıp değiştirilerek çizildi (stil korunuyor). `setBoundVariableForPaint` ile atanan boyada taban renk değişkenin gerçek değeri verilmezse parça siyah çıkabiliyor (değer `valuesByMode`'dan alınır). `node.screenshot()` çağrı başına en çok 5 görüntü döndürüyor; dosyalar `/tmp/claude-tool-results/…` altına düşüyor. Bu oturumda da depo `read` ile klonlandı; push İlyas'ın onayını ister.
 - **Ek (01:45):** İlyas "şimdilik aynı avatarları kullanabiliriz, ileride daha profesyonel bir şey hazırlarız, sen devam et" dedi. A49 buna göre kapandı sayılır (harf avatarı; ofiste mimar şefin, tasarımcı araştırmacının çizimi; E5 güncellendi). D11-D17 ve E1-E5 için açık bir "onaylıyorum" gelmedi; K5b ve K6 planından önce sorulmalı. K6 deneme planı yazıldı: `docs/superpowers/plans/2026-11-26-k6-deneme.md` (K5 bitince ayrı Code oturumu; İlyas'ın üç ön işi var). Bu commit'ler push edildi mi, `git log origin/main` ile bak.
+
+## Durum (26 Kasım, 05:45): depo incelendi, F0 planı ve iş akışı yazıldı
+
+- **K5 bitti** (Görev 1-8, `4024ebe`); İlyas'ın kabulünü bekliyor. Bu dosyanın önceki bölümü ve `ACIK-KONULAR.md` K5'i "sürüyor" gösterir; geçerli olan budur.
+- **İlyas'ın üç talimatı** (şirket vizyonu, görselleştirme ve skill eki, inceleme sonrası revizyon) işlendi. Koda dayalı durum ve SEC-001…008 doğrulaması: `docs/superpowers/reports/2026-11-26-mevcut-durum-ve-guvenlik-dogrulamasi.md`. Kararlar, F0-F7 sırası, Mission Control, Opportunity Radar, skill ve araç envanteri: `docs/superpowers/specs/2026-11-26-revizyon-kararlari-design.md`. 26 Kasım tarihli dış araştırma raporu sohbette kaldı, depoda yok.
+- **En ciddi bulgu (N1):** ajan kendi birleştirme kapısını onaylayabilir (belirteç çocuk süreçlere miras kalıyor, geliştirici `dart` çalıştırabiliyor, karar ucu yalnız belirtece bakıyor). Koddan okundu, makinede denenmedi.
+- **Sıradaki plan:** `docs/superpowers/plans/2026-11-26-f0-1-kopru-sertlestirme.md` (6 görev, yalnız `bridge/`). Code'a verilmedi; önce issue üzerinden bağımsız inceleme ve İlyas'ın onayı.
+- **İlyas'ın yönü (26 Kasım):** düşük yetkili yürütme erkene alınır; ilk ticari ürün kesin değil, Elyanotes SDK aday; ücretli API kapalı; K5b, Decision Center ve risk bazlı onayla revize edilir; yeni ücretli servis yok; işverenin verisi ve fikrî mülkiyeti sisteme girmez. Mimarın önerisi: F0-2, F0-4 ve F0-6 bitmeden köprü gözetimsiz çalıştırılmaz.
+- **İş akışı (İlyas onayladı, 26 Kasım 05:39):** `docs/superpowers/specs/2026-11-26-ai-ekip-is-akisi-design.md`. Her plan bir GitHub issue; altı durum etiketi; iş başına dal ve PR, `main`'e doğrudan push yok; ChatGPT bağımsız denetçidir ve incelemesini issue'ya yazar; Code işi `/fos-is <no>` ile alır (skill henüz yazılmadı). GitHub'daki onay aşama 1'de sözleşme düzeyindedir, güvenlik sınırı değildir.
+- **Sıradaki, sırayla:** (1) bu belgeleri getiren PR birleşince durum ve risk etiketleri, issue şablonu, `[F0-1]` issue'su ve inceleme talebi; (2) `fos-is` skill'i; (3) ChatGPT incelemesine yanıt, gerekirse plan revizyonu; (4) İlyas'ın onayından sonra Code; (5) F0-2 deneme planı. Çizilmeyen diyagramlar karar belgesinin 14. bölümünde.
+- Araç notları: bu oturumda `add_repo` ilk denemede `read` için de reddedildi; İlyas erişimi kendi cümlesiyle isteyince geçti. Oturumda GitHub GraphQL kapalı; issue ve PR işlemleri `gh api repos/...` (REST) ile yapılır. Depo, masaüstü uygulamasında klasör bağlanınca İlyas'ın bilgisayarından da okunabilir; o yoldan git komutları `--no-optional-locks` ile çalıştırılır, commit atılmaz.
+
+## Durum (26 Kasım, 08:30): bağımsız inceleme iki tur tamamlandı
+
+Bu bölüm 05:45 bölümünün yerine geçer; çeliştiği yerde bu geçerlidir.
+
+- **PR #1 açık, birleşmedi** (dal `docs/2026-11-26-revizyon-ve-is-akisi`). İnceleme birleştirme beklenmeden PR altında yapıldı. ChatGPT iki tur yorum yazdı (7181841492, 7182723435); iz `chatgpt-codex-connector`. Mimar yanıtları 7182267388 ve tur 2 yanıtı. Açık anlaşmazlık kalmadı; kurucuya taşınan ESCALATE yok.
+- **F0-1 planı r3.** Değişenler: SafeCleaner çıktı (köprü proje klasöründe hiçbir şey silmez), `extra` pozitif liste, `ContainSelf` ayarı yok, yol kapısı (ad süzgeci, otomatik `reset` yok, birleştirme gerçek sonuç üzerinden), yerel karar reddi "savunma katmanı, N1'i kapatmaz". Denetçinin genel sonucu PARTIAL_ACCEPT: plan belge düzeyinde uygun, kanıt makinedeki testlerle gelecek.
+- **N1 açık.** F0-2 ve F0-4 geçene dek kapanmış sayılmaz.
+- **Gözetimsiz çalışma kapısı:** F0'ın bütün P0 kabul testleri (F0-1…F0-6). Önceki "F0-2, F0-4, F0-6" ifadesi geçersiz.
+- **Yetki:** 05:45 gece izni (belge ve inceleme, PR #1) sabah özetiyle ya da 10:00'da biter. Kod, merge, etiket, harcama, ayar değişikliği için verilmiş yetki yok.
+- **Bekleyen kurucu kararları:** PR #1'i birleştirmek; iş akışı Ek A1 metnini Project talimatına yapıştırmak; `KARARLAR.md`, `YETKILER.md`, etiketler, issue şablonu ve `fos-is` için "yap" demek; K5 kabulü ve A44; commit `17e4f3a` (bu dosya ve `AGENTS.md` değişikliği) kalsın mı.
+- **Otomasyon:** mimar oturumuna üç uyandırma kuruldu (07:00, 08:20, 09:40); ilk ikisi çalıştı. Yeni oturum bunları devralmaz. ChatGPT tarafında saatlik GitHub takibi var (kurucunun beyanı).
+- **Yeni oturumun ilk görevi:** PR #1 durumunu oku; birleştiyse ve kurucu "devam" dediyse etiketleri, issue şablonunu, `[F0-1]` issue'sunu (2 numara olur) ve `fos-is` becerisini hazırla.
+- **Yapılmayanlar:** kalan diyagramlar, F0-2 deneme planı, K5b revizyonu, `ACIK-KONULAR.md` güncellemesi, Project'teki `claude/mimar-devir.md` işaretçisi.
+
