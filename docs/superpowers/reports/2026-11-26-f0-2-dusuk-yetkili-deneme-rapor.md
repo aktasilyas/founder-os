@@ -3,13 +3,22 @@
 Plan: `docs/superpowers/plans/2026-11-26-f0-2-dusuk-yetkili-deneme.md` (r2). Issue #7. Dal: `is/7-f0-2-deneme`. Bulgular: `bridge/spike/F0-2.md`.
 
 ## Durum
-Sürüyor — Görev 1 ve 2 bitti. Sistem paketi mimarın Z1–Z5 düzeltmelerinde (issue #7 yorum 7193678411); Görev 3 sistem paketi ACCEPT ve kurucuyu bekliyor.
+Sürüyor — Görev 1 ve 2 bitti; mimarın sistem paketi incelemesindeki Z1–Z5 uygulandı. Görev 3, mimarın sistem paketini yeniden okuyup ACCEPT yazmasını ve kurucuyu bekliyor.
 
 ## Kaldığı yer
-- Son biten görev: Görev 2 (commit `fix(bridge): close fsmonitor, textconv and background gc paths`; SHA issue #7'deki "Görev 2 bitti" yorumunda). Görev 1: `d20535d`.
-- Sıradaki iş: mimarın sistem paketi incelemesindeki Z1–Z5 (Görev 1 Step 5 döngüsü), sonra Görev 3.
+- Son biten iş: Z1–Z5 (commit `docs(bridge): f0-2 system package review fixes z1-z5`; SHA issue #7'deki yorumda). Görev 2: `456f7df`. Görev 1: `d20535d`.
+- Sıradaki görev: Görev 3 (kurucu başında). Önce: mimarın `[Mimar] sistem paketi ACCEPT` yorumu ve kurucunun bu oturumda "başındayım, başla" demesi. Sıra `S3a → S1 → S3b → S8`, sonra Step 2.
 - Yarım kalan iş: yok.
-- Görev 3 başlamadan önce gerekenler: mimarın issue #7'de `[Mimar] sistem paketi ACCEPT` yorumu (sistem paketi ve tünel kodu), "Mimara sorular" 1'in yanıtı, kurucunun bu oturumda "başındayım, başla" demesi.
+
+### Sistem paketi inceleme döngüsü (Görev 1 Step 5)
+Mimarın yorumu 7193678411 (`d20535d` incelendi): tünel ACCEPT; sistem paketi için Z1–Z5; defter satırı S8 (Mimara sorular 1'in yanıtı, seçenek c). Dayanak: planın Step 5'i (mimar ACCEPT yazmadan Görev 3 başlamaz) ve defter kuralı (yeni satırı mimar issue yorumuyla ekler). Değişen yalnız onay bağındaki kapsam: iki betik ve `F0-2.md`. Betikler yine çalıştırılmadı.
+- Z1: S6, `schtasks`'tan hemen sonra ve hesap denetiminden önce görevin kimliğini (hesap, kayıt tarihi, eylem yolu, argümanlar) niyet girdisine yazar (`Set-Alan`); kayıt tarihi boşsa `Hata`; eylem yolu beklenen program değilse `Hata`. `geri-al`, adın yanında hesap, boş olmayan kayıt tarihi, eylem yolu ve argümanların hepsi tutmazsa görevi silmez; kimliği olmayan girdide yalnız silme komutunu yazar.
+- Z2: S3a'daki `Hata`, kaydın henüz tam olmayabileceğini, oluşturulmuş olabilecek yolları (VAR/yok), `geri-al`'ın bu bölümü kapsamadığını ve silme komutunu (çalıştırılmadan) yazar.
+- Z3: S4d ve S4e'nin başlığa, ekran uyarısına (`Show-WslUyarisi`) ve `F0-2.md` S4 satırına paylaşılan sanal makine uyarısı. Davranış değişmedi.
+- Z4: `S8` bölümü. Ön denetim: S1 `yapildi` ve ad, SID, işaret tutuyor; S3a kayıtta; `deneme-f02` kalıtımsız; `C:\FounderOS` üzerinde bu SID için açık kural yok. Önceki SDDL niyet girdisine yazılır. Değişiklik: kalıtımlı `Deny FullControl`; doğrulama: tek Deny kuralı var, `deneme-f02` hâlâ kalıtımsız, kayıt ACL'i yerinde. `geri-al` (`acl-deny`): yalnız o SID'in açık kuralları `PurgeAccessRules` ile kaldırılır, sonra SDDL'in kayıttakiyle aynı olup olmadığı yazılır. `-Bolum` listelerine S8 eklendi.
+- Z5: `-Denetim`e S8'in açık kuralı (kayıttaki SID, yoksa hesabın bugünkü SID'i) ve Tailscale gözetimsiz kibin değeri eklendi.
+- Engellemeyen notlardan üçü de yapıldı: `wsl-ic-ayar` dağıtım durduğu sürece kapanmaz; `wsl-dagitim` niyet girdisinde silme komutunu yazar; `geri-al`'ın `Save-Kayit`'i yazımdan sonra ACL'i denetler. `Get-LocalGroupMember` notu mimarın kabulüyle değişmedi.
+- Sözdizimi: iki dosyada ayrıştırıcı 0 hata; ikisi de UTF-8 BOM'lu.
 
 ## Kapı denetimi (26 Kasım 2026)
 - Issue #7 açık, etiket `durum:onayli`, `risk:guvenlik`.
@@ -55,6 +64,9 @@ Sürüyor — Görev 1 ve 2 bitti. Sistem paketi mimarın Z1–Z5 düzeltmelerin
 - Görev 3–5 için 60–90 dakikalık oturum ve "başındayım, başla". Görev 3, mimarın sistem paketi ACCEPT'inden önce başlamaz.
 
 ## Mimara sorular
-1. **`Authenticated Users: Modify` (`C:\FounderOS`, `ProjectsRoot`).** Bugünkü ACL ile `fos-ajan` kurucunun bütün projelerine yazabilir; Görev 3 Step 2'de `ProjectsRoot` kökü ve `C:\FounderOS` kökü satırları `izin` döner ve dur kuralı tetiklenir. Değişiklik defterinde bu ACL için satır yok. Seçenekler: (a) Görev 3'ü bugünkü ACL ile koşup dur kuralının tetiklenmesini bulgu olarak almak; (b) deftere bir satır eklemek (ör. S8: `C:\FounderOS` kalıtımını kesip `Authenticated Users`'ı kaldırmak, önceki SDDL'i kayda yazmak; geri alma SDDL'i döndürür); (c) yalnız `fos-ajan` için açık `Deny` eklemek. Hangisi? Satır eklenirse sistem paketine bölümünü ben yazarım; yeni satırı yalnız siz, issue'daki bir yorumla eklersiniz.
-2. Görev 4 için WSL zaten kurulu; önerinize göre yalnız ayrı dağıtımla (`FOS-F02`, `S5a`) denenecek. `S5a` Microsoft'tan `Ubuntu-24.04` indirir; dağıtım adı ya da kaynak değişsin mi?
-3. `S4d`: Hyper-V kuralı ağ geçidi dışındaki trafiği engelliyor, ağ geçidinin öteki portlarını değil. Varsayılan giden eylemi `Block` yapmak (`Set-NetFirewallHyperVVMSetting`) defterde yok; ölçüm bu hâliyle yeterli mi?
+Yanıtlananlar (yorum 7193678411):
+1. `Authenticated Users: Modify`: seçenek (c), defter satırı S8. Uygulandı (Z4). Kalıcı çözüm F0-2b'nin P0 girdisi.
+2. WSL: `Ubuntu-24.04`, Microsoft kaynağı, `FOS-F02` adı kalıyor.
+3. `S4d`: bu hâliyle yeterli; ağ geçidinin öteki portları Görev 4 Step 5'te ölçülür.
+
+Açık soru yok.

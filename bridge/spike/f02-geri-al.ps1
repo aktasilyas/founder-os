@@ -9,6 +9,9 @@ Kurallar:
     tutuyorsa geri alınır. Tutmuyorsa dokunulmaz ve ekrana yazılır. Joker kullanılmaz.
   - "niyet" durumundaki (kısmi kalmış) girdi de aynı kimlik denetimiyle geri alınır; nesne yoksa yalnız not düşülür.
   - Kullanıcı profili ve klasörler silinmez: silme komutu yalnız ekrana yazılır, karar kurucunundur.
+  - S8: yalnız kayıttaki fos-ajan SID'inin C:\FounderOS üzerindeki açık kuralları kaldırılır; başka kurala dokunulmaz.
+    Ardından SDDL'in kayıttaki önceki değerle aynı olup olmadığı yazılır.
+  - Zamanlanmış görev yalnız adı, hesabı, kayıt tarihi ve eylemi (yol ve argümanlar) kayıtla tutarsa silinir.
   - Ayar (Tailscale gözetimsiz kip) kayıttaki önceki değerine döner. Kalması isteniyorsa o bölüm -Bolum ile dışarıda
     bırakılır.
 
@@ -20,7 +23,7 @@ Kullanım:
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('S3a', 'S1', 'S3b', 'S4a', 'S4b', 'S4c', 'S4d', 'S4e', 'S5a', 'S5b', 'S6', 'S7')]
+    [ValidateSet('S3a', 'S1', 'S3b', 'S4a', 'S4b', 'S4c', 'S4d', 'S4e', 'S5a', 'S5b', 'S6', 'S7', 'S8')]
     [string[]]$Bolum = @(),
     [switch]$Dene,
     [switch]$Denetim
@@ -57,9 +60,34 @@ function Get-DagitimGuid([string]$Isim) {
     return $null
 }
 
+function Get-AjanSidDenetim {
+    # Önce kayıttaki SID; kayıt yoksa ya da S1 girdisi yoksa hesabın bugünkü SID'i.
+    if (Test-Path -LiteralPath $Kayit) {
+        $k = [IO.File]::ReadAllText($Kayit, $Utf8) | ConvertFrom-Json
+        $g = @(@($k.girdiler) | Where-Object { $_.bolum -eq 'S1' -and $_.PSObject.Properties.Name -contains 'sid' }) | Select-Object -First 1
+        if ($g) { return $g.sid }
+    }
+    $u = Get-LocalUser -Name $Ad -ErrorAction SilentlyContinue
+    if ($u) { return $u.SID.Value }
+    return $null
+}
+
 function Show-Denetim {
     Write-Host '--- Son durum denetimi'
     Write-Host ("Kullanıcı {0}: {1}" -f $Ad, $(if (Get-LocalUser -Name $Ad -ErrorAction SilentlyContinue) { 'VAR' } else { 'yok' }))
+    $ajanSid = Get-AjanSidDenetim
+    if ($ajanSid) {
+        $acik = @((Get-Acl -LiteralPath 'C:\FounderOS').GetAccessRules($true, $false, [Security.Principal.SecurityIdentifier]) |
+                Where-Object { $_.IdentityReference.Value -eq $ajanSid })
+        Write-Host ("S8 C:\FounderOS üzerinde fos-ajan için açık kural: {0}" -f $(if ($acik.Count -gt 0) { "VAR ($($acik.Count))" } else { 'yok' }))
+    }
+    else { Write-Host 'S8 C:\FounderOS üzerinde fos-ajan için açık kural: SID bilinmiyor (kayıt ve hesap yok)' }
+    try {
+        $j = (& tailscale.exe debug prefs | Out-String) | ConvertFrom-Json
+        $acikMi = ($j.PSObject.Properties.Name -contains 'ForceDaemon' -and $j.ForceDaemon -eq $true)
+        Write-Host ("S7 Tailscale gözetimsiz kip: {0}" -f $(if ($acikMi) { 'açık' } else { 'kapalı' }))
+    }
+    catch { Write-Host 'S7 Tailscale gözetimsiz kip: okunamadı' }
     foreach ($k in $KuralAdlari) {
         Write-Host ("Kural {0}: {1}" -f $k, $(if (Get-NetFirewallRule -Name $k -ErrorAction SilentlyContinue) { 'VAR' } else { 'yok' }))
     }
@@ -90,7 +118,13 @@ if (-not $acl.AreAccessRulesProtected -or $yabanci.Count -ne 0) {
     exit 1
 }
 
-function Save-Kayit { [IO.File]::WriteAllText($Kayit, ($r | ConvertTo-Json -Depth 8), $Utf8) }
+function Save-Kayit {
+    [IO.File]::WriteAllText($Kayit, ($r | ConvertTo-Json -Depth 8), $Utf8)
+    $a = Get-Acl -LiteralPath $Kayit
+    $y = @($a.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) |
+            Where-Object { @($r.kurucu_sid, $SidSystem, $SidAdmins) -notcontains $_.IdentityReference.Value })
+    if (-not $a.AreAccessRulesProtected -or $y.Count -ne 0) { throw "Kayıt dosyasının ACL'i yazımdan sonra beklenen gibi değil; durdu." }
+}
 
 function Set-Sonuc($g, [string]$Durum, [string]$Not) {
     Write-Host ("  {0} {1} ({2}): {3}" -f $g.bolum, $g.ad, $g.tur, $Not)
@@ -150,6 +184,21 @@ foreach ($g in $girdiler) {
             }
             Set-Sonuc $g 'geri-alindi' 'fos-ajan klasör hakları kaldırıldı'
         }
+        'acl-deny' {
+            if (-not ($g.PSObject.Properties.Name -contains 'sid')) { Set-Sonuc $g 'yok' 'SID yok; dokunulmadı'; break }
+            $id = New-Object Security.Principal.SecurityIdentifier($g.sid)
+            if (-not (Test-Path -LiteralPath $g.yol)) { Set-Sonuc $g 'yok' "$($g.yol) yok"; break }
+            Invoke-Adim "$($g.yol) üzerindeki kayıttaki SID'in açık kurallarını kaldır (yalnız o SID)" {
+                $a = Get-Acl -LiteralPath $g.yol
+                $a.PurgeAccessRules($id)
+                Set-Acl -LiteralPath $g.yol -AclObject $a
+            } | Out-Null
+            if (-not $Dene) {
+                $simdi = (Get-Acl -LiteralPath $g.yol).Sddl
+                Write-Host "    SDDL kayıttaki önceki değerle $(if ($simdi -eq $g.onceki_sddl) { 'AYNI' } else { 'FARKLI (elle bakın)' })."
+            }
+            Set-Sonuc $g 'geri-alindi' 'fos-ajan Deny kuralı kaldırıldı'
+        }
         'klasor' {
             $isaretTutuyor = (Test-Path -LiteralPath $IsaretDosyasi) -and (([IO.File]::ReadAllText($IsaretDosyasi, $Utf8)).Trim() -eq $g.isaret)
             Write-Host "  $($g.bolum): klasör silinmez. İşaret dosyası kayıtla $(if ($isaretTutuyor) { 'tutuyor' } else { 'TUTMUYOR' })."
@@ -170,12 +219,18 @@ foreach ($g in $girdiler) {
             Set-Sonuc $g 'geri-alindi' 'Hyper-V kuralı silindi'
         }
         'wsl-ic-ayar' {
-            Set-Sonuc $g 'geri-alindi' 'dağıtım içi ayar; dağıtımla birlikte gider (S5a)'
+            if (Get-DagitimGuid $DagitimAdi) { Write-Host "  $($g.bolum): dağıtım duruyor; bu ayar S5a geri alınınca gider (girdi açık kaldı)."; break }
+            Set-Sonuc $g 'geri-alindi' 'dağıtım içi ayar; dağıtımla birlikte gitti'
         }
         'wsl-dagitim' {
             $guid = Get-DagitimGuid $g.ad
             if (-not $guid) { Set-Sonuc $g 'yok' 'dağıtım bulunamadı'; break }
-            if (-not ($g.PSObject.Properties.Name -contains 'dagitim_guid') -or $guid -ne $g.dagitim_guid) {
+            if (-not ($g.PSObject.Properties.Name -contains 'dagitim_guid')) {
+                Write-Host "  $($g.bolum): niyet girdisinde dağıtım GUID'i yok; DOKUNULMADI." -ForegroundColor Yellow
+                Write-Host "    Dağıtım bu denemenin ise silme komutu (çalıştırılmadı): wsl --unregister $($g.ad)"
+                break
+            }
+            if ($guid -ne $g.dagitim_guid) {
                 Write-Host "  $($g.bolum): $($g.ad) GUID'i kayıtla tutmuyor; DOKUNULMADI." -ForegroundColor Yellow; break
             }
             Invoke-Adim "wsl --unregister $($g.ad)" { & wsl.exe --unregister $g.ad; if ($LASTEXITCODE -ne 0) { throw "wsl --unregister çıkış kodu $LASTEXITCODE" } } | Out-Null
@@ -194,9 +249,20 @@ foreach ($g in $girdiler) {
         'zamanlanmis-gorev' {
             $t = Get-ScheduledTask -TaskName $g.ad -ErrorAction SilentlyContinue
             if (-not $t) { Set-Sonuc $g 'yok' 'görev bulunamadı'; break }
-            $hesapTutuyor = $t.Principal.UserId -match "(^|\\)$([regex]::Escape($Ad))$"
-            $tarihTutuyor = (-not ($g.PSObject.Properties.Name -contains 'kayit_tarihi')) -or ("$($t.Date)" -eq $g.kayit_tarihi)
-            if (-not $hesapTutuyor -or -not $tarihTutuyor) { Write-Host "  $($g.bolum): görevin hesabı ya da kayıt tarihi kayıtla tutmuyor; DOKUNULMADI." -ForegroundColor Yellow; break }
+            $alanlar = $g.PSObject.Properties.Name
+            if (-not ($alanlar -contains 'kayit_tarihi' -and $alanlar -contains 'eylem_yolu' -and $alanlar -contains 'eylem_argumanlari') -or
+                [string]::IsNullOrWhiteSpace($g.kayit_tarihi)) {
+                Write-Host "  $($g.bolum): girdide görevin kimliği (kayıt tarihi, eylem) yok; DOKUNULMADI." -ForegroundColor Yellow
+                Write-Host "    Görev bu denemenin ise silme komutu (çalıştırılmadı): schtasks /delete /tn $($g.ad) /f"
+                break
+            }
+            $eylem = @($t.Actions)[0]
+            $hesapTutuyor = "$($t.Principal.UserId)" -match "(^|\\)$([regex]::Escape($Ad))$"
+            $tarihTutuyor = -not [string]::IsNullOrWhiteSpace("$($t.Date)") -and "$($t.Date)" -eq $g.kayit_tarihi
+            $eylemTutuyor = $eylem -and "$($eylem.Execute)" -eq $g.eylem_yolu -and "$($eylem.Arguments)" -eq $g.eylem_argumanlari
+            if (-not $hesapTutuyor -or -not $tarihTutuyor -or -not $eylemTutuyor) {
+                Write-Host "  $($g.bolum): görevin hesabı, kayıt tarihi ya da eylemi kayıtla tutmuyor; DOKUNULMADI." -ForegroundColor Yellow; break
+            }
             Invoke-Adim "schtasks /end ve /delete /tn $($g.ad)" {
                 & schtasks.exe /end /tn $g.ad 2>$null | Out-Null
                 & schtasks.exe /delete /tn $g.ad /f

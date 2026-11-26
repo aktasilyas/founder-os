@@ -5,8 +5,10 @@ F0-2 deneme sistem paketi (plan: docs/superpowers/plans/2026-11-26-f0-2-dusuk-ye
 YALNIZ KURUCU ÇALIŞTIRIR. Kendi hesabınızın yönetici terminalinde (S5a ve S5b yönetici olmayan terminalde), bölüm
 bölüm, önce bölümü okuyarak. Uygulayan ajan bu betiği çalıştırmaz.
 
-Sıra:  S3a -> S1 -> S3b -> (Görev 3) S4a, S4b -> (Görev 4, isteğe bağlı) S5a, S5b, S4d, S4e -> (Görev 5) S4c, S6, S7
+Sıra:  S3a -> S1 -> S3b -> S8 -> (Görev 3) S4a, S4b -> (Görev 4, isteğe bağlı) S5a, S5b, S4d, S4e
+       -> (Görev 5) S4c, S6, S7
        S3a, S1'den önce gelir: kayıt dosyası S3a'nın klasöründedir ve o anda fos-ajan henüz yoktur.
+       S8, Görev 3 Step 2'deki erişim matrisinden önce çalıştırılır.
 
 Her bölüm üç adım yapar:
   1. Ön denetim. Nesne zaten varsa ya da değer beklenmeyense hiçbir şey değiştirmeden durur ("DUR").
@@ -35,6 +37,10 @@ Bölümler (değişiklik defteri, F0-2.md):
   S4c  FOS-F02-health-in: arac\F0Probe.exe, -Port, uzak 100.64.0.0/10, gelen izin                     (defter S4)
   S4d  FOS-F02-wsl-dis-engel: WSL sanal makinesinin -GecitAdres dışı giden trafiği engel (Hyper-V)    (defter S4)
   S4e  FOS-F02-wsl-tunel-izin: WSL'den -GecitAdres:-Port TCP izin (Hyper-V)                          (defter S4)
+       UYARI (S4d, S4e): bütün WSL dağıtımları tek bir sanal makineyi paylaşır. Bu kurallar kurucunun öteki
+       dağıtımlarına (Ubuntu, docker-desktop) da uygulanır; kural durduğu sürece onların dış ağı da kesilir.
+  S8   C:\FounderOS üzerinde, kayıttaki fos-ajan SID'i için açık, kalıtımlı Deny FullControl         (defter S8)
+       (deneme-f02 S3a'da kalıtımsız olduğu için kapsam dışında kalır)
   S5a  WSL dağıtımı FOS-F02 (indirme; yönetici olmayan terminal)                                     (defter S5)
   S5b  FOS-F02 içinde sudo'suz ajan kullanıcısı ve /etc/wsl.conf (yönetici olmayan terminal)         (defter S5)
   S6   zamanlanmış görev FOS-F02-health (fos-ajan, açılışta)                                         (defter S6)
@@ -44,7 +50,7 @@ S2 (fos-ajan hesabında Claude girişi) betikle yapılmaz; elle yapılır ve def
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('S3a', 'S1', 'S3b', 'S4a', 'S4b', 'S4c', 'S4d', 'S4e', 'S5a', 'S5b', 'S6', 'S7')]
+    [ValidateSet('S3a', 'S1', 'S3b', 'S4a', 'S4b', 'S4c', 'S4d', 'S4e', 'S5a', 'S5b', 'S6', 'S7', 'S8')]
     [string]$Bolum,
     [ValidateRange(1024, 65535)]
     [int]$Port = 0,
@@ -80,6 +86,15 @@ function Dur([string]$Neden) {
 
 function Hata([string]$Neden) {
     Write-Host "HATA ($Bolum, değişiklik sırasında): $Neden" -ForegroundColor Red
+    if ($Bolum -eq 'S3a') {
+        # S3a'da kayıt dosyası henüz oluşmamış ya da eksik olabilir; geri alma bu bölümü kapsamaz.
+        Write-Host 'Kayıt henüz tam değil; f02-geri-al.ps1 bu bölümü kapsamaz. Oluşturulmuş olabilecek yollar:'
+        foreach ($y in @($Kok, $Arac, $Calisma, $Gitdirs, $Kayit, $IsaretDosyasi)) {
+            Write-Host ("  {0}: {1}" -f $y, $(if (Test-Path -LiteralPath $y) { 'VAR' } else { 'yok' }))
+        }
+        Write-Host "Klasörü silmek kurucunun kararıdır; komut (çalıştırılmadı): Remove-Item -LiteralPath '$Kok' -Recurse -Force"
+        exit 2
+    }
     Write-Host "Kayıtta bu bölümün 'niyet' girdisi duruyor. Geri almak için: .\f02-geri-al.ps1 -Bolum $Bolum"
     exit 2
 }
@@ -178,6 +193,18 @@ function Set-Yapildi($r, [int]$No, [hashtable]$Ek) {
     $g | Add-Member -NotePropertyName yapildi_zamani -NotePropertyValue (Get-Date).ToString('o') -Force
     if ($Ek) { foreach ($k in $Ek.Keys) { $g | Add-Member -NotePropertyName $k -NotePropertyValue $Ek[$k] -Force } }
     Save-Kayit $r
+}
+
+function Set-Alan($r, [int]$No, [hashtable]$Ek) {
+    # Durumu değiştirmeden girdiye alan ekler (ör. değişiklikten hemen sonra nesnenin kimliği).
+    $g = @($r.girdiler) | Where-Object { $_.no -eq $No }
+    foreach ($k in $Ek.Keys) { $g | Add-Member -NotePropertyName $k -NotePropertyValue $Ek[$k] -Force }
+    Save-Kayit $r
+}
+
+function Show-WslUyarisi {
+    Write-Host 'UYARI: bütün WSL dağıtımları tek bir sanal makineyi paylaşır. Bu Hyper-V kuralı kurucunun öteki dağıtımlarına' -ForegroundColor Yellow
+    Write-Host '(Ubuntu, docker-desktop) da uygulanır; kural durduğu sürece onların dış ağı da kesilir.' -ForegroundColor Yellow
 }
 
 function Get-Girdi($r, [string]$B) {
@@ -390,6 +417,7 @@ switch ($Bolum) {
         $r = Read-Kayit
         $adi = 'FOS-F02-wsl-dis-engel'
         Get-HvOnDenetim $adi
+        Show-WslUyarisi
         $ayar = Get-NetFirewallHyperVVMSetting -PolicyStore ActiveStore -Name $WslCreatorId
         $no = Add-Niyet $r 'hyperv-kurali' $adi @{ onceki_vm_ayari = [ordered]@{ Enabled = "$($ayar.Enabled)"; DefaultOutboundAction = "$($ayar.DefaultOutboundAction)"; DefaultInboundAction = "$($ayar.DefaultInboundAction)" } }
         try {
@@ -410,6 +438,7 @@ switch ($Bolum) {
         $r = Read-Kayit
         $adi = 'FOS-F02-wsl-tunel-izin'
         Get-HvOnDenetim $adi
+        Show-WslUyarisi
         $no = Add-Niyet $r 'hyperv-kurali' $adi @{}
         try {
             New-NetFirewallHyperVRule -Name $adi -DisplayName "$adi [$($r.isaret)]" -Direction Outbound -Action Allow `
@@ -478,11 +507,16 @@ chown root:root /etc/wsl.conf
         & schtasks.exe /create /tn $GorevAdi /sc onstart /ru $Ad /rp * /tr "`"$program`" health $adres $Port --sure 30"
         if ($LASTEXITCODE -ne 0) { Hata "schtasks çıkış kodu $LASTEXITCODE" }
         try {
+            # Kimlik hemen, hesap denetiminden önce kayda yazılır: geri alma yalnız bu kimlikle tutan görevi siler.
             $t = Get-ScheduledTask -TaskName $GorevAdi
+            if ([string]::IsNullOrWhiteSpace("$($t.Date)")) { throw 'Görevin kayıt tarihi boş; kimlik kanıtlanamıyor.' }
+            $eylem = @($t.Actions)[0]
+            Set-Alan $r $no @{ hesap = "$($t.Principal.UserId)"; kayit_tarihi = "$($t.Date)"; eylem_yolu = "$($eylem.Execute)"; eylem_argumanlari = "$($eylem.Arguments)" }
             if (-not ($t.Principal.UserId -match "(^|\\)$([regex]::Escape($Ad))$")) { throw 'Görevin hesabı fos-ajan değil.' }
+            if ($eylem.Execute -ne $program) { throw 'Görevin eylem yolu beklenen program değil.' }
         }
         catch { Hata $_.Exception.Message }
-        Set-Yapildi $r $no @{ hesap = $t.Principal.UserId; kayit_tarihi = "$($t.Date)"; program = $program; olusturma = (Get-Date).ToString('o') }
+        Set-Yapildi $r $no @{ program = $program; olusturma = (Get-Date).ToString('o') }
         Write-Host "Tamam: $GorevAdi (açılışta, fos-ajan)."
     }
 
@@ -496,5 +530,37 @@ chown root:root /etc/wsl.conf
         if (-not (Get-TailscaleGozetimsiz)) { Hata 'Ayar açılmadı.' }
         Set-Yapildi $r $no @{ yeni = $true }
         Write-Host 'Tamam: Tailscale gözetimsiz kip açık (önceki: kapalı).'
+    }
+
+    'S8' {
+        $r = Read-Kayit
+        $ajan = Get-AjanSid $r
+        $hedef = 'C:\FounderOS'
+        if (-not (Get-Girdi $r 'S3a')) { Dur 'S3a kayıtta yok.' }
+        if (-not (Get-Acl -LiteralPath $Kok).AreAccessRulesProtected) { Dur "$Kok kalıtımsız değil; Deny kuralı deneme klasörüne de iner." }
+        $var = @((Get-Acl -LiteralPath $hedef).GetAccessRules($true, $false, [Security.Principal.SecurityIdentifier]) |
+                Where-Object { $_.IdentityReference.Value -eq $ajan })
+        if ($var.Count -ne 0) { Dur "$hedef üzerinde fos-ajan için zaten açık kural var." }
+        $onceki = (Get-Acl -LiteralPath $hedef).Sddl
+        $no = Add-Niyet $r 'acl-deny' "$hedef fos-ajan Deny" @{ sid = $ajan; yol = $hedef; onceki_sddl = $onceki }
+        Write-Host "Kural $hedef altındaki bütün klasörlere yayılır; büyük proje ağaçlarında birkaç dakika sürebilir."
+        try {
+            $id = New-Object Security.Principal.SecurityIdentifier($ajan)
+            $kal = [System.Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit'
+            $acl = Get-Acl -LiteralPath $hedef
+            $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($id, 'FullControl', $kal,
+                        [System.Security.AccessControl.PropagationFlags]::None, 'Deny')))
+            Set-Acl -LiteralPath $hedef -AclObject $acl
+            $kural = @((Get-Acl -LiteralPath $hedef).GetAccessRules($true, $false, [Security.Principal.SecurityIdentifier]) |
+                    Where-Object { $_.IdentityReference.Value -eq $ajan -and $_.AccessControlType -eq 'Deny' })
+            if ($kural.Count -ne 1) { throw 'Deny kuralı doğrulanamadı.' }
+            if (-not (Get-Acl -LiteralPath $Kok).AreAccessRulesProtected) { throw "$Kok kalıtımsızlığını kaybetti." }
+            Assert-KayitAcl $r.kurucu_sid
+        }
+        catch { Hata $_.Exception.Message }
+        Set-Yapildi $r $no @{ olusturma = (Get-Date).ToString('o') }
+        Write-Host 'Tamam. ACL (yalnız hesap sınıfı):'
+        Show-Acl $hedef $r.kurucu_sid $ajan
+        Show-Acl $Kok $r.kurucu_sid $ajan
     }
 }
