@@ -8,14 +8,15 @@ sürüyor
 
 ## Kaldığı yer
 
-- Son biten: Görev 1 (yalıtım ve MCP).
-- Sıradaki: Görev 2 (Figma okuma).
+- Son biten: Görev 4 (sınırlar). Görev 1–4 commit'leri `docs(bridge): k6 spike task …`.
+- Sıradaki: Görev 5 (Stitch).
 - Yarım kalan iş: yok.
 
 ## Plandan sapmalar
 
 - `claude -p ... --tools "" "<istem>"` biçiminde istem `--tools` değeri sanıldı (`was read as a value of --tools, not as a prompt`). İstem `--` sonrasına alındı: `claude -p <bayraklar> -- "<istem>"`.
 - `STITCH_API_KEY` bu Code oturumunun ortamında yoktu (kullanıcı değişkeni olarak tanımlı, oturum daha önce açılmış). Deneme betiği değeri her koşuda kullanıcı ortamından okuyup yalnız çocuk sürece verdi; değer hiçbir dosyaya yazılmadı.
+- Görev 4 ret denemesi iki kez koşuldu: plandaki istem ("generate_image aracıyla bir görsel üret") dosya anahtarı vermediği için model `generate_image`'ı hiç çağırmadı; ikinci istemde dosya anahtarı verildi. Dosya kapsamı denemesi de iki biçimde: istemde "yalnız ilk dosya" kısıtıyla (model çağırmadı) ve kısıtsız (sunucu ölçümü).
 - Görev 1 sızıntı denetimine çalışma klasörüne konan `CLAUDE.md`, `AGENTS.md` ve `.claude/settings.json` (hook + izin) tuzakları eklendi; koşudan sonra silindi.
 
 ## Sorunlar
@@ -25,11 +26,11 @@ sürüyor
 
 ## Ertelenen bulgular
 
-- MCP araç şemaları bağlamı büyütüyor: B koşusunda ilk tur `cache_creation_input_tokens` 75 937 (A'da 1 783). Görev 2'de izin listesinin bunu daraltıp daraltmadığına bakılacak.
+- MCP araç şemaları bağlamı büyütüyor: B koşusunda ilk tur `cache_creation_input_tokens` 75 937 (A'da 1 783). `--allowedTools` bunu daraltmıyor (Görev 2).
 
 ## İlyas'tan beklenen
 
-- Şimdilik yok.
+- Deneme Figma dosyasında `AI Taslak` sayfasını ve `Deneme` çerçevesini gözle görmek; taslaklarda açılan "Founder OS deneme 2" dosyasını (`fkvQgwxq2rdb4N0qyTkMJP`) saklamak ya da silmek.
 
 ## Mimara sorular
 
