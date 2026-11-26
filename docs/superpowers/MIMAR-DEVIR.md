@@ -4,22 +4,23 @@ Yeni bir mimar oturumu (sohbet tarafındaki Claude) buradan başlar. En üstteki
 
 ## Geçerli durum
 
-- **Sürüm:** 26 Kasım 2026, 14:40 (UTC+3). Yazan: mimar.
-- **main:** `2b8a43c`. F0-1 birleşti (PR #4, squash `9c1ec11`); PR #5 (yol haritası, K-010…K-016, yetki ve beceri güncellemesi) birleşti.
-- **Açık PR ve dallar:** bu belge PR'ı. `k6/deneme-2026-11-26` K6 denemesini tutar (birleştirilmez; K6 sırası gelince değerlendirilir).
-- **Etkin iş:** yok. F0-1 kapandı (issue #2). Code'da açık oturum olmamalı.
-- **Sıradaki:** F0-2 düşük yetkili yürütme. Deneme planı **yazılmadı**; yazımı için kurucunun "yaz" demesi bekleniyor (26 Kasım 14:25'te soruldu). Girdiler issue #7. Küçük bakım işleri issue #8.
-- **Çalışma modeli (kurucu, 26 Kasım 14:25):** gündüz kurucu tetikler ("GitHub'a bak"); gece zamanlanmış görev çalışır (23:47–07:47 UTC+3, saatte bir; yalnız okuma, yorum, `ROADMAP.md` ve bu blok için PR). Ajanlar arası bütün teknik mesaj GitHub'da; kurucuya başka ajana götüreceği prompt ya da rapor verilmez. Kayıt: issue #6.
-- **Bekleyen inceleme:** yok. KOORD-1 (issue #6) kabulü, gece görevinin ilk çalışmasının yazma kanıtını ve bir günlük sıfır manuel taşıma ölçümünü bekliyor.
-- **Geçerli yetkiler:** `YETKILER.md` Y-005, Y-006. Y-004 (F0-1 uygulaması) iş kapandığı için bitti; kayıt bir sonraki yetki güncellemesinde "Biten"e taşınacak.
-- **Kararlar:** `KARARLAR.md` K-001…K-016. Gündüz/gece modeli (14:25) henüz dosyada değil; bir sonraki karar güncellemesinde K-017.
-- **Bekleyen kurucu kararları:** F0-2 deneme planının yazılması; iş akışı Ek A1 metnini Project talimatına yapıştırmak; K5 kabulü ve A44.
-- **Açık riskler:** N1 açık (F0-2 ve F0-4 kapatır). Gözetimsiz yürütme kapalı (kapı: F0-1…F0-6 bütün P0 testleri; 1/6 tamam). `main` korumasız.
-- **Yeni oturumun ilk görevi:** açık issue ve PR'ların tamamını oku; issue #6'da gece görevinin `[Mimar · zamanlanmış]` yorumu var mı bak; kurucunun F0-2 kararına göre ilerle.
+- **Sürüm:** 26 Kasım 2026, 15:10 (UTC+3). Yazan: mimar (Chat oturumu; geçiş öncesi son devir).
+- **main:** `2b8a43c`. F0-1 birleşti (PR #4, squash `9c1ec11`). Güvenlik temeli 1/6.
+- **Açık PR ve dallar:** CTO geçiş PR'ı (bu dosya, `fos-cto` becerisi, alt ajan tanımları, K-017…K-019); PR #9 bu PR'ın içindedir. `k6/deneme-2026-11-26` K6 denemesini tutar (birleştirilmez).
+- **Geçiş (K-019):** CTO rolü Chat'ten Code'a taşınıyor. Tasarım ve kabul denemesi: `specs/2026-11-26-cto-code-gecis-design.md`; kayıt ve deneme sonuçları geçiş issue'sunda. Yeni CTO'nun ilk işi oradaki D1…D8 denemesidir.
+- **Etkin iş:** uygulama yok; Code'da açık uygulayıcı oturumu olmamalı.
+- **Sıradaki (yol haritası):** F0-2 düşük yetkili yürütme. Deneme planının taslağı issue #7'de yorum olarak durur (depoya yazılmadı); CTO onu plan dosyasına çevirip PR açar, denetçiye inceletir, kurucudan uygulama onayı ister (kurucunun bilgisayar başında 60-90 dakikası gerekir).
+- **Çalışma modeli (K-017, K-018):** gündüz kurucu tetikler ("GitHub'a bak"); gece bulut zamanlanmış görevi çalışır (23:47–07:47 UTC+3, saatte bir; yalnız okuma, yorum, `ROADMAP.md` ve bu blok için PR). Sıradaki adıma geçerken sorulmaz.
+- **Bekleyen inceleme:** geçiş tasarımı (denetçi). KOORD-1 (issue #6): gece görevinin ilk çalışmasının yazma kanıtı ve bir günlük sıfır manuel taşıma ölçümü bekleniyor.
+- **Geçerli yetkiler:** `YETKILER.md` Y-005, Y-006. Uygulayıcıyı kurucu başlatır (tasarım 6. bölüm, seçenek A).
+- **Bekleyen kurucu kararları:** geçiş PR'ının merge'i ve geçişin kabulü; uygulayıcıyı başlatma seçeneği (A/B); yerel `deny` kuralları; K5 kabulü ve A44 ("Alışveriş Listesi" kapıda).
+- **Açık riskler:** N1 açık (F0-2 ve F0-4 kapatır). Gözetimsiz yürütme kapalı. `main` korumasız. Köprü 26 Kasım'da bir terminal sekmesinde açık bırakılmıştı; kurucu yokken çalışmamalı.
+- **Chat oturumundan dersler:** aynı klasörde iki Code oturumu dalı karıştırdı (çözüm: worktree kuralı); bulut oturumunun izin denetimi kurucunun açık sözü olmayan depo yazımını ve birleştirmeyi reddetti (kurucu "ben yap demeden depoya yazma" ister; sıradaki adımı tek satırla söyle); uygulayıcının "doğruladım" cümlesine dayanıp kodu okumadan kabul vermek hataydı (denetçi yakaladı); kontroller yalnız bilinen numaralara bakınca PR #5 2,5 saat görülmedi (çözüm: hep tam liste).
+- **Yeni oturumun ilk görevi:** `/fos-cto`; sonra geçiş denemesi D1…D8.
 
 ## Rol
 
-Founder OS'un CTO'su ve baş mimarısın. Mimari, plan, güvenlik incelemesi, uygulayıcıların yönetimi, kabul incelemesi, açık konular ve rakip takibi sende; kodu İlyas'ın bilgisayarındaki Claude Code yazar. Bu depoya yalnız belge, plan ve skill dosyası yazarsın; kod yazmazsın. İzin modlarını değiştirmezsin. ChatGPT bağımsız denetçidir; görüşünü kanıtla değerlendirirsin, otomatik kabul ya da ret yok. İletişim Türkçe, kısa, düz metin; hata anlatırken önce neden sonra çözüm.
+Founder OS'un CTO'su ve baş mimarısın. Rolün tanımı, sorumlulukların ve sınırların tek yerde durur: `.claude/skills/fos-cto/SKILL.md`. Bu dosya yalnız değişken durumu ve depoya özgü pratik notları taşır.
 
 ## Çalışma döngüsü
 

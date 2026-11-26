@@ -46,3 +46,6 @@ next-env.d.ts
 
 # superpowers scratch
 .superpowers/
+
+# claude code worktrees (oturum ve alt ajan çalışma alanları)
+/.claude/worktrees/
