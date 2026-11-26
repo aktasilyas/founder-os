@@ -3,10 +3,10 @@
 Plan: `docs/superpowers/plans/2026-11-26-f0-1-kopru-sertlestirme.md` (r3). Issue #2. Dal: `f0-1/kopru-sertlestirme`.
 
 ## Durum
-Takıldı — Görev 1-3 bitti; Görev 4 başlamadan plan ile kod çelişkisi (aşağıda "Sorunlar"). Mimarın kararı bekleniyor.
+Sürüyor — Görev 1-4 bitti; sıradaki Görev 5.
 
 ## Kaldığı yer
-- Son biten görev: Görev 3 (`fix(bridge): fail-closed process containment, git hooks off`, `85eeb81`).
+- Son biten görev: Görev 4 (`fix(bridge): remove git clean, add local excludes and staged path gate`, `2329e9c`).
 - Sıradaki görev: Görev 4 (`git clean` kalkar; yerel exclude ve aşamalanan yol denetimi). Görev 2-5 kurucu başında olmadan yürüyebilir; Görev 6 yeniden kurucu başındayken.
 - Yarım kalan iş: yok.
 
@@ -49,14 +49,28 @@ Takıldı — Görev 1-3 bitti; Görev 4 başlamadan plan ile kod çelişkisi (a
 - Kırmızı: derleme hatası (`IProcessJob` yok) ve `hooksPath` satırı geçici çıkarılınca hook testi kırmızı. Yeşil: biçim temiz, `build -warnaserror -c Release` 0 uyarı, `dotnet test -c Release` 749/749.
 - Görev incelemesi: uygun, kritik ve önemli bulgu yok.
 
+### Görev 4
+- `Domain/ProtectedPaths.cs`: `IsProtectedName` (harf duyarsız; `.env`, `.env.*` ama `.env.example` değil; `key.properties`; `.jks .keystore .p12 .pfx .pem .key .p8 .mobileprovision`; veritabanı uzantısı yok), `IsProtectedPath` (`/` bileşenlerinden herhangi biri), `ExcludePatterns`. Exclude bloğundaki sır satırları ve ad kuralı aynı dizilerden üretilir; bunu bir test sabitler. `ProtectedPathStagedException` iletisi "Korumalı dosya commit'e giremez: <yollar>".
+- `IGitClient`: `CleanIgnoredAsync` kalktı, yerine silme gelmedi; `EnsureLocalExcludesAsync` eklendi. Blok yerinde değişir, diğer satırlar kalır, UTF-8 BOM'suz, `
+`. `.git` gerçek klasör değilse (dosya, `gitdir:`, bağlantı) ya da `info`/`exclude` bağlantıysa hiçbir şey yazılmaz, istisna atılır.
+- `CommitAllAsync`: `add -A`'dan önce index boş olmalı (doğmamış `HEAD`'de `ls-files --cached`), değilse `IndexNotOwnedException`. Sonra `diff --cached --name-status -z --no-renames`; `D` engellenmez; sıfır dışı çıkış, eksik son NUL, tek sayıda alan, bilinmeyen harf ya da boş yol fail-closed. İhlalde commit yok, `reset` yok, index ve ağaç olduğu gibi.
+- `MergeNoFfAsync`: iki uç SHA'yı çözer, önceden var olan `MERGE_HEAD`'i reddeder, çözülen kaynak SHA ile `merge --no-ff --no-commit`, sonucu `HEAD`'e karşı aynı kapıdan geçirir; ihlalde ya da çakışmada yalnız kendi açtığı birleştirmeyi `merge --abort` ile geri alır. İleti ve commit gövdesi iki SHA'yı taşır. Sınır (k) doc yorumunda ve testte sabit.
+- `JobWorker`: `RunStageAsync` başında, temizlik denetiminden önce `EnsureLocalExcludesAsync`; `CleanIgnoredAsync` bloğu kalktı. Mimarın kararıyla (bkz. "Plandan sapmalar") `TrySaveWipAsync` ve `SaveInterruptedAsync` tam dört türü yakalar (`IsSaveRefusal`).
+- Testler: plandaki `ProtectedPaths` durumları, a-m tablosu, `JobWorkerFeatureLoopTests` ve kararın gerçek akış testleri (geliştirme kapısı ihlali + yarım kayıtta `IndexNotOwnedException` → iş `failed`, hata metni korumalı yolu taşır; kurtarmada `IndexNotOwnedException` ve `ProcessContainmentException` → servis düşmez, iş `failed`). Silinen tek test: `Clean_ignored_removes_ignored_files_only`.
+- Kırmızı: derleme hatası; ayrıca karar filtresi geçici geri alınınca hedef testlerden 3/4 kırmızı (iş `running`'de takılı, kurtarma istisnası). Yeşil: biçim temiz, `build -warnaserror -c Release` 0 uyarı, `dotnet test -c Release` 794/794.
+- Görev incelemesi: uygun, kritik ve önemli bulgu yok.
+
 ## Plandan sapmalar
 - Dala F0-1'e ait olmayan üç commit düştü: `b2f4e94`, `3a51f4a`, `5864ccd` (K6 denemesi: `bridge/spike/K6.md`, `bridge/spike/samples/k6-*.jsonl`, K6 deneme raporu). Neden: aynı çalışma klasörünü paylaşan başka bir Code oturumu, dal `f0-1/kopru-sertlestirme` seçiliyken commit atıp push etti. Mimarın issue #2 yorumu ve kurucunun talimatıyla üçü `git revert` ile geri alındı (`303040d`, `d00cca9`, `33052d9`; force ve reset yok). Sonuç ağacı `a90818e` ile aynı. K6 çalışması `k6/deneme-2026-11-26` dalında (`5864ccd`) duruyor.
 - Görev 1 deneme kipleri planın andığı `bridge/spike/Runner/` yerine ayrı bir projede: `bridge/spike/F0Probe/`. Neden: `Runner` K1'in tek dosyalık denemesi; ona kip eklemek K1 kaydını değiştirirdi. Çözüme (`FounderOs.Bridge.sln`) eklenmedi, ürün derlemesine ve testlere girmez.
+- Görev 4: mimarın CHALLENGE yanıtı (issue #2, ACCEPT, seçenek A ve üç daraltma) ve kurucunun bu oturumdaki "Onay"ıyla `JobWorker`'da üçüncü küçük değişiklik: `TrySaveWipAsync` ve `SaveInterruptedAsync` tam olarak `GitException`, `ProtectedPathStagedException`, `IndexNotOwnedException`, `ProcessContainmentException` türlerini yakalar (uyarı günlüğü, commit yok, reset yok; ileti işin hata metnine eklenir). Index önkoşulu için `IndexNotOwnedException : InvalidOperationException` (ileti plandaki gibi). Plan dosyası değişmedi (onay bağı korunur).
+- Görev 4 testi (f): plan "`git mv` ile" diyor; `git mv` index'i doldurduğu için önkoşul (h) kapıdan önce reddederdi (plan kendi içinde çelişik). Test dosyayı diskte taşır; `add -A` ve `--no-renames` sonrası hedef yol yine yakalanır (yeniden adlandırma algılansaydı `R100` satırı ayrıştırıcıda reddedilirdi).
+- Görev 4: `Application/JobWorker.cs` karar gereği `Infrastructure` türü `ProcessContainmentException`'ı yakalıyor; Application'dan Infrastructure'a ilk başvuru.
 
 ## Sorunlar
 - Çözülen (deneme düzeyi): Git Bash `/c` argümanını yola çevirdi (`cmd /c set` etkileşimli kabuk açtı); `MSYS_NO_PATHCONV=1` ile düzeldi. `Start-Process -ArgumentList` boşluklu git yolunu böldü ("C:\Program" bulunamadı); yol tırnaklanarak düzeldi. İkisi de deneme kabuğunun sorunu, köprüyü etkilemez.
 
-- **Açık (Görev 4, plan ile kod çelişkisi):** Plan, yol kapısı ihlalinde "commit atılmaz, `ProtectedPathStagedException` atılır, otomatik `reset` yok, index ve ağaç olduğu gibi bırakılır, iş `failed` olur" diyor ve `JobWorker`'da yalnız iki değişiklik tanımlıyor (`EnsureLocalExcludesAsync` çağrısı, `CleanIgnoredAsync` bloğunun kaldırılması). Mevcut kodda bu sonuca ulaşılamıyor:
+- **Çözüldü (Görev 4, plan ile kod çelişkisi; mimar ACCEPT, kurucu onayı):** Plan, yol kapısı ihlalinde "commit atılmaz, `ProtectedPathStagedException` atılır, otomatik `reset` yok, index ve ağaç olduğu gibi bırakılır, iş `failed` olur" diyor ve `JobWorker`'da yalnız iki değişiklik tanımlıyor (`EnsureLocalExcludesAsync` çağrısı, `CleanIgnoredAsync` bloğunun kaldırılması). Mevcut kodda bu sonuca ulaşılamıyor:
   1. Geliştirme sonunda `CommitAllAsync` `ProtectedPathStagedException` atar; index aşamalı kalır.
   2. `RunStageAsync` hata yolu (`Application/JobWorker.cs:280-289`) `FailAsync`'ten önce `TrySaveWipAsync`'i çağırır; o da `CommitAllAsync` çağırır (`:603-625`).
   3. Index artık boş olmadığı için planın zorunlu önkoşulu `InvalidOperationException("Index köprü dışında değiştirilmiş; commit atılmadı.")` atar. `TrySaveWipAsync` yalnız `GitException` yakalar (`:611`), istisna kaçar, `FailAsync` hiç çalışmaz: iş `running`'de takılı kalır.
@@ -68,9 +82,9 @@ Takıldı — Görev 1-3 bitti; Görev 4 başlamadan plan ile kod çelişkisi (a
 - Görev 2 incelemesi (küçük): `ClaudeCliRunnerTests` içindeki ortam testi artık yalnız `ChildEnvironment.Apply`'ı sınıyor; `ClaudeCliRunner` çağrı yeri dolaylı olarak, süreç düzeyi testle kapsanıyor.
 
 ## İlyas'tan beklenen
-- Görev 6 için yeniden bilgisayar başında olmak (sentetik proje, köprüyü öldürme, telefondan karar).
+- Görev 6 için yeniden bilgisayar başında olmak (sentetik proje, köprüyü öldürme, telefondan karar). Mimarın notu: gerçek koşuda geliştirme sonunda index'in boş olduğu ayrıca gözlenip yazılacak.
 
 ## Mimara sorular
 - Görev 1 Step 7: `ProjectsRoot` projelerinde Görev 4 exclude bloğunda olmayan yok sayılan kalıplar var: `.dart_tool/`, `build/`, `.idea/`, `*.iml`, `GeneratedPluginRegistrant.{java,h,m}`, `android/gradlew`, `android/gradlew.bat`, `android/gradle/wrapper/gradle-wrapper.jar`. Hepsi sır değil ve projelerin kendi `.gitignore` dosyalarında yok sayılıyor. Plan bloğu birebir verdiği için ekleme yapmıyorum. Eklenmeli mi, yoksa blok yalnız sırlar ve makineye özgü dosyalar için mi kalsın?
-- Görev 3: `JobWorker`'ın git çağrı yerleri (`RecoverAsync` ~151, `TrySaveWipAsync` ~611) yalnız `GitException` yakalıyor. Açılış kurtarmasında git `ProcessContainmentException` atarsa (`EnterSelf` başarılı olduktan sonra `Add` hatası; olası değil) arka plan servisi düşer ve köprü kapanır. Davranış fail-closed (iş önceden `failed` olmuş), ama plan `JobWorker`'ı değiştirmiyor. Yakalanmalı mı, yoksa kapanma doğru davranış mı?
+- (Yanıtlandı: mimar, Görev 4 kararıyla; filtre `ProcessContainmentException`'ı da kapsar.) Görev 3: `JobWorker`'ın git çağrı yerleri (`RecoverAsync` ~151, `TrySaveWipAsync` ~611) yalnız `GitException` yakalıyor. Açılış kurtarmasında git `ProcessContainmentException` atarsa (`EnterSelf` başarılı olduktan sonra `Add` hatası; olası değil) arka plan servisi düşer ve köprü kapanır. Davranış fail-closed (iş önceden `failed` olmuş), ama plan `JobWorker`'ı değiştirmiyor. Yakalanmalı mı, yoksa kapanma doğru davranış mı?
 - Görev 1 Step 6: `--safe-mode` altında `--settings` ile `deny` kuralı çalışıyor, hook çalışmıyor. F0-2 tasarımı için kayıt.
