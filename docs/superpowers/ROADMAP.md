@@ -1,0 +1,113 @@
+# Founder OS — Stratejik ilerleme haritası
+
+> Kurucu görünümü · 26 Kasım 2026 · Dayanak main: `c70a068b1d4f15f98a18b7fdb8625aaf5917cd11`
+>
+> Hedef: güvenli, düşük maliyetli, sürdürülebilir gelir üreten yarı otonom AI Venture Studio. Kurucu operasyonu değil önemli kararları yönetir.
+
+**Durum anahtarı:** ✅ Kabul edildi / tamamlandı · 🟡 Uygulamada · 🔵 Plan hazır / kabul bekliyor · ⚪ Henüz başlanmadı · ⛔ Güvenlik kapısı kapalı.
+
+## Büyük resim
+
+```mermaid
+flowchart TD
+  A["✅ Vizyon ve GitHub ekip protokolü"] --> B["🟡 F0 Güvenlik temeli"]
+  B --> C["⛔ Gözetimsiz çalışma kapısı"]
+  B --> D["⚪ F1 Company Core / Mission Control"]
+  C --> E["⚪ F2 Opportunity Radar"]
+  D --> E
+  E --> F["⚪ F3 Şirket hafızası ve şablonlar"]
+  F --> G["⚪ F4 Validation Engine"]
+  G --> H["⚪ F5 İlk doğrulanmış ürün ve yayın"]
+  H --> I["🎯 İlk gelir ve katkı marjı kanıtı"]
+  D --> J["⚪ F6 Growth / Media MVP"]
+  H --> K["⚪ F7 Yarı otonom portföy operasyonu"]
+  J --> K
+  classDef done fill:#d7f0d7,stroke:#2e7d32,color:#111
+  classDef active fill:#fff3c4,stroke:#b58900,color:#111
+  classDef blocked fill:#fce0e0,stroke:#b42318,color:#111
+  classDef pending fill:#eeeeee,stroke:#888,color:#111
+  class A done
+  class B active
+  class C blocked
+  class D,E,F,G,H,I,J,K pending
+```
+
+Faz sırası onaylı [revizyon kararları §7](specs/2026-11-26-revizyon-kararlari-design.md) ile uyumludur. F6 belge üretimi F1 sonrasında paralel olabilir. İlk gelir ticari kilometre taşıdır, yeni mühendislik fazı değildir.
+
+## Şimdi neredeyiz?
+
+| Kalem | Durum | Kanıt / kalan |
+|---|---|---|
+| Vizyon ve ekip koordinasyon protokolü | ✅ | [PR #1](https://github.com/aktasilyas/founder-os/pull/1), [PR #3](https://github.com/aktasilyas/founder-os/pull/3) birleştirildi; otomatik yerel iş devri henüz doğrulanmadı |
+| K5 mevcut köprü | 🔵 | Görev 1–8 bitti olarak raporlandı; telefon kabulü A43 bekliyor |
+| F0-1 r3 | 🟡 | [Issue #2](https://github.com/aktasilyas/founder-os/issues/2), [taslak PR #4](https://github.com/aktasilyas/founder-os/pull/4); uygulama başlatılmış, PR açıklamasında Görev 1 gözetim bekliyor; test kabulü yok |
+| Gözetimsiz çalışma | ⛔ | F0-1…F0-6 bütün P0 testleri geçmeden açılmaz |
+
+## F0 — Güvenlik alt haritası
+
+```mermaid
+flowchart TD
+  A["🟡 F0-1 Köprü sertleştirme"] --> B["⚪ F0-2 Düşük yetkili yürütme"]
+  A --> C["⚪ F0-3 Runtime ve tedarik zinciri"]
+  A --> D["⚪ F0-4 Kimlik ve risk bazlı onay"]
+  C --> E["⚪ F0-5 Kalite kapıları"]
+  B --> F["⚪ F0-6 Dayanıklılık ve bütçe"]
+  B --> K["⚪ K6 Tasarım aracı denemesi ve ekip"]
+  A --> G{{"⛔ Tüm P0 kabul testleri"}}
+  B --> G
+  C --> G
+  D --> G
+  E --> G
+  F --> G
+  D --> H["⚪ F1 Company Core"]
+  K --> H
+  classDef active fill:#fff3c4,stroke:#b58900,color:#111
+  classDef blocked fill:#fce0e0,stroke:#b42318,color:#111
+  class A active
+  class G blocked
+```
+
+| Dilim | Durum | Çıkış kanıtı (özet) |
+|---|---|---|
+| F0-1 | 🟡 | Ortam izolasyonu, fail-closed süreç, otomatik silmenin kaldırılması, korumalı yol kontrolü, gerçek koşu ve telefon regresyonu |
+| F0-2 | ⚪ | Ayrı düşük yetkili yürütme, kurucu varlıklarına erişim reddi, ağ sınırı, yeniden başlatma |
+| F0-3 | ⚪ | Desteklenen runtime, kilitli bağımlılıklar, zafiyet ve sır denetimleri |
+| F0-4 | ⚪ | Cihaz bazlı kimlik, iptal, işlem imzası, replay reddi, kurtarma |
+| F0-5 | ⚪ | Atlanamaz kalite kapıları, sentetik ihlal testleri |
+| F0-6 | ⚪ | Lease/fencing, durdurma, geri yükleme, redaksiyon ve bütçe sınırları |
+
+F0-1 ayrıntısı: [r3 planı](plans/2026-11-26-f0-1-kopru-sertlestirme.md). N1 bu dilimle kapanmaz.
+
+- [x] F0-1 planı r3 ve bağımsız mimari inceleme
+- [x] Görev kaydı ve taslak uygulama PR'ı
+- [ ] Görev 1 — gözetimli fizibilite ve dur kuralı
+- [ ] Görev 2 — ortam izin listesi
+- [ ] Görev 3 — fail-closed kapsama ve git sertleştirme
+- [ ] Görev 4 — otomatik temizliği kaldırma ve yol denetimi
+- [ ] Görev 5 — yerel karar savunması / başarısızsa kaldırma
+- [ ] Görev 6 — gerçek koşu ve kabul
+- [ ] Bağımsız teslimat incelemesi ve kurucu merge
+
+## Ürün ve gelir yolculuğu
+
+| Faz | Durum | Hedef / önerilen ölçülebilir çıkış |
+|---|---|---|
+| F1 Company Core | ⚪ | Hedefler, karar kuyruğu, günlük plan ve özet; mobil/Bridge uyumu, K5b ve K6 kapsamı |
+| F2 Opportunity Radar | ⚪ | İzinli 2–3 kaynaktan kanıtlı fırsat kartları; negatif kanıt, bütçe ve tekrar önleme |
+| F3 Şirket hafızası | ⚪ | Sürümlü dersler, karar ve kanıtlar; asgari şablon manifesti |
+| F4 Validation Engine | ⚪ | Küçük deney, ödeme isteği, edinim maliyeti ve devam/pivot/bırak kararı |
+| F5 İlk ürün ve yayın | ⚪ | Doğrulanmış fırsat, gereken platform adaptörü, kalite ve yayın onayı |
+| İlk gelir | ⚪ | Gerçek ödeme, katkı marjı, bakım yükü ve kurucu zamanı ölçümü |
+| F6 Growth / Media MVP | ⚪ | Önce kaynaklı içerik ve lansman taslakları; otomatik yayın yok |
+| F7 Yarı otonom operasyon | ⚪ | Güvenli portföy yönetimi, tekrarlanabilir ürün döngüsü, risk bazlı kararlar |
+
+Platform kapsamı: mobil, web, SaaS, Chrome eklentisi, API, otomasyon, geliştirici araçları ve medya. Her platformu önceden geliştirmek gerekmiyor. İlk ticari fikir seçilmedi; talep kanıtı önce gelir. SkorRota ve Elyanotes SDK aday/varlık olarak mevcut karar kayıtlarına tabidir.
+
+## Bakım protokolü — CTO incelemesine sunulan öneri
+
+- CTO her faz/dilim kabulünde veya anlamlı durum değişikliğinde bu dosyayı ilgili dokümantasyon PR'ında günceller; Code kanıtı issue/PR ve rapora bırakır.
+- ChatGPT durumları kanıtla karşılaştırır; plan onayı ile uygulama kabulünü ayırır.
+- ✅ yalnız geçerli kabul kriteri, kanıt ve gereken onay mevcutsa konur; testler bekliyorsa 🔵 kullanılır.
+- Diagram ve tablo aynı durumu taşır; güncelleme tarihi, kaynak commit ve bağlantılar değişir. Yüzde ilerleme uydurulmaz.
+- Bu dosya yeni yetki, yeni kapsam veya güvenlik kapısını geçme onayı değildir. Kararlar için [KARARLAR.md](KARARLAR.md), yetkiler için [YETKILER.md](YETKILER.md), oturum devri için [MIMAR-DEVIR.md](MIMAR-DEVIR.md), operasyon için [Issues](https://github.com/aktasilyas/founder-os/issues) geçerlidir.
+- CTO bu dosyaya AGENTS.md ve devir notundan bağlantı eklemeyi değerlendirsin; aktif uygulama dalına müdahale edilmesin.
