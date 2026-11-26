@@ -4,18 +4,18 @@ Yeni bir mimar oturumu (sohbet tarafındaki Claude) buradan başlar. En üstteki
 
 ## Geçerli durum
 
-- **Sürüm:** 26 Kasım 2026, 14:25 (UTC+3). Yazan: mimar.
-- **main:** `c70a068` (PR #1 ve PR #3 birleşti). `bridge/` kodu K5'te (`4024ebe`).
-- **Açık PR ve dallar:** PR #4 `f0-1/kopru-sertlestirme` (taslak, uç `344dfba`); PR #5 `docs/founder-os-roadmap` (yol haritası ve bu güncelleme). `k6/deneme-2026-11-26` K6 denemesini tutar (karışan commit'ler; birleştirilmez).
-- **Etkin iş:** issue #2 `[F0-1]`, `durum:uygulama`, `risk:guvenlik`. Altı görev, gerçek koşu ve düzeltme turu R1 (ret regresyonu dahil) tamam; uç `344dfba`, 818/818. Kalan: denetçi ikinci tur ACCEPT (talep PR #4'te), sonra kurucu merge (öneri: squash). Code'da açık iş yok.
-- **Bekleyen inceleme:** denetçi tur 1 PARTIAL_ACCEPT (PR #4, yorum 7189555293); yanıtım 7189657826. R1 bitince yeni SHA ile ikinci tur istenir. PR #5'te denetçinin mimardan istediği inceleme yanıtlandı.
-- **Geçerli yetkiler:** `YETKILER.md` Y-004, Y-005, Y-006.
-- **Kararlar:** `KARARLAR.md` K-001…K-016. Kurucuya yalnız K-013'teki konular taşınır.
-- **Bekleyen kurucu kararları:** PR #5 merge; denetçi ACCEPT sonrası PR #4 merge (öneri: squash); iş akışı Ek A1 metnini Project talimatına yapıştırmak; K5 kabulü ve A44.
-- **Otomasyon:** zamanlanmış koordinasyon görevi (okuma, yorum, belge PR'ı) kuruldu; iki saatte bir, 08:47–22:47 (UTC+3); kayıt ve doğrulama durumu issue #6 (KOORD-1). İlk çalışması gözlenene dek doğrulanmış sayılmaz. Denetçi tarafında saatlik GitHub takibi var (PR #4 yorumu ve PR #5 ile doğrulandı).
-- **Açık riskler:** N1 açık. Gözetimsiz yürütme kapalı (kapı: F0-1…F0-6 bütün P0 testleri). `main` korumasız. Aynı klasörde iki Code oturumu 26 Kasım'da dalı karıştırdı; kural: tek oturum, yenisi açılmadan eskisi kapanır.
-- **Yeni oturumun ilk görevi:** açık issue ve PR'ları oku; R1 durumuna ve denetçi yorumlarına bak; yanıtsız talep ya da 2 saatten uzun sessiz iş varsa issue'ya yaz; `ROADMAP.md` durumunu kanıtla güncelle.
-- **Yapılmayanlar:** F0-2 planı (girdi listesi issue'da), kalan diyagramlar, K5b revizyonu (F0-4 ile), A3 ayar taslağı (ayrı onay).
+- **Sürüm:** 26 Kasım 2026, 14:40 (UTC+3). Yazan: mimar.
+- **main:** `2b8a43c`. F0-1 birleşti (PR #4, squash `9c1ec11`); PR #5 (yol haritası, K-010…K-016, yetki ve beceri güncellemesi) birleşti.
+- **Açık PR ve dallar:** bu belge PR'ı. `k6/deneme-2026-11-26` K6 denemesini tutar (birleştirilmez; K6 sırası gelince değerlendirilir).
+- **Etkin iş:** yok. F0-1 kapandı (issue #2). Code'da açık oturum olmamalı.
+- **Sıradaki:** F0-2 düşük yetkili yürütme. Deneme planı **yazılmadı**; yazımı için kurucunun "yaz" demesi bekleniyor (26 Kasım 14:25'te soruldu). Girdiler issue #7. Küçük bakım işleri issue #8.
+- **Çalışma modeli (kurucu, 26 Kasım 14:25):** gündüz kurucu tetikler ("GitHub'a bak"); gece zamanlanmış görev çalışır (23:47–07:47 UTC+3, saatte bir; yalnız okuma, yorum, `ROADMAP.md` ve bu blok için PR). Ajanlar arası bütün teknik mesaj GitHub'da; kurucuya başka ajana götüreceği prompt ya da rapor verilmez. Kayıt: issue #6.
+- **Bekleyen inceleme:** yok. KOORD-1 (issue #6) kabulü, gece görevinin ilk çalışmasının yazma kanıtını ve bir günlük sıfır manuel taşıma ölçümünü bekliyor.
+- **Geçerli yetkiler:** `YETKILER.md` Y-005, Y-006. Y-004 (F0-1 uygulaması) iş kapandığı için bitti; kayıt bir sonraki yetki güncellemesinde "Biten"e taşınacak.
+- **Kararlar:** `KARARLAR.md` K-001…K-016. Gündüz/gece modeli (14:25) henüz dosyada değil; bir sonraki karar güncellemesinde K-017.
+- **Bekleyen kurucu kararları:** F0-2 deneme planının yazılması; iş akışı Ek A1 metnini Project talimatına yapıştırmak; K5 kabulü ve A44.
+- **Açık riskler:** N1 açık (F0-2 ve F0-4 kapatır). Gözetimsiz yürütme kapalı (kapı: F0-1…F0-6 bütün P0 testleri; 1/6 tamam). `main` korumasız.
+- **Yeni oturumun ilk görevi:** açık issue ve PR'ların tamamını oku; issue #6'da gece görevinin `[Mimar · zamanlanmış]` yorumu var mı bak; kurucunun F0-2 kararına göre ilerle.
 
 ## Rol
 
