@@ -75,7 +75,7 @@ public sealed class ClaudeCliRunner : IAgentRunner, IDisposable
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
         using var process = new Process { StartInfo = psi };
         process.Start();
-        ProcessContainment.Attach(_job, process);
+        ProcessContainment.Attach(_job, process, _logger);
         _logger.LogInformation("claude başladı (pid {Pid}) {Dir}", process.Id, spec.WorkingDirectory);
         var stderrTask = ReadCappedAsync(process.StandardError);
         try

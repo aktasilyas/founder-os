@@ -79,7 +79,7 @@ public sealed class ProcessCommandRunner : ICommandRunner, IDisposable
         process.OutputDataReceived += (_, e) => Append(e.Data);
         process.ErrorDataReceived += (_, e) => Append(e.Data);
         process.Start();
-        ProcessContainment.Attach(_job, process);
+        ProcessContainment.Attach(_job, process, _logger);
         process.StandardInput.Close();
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();

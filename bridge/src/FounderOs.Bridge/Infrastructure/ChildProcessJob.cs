@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Microsoft.Extensions.Logging;
 
 namespace FounderOs.Bridge.Infrastructure;
 
@@ -10,8 +11,20 @@ internal interface IProcessJob
     void Add(Process process);
 }
 
-/// <summary>Çocuk süreç köprünün Job Object'ine eklenemedi; süreç durduruldu.</summary>
-public sealed class ProcessContainmentException(string message) : Exception(message);
+/// <summary>
+/// Çocuk süreç köprünün Job Object'ine eklenemedi (ileti sürecin durdurulup durdurulamadığını söyler; asıl hata
+/// <c>InnerException</c>'dadır) ya da köprü kapsanmadığı için süreç hiç başlatılmadı.
+/// </summary>
+public sealed class ProcessContainmentException : Exception
+{
+    public ProcessContainmentException(string message) : base(message)
+    {
+    }
+
+    public ProcessContainmentException(string message, Exception inner) : base(message, inner)
+    {
+    }
+}
 
 /// <summary>
 /// Windows Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`). Eklenen süreçler ve onların sonradan başlattığı
@@ -22,6 +35,7 @@ public sealed class ProcessContainmentException(string message) : Exception(mess
 public sealed class ChildProcessJob : IProcessJob, IDisposable
 {
     public const string ContainmentFailedMessage = "Süreç köprünün Job Object'ine eklenemedi ve durduruldu.";
+    public const string ContainmentNotStoppedMessage = "Süreç köprünün Job Object'ine eklenemedi ve durdurulamadı.";
 
     private const int JobObjectExtendedLimitInformation = 9;
     private const uint JobObjectLimitKillOnJobClose = 0x00002000;
@@ -205,27 +219,43 @@ internal static class ProcessContainment
         }
     }
 
-    /// <summary>Süreci işe ekler; eklenemezse süreç ağacını öldürür ve <see cref="ProcessContainmentException"/> atar.</summary>
-    public static void Attach(IProcessJob job, Process process)
+    /// <summary>
+    /// Süreci işe ekler; eklenemezse süreç ağacını öldürür ve <see cref="ProcessContainmentException"/> atar. İleti "durduruldu"
+    /// yalnız süreç 5 saniye içinde gerçekten çıktıysa, değilse "durdurulamadı" der. <c>Add</c> hatası iç istisnadır ve
+    /// (verildiyse) günlüğe yazılır.
+    /// </summary>
+    public static void Attach(IProcessJob job, Process process, ILogger? logger = null) => Attach(job, process, logger, StopTree);
+
+    /// <summary>Test dikişi: <paramref name="stop"/> süreci durdurur ve gerçekten çıktıysa true döner.</summary>
+    internal static void Attach(IProcessJob job, Process process, ILogger? logger, Func<Process, bool> stop)
     {
         try
         {
             job.Add(process);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            try
+            var stopped = stop(process);
+            logger?.LogError(ex, "Süreç (pid {Pid}) Job Object'ine eklenemedi; durduruldu: {Stopped}.", process.Id, stopped);
+            throw new ProcessContainmentException(
+                stopped ? ChildProcessJob.ContainmentFailedMessage : ChildProcessJob.ContainmentNotStoppedMessage, ex);
+        }
+    }
+
+    /// <summary>Süreç ağacını öldürür; süreç 5 saniye içinde çıktıysa true, çıkmadıysa ya da durumu okunamıyorsa false.</summary>
+    internal static bool StopTree(Process process)
+    {
+        try
+        {
+            if (!process.HasExited)
             {
-                if (!process.HasExited)
-                {
-                    process.Kill(entireProcessTree: true);
-                    process.WaitForExit(5000);
-                }
+                process.Kill(entireProcessTree: true);
             }
-            catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
-            {
-            }
-            throw new ProcessContainmentException(ChildProcessJob.ContainmentFailedMessage);
+            return process.WaitForExit(5000);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+        {
+            return false;
         }
     }
 }
