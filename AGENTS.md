@@ -61,7 +61,9 @@ Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API 
 ## Dokümanlar
 - Açık konular: `docs/superpowers/ACIK-KONULAR.md`
 - Raporlar: `docs/superpowers/reports/`
-- Sıradaki plan: `docs/superpowers/plans/2026-11-26-k5-sirket-sureci-kopru.md` (K5: şirket süreci, köprü tarafı; yalnız `bridge/`). Tasarım: `docs/superpowers/specs/2026-11-25-sirket-sureci-design.md`. Rapor: `docs/superpowers/reports/2026-11-26-k5-sirket-sureci-kopru-rapor.md`
+- Sıradaki plan: `docs/superpowers/plans/2026-11-26-f0-1-kopru-sertlestirme.md` (F0-1: köprü sertleştirme; yalnız `bridge/`; bağımsız inceleme ve İlyas'ın onayı bekleniyor, onaydan önce uygulanmaz). Dayanak: `docs/superpowers/reports/2026-11-26-mevcut-durum-ve-guvenlik-dogrulamasi.md` ve `docs/superpowers/specs/2026-11-26-revizyon-kararlari-design.md`. Rapor: `docs/superpowers/reports/2026-11-26-f0-1-kopru-sertlestirme-rapor.md`
+- İş akışı (issue, durum etiketi, dal ve PR, bağımsız inceleme): `docs/superpowers/specs/2026-11-26-ai-ekip-is-akisi-design.md`
+- K5 planı (bitti; İlyas'ın kabulü bekleniyor): `docs/superpowers/plans/2026-11-26-k5-sirket-sureci-kopru.md` (şirket süreci, köprü tarafı). Tasarım: `docs/superpowers/specs/2026-11-25-sirket-sureci-design.md`. Rapor: `docs/superpowers/reports/2026-11-26-k5-sirket-sureci-kopru-rapor.md`
 - K6 tasarımı (ekip yönetimi ve tasarımcı; İlyas'ın onayını ve makinede denemeyi bekliyor): `docs/superpowers/specs/2026-11-26-ekip-ve-tasarimci-design.md`. Deneme planı (K5 bitince, ayrı oturum): `docs/superpowers/plans/2026-11-26-k6-deneme.md`. K5b ekran taslakları: `docs/flutter/D-EKRANLAR.md` sonundaki "K5b ekleri" (onay bekliyor)
 - K4 planı (bitti; İlyas'ın kabulü bekleniyor): `docs/superpowers/plans/2026-11-25-k4-yeniden-tasarim-ve-ofis.md`. Ekranlar `docs/flutter/D-EKRANLAR.md` ve `docs/flutter/ekranlar/d/`, ofis parçaları `docs/flutter/ofis/parcalar/`. Rapor: `docs/superpowers/reports/2026-11-25-k4-yeniden-tasarim-ve-ofis-rapor.md`
 - K3 planı (bitti; ekranları K4'te yeniden yazılıyor): `docs/superpowers/plans/2026-11-25-k3-mobil-kumanda.md`. Rapor: `docs/superpowers/reports/2026-11-25-k3-mobil-kumanda-rapor.md`
