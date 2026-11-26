@@ -95,7 +95,7 @@ Belgeden doğrulananlar:
 | `claude-cli://open?repo=…&q=…` | Yerel bilgisayarda yeni terminal oturumu açar, metni doldurur, göndermez (en çok 5.000 karakter) | GitHub bu bağlantıyı issue ve README'de göstermez; kod bloğundan kopyalanır ya da `Start-Process` ile açılır |
 | Remote Control (`claude remote-control`) | Bilgisayarda bekleyen sunucu; telefondan yerel oturum açılır ve sürdürülür | Bilgisayar açık ve süreç çalışıyor olmalı; makinede denenmedi |
 
-Öneri: uzun istem yerine depoda tek bir skill, `fos-is`. Kurucu Code'a yalnız `/fos-is 1` yazar. Skill issue'yu okur, `durum:onayli` değilse ya da plan SHA'sı tutmuyorsa durur; dal açar, kök `AGENTS.md` protokolüyle planı uygular, taslak PR açar, etiketi çevirir. Yerel çalışma düzeni, Flutter ve köprü testleri aynen kalır. Bulut bağlantısı yalnız belge ve inceleme işlerinde kullanılır. Skill onaydan sonra, ilk kullanımdan hemen önce yazılır.
+Öneri: uzun istem yerine depoda tek bir skill, `fos-is`. Kurucu Code'a yalnız `/fos-is <issue no>` yazar. Skill issue'yu okur, `durum:onayli` değilse ya da plan SHA'sı tutmuyorsa durur; dal açar, kök `AGENTS.md` protokolüyle planı uygular, taslak PR açar, etiketi çevirir. Yerel çalışma düzeni, Flutter ve köprü testleri aynen kalır. Bulut bağlantısı yalnız belge ve inceleme işlerinde kullanılır. Skill onaydan sonra, ilk kullanımdan hemen önce yazılır.
 
 ## 6. Yetki ve güvenlik sınırları
 
@@ -129,10 +129,10 @@ Diğer sınırlar: kimlik bilgisi istem, depo ve rapora yazılmaz. ChatGPT'nin y
 
 F0-1 köprü sertleştirme planı kullanılır; böylece deneme güvenlik işini geciktirmez, onunla aynı iştir.
 
-1. Kurucu yazma erişimini onaylar. Mimar üç belgeyi ve bu öneriyi depoya ekler, etiketleri ve issue şablonunu oluşturur, `#1 [F0-1] Köprü sertleştirme` issue'sunu `risk:guvenlik`, `durum:inceleme` ile açar ve inceleme talebini yazar.
+1. Kurucu yazma erişimini onaylar. Mimar üç belgeyi ve bu öneriyi depoya ekler, etiketleri ve issue şablonunu oluşturur, `[F0-1] Köprü sertleştirme` issue'sunu `risk:guvenlik`, `durum:inceleme` ile açar (bu belgeleri getiren PR 1 numarayı aldığı için issue 2 numara olur) ve inceleme talebini yazar.
 2. Kurucu ChatGPT'ye yalnız issue bağlantısını verir. ChatGPT sonucunu issue'ya yazar. Bu adım ChatGPT'nin yazma erişimini kanıtlar.
 3. Mimar itirazları issue'da yanıtlar, gerekiyorsa planı yeni SHA ile günceller.
-4. Kurucu `durum:onayli` yapar ve Code'a `/fos-is 1` yazar.
+4. Kurucu `durum:onayli` yapar ve Code'a `/fos-is 2` yazar.
 5. Code dalda uygular, taslak PR açar. Mimar ve ChatGPT PR'ı inceler. Kurucu birleştirir.
 
 Ölçülecekler: kurucunun taşıdığı içerik (hedef sıfır), yazdığı satır sayısı, bekleme süreleri, kimlik ayrımının çalışıp çalışmadığı.
