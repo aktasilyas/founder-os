@@ -3,11 +3,11 @@
 Plan: `docs/superpowers/plans/2026-11-26-f0-1-kopru-sertlestirme.md` (r3). Issue #2. Dal: `f0-1/kopru-sertlestirme`.
 
 ## Durum
-Sürüyor — mimarın düzeltme turu R1 (issue #2, denetçinin PR #4 tur 1 incelemesine dayanır). Görev 1-6 tamam; Görev 6'da iki beklenti plandaki biçimiyle değil, aşağıda yazılan biçimiyle karşılandı (mimar kabul etti).
+Bitti — R1 tamam; mimarın ikinci denetçi turunu ve İlyas'ın kabulünü bekliyor (düzeltme turu R1: issue #2, denetçinin PR #4 tur 1 incelemesine dayanır). Görev 1-6 tamam; Görev 6'da iki beklenti plandaki biçimiyle değil, aşağıda yazılan biçimiyle karşılandı (mimar kabul etti).
 
 ## Kaldığı yer
-- Son biten görev: R1-2 (`Attach` doğru rapor; SHA issue #2'deki R1-2 yorumunda). Öncesi: R1-1 `ff6b7d1`, Görev 1-6 ve son inceleme düzeltmeleri (`9594fdc`).
-- Sıradaki görev: R1-3 (ret regresyonu, yalnız kurucu başındayken; köprü yeni derlemeyle yeniden başlatılır).
+- Son biten görev: R1-3 (ret regresyonu; SHA issue #2'deki "R1 tamam" yorumunda). Öncesi: R1-2 `9bb6a23`, R1-1 `ff6b7d1`, Görev 1-6 ve son inceleme düzeltmeleri (`9594fdc`).
+- Sıradaki görev: yok. Mimarın ikinci denetçi turu; `risk:guvenlik` için denetçi ACCEPT; İlyas'ın kabulü.
 - Yarım kalan iş: yok.
 
 ## Kapı denetimi (26 Kasım 2026)
@@ -96,6 +96,15 @@ Dayanak: mimarın issue #2 "Düzeltme turu R1" yorumu; kurucu bu oturumda "issue
 
 **R1-2 — `ProcessContainment.Attach` doğru rapor.** `job.Add` hatası `ProcessContainmentException`'ın iç istisnası; `ClaudeCliRunner` ve `ProcessCommandRunner` kendi günlükçüleriyle hata düzeyinde yazar (pid ve durdurulup durdurulamadığı). `GitCliClient`'ın günlükçüsü yok; iç istisna korunur ve `JobWorker` istisnayı (iç istisnasıyla) zaten günlüğe yazar. Durdurma `StopTree`'de: ağaç öldürülür, "durduruldu" yalnız `WaitForExit(5000)` true ise; çıkmadıysa ya da durumu okunamıyorsa yeni sabit `ContainmentNotStoppedMessage` "Süreç köprünün Job Object'ine eklenemedi ve durdurulamadı.". Test dikişi: `internal Attach(job, process, logger, stop)`. Testler (`ProcessContainmentTests`): gerçek `ping` + reddeden job → "durduruldu", süreç çıkmış, iç istisna `Win32Exception`, günlükte tek hata kaydı aynı istisnayla; `stop` false → "durdurulamadı", süreç yaşıyor; `StopTree` yalnız çıkmış süreçte true, ilişkisiz süreçte false. Kapsanmamış köprüde başlatma reddi (`EnsureCanStart`) eski iletiyi kullanmayı sürdürüyor (R1 dışı, ertelenen bulgularda). README süreç kapsama maddesine ikinci ileti eklendi. Yeşil: biçim temiz, `build -warnaserror -c Release` 0 uyarı, `dotnet test -c Release` 818/818.
 
+**R1-3 — ret regresyonu (26 Kasım 14:01-14:11, kurucu başındaydı, "Başındayım, başla").** Eski köprü (Debug, 12:55'ten beri, boştaydı, çocuk süreci yoktu) durduruldu; köprü `9bb6a23` ile yeniden derlenip yeni bir terminal sekmesinde başlatıldı (`Bridge__*` değerleri kullanıcı ortamından, ekrana basılmadan; `CANARY_RUN` yok). Kurucu telefonu benim kullanmamı istedi; telefonu kullanamadığım ve bilgisayardan telefon taklidi denemeyi anlamsızlaştıracağı için ayrım şöyle yapıldı: sentetik `r1-ret` projesi ("sayaç" fikri) bilgisayardan `POST /api/projects` ile açıldı (`201`; proje açmak yerelden serbest, yalnız karar reddedilir). Araştırma bitti, kapsam kapısı `waitingGate` oldu (11:09:56Z).
+
+| Adım | Beklenen | Gözlenen |
+|---|---|---|
+| Telefondan ret | `200`, K5'teki ret davranışı | Kurucu kapsam kapısını telefondan "Bu projenin aciliyeti şuan yok" gerekçesiyle reddetti (11:10:21Z). Olay `kullanici` / `status` "Reddedildi: …"; iş `rejected`, `decisionNote` gerekçeyi taşıyor; proje evresi `stopped`, sonraki iş açılmadı (K5'teki gibi). Telefonun HTTP durum kodunu köprü günlüğe yazmıyor; durum değişikliği yalnız kararın kabul edildiği yoldan olduğu için `200` buradan çıkarıldı |
+| Bilgisayardan ret, aynı kapı | `403` | `127.0.0.1` ve tailnet adresi üzerinden `approve: false`: ikisi de **403** "Karar bu bilgisayardan verilemez; telefondan ver.". Not: istekler telefondaki retten birkaç saniye sonra ulaştı, iş o an `rejected` idi; yerel denetim durum denetiminden önce çalıştığı için `409` yerine `403` döndü ve iş değişmedi. Bekleyen kapıda yerel `403` Görev 6'da (onayla) gözlenmişti |
+
+Sonuç: Görev 5 katmanı kalıyor (planın kaldırma koşulu tetiklenmedi). Köprü `F0-1 R1-3 kopru` sekmesinde açık.
+
 ## Plandan sapmalar
 - R1-1: kod planın Global Constraints maddesine ("köprü proje klasöründe dosya ya da klasör silmez; `bridge/src` altında `Directory.Delete` yoktur") uyduruldu; plan değişmedi. Yan sonuç: kimlik alınmış yolunun `error` metni değişti (alan ve kural aynı).
 - Dala F0-1'e ait olmayan üç commit düştü: `b2f4e94`, `3a51f4a`, `5864ccd` (K6 denemesi: `bridge/spike/K6.md`, `bridge/spike/samples/k6-*.jsonl`, K6 deneme raporu). Neden: aynı çalışma klasörünü paylaşan başka bir Code oturumu, dal `f0-1/kopru-sertlestirme` seçiliyken commit atıp push etti. Mimarın issue #2 yorumu ve kurucunun talimatıyla üçü `git revert` ile geri alındı (`303040d`, `d00cca9`, `33052d9`; force ve reset yok). Sonuç ağacı `a90818e` ile aynı. K6 çalışması `k6/deneme-2026-11-26` dalında (`5864ccd`) duruyor.
@@ -126,6 +135,7 @@ Dayanak: mimarın issue #2 "Düzeltme turu R1" yorumu; kurucu bu oturumda "issue
 - Son inceleme (küçük, bu planda yapılmadı): `IndexNotOwnedException` iletisi aşamalı korumalı yolu adlandırmıyor (ileti karar gereği sabit). `ProcessContainmentException` Infrastructure'da; Application ona bağımlı. ~~`Application/ProjectScaffolder.cs:97` iskelet geri alma `Directory.Delete` çağırıyor~~ (R1-1'de kalktı; doğrulama da yanlıştı: uç, önceden var olan boş klasörü de koşulsuz siliyordu, denetçi tur 1 Ek 1). Proje iskeleti kurulurken `ProcessContainmentException` ya da `ProtectedPathStagedException` olursa `ProjectEndpoints.cs` (~:101) filtresi yakalamaz, istemci Türkçe iletisiz çıplak 500 alır (klasör geri alması yine çalışır); düzeltmesi Api'den Infrastructure'a başvuru gerektirdiği için (`bridge/AGENTS.md` katman kuralı) bu planda yapılmadı, istisna türünün Application'a taşınmasıyla birlikte çözülmeli. Yerel karar reddi, kaynağını LAN adresine bağlayıp tailnet adresine bağlanan aynı makinedeki süreçle aşılabilir (kimlik doğrulaması değil). Depo ayarındaki `core.fsmonitor` hâlâ çalışır (`-c core.fsmonitor=false` ucuz ek). Ajanın arka planda bıraktığı süreçler koşu bitince ölmez (koşu başına job F0-2 için öneri).
 
 ## İlyas'tan beklenen
+- `r1-ret` sentetik projesi `stopped`; istersen arşivle.
 - Kabul (PR #4 birleştirme kararı); `risk:guvenlik` için denetçinin ACCEPT'i.
 - `f0-sentetik` deposunda: `git restore --staged .env.production` ve madde 4'ün commit'siz çıktısını temizleme (ya da projeyi arşivleme). Köprü `F0-1 kopru` terminal sekmesinde açık; eski veritabanına dönmek istersen `Bridge__DbPath` ile yeniden başlat.
 
