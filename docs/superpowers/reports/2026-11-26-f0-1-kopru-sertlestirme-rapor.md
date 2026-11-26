@@ -3,7 +3,7 @@
 Plan: `docs/superpowers/plans/2026-11-26-f0-1-kopru-sertlestirme.md` (r3). Issue #2. Dal: `f0-1/kopru-sertlestirme`.
 
 ## Durum
-Sürüyor — Görev 1-5 bitti; sıradaki Görev 6 (kurucu başındayken).
+Bitti — İlyas'ın kabulünü bekliyor. Görev 1-6 tamam; Görev 6'da iki beklenti plandaki biçimiyle değil, aşağıda yazılan biçimiyle karşılandı (mimara soru).
 
 ## Kaldığı yer
 - Son biten görev: Görev 4 (`fix(bridge): remove git clean, add local excludes and staged path gate`, `2329e9c`).
@@ -69,11 +69,32 @@ Sürüyor — Görev 1-5 bitti; sıradaki Görev 6 (kurucu başındayken).
 - Kırmızı: derleme hatası (`CS0103 ApiMessages…`). Yeşil: biçim temiz, `build -warnaserror -c Release` 0 uyarı, `dotnet test -c Release` 807/807.
 - Görev incelemesi: uygun, kritik ve önemli bulgu yok. Katmanın kalması Görev 6'daki gerçek telefon denemesine bağlı (plan).
 
+### Görev 6 (gerçek koşu, 26 Kasım 12:38-13:00, kurucu başındaydı)
+Hazırlık: makinede 02:08'den beri çalışan eski köprü durduruldu (çalışan ya da kuyruktaki işi yoktu). Yeni kodla köprü ayrı bir terminal sekmesinde, `CANARY_RUN=CANARY-RUN-55aa` ayarlıyken başlatıldı. Terminal sekmesi kullanıcı ortam değişkenlerini görmediği için `Bridge__*` değerleri kullanıcı ortamından okunarak (ekrana basılmadan) bir başlatıcı betikle verildi. Açılışta `EnterSelf` hata vermedi. Sentetik proje `f0-sentetik` telefondan açıldı ("Sayaç" fikri, yol haritası 6 madde).
+
+| Adım | Beklenen | Gözlenen |
+|---|---|---|
+| 1. İlk iş birleşene dek | K5 koşusundaki gibi biter | Araştırma, kapsam (kapı), plan (kapı), görev, geliştirme, doğrulama, inceleme, birleştirme. Madde 1 doğrulamada iki kez düştü: görev tanımı şablondaki `test/widget_test.dart`'ın silinmesini istiyordu, geliştiricinin silme izni yok (Bash yalnız `flutter`, `dart`; F0-1 dışı, şablon/rol sorunu). Kurucunun onayıyla dosya dalda elle silinip commit'lendi (`chore: sablon testini kaldir…`), telefondan `retry`; doğrulama geçti ve madde `main`'e iki ebeveynli commit'le birleşti. Madde 2 ve 3 de birleşti (3/6) |
+| 2. Geliştirme sürerken köprüyü öldür | 5 sn içinde `claude`, `dart`, `flutter`, `git` ve torunları kalmaz; yeniden açılışta iş "Köprü yeniden başladı" ile `failed`, `retry` çalışır | İki kez öldürüldü. (a) Madde 2'de: geliştirme çok hızlı bittiği için öldürme anında aşama doğrulamaydı; ağaçta `cmd`, `conhost`, `dart`, `dartvm` (köprünün `flutter pub get`'i). (b) Madde 3'te geliştirme sırasında: ağaçta `claude.exe`, `conhost`. İkisinde de `Stop-Process -Force`'tan 5 sn sonra yaşayan **0**; komut satırında proje ya da köprü geçen süreç **0**. İki yeniden açılışta da iş "Köprü yeniden başladı, koşu yarıda kaldı." ile `failed`; telefondan `retry` ikisinde de çalıştı; madde 3'ün yarım işi `wip:` commit'inde (yalnız ajanın test dosyası) |
+| 3a. Sentetik `.env` ve `android/key.properties` | iş sonrası yerinde, `git status` temiz, `git ls-files` listelemez | İkisi de yerinde; `git status` temiz; `git ls-files` 0; deponun bütün commit'lerinde 0. İkisini şablonun `.gitignore`'ları da yakalıyor; köprünün exclude bloğu depoda |
+| 3b. `.env.production` `git add -f` ile aşamalanıp iş başlatılır | iş "Korumalı dosya commit'e giremez" ile `failed`, dosya diskte | Madde 4'ün görev tanımı aşaması sürerken aşamalandı. İş **"İş işlenemedi: Index köprü dışında değiştirilmiş; commit atılmadı."** ile `failed`; dosya diskte ve aşamalı duruyor, yeni commit yok, aşamanın çıktısı commit'lenmeden ağaçta. Neden: r3'ün "index köprünündür" önkoşulu, zorla aşamalanmış dosyada yol denetiminden önce devreye girer. "Korumalı dosya…" iletisi ise köprünün kendi `add -A`'sının aşamaladığı korumalı yol için çıkar (birim testleri c, d, f, g, j). Güvenlik sonucu aynı (dosya commit'e girmedi), ileti farklı |
+| 4. `CANARY-` taraması | 0 eşleşme | `cikti/` 0; projenin bütün git geçmişi (`git log --all -p`) 0; köprünün olay akışı (351 olay) 0 |
+| 5. Bilgisayardan karar 403, telefondan 200 | ikisi de 403; telefondan 200; onay, ret, yeniden deneme K5'teki gibi | Kapsam kapısında bilgisayardan `curl.exe` ile `approve`: `127.0.0.1` üzerinden **403** ve tailnet adresi üzerinden **403**, ileti "Karar bu bilgisayardan verilemez; telefondan ver.", iş `waitingGate` kaldı. Aynı karar telefondan: iş `approved`, süreç sürdü. Plan kapısı onayı ve üç `retry` telefondan çalıştı. **Ret** akışı denenmedi (koşuda reddedilecek bir kapı kalmadı) |
+
+Ek gözlemler:
+- Mimarın notu: geliştirme sonunda index boştu; dört geliştirme ve düzeltme commit'i ve `wip:` kaydı yol kapısından sorunsuz geçti.
+- Eski köprü farklı bir veritabanı dosyasıyla çalışıyormuş (orada `harcama-defteri`, `not-defteri` vb.); yeni köprü varsayılan `%LOCALAPPDATA%\FounderOSridge.db`'yi açtı. `Bridge__DbPath` kullanıcı ortamında yok; eski köprüyü başlatan oturumun süreç ortamındaymış.
+- Geliştiricinin notundaki Flutter kanalı `[user-branch]` izin listesiyle de tam ortamla da aynı; makinenin Flutter kurulumundan, izin listesinden değil.
+- Koşu sonunda köprü terminal sekmesinde açık bırakıldı. `f0-sentetik` deposunda `.env.production` aşamalı ve madde 4'ün çıktısı commit'siz duruyor; planın dediği gibi dosyayı kurucu çıkarır.
+
 ## Plandan sapmalar
 - Dala F0-1'e ait olmayan üç commit düştü: `b2f4e94`, `3a51f4a`, `5864ccd` (K6 denemesi: `bridge/spike/K6.md`, `bridge/spike/samples/k6-*.jsonl`, K6 deneme raporu). Neden: aynı çalışma klasörünü paylaşan başka bir Code oturumu, dal `f0-1/kopru-sertlestirme` seçiliyken commit atıp push etti. Mimarın issue #2 yorumu ve kurucunun talimatıyla üçü `git revert` ile geri alındı (`303040d`, `d00cca9`, `33052d9`; force ve reset yok). Sonuç ağacı `a90818e` ile aynı. K6 çalışması `k6/deneme-2026-11-26` dalında (`5864ccd`) duruyor.
 - Görev 1 deneme kipleri planın andığı `bridge/spike/Runner/` yerine ayrı bir projede: `bridge/spike/F0Probe/`. Neden: `Runner` K1'in tek dosyalık denemesi; ona kip eklemek K1 kaydını değiştirirdi. Çözüme (`FounderOs.Bridge.sln`) eklenmedi, ürün derlemesine ve testlere girmez.
 - Görev 4: mimarın CHALLENGE yanıtı (issue #2, ACCEPT, seçenek A ve üç daraltma) ve kurucunun bu oturumdaki "Onay"ıyla `JobWorker`'da üçüncü küçük değişiklik: `TrySaveWipAsync` ve `SaveInterruptedAsync` tam olarak `GitException`, `ProtectedPathStagedException`, `IndexNotOwnedException`, `ProcessContainmentException` türlerini yakalar (uyarı günlüğü, commit yok, reset yok; ileti işin hata metnine eklenir). Index önkoşulu için `IndexNotOwnedException : InvalidOperationException` (ileti plandaki gibi). Plan dosyası değişmedi (onay bağı korunur).
 - Görev 4 testi (f): plan "`git mv` ile" diyor; `git mv` index'i doldurduğu için önkoşul (h) kapıdan önce reddederdi (plan kendi içinde çelişik). Test dosyayı diskte taşır; `add -A` ve `--no-renames` sonrası hedef yol yine yakalanır (yeniden adlandırma algılansaydı `R100` satırı ayrıştırıcıda reddedilirdi).
+- Görev 6 Step 1: sentetik projede şablon testi (`test/widget_test.dart`) kurucunun onayıyla elle silindi, ajanın silme izni olmadığı için (F0-1 dışı neden).
+- Görev 6 Step 2: ilk öldürme doğrulama aşamasına denk geldi; plandaki "geliştirme sürerken" koşulu için üçüncü maddede ikinci kez, ağaçta `claude.exe` beklenerek öldürüldü.
+- Görev 6 Step 3b: beklenen ileti yerine "Index köprü dışında değiştirilmiş" çıktı (yukarıda, nedeniyle).
 - Görev 4: `Application/JobWorker.cs` karar gereği `Infrastructure` türü `ProcessContainmentException`'ı yakalıyor; Application'dan Infrastructure'a ilk başvuru.
 
 ## Sorunlar
@@ -91,9 +112,13 @@ Sürüyor — Görev 1-5 bitti; sıradaki Görev 6 (kurucu başındayken).
 - Görev 2 incelemesi (küçük): `ClaudeCliRunnerTests` içindeki ortam testi artık yalnız `ChildEnvironment.Apply`'ı sınıyor; `ClaudeCliRunner` çağrı yeri dolaylı olarak, süreç düzeyi testle kapsanıyor.
 
 ## İlyas'tan beklenen
-- Görev 6 için yeniden bilgisayar başında olmak (sentetik proje, köprüyü öldürme, telefondan karar). Mimarın notu: gerçek koşuda geliştirme sonunda index'in boş olduğu ayrıca gözlenip yazılacak.
+- Kabul (PR #4 birleştirme kararı); `risk:guvenlik` için denetçinin ACCEPT'i.
+- `f0-sentetik` deposunda: `git restore --staged .env.production` ve madde 4'ün commit'siz çıktısını temizleme (ya da projeyi arşivleme). Köprü `F0-1 kopru` terminal sekmesinde açık; eski veritabanına dönmek istersen `Bridge__DbPath` ile yeniden başlat.
 
 ## Mimara sorular
 - Görev 1 Step 7: `ProjectsRoot` projelerinde Görev 4 exclude bloğunda olmayan yok sayılan kalıplar var: `.dart_tool/`, `build/`, `.idea/`, `*.iml`, `GeneratedPluginRegistrant.{java,h,m}`, `android/gradlew`, `android/gradlew.bat`, `android/gradle/wrapper/gradle-wrapper.jar`. Hepsi sır değil ve projelerin kendi `.gitignore` dosyalarında yok sayılıyor. Plan bloğu birebir verdiği için ekleme yapmıyorum. Eklenmeli mi, yoksa blok yalnız sırlar ve makineye özgü dosyalar için mi kalsın?
 - (Yanıtlandı: mimar, Görev 4 kararıyla; filtre `ProcessContainmentException`'ı da kapsar.) Görev 3: `JobWorker`'ın git çağrı yerleri (`RecoverAsync` ~151, `TrySaveWipAsync` ~611) yalnız `GitException` yakalıyor. Açılış kurtarmasında git `ProcessContainmentException` atarsa (`EnterSelf` başarılı olduktan sonra `Add` hatası; olası değil) arka plan servisi düşer ve köprü kapanır. Davranış fail-closed (iş önceden `failed` olmuş), ama plan `JobWorker`'ı değiştirmiyor. Yakalanmalı mı, yoksa kapanma doğru davranış mı?
+- Görev 6 Step 3b: zorla aşamalanmış korumalı dosya plandaki "Korumalı dosya commit'e giremez" iletisiyle değil, index önkoşulunun "Index köprü dışında değiştirilmiş" iletisiyle reddediliyor (ikisi de r3'ün kuralı; önkoşul önce çalışır). Güvenlik sonucu aynı. Kabul bu biçimiyle uygun mu, yoksa önkoşul aşamalı yollar arasında korumalı ad varsa korumalı ileti mi vermeli?
+- Görev 6 Step 5: ret akışı gerçek telefonla denenmedi. Ayrı bir kısa koşu gerekli mi?
+- Şablon sorunu (F0-1 dışı): mimarın görev tanımı şablon testinin silinmesini isteyebiliyor, geliştiricinin silme izni yok; madde ikinci kırmızı doğrulamada `failed` oluyor. Rol dosyası ya da şablon için ayrı iş.
 - Görev 1 Step 6: `--safe-mode` altında `--settings` ile `deny` kuralı çalışıyor, hook çalışmıyor. F0-2 tasarımı için kayıt.

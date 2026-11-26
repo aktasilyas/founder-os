@@ -7,7 +7,7 @@ Windows bilgisayarda çalışan küçük bir .NET servisi. Bir fikirden proje a�
 - .NET 8 çalışma zamanı ve bir .NET SDK (8 ya da 9).
 - `git` PATH'te (proje klasörleri git deposudur; köprü commit, dal ve birleştirmeyi kendisi yapar, uzak depo eklemez).
 - Flutter SDK PATH'te (geliştirici aşaması `flutter`/`dart` komutlarını çalıştırır).
-- Claude Code CLI kurulu ve **abonelikle giriş yapılmış**: bir PowerShell penceresinde `claude auth login`, ardından `claude auth status` → `"loggedIn": true`. Köprü API anahtarı kullanmaz; çocuk süreçten `ANTHROPIC_*`, `CLAUDE_CODE_*` ve `CLAUDECODE` değişkenleri çıkarılır.
+- Claude Code CLI kurulu ve **abonelikle giriş yapılmış**: bir PowerShell penceresinde `claude auth login`, ardından `claude auth status` → `"loggedIn": true`. Köprü API anahtarı kullanmaz; çocuk süreçler yalnız izin listesindeki ortam değişkenleriyle başlar (bkz. Süreç güvenliği), `ANTHROPIC_*`, `CLAUDE_CODE_*`, `CLAUDECODE` ve `Bridge__Token` geçmez.
 
 ## Ortam değişkenleri
 
@@ -225,6 +225,18 @@ Abonelik girişi süresi dolarsa ya da çıkış yapılırsa koşan aşama `fail
 
 1. Bilgisayarda bir PowerShell penceresinde `claude auth login`, ardından `claude auth status` → `"loggedIn": true`. Köprüyü yeniden başlatmak gerekmez.
 2. Başarısız işi yeniden dene: `POST /api/jobs/<id>/retry`. Aynı aşama yeni bir işle sıraya girer; hat oradan sürer.
+
+## Süreç güvenliği (F0-1)
+
+Bu katmanlar kazara sızıntıyı ve en kısa kötüye kullanım yollarını kapatır; aynı Windows kullanıcısıyla çalışan ajan koduna karşı bir güvenlik sınırı değildir (N1 ve N3 açık; çözüm F0-2 ve F0-4). Köprü bu hâliyle gözetimsiz çalıştırılmaz.
+
+- **Ortam izin listesi.** `claude`, `flutter`, `dart` ve `git` süreçleri boş bir ortamla başlar; köprünün ortamından yalnız `ChildEnvironment.Allowed` listesindeki adlar (Windows sistem yolları, `PATH`, `TEMP`, kullanıcı klasörleri, Java/Android/Flutter/Pub/Gradle/.NET yolları) harf duyarsız kopyalanır. `git` için ek olarak yalnız `ChildEnvironment.ExtraAllowed` (`GIT_TERMINAL_PROMPT`, `GIT_EDITOR`, `GIT_SEQUENCE_EDITOR`, `GIT_PAGER`, `GIT_ASKPASS`, `GCM_INTERACTIVE`, `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_NOSYSTEM`, `HOME`). Listede olmayan her değişken (belirteç, API anahtarları, `STITCH_API_KEY` gibi) çocuğa geçmez.
+- **Süreç kapsama.** Köprü açılışta kendini `KILL_ON_JOB_CLOSE` Job Object'ine alır; başaramazsa servis açılmaz (bunu kapatan ayar yoktur). Başlattığı her süreç ayrıca kendi job'ına eklenir; eklenemezse süreç ağacı öldürülür ve iş "Süreç köprünün Job Object'ine eklenemedi ve durduruldu." ile düşer. Köprü nasıl ölürse ölsün (`Stop-Process -Force` dahil) `claude`, `flutter`, `dart`, `git` ve onların torunları da ölür.
+- **Git sertleştirme.** Her `git` çağrısı `-c core.hooksPath=NUL -c credential.helper=` taşır: proje deposundaki hook'lar çalışmaz, kimlik yardımcısı çağrılmaz. Depo ayarındaki filtre ve takma adlar bundan etkilenmez.
+- **Silme yok.** Köprü proje klasöründen hiçbir şey silmez; eski `git clean -fdX` kaldırıldı. Önceki maddenin yok sayılan derleme çıktıları (`build/`, `.dart_tool/`) sonraki dala taşınır; temizlik F0-2'nin atılabilir çalışma alanına kalır.
+- **Yerel exclude.** Her aşamanın başında köprü `.git/info/exclude` içinde `# founder-os:begin` … `# founder-os:end` bloğunu tutar (sır kalıpları: `.env`, `.env.*` ama `.env.example` değil, `key.properties`, `*.jks`, `*.keystore`, `*.p12`, `*.pfx`, `*.pem`, `*.key`, `*.p8`, `*.mobileprovision`; ve makineye özgü Flutter dosyaları). Blok dışındaki satırlara dokunulmaz. `.git` gerçek bir klasör değilse yazılmaz ve iş düşer.
+- **Yol kapısı.** Köprü commit'ten önce index'in boş olduğunu denetler; değilse "Index köprü dışında değiştirilmiş; commit atılmadı." ile düşer ve hiçbir şeye dokunmaz. `add -A`'dan sonra aşamalanan yolların herhangi bir bileşeni korumalı adsa (yukarıdaki sır kalıpları) commit atılmaz: "Korumalı dosya commit'e giremez: <yollar>". Korumalı bir dosyanın silinmesi engellenmez. Birleştirmede gerçek sonuç aynı denetimden geçer; ihlalde köprü yalnız kendi açtığı birleştirmeyi geri alır. Otomatik `reset` yoktur: index ve dosyalar olduğu gibi kalır, sonraki koşu temizlik denetiminde durur, dosyayı sen çıkarırsın (`git restore --staged <yol>`). Sınır: denetim uç ağaca bakar; dalın ara commit'lerinde eklenip silinmiş bir sır geçmişte kalır (geçmiş taraması F0-5).
+- **Yerel karar reddi.** Bkz. `Bridge__AllowLocalDecisions`: kapı kararı yalnız telefondan verilir; bilgisayardan gelen karar `403` alır.
 
 ## Yeniden deneme ve kurtarma
 
