@@ -6,8 +6,8 @@ Plan: `docs/superpowers/plans/2026-11-26-f0-1-kopru-sertlestirme.md` (r3). Issue
 Bitti — İlyas'ın kabulünü bekliyor. Görev 1-6 tamam; Görev 6'da iki beklenti plandaki biçimiyle değil, aşağıda yazılan biçimiyle karşılandı (mimara soru).
 
 ## Kaldığı yer
-- Son biten görev: Görev 4 (`fix(bridge): remove git clean, add local excludes and staged path gate`, `2329e9c`).
-- Sıradaki görev: Görev 4 (`git clean` kalkar; yerel exclude ve aşamalanan yol denetimi). Görev 2-5 kurucu başında olmadan yürüyebilir; Görev 6 yeniden kurucu başındayken.
+- Son biten görev: Görev 6 (`docs(bridge): f0-1 run`) ve son incelemenin düzeltme turu (SHA issue #2'deki bitiş yorumunda).
+- Sıradaki görev: yok. İlyas'ın kabulü; `risk:guvenlik` olduğu için denetçinin PR #4 üzerinde ACCEPT'i.
 - Yarım kalan iş: yok.
 
 ## Kapı denetimi (26 Kasım 2026)
@@ -51,8 +51,7 @@ Bitti — İlyas'ın kabulünü bekliyor. Görev 1-6 tamam; Görev 6'da iki bekl
 
 ### Görev 4
 - `Domain/ProtectedPaths.cs`: `IsProtectedName` (harf duyarsız; `.env`, `.env.*` ama `.env.example` değil; `key.properties`; `.jks .keystore .p12 .pfx .pem .key .p8 .mobileprovision`; veritabanı uzantısı yok), `IsProtectedPath` (`/` bileşenlerinden herhangi biri), `ExcludePatterns`. Exclude bloğundaki sır satırları ve ad kuralı aynı dizilerden üretilir; bunu bir test sabitler. `ProtectedPathStagedException` iletisi "Korumalı dosya commit'e giremez: <yollar>".
-- `IGitClient`: `CleanIgnoredAsync` kalktı, yerine silme gelmedi; `EnsureLocalExcludesAsync` eklendi. Blok yerinde değişir, diğer satırlar kalır, UTF-8 BOM'suz, `
-`. `.git` gerçek klasör değilse (dosya, `gitdir:`, bağlantı) ya da `info`/`exclude` bağlantıysa hiçbir şey yazılmaz, istisna atılır.
+- `IGitClient`: `CleanIgnoredAsync` kalktı, yerine silme gelmedi; `EnsureLocalExcludesAsync` eklendi. Blok yerinde değişir, diğer satırlar kalır, UTF-8 BOM'suz, satır sonu LF. `.git` gerçek klasör değilse (dosya, `gitdir:`, bağlantı) ya da `info`/`exclude` bağlantıysa hiçbir şey yazılmaz, istisna atılır.
 - `CommitAllAsync`: `add -A`'dan önce index boş olmalı (doğmamış `HEAD`'de `ls-files --cached`), değilse `IndexNotOwnedException`. Sonra `diff --cached --name-status -z --no-renames`; `D` engellenmez; sıfır dışı çıkış, eksik son NUL, tek sayıda alan, bilinmeyen harf ya da boş yol fail-closed. İhlalde commit yok, `reset` yok, index ve ağaç olduğu gibi.
 - `MergeNoFfAsync`: iki uç SHA'yı çözer, önceden var olan `MERGE_HEAD`'i reddeder, çözülen kaynak SHA ile `merge --no-ff --no-commit`, sonucu `HEAD`'e karşı aynı kapıdan geçirir; ihlalde ya da çakışmada yalnız kendi açtığı birleştirmeyi `merge --abort` ile geri alır. İleti ve commit gövdesi iki SHA'yı taşır. Sınır (k) doc yorumunda ve testte sabit.
 - `JobWorker`: `RunStageAsync` başında, temizlik denetiminden önce `EnsureLocalExcludesAsync`; `CleanIgnoredAsync` bloğu kalktı. Mimarın kararıyla (bkz. "Plandan sapmalar") `TrySaveWipAsync` ve `SaveInterruptedAsync` tam dört türü yakalar (`IsSaveRefusal`).
@@ -68,6 +67,9 @@ Bitti — İlyas'ın kabulünü bekliyor. Görev 1-6 tamam; Görev 6'da iki bekl
 - Testler: `IsLocal` tablosunun 9 satırı; iletme başlığı testi (`RemoteIp=LocalIp` + `X-Forwarded-For` → 403); kapalı + adres yok → 403, iş `waitingGate`, olay sayısı aynı; kapalı + uzak .9 / yerel .5 → 200, `approved`; açık + adres yok → 200.
 - Kırmızı: derleme hatası (`CS0103 ApiMessages…`). Yeşil: biçim temiz, `build -warnaserror -c Release` 0 uyarı, `dotnet test -c Release` 807/807.
 - Görev incelemesi: uygun, kritik ve önemli bulgu yok. Katmanın kalması Görev 6'daki gerçek telefon denemesine bağlı (plan).
+
+### Son inceleme (bütün dal)
+- Opus ile bütün dal incelendi: "düzeltmelerle birleşmeye hazır"; beş Review Focus maddesi fail-closed ve gerçek koşu kanıtıyla tutuyor. Tek önemli bulgu: `MergeNoFfAsync`'teki `merge --no-commit` köprü kimliğini taşımıyordu; genel git kimliği olmayan makinede (F0-2'nin ayrı kullanıcısı dahil) her birleştirme "Committer identity unknown" ile düşerdi. Düzeltildi: kimlik eklendi, `Without_machine_identity_merges_as_founder_os` testi (önce kırmızı, sonra yeşil). Ayrıca `merge --abort` başarısız olursa asıl istisna korunur (`Failed_merge_abort_does_not_replace_original_exception`). Yeşil: biçim temiz, `build -warnaserror -c Release` 0 uyarı, `dotnet test -c Release` 809/809. Diğer küçük bulgular "Ertelenen bulgular"da.
 
 ### Görev 6 (gerçek koşu, 26 Kasım 12:38-13:00, kurucu başındaydı)
 Hazırlık: makinede 02:08'den beri çalışan eski köprü durduruldu (çalışan ya da kuyruktaki işi yoktu). Yeni kodla köprü ayrı bir terminal sekmesinde, `CANARY_RUN=CANARY-RUN-55aa` ayarlıyken başlatıldı. Terminal sekmesi kullanıcı ortam değişkenlerini görmediği için `Bridge__*` değerleri kullanıcı ortamından okunarak (ekrana basılmadan) bir başlatıcı betikle verildi. Açılışta `EnterSelf` hata vermedi. Sentetik proje `f0-sentetik` telefondan açıldı ("Sayaç" fikri, yol haritası 6 madde).
@@ -110,12 +112,18 @@ Ek gözlemler:
 ## Ertelenen bulgular
 - Görev 2 incelemesi (küçük): `PATH=` denetimi harf duyarlıydı; Görev 3'te harf duyarsız yapıldı (kapandı).
 - Görev 2 incelemesi (küçük): `ClaudeCliRunnerTests` içindeki ortam testi artık yalnız `ChildEnvironment.Apply`'ı sınıyor; `ClaudeCliRunner` çağrı yeri dolaylı olarak, süreç düzeyi testle kapsanıyor.
+- Görev 3 incelemesi (küçük): `Attach`, `Add` hatasının asıl nedenini (`Win32Exception` kodu) ne günlüğe yazıyor ne iç istisna olarak taşıyor. Kapsanmamış süreçte de "eklenemedi ve durduruldu" iletisi kullanılıyor (plan tek sabit tanımlıyor). İki `GitCliClient` testi istemciyi `using` olmadan kuruyor. `ChildProcessJob.cs` dört tür taşıyor (~230 satır).
+- Görev 4 incelemesi (küçük): geliştirme kapısı ihlalinden sonra yarım kayıt "Git işlemi başarısız: Index köprü dışında değiştirilmiş…" diye eklenir; index'i aslında köprünün kendi `add -A`'sı doldurdu (karar bu akışı bekliyor). "clean çağrısı yok" denetimi artık başarısız olamaz (asıl güvence arayüzden kalkma ve test m). `EnsureLocalExcludesAsync` dosya hatalarını (`IOException`) olduğu gibi atar. Elle eklenmiş ikinci başlangıç işaretçisi kalır. `GitCliClient.cs` ~210 satır büyüdü. Test (m) düz dize taraması.
+- Görev 5 incelemesi (küçük): IPv6 bağlantı-yerel adreslerde `ScopeId` karşılaştırmaya girer. Gövde bağlama 403 denetiminden önce çalışır (yerelden bozuk gövde 400 alır, durum değişmez). `AllowLocalDecisions=true` yapılandırma bağlaması açıkça sınanmıyor.
+- Son inceleme (küçük, bu planda yapılmadı): `IndexNotOwnedException` iletisi aşamalı korumalı yolu adlandırmıyor (ileti karar gereği sabit). `ProcessContainmentException` Infrastructure'da; Application ona bağımlı. `Application/ProjectScaffolder.cs:97` önceden var olan iskelet geri alma `Directory.Delete` çağırıyor (yalnız aynı çağrıda kurduğu klasörü, ajan yokken; Global Constraints'in lafzıyla çelişir, test m yalnız `clean`/`reset` arar). Proje iskeleti kurulurken `ProcessContainmentException` ya da `ProtectedPathStagedException` olursa `ProjectEndpoints.cs` (~:101) filtresi yakalamaz, istemci Türkçe iletisiz çıplak 500 alır (klasör geri alması yine çalışır); düzeltmesi Api'den Infrastructure'a başvuru gerektirdiği için (`bridge/AGENTS.md` katman kuralı) bu planda yapılmadı, istisna türünün Application'a taşınmasıyla birlikte çözülmeli. Yerel karar reddi, kaynağını LAN adresine bağlayıp tailnet adresine bağlanan aynı makinedeki süreçle aşılabilir (kimlik doğrulaması değil). Depo ayarındaki `core.fsmonitor` hâlâ çalışır (`-c core.fsmonitor=false` ucuz ek). Ajanın arka planda bıraktığı süreçler koşu bitince ölmez (koşu başına job F0-2 için öneri).
 
 ## İlyas'tan beklenen
 - Kabul (PR #4 birleştirme kararı); `risk:guvenlik` için denetçinin ACCEPT'i.
 - `f0-sentetik` deposunda: `git restore --staged .env.production` ve madde 4'ün commit'siz çıktısını temizleme (ya da projeyi arşivleme). Köprü `F0-1 kopru` terminal sekmesinde açık; eski veritabanına dönmek istersen `Bridge__DbPath` ile yeniden başlat.
 
 ## Mimara sorular
+- Son inceleme: zorla aşamalanmış korumalı dosyada index önkoşulu iletisinin dosya adını taşıması istenir mi (salt okunur `diff --cached` ile; ileti karar gereği şu an sabit)?
+- Son inceleme: `-c core.fsmonitor=false` ve koşu başına job F0-1'e mi, F0-2'ye mi?
 - Görev 1 Step 7: `ProjectsRoot` projelerinde Görev 4 exclude bloğunda olmayan yok sayılan kalıplar var: `.dart_tool/`, `build/`, `.idea/`, `*.iml`, `GeneratedPluginRegistrant.{java,h,m}`, `android/gradlew`, `android/gradlew.bat`, `android/gradle/wrapper/gradle-wrapper.jar`. Hepsi sır değil ve projelerin kendi `.gitignore` dosyalarında yok sayılıyor. Plan bloğu birebir verdiği için ekleme yapmıyorum. Eklenmeli mi, yoksa blok yalnız sırlar ve makineye özgü dosyalar için mi kalsın?
 - (Yanıtlandı: mimar, Görev 4 kararıyla; filtre `ProcessContainmentException`'ı da kapsar.) Görev 3: `JobWorker`'ın git çağrı yerleri (`RecoverAsync` ~151, `TrySaveWipAsync` ~611) yalnız `GitException` yakalıyor. Açılış kurtarmasında git `ProcessContainmentException` atarsa (`EnterSelf` başarılı olduktan sonra `Add` hatası; olası değil) arka plan servisi düşer ve köprü kapanır. Davranış fail-closed (iş önceden `failed` olmuş), ama plan `JobWorker`'ı değiştirmiyor. Yakalanmalı mı, yoksa kapanma doğru davranış mı?
 - Görev 6 Step 3b: zorla aşamalanmış korumalı dosya plandaki "Korumalı dosya commit'e giremez" iletisiyle değil, index önkoşulunun "Index köprü dışında değiştirilmiş" iletisiyle reddediliyor (ikisi de r3'ün kuralı; önkoşul önce çalışır). Güvenlik sonucu aynı. Kabul bu biçimiyle uygun mu, yoksa önkoşul aşamalı yollar arasında korumalı ad varsa korumalı ileti mi vermeli?
