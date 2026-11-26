@@ -87,14 +87,14 @@ SEC-001…008 korunur. Sıra, koddaki gerçek risk sırasına göredir.
 
 | Dilim | İçerik | Kabul testi | Ön koşul |
 |---|---|---|---|
-| **F0-1 Köprü sertleştirme** | Ortam izin listesi; köprünün kendini Job Object'e alması ve atama hatasında sürecin öldürülmesi; git hook'larının kapatılması; `git clean` yerine iki aşamalı temizleyici ve yerel exclude; aynı bilgisayardan gelen kararın reddi. Plan: `plans/2026-11-26-f0-1-kopru-sertlestirme.md` | Kanarya değerler çocuk süreçte ve olaylarda yok; junction ve korumalı ad varken hiçbir dosya silinmez; köprü öldürülünce 5 saniyede çocuk süreç kalmaz; hook çalışmaz; bilgisayardan karar 403, telefondan 200 | Yok |
+| **F0-1 Köprü sertleştirme** | Ortam izin listesi; köprünün kendini Job Object'e alması ve atama hatasında sürecin öldürülmesi; git hook'larının kapatılması; `git clean` kaldırılır, yerine silme gelmez (temizlik F0-2'nin atılabilir alanına kalır); yerel exclude ve aşamalanan yol denetimi; aynı bilgisayardan gelen kararın reddi (savunma katmanı, N1'i kapatmaz). Plan: `plans/2026-11-26-f0-1-kopru-sertlestirme.md` | Kanarya değerler çocuk süreçte ve olaylarda yok; köprü proje klasöründe hiçbir şey silmez; korumalı adlı dosya zorla eklense de commit'e giremez; köprü öldürülünce 5 saniyede çocuk süreç kalmaz; hook çalışmaz; bilgisayardan karar 403, telefondan 200 | Yok |
 | **F0-2 Düşük yetkili yürütme** | Deneme: ayrı Windows kullanıcısı ve WSL2 gerçek makinede (Claude girişi, Flutter derlemesi, süre); VM ve ayrı worker masa başı karşılaştırması (satın alma yok). `--safe-mode` altında deny kuralı ve hook'un çalışıp çalışmadığı. Sonra seçilen ortamın uygulanması, iş başına worktree kararı, köprünün kalıcı çalışması (K7'den buraya alındı) | Ajan hesabıyla kurucunun profili, `.ssh`, tarayıcı profili, Claude girişi, kullanıcı ortam değişkenleri, `bridge.db` ve `bridge/roles` okunamaz ya da yazılamaz; izin listesi dışındaki adrese ağ çıkışı başarısız; yeniden başlatmadan sonra kurucu oturum açmadan sağlık kontrolü yeşil | F0-1 |
 | **F0-3 Runtime ve tedarik zinciri** | `net10.0`; NuGet kilit dosyası ve kilitli geri yükleme; zafiyet denetimi; sır ve bağımlılık taramasının köprünün kalite komutlarına bağlanması (depoda CI yok) | Testler `net10.0`'da yeşil; bilinen zafiyetli paket derlemeyi düşürür; sentetik sır içeren commit reddedilir | F0-1 |
 | **F0-4 Kimlik ve risk bazlı onay** (K5b revizyonuyla tek dilim) | Cihaz kaydı, cihaz başına belirteç, iptal ve döndürme; yüksek riskli işlemde cihaz anahtarıyla imzalı, parametreye, artifact özetine ve süreye bağlı onay; telefon kaybı ve değişimi için kurtarma (bilgisayar başında yeniden eşleştirme, eski cihazın iptali); hız sınırı; Tailscale erişim kuralı ve HTTPS | İptal edilen cihaz 401 alır; parametresi değişen, süresi dolan ya da yeniden kullanılan onay reddedilir; veritabanına elle "approved" yazmak yüksek riskli işlemi tetiklemez; kurtarma provası yapılır | F0-1; mobil değişir |
 | **F0-5 Kalite kapısı sınıfları** | Uyarı, engel, atlanamaz; elle onay atlanamazı geçemez; test silme tespiti; farkta sır taraması | Her senaryo için sentetik dal: beklenen sınıf ve "birleştirme reddedildi" | F0-3 |
 | **F0-6 Dayanıklılık ve bütçe** | Mevcut `jobs` tablosuna geçişle lease sahibi, çit sayacı, heartbeat, deneme sayısı; kırmızı doğrulama döngüsünün kapıya bağlanması; kirli ağaç için yedek ref ve karantina; yedek ve geri yükleme testi; olay redaksiyonu; global ve proje bazlı durdurma; bütçe rezervasyonu, koşu başına sınır, koşu sırasında izleme | Süresi geçmiş lease'in sahibi durum yazamaz; aynı hata ikinci kez kapıya gider; geri yükleme sonrası bütünlük denetimi yeşil; durdurmadan sonra 5 saniyede süreç yok ve yeni koşu reddedilir; sınırı aşan koşu durdurulur | F0-2 |
 
-**Gözetimsiz çalışma kapısı [İ][M]:** F0-2, F0-4 ve F0-6 kabul testleri yeşil olmadan köprü gözetimsiz (gece) çalıştırılmaz. F0-1 bu kapıyı açmaz: aynı kullanıcı hesabında ajan kodu kurucunun dosyalarına erişebilir (rapor, N3).
+**Gözetimsiz çalışma kapısı [İ][M]:** F0-1'den F0-6'ya bütün P0 kabul testleri yeşil olmadan köprü gözetimsiz (gece) çalıştırılmaz; buna desteklenen çalışma zamanı (F0-3) ve atlanamayan güvenlik kapısı (F0-5) dahildir. Belirleyici olanlar F0-2, F0-4 ve F0-6'dır (bağımsız inceleme tur 1 sonrası genişletildi). F0-1 bu kapıyı açmaz: aynı kullanıcı hesabında ajan kodu kurucunun dosyalarına erişebilir (rapor, N3).
 
 **Credential broker [M]:** K6'da tasarımcının Figma ve Stitch erişimi ortam değişkeniyle değil, köprünün rol başına verdiği kısa ömürlü yapılandırma dosyasıyla (`--mcp-config`) ya da köprünün kendi çağırdığı dar bir araçla sağlanır. Hangisi olacağı K6 denemesinin sonucuna bağlıdır [V].
 
@@ -117,6 +117,8 @@ flowchart LR
   F02 --> GK{{"Gözetimsiz çalışma kapısı"}}
   F04 --> GK
   F06 --> GK
+  F03 --> GK
+  F05 --> GK
   F1 --> F2["F2 Opportunity Radar"]
   GK --> F2
   F2 --> F3["F3 şirket hafızası,<br/>asgari şablon kaydı"]
@@ -289,6 +291,6 @@ Kaynakların kullanım koşulları, araç ücretleri ve Mermaid C4 görünümü 
 | Konu | Öneri | Karar verilmezse |
 |---|---|---|
 | F0-1 planının Code'a verilmesi | Ver; plan yalnız `bridge/` değiştirir | En ciddi açık (rapor, N1) açık kalır |
-| Köprünün gözetimsiz çalışması | F0-2, F0-4, F0-6 bitene dek çalıştırma | Ajan kodu kurucunun dosyalarına erişebilir durumda gece koşar |
+| Köprünün gözetimsiz çalışması | F0'ın bütün P0 kabul testleri (F0-1…F0-6) bitene dek çalıştırma | Ajan kodu kurucunun dosyalarına erişebilir durumda gece koşar |
 | Bilgisayardan karar verememe | Kabul et; gerekirse `Bridge__AllowLocalDecisions` ile açılır | Ajan kendi kapısını onaylayabilir |
 | K5 kabulü ve "Alışveriş Listesi" kararı (A44) | Telefonda K4 uygulamasını yeni köprüyle bir kez aç; deneme projesini kaldır | Aktif proje sınırında bir yer dolu kalır |
