@@ -3,7 +3,7 @@
 Plan: `docs/superpowers/plans/2026-11-26-f0-1-kopru-sertlestirme.md` (r3). Issue #2. Dal: `f0-1/kopru-sertlestirme`.
 
 ## Durum
-Sürüyor — Görev 1-3 bitti; sıradaki Görev 4.
+Takıldı — Görev 1-3 bitti; Görev 4 başlamadan plan ile kod çelişkisi (aşağıda "Sorunlar"). Mimarın kararı bekleniyor.
 
 ## Kaldığı yer
 - Son biten görev: Görev 3 (`fix(bridge): fail-closed process containment, git hooks off`, `85eeb81`).
@@ -55,6 +55,13 @@ Sürüyor — Görev 1-3 bitti; sıradaki Görev 4.
 
 ## Sorunlar
 - Çözülen (deneme düzeyi): Git Bash `/c` argümanını yola çevirdi (`cmd /c set` etkileşimli kabuk açtı); `MSYS_NO_PATHCONV=1` ile düzeldi. `Start-Process -ArgumentList` boşluklu git yolunu böldü ("C:\Program" bulunamadı); yol tırnaklanarak düzeldi. İkisi de deneme kabuğunun sorunu, köprüyü etkilemez.
+
+- **Açık (Görev 4, plan ile kod çelişkisi):** Plan, yol kapısı ihlalinde "commit atılmaz, `ProtectedPathStagedException` atılır, otomatik `reset` yok, index ve ağaç olduğu gibi bırakılır, iş `failed` olur" diyor ve `JobWorker`'da yalnız iki değişiklik tanımlıyor (`EnsureLocalExcludesAsync` çağrısı, `CleanIgnoredAsync` bloğunun kaldırılması). Mevcut kodda bu sonuca ulaşılamıyor:
+  1. Geliştirme sonunda `CommitAllAsync` `ProtectedPathStagedException` atar; index aşamalı kalır.
+  2. `RunStageAsync` hata yolu (`Application/JobWorker.cs:280-289`) `FailAsync`'ten önce `TrySaveWipAsync`'i çağırır; o da `CommitAllAsync` çağırır (`:603-625`).
+  3. Index artık boş olmadığı için planın zorunlu önkoşulu `InvalidOperationException("Index köprü dışında değiştirilmiş; commit atılmadı.")` atar. `TrySaveWipAsync` yalnız `GitException` yakalar (`:611`), istisna kaçar, `FailAsync` hiç çalışmaz: iş `running`'de takılı kalır.
+  4. Yeniden başlatmada `RecoverAsync` → `SaveInterruptedAsync` (`:111, :128-151`, yine yalnız `GitException`) aynı istisnayla arka plan servisini düşürür; .NET 8 varsayılanıyla köprü kapanır. Doğrulamanın yarım kayıt yolu da aynı durumda.
+  Planın `JobWorkerFeatureLoopTests` testi ilk commit'te atan bir sahte istemciyle bunu göstermeden geçebilir. Öneri (A): `TrySaveWipAsync` ve `SaveInterruptedAsync` iki kapı istisnasını da yakalayıp günlüğe yazsın (commit yok, reset yok), böylece iş `failed` olur ve köprü açık kalır; bu, `JobWorker`'da üçüncü küçük bir değişiklik. (B) `ProtectedPathStagedException`'da yarım kaydı atlamak + `SaveInterruptedAsync` genişletmesi. (C) iki istisnayı mevcut yakalayıcıların gördüğü türden türetmek; planın türleriyle çelişir, `GitException` `sealed`.
 
 ## Ertelenen bulgular
 - Görev 2 incelemesi (küçük): `PATH=` denetimi harf duyarlıydı; Görev 3'te harf duyarsız yapıldı (kapandı).
