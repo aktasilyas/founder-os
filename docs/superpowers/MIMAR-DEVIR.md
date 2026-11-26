@@ -4,10 +4,10 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Sürüm:** 26 Kasım 2026, 19:10 (UTC+3; sistem saati). Yazan: CTO (ikinci Code oturumu). Bu PR, PR #14'ün üstüne kuruludur.
+- **Sürüm:** 26 Kasım 2026, 23:50 (UTC+3; sistem saati). Yazan: CTO (ikinci Code oturumu, 19:10); denetçi yanıtlarından sonra zamanlanmış koordinasyon çalışması güncelledi. Bu PR, PR #14'ün üstüne kuruludur.
 - **origin/main:** `843cd67`. Güvenlik temeli 1/6 (F0-1).
 - **Açık PR ve dallar:**
-  - #14 `docs/2026-11-26-d7-devir` (`810de12`): D7 devri ve Y-008. Denetçinin `GECIS-1/D7` yanıtı bekleniyor; hariç dosyalara dokunduğu için kurucu birleştirir.
+  - #14 `docs/2026-11-26-d7-devir` (`810de12`): D7 devri ve Y-008. Denetçi `GECIS-1/D7` ACCEPT (yorum 7201329989, belge kabulü); hariç dosyalara dokunduğu için kurucu birleştirir.
   - Bu PR: #14'ten sonra, merge commit ile birleşir.
   - #15 `is/7-f0-2-deneme` (`2bd3d7a`, taslak): F0-2 denemesi; Görev 1–3 bitti.
   - `k6/deneme-2026-11-26` (birleştirilmez). Yerel `f0-1/kopru-sertlestirme` `2940a6f` zararsız.
@@ -16,12 +16,13 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 - **F0-2 (#7, `durum:uygulama`):**
   - Görev 1–3 bitti, Görev 3'ün ara değerlendirmesi yorum 7196736630.
   - Sistem paketinin geçerli ACCEPT'i yorum 7196151825 (`dd5723f`; blob'lar `a52d975`, `78fc45f`).
-  - Kurucunun makinesinde duranlar: S1 (`fos-ajan`), S2, S3, S8 (`C:\FounderOS` Deny), S9 (`C:\FOS-F02`).
+  - Kurucunun makinesinde duranlar: S1 (`fos-ajan`), S2, S3, S8 (`C:\FounderOS` Deny), S9 (`C:\FOS-F02`). `F0-2.md` (`2bd3d7a`) defter tablosu bununla çelişiyor (S2, S9 ve S4f "yapılmadı" yazıyor; kapanış S9 için VAR diyor). PR #15 kabulünde açık bulgu.
+  - Ölçülen, yalnız S8 altında doğrudan erişim reddidir. Dolaylı erişim (B4) ve varsayılan ACL (B2) açık; `.ssh` anahtarı satırı ACL çözümlemesidir (`F0-2/DUR-1`, denetçi dar ACCEPT, yorum 7201331786).
   - Kurucu kararı: Görev 4 (WSL, ayrı dağıtım) 27 Kasım'da yapılır, yeniden başlatma Görev 5'inkiyle birleşir.
   - Sıra: kurucu bugünkü uygulayıcıyı arşivler → yeni oturumda `/fos-is 7` → Görev 4, 5, 6 → PR kabulü (mimar ve denetçi).
-- **F0-2b (#16, `durum:taslak`):** girdiler. P0: B4 (köprü vekil olarak kullanılabiliyor), B2 (`ProjectsRoot` ACL'i). Plan Görev 6'dan sonra yazılır.
-- **Geçiş (#10):** D1–D5 ve D7 geçti. D6'da listeleme ve teslim geçti; mesaj okumanın kanıtı dolaylı. D8 (`GECIS-1/D8`) yanıt bekliyor. Tam kabul kurucunun.
-- **Bekleyen denetçi yanıtları:** `GECIS-1/D7` (PR #14), `GECIS-1/D8` (#10), `F0-2/DUR-1` (#7; alt küme kararı, kurucu başındayken verildi).
+- **F0-2b (#16, `durum:taslak`):** girdiler. P0: B4 (köprü vekil olarak kullanılabiliyor), B2 (`ProjectsRoot` ACL'i). B5 P1'dir (#7 yorum 7196736630); #16 tablosundaki P2 düzeltilecek. Plan Görev 6'dan sonra yazılır.
+- **Geçiş (#10):** D1–D5 ve D7 geçti. D6'da listeleme ve teslim geçti; mesaj okumanın kanıtı dolaylı. D8 yanıtlandı (yorum 7201330954): D7 ikinci yarı ve D4 ACCEPT, D5 sınırlı ACCEPT, D6 PARTIAL_ACCEPT (nedensellik belirsiz). Tam kabul kurucunun.
+- **Bekleyen denetçi yanıtları:** `DEVIR/G3-T2` (bu PR; T1 PARTIAL_ACCEPT, yorum 7201332827). D7, D8 ve `F0-2/DUR-1` yanıtlandı. KOORD-1 (#6): gece görevinin ilk yazma kanıtı 26 Kasım 23:50'de verildi; tam günlük sıfır taşıma ölçümü bekliyor.
 - **Çalışma modeli:** gündüz kurucu "GitHub'a bak" der; gece bulut görevi çalışır (23:47–07:47, yalnız okuma, yorum ve belge PR'ı). Uygulayıcıyla bildirim mesajı kullanılır; dayanak her zaman GitHub yorumudur (K-017). Y-005 içindeki işler sorulmaz.
 - **Geçerli yetkiler:** Y-005, Y-006, Y-007 (F0-2, gözetimli). Y-008, PR #14 birleşince geçerli olur. Seçenek A; B yoktur.
 - **Bekleyen kurucu işleri ve kararları:**
@@ -36,7 +37,7 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
   - Kurucuya önce somut adım ver ("anlamadım" geri bildirimi).
   - Betik değişince ACCEPT düşer; kısa ve dar yeniden inceleme işledi (S9, S4f).
 - **Yeni oturumun ilk görevi:** `/fos-cto`, sonra:
-  1. Denetçi yanıtları.
+  1. Denetçinin `DEVIR/G3-T2` yanıtı.
   2. #7'de yeni uygulayıcının Görev 4 izini izle.
   3. Görev 6'dan sonra PR #15 kabulü ve F0-2b planı.
 
