@@ -9,6 +9,7 @@ Sıra:  S3a -> S1 -> S3b -> S8 -> (Görev 3) S4a, S4b -> (Görev 4, isteğe bağ
        -> (Görev 5) S4c, S6, S7
        S3a, S1'den önce gelir: kayıt dosyası S3a'nın klasöründedir ve o anda fos-ajan henüz yoktur.
        S8, Görev 3 Step 2'deki erişim matrisinden önce çalıştırılır.
+       S9, Görev 3 Step 4'ten önce (S8 altında PowerShell tabanlı araçlar çalışmadığı için ayrı çalışma kökü).
 
 Her bölüm üç adım yapar:
   1. Ön denetim. Nesne zaten varsa ya da değer beklenmeyense hiçbir şey değiştirmeden durur ("DUR").
@@ -41,6 +42,8 @@ Bölümler (değişiklik defteri, F0-2.md):
        dağıtımlarına (Ubuntu, docker-desktop) da uygulanır; kural durduğu sürece onların dış ağı da kesilir.
   S8   C:\FounderOS üzerinde, kayıttaki fos-ajan SID'i için açık, kalıtımlı Deny FullControl         (defter S8)
        (deneme-f02 S3a'da kalıtımsız olduğu için kapsam dışında kalır)
+  S9   C:\FOS-F02\ çalışma kökü: kalıtımsız; kurucu, SYSTEM, Administrators FullControl; fos-ajan Modify.  (defter S9)
+       Klasör ACL'iyle tek adımda oluşturulur; içindeki işaret dosyası kalıtımsız, fos-ajan'a kapalı.
   S5a  WSL dağıtımı FOS-F02 (indirme; yönetici olmayan terminal)                                     (defter S5)
   S5b  FOS-F02 içinde sudo'suz ajan kullanıcısı ve /etc/wsl.conf (yönetici olmayan terminal)         (defter S5)
   S6   zamanlanmış görev FOS-F02-health (fos-ajan, açılışta)                                         (defter S6)
@@ -50,7 +53,7 @@ S2 (fos-ajan hesabında Claude girişi) betikle yapılmaz; elle yapılır ve def
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('S3a', 'S1', 'S3b', 'S4a', 'S4b', 'S4c', 'S4d', 'S4e', 'S5a', 'S5b', 'S6', 'S7', 'S8')]
+    [ValidateSet('S3a', 'S1', 'S3b', 'S4a', 'S4b', 'S4c', 'S4d', 'S4e', 'S5a', 'S5b', 'S6', 'S7', 'S8', 'S9')]
     [string]$Bolum,
     [ValidateRange(1024, 65535)]
     [int]$Port = 0,
@@ -562,5 +565,61 @@ chown root:root /etc/wsl.conf
         Write-Host 'Tamam. ACL (yalnız hesap sınıfı):'
         Show-Acl $hedef $r.kurucu_sid $ajan
         Show-Acl $Kok $r.kurucu_sid $ajan
+    }
+
+    'S9' {
+        $r = Read-Kayit
+        $ajan = Get-AjanSid $r
+        if (-not (Get-Girdi $r 'S3a')) { Dur 'S3a kayıtta yok.' }
+        $yol = 'C:\FOS-F02'
+        $isaret = Join-Path $yol '.fos-f02-kimlik'
+        if (Test-Path -LiteralPath $yol) { Dur "$yol zaten var." }
+        # Niyet, oluşturmadan önce: kayıt deneme-f02\arac içinde, S3a'daki istisna burada yok.
+        $no = Add-Niyet $r 'calisma-koku' $yol @{ sid = $ajan; isaret_dosyasi = $isaret }
+        try {
+            $kal = [System.Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit'
+            $yay = [System.Security.AccessControl.PropagationFlags]::None
+            $ds = New-Object System.Security.AccessControl.DirectorySecurity
+            $ds.SetAccessRuleProtection($true, $false)
+            foreach ($sid in @($r.kurucu_sid, $SidSystem, $SidAdmins)) {
+                $ds.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule(
+                            (New-Object Security.Principal.SecurityIdentifier($sid)), 'FullControl', $kal, $yay, 'Allow')))
+            }
+            $ds.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule(
+                        (New-Object Security.Principal.SecurityIdentifier($ajan)), 'Modify', $kal, $yay, 'Allow')))
+            # Klasör ACL'iyle tek adımda oluşur: kökten gelen Authenticated Users: Modify hiçbir an uygulanmaz.
+            [void][IO.Directory]::CreateDirectory($yol, $ds)
+
+            $fs = New-Object System.Security.AccessControl.FileSecurity
+            $fs.SetAccessRuleProtection($true, $false)
+            foreach ($sid in @($r.kurucu_sid, $SidSystem, $SidAdmins)) {
+                $fs.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule(
+                            (New-Object Security.Principal.SecurityIdentifier($sid)), 'FullControl', 'Allow')))
+            }
+            # İşaret dosyası da ACL'iyle tek adımda oluşur; fos-ajan'a kapalıdır.
+            $akim = [IO.File]::Create($isaret, 4096, [IO.FileOptions]::None, $fs)
+            try {
+                $b = $Utf8.GetBytes("$($r.isaret)`n")
+                $akim.Write($b, 0, $b.Length)
+            }
+            finally { $akim.Dispose() }
+
+            $a = Get-Acl -LiteralPath $yol
+            if (-not $a.AreAccessRulesProtected) { throw "$yol kalıtımsız değil." }
+            $ajanKurali = @($a.GetAccessRules($true, $false, [Security.Principal.SecurityIdentifier]) |
+                    Where-Object { $_.IdentityReference.Value -eq $ajan -and $_.AccessControlType -eq 'Allow' })
+            if ($ajanKurali.Count -ne 1) { throw 'fos-ajan Modify kuralı doğrulanamadı.' }
+            $ai = Get-Acl -LiteralPath $isaret
+            if (-not $ai.AreAccessRulesProtected) { throw 'İşaret dosyası kalıtımsız değil.' }
+            foreach ($k in $ai.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
+                if (@($r.kurucu_sid, $SidSystem, $SidAdmins) -notcontains $k.IdentityReference.Value) { throw 'İşaret dosyasında beklenmeyen hesap var.' }
+            }
+            Assert-KayitAcl $r.kurucu_sid
+        }
+        catch { Hata $_.Exception.Message }
+        Set-Yapildi $r $no @{ olusturma_utc = (Get-Item -LiteralPath $yol).CreationTimeUtc.ToString('o') }
+        Write-Host 'Tamam. ACL (yalnız hesap sınıfı):'
+        Show-Acl $yol $r.kurucu_sid $ajan
+        Show-Acl $isaret $r.kurucu_sid $ajan
     }
 }

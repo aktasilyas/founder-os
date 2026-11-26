@@ -11,6 +11,8 @@ Kurallar:
   - Kullanıcı profili ve klasörler silinmez: silme komutu yalnız ekrana yazılır, karar kurucunundur.
   - S8: yalnız kayıttaki fos-ajan SID'inin C:\FounderOS üzerindeki açık kuralları kaldırılır; başka kurala dokunulmaz.
     Ardından SDDL'in kayıttaki önceki değerle aynı olup olmadığı yazılır.
+  - S9: yalnız kayıttaki fos-ajan SID'inin C:\FOS-F02 üzerindeki açık kuralları kaldırılır; klasörü silmek kurucunun
+    kararıdır, komut yalnız ekrana yazılır.
   - Zamanlanmış görev yalnız adı, hesabı, kayıt tarihi ve eylemi (yol ve argümanlar) kayıtla tutarsa silinir.
   - Ayar (Tailscale gözetimsiz kip) kayıttaki önceki değerine döner. Kalması isteniyorsa o bölüm -Bolum ile dışarıda
     bırakılır.
@@ -23,7 +25,7 @@ Kullanım:
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('S3a', 'S1', 'S3b', 'S4a', 'S4b', 'S4c', 'S4d', 'S4e', 'S5a', 'S5b', 'S6', 'S7', 'S8')]
+    [ValidateSet('S3a', 'S1', 'S3b', 'S4a', 'S4b', 'S4c', 'S4d', 'S4e', 'S5a', 'S5b', 'S6', 'S7', 'S8', 'S9')]
     [string[]]$Bolum = @(),
     [switch]$Dene,
     [switch]$Denetim
@@ -82,6 +84,16 @@ function Show-Denetim {
         Write-Host ("S8 C:\FounderOS üzerinde fos-ajan için açık kural: {0}" -f $(if ($acik.Count -gt 0) { "VAR ($($acik.Count))" } else { 'yok' }))
     }
     else { Write-Host 'S8 C:\FounderOS üzerinde fos-ajan için açık kural: SID bilinmiyor (kayıt ve hesap yok)' }
+    if (Test-Path -LiteralPath 'C:\FOS-F02') {
+        $s9 = 'SID bilinmiyor'
+        if ($ajanSid) {
+            $n = @((Get-Acl -LiteralPath 'C:\FOS-F02').GetAccessRules($true, $false, [Security.Principal.SecurityIdentifier]) |
+                    Where-Object { $_.IdentityReference.Value -eq $ajanSid }).Count
+            $s9 = $(if ($n -gt 0) { "VAR ($n)" } else { 'yok' })
+        }
+        Write-Host "S9 C:\FOS-F02: VAR (silme kurucunun kararı); fos-ajan için açık kural: $s9"
+    }
+    else { Write-Host 'S9 C:\FOS-F02: yok' }
     try {
         $j = (& tailscale.exe debug prefs | Out-String) | ConvertFrom-Json
         $acikMi = ($j.PSObject.Properties.Name -contains 'ForceDaemon' -and $j.ForceDaemon -eq $true)
@@ -198,6 +210,20 @@ foreach ($g in $girdiler) {
                 Write-Host "    SDDL kayıttaki önceki değerle $(if ($simdi -eq $g.onceki_sddl) { 'AYNI' } else { 'FARKLI (elle bakın)' })."
             }
             Set-Sonuc $g 'geri-alindi' 'fos-ajan Deny kuralı kaldırıldı'
+        }
+        'calisma-koku' {
+            if (-not (Test-Path -LiteralPath $g.ad)) { Set-Sonuc $g 'yok' "$($g.ad) yok"; break }
+            $isaretDosyasi9 = Join-Path $g.ad '.fos-f02-kimlik'
+            $tutuyor9 = (Test-Path -LiteralPath $isaretDosyasi9) -and (([IO.File]::ReadAllText($isaretDosyasi9, $Utf8)).Trim() -eq $g.isaret)
+            if (-not $tutuyor9) { Write-Host "  $($g.bolum): $($g.ad) işaret dosyası kayıtla tutmuyor; DOKUNULMADI." -ForegroundColor Yellow; break }
+            $id = New-Object Security.Principal.SecurityIdentifier($g.sid)
+            Invoke-Adim "$($g.ad) üzerindeki kayıttaki SID'in açık kurallarını kaldır (yalnız o SID)" {
+                $a = Get-Acl -LiteralPath $g.ad
+                $a.PurgeAccessRules($id)
+                Set-Acl -LiteralPath $g.ad -AclObject $a
+            } | Out-Null
+            Set-Sonuc $g 'geri-alindi' 'fos-ajan kuralı kaldırıldı; klasör duruyor'
+            Write-Host "    Klasörü silmek kurucunun kararıdır; komut (çalıştırılmadı): Remove-Item -LiteralPath '$($g.ad)' -Recurse -Force"
         }
         'klasor' {
             $isaretTutuyor = (Test-Path -LiteralPath $IsaretDosyasi) -and (([IO.File]::ReadAllText($IsaretDosyasi, $Utf8)).Trim() -eq $g.isaret)

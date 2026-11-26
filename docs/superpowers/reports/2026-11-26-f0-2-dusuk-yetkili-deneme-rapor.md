@@ -3,12 +3,23 @@
 Plan: `docs/superpowers/plans/2026-11-26-f0-2-dusuk-yetkili-deneme.md` (r2). Issue #7. Dal: `is/7-f0-2-deneme`. Bulgular: `bridge/spike/F0-2.md`.
 
 ## Durum
-Takıldı — Görev 3 Step 2 sonunda planın dur kuralı harfiyen tetiklendi: `.ssh\id_ed25519`'in ACL'i klasörden kalıtım almıyor (klasörden daha dar; ayrıntı `F0-2.md` Görev 3 Step 2). Beklenmeyen bir `izin` yok. Mimarın kararı bekleniyor; Step 3 ve sonrası çalıştırılmadı.
+Sürüyor — Görev 3, kurucu başında. Step 1–3 bitti. Step 4 S9'u bekliyor (betikte; mimarın yeniden ACCEPT'i gerekiyor). Step 5 ve 6 sürüyor.
 
 ## Kaldığı yer
-- Son biten adım: Görev 3 Step 2 (erişim matrisi; commit `docs(bridge): f0-2 spike separate user access matrix`, SHA issue #7'deki CHALLENGE yorumunda). Öncesi: Step 1 (kurucu S3a, S1, S3b, S8; kayıtta dördü `yapildi`), Z1–Z5 `19ea33a`, Görev 2 `456f7df`, Görev 1 `d20535d`.
-- Sıradaki adım: mimar "sürdür" derse Görev 3 Step 3 (S2: `fos-ajan` hesabında Claude girişi; `claude` kurucu profili içinde olduğu için o hesaba resmi yükleyiciyle ayrı kurulum, indirme onayı gerekir).
-- Yarım kalan iş: yok. Sistemde duranlar: S1, S3, S8 (defter). Kanaryalar yerinde (9 + gerçek `AppData\Local\FounderOS` kanaryası); Step 9'da silinir. Arkada süreç yok.
+- Son biten adım: Görev 3 Step 3 (`fos-ajan` ile `claude -p` çıkış 0). Öncesi: Step 2 `834392e`, `.ssh` satırı `f011cb4`, Z1–Z5 `19ea33a`, Görev 2 `456f7df`, Görev 1 `d20535d`.
+- Sıradaki: Step 5 (kurucu `F0Probe logon`), Step 6; S9 ACCEPT'ten sonra kurucu S9 → kopyalar → Step 4.
+- Yarım kalan iş: Step 4 (S8 altında Flutter'ın PowerShell betiği çalışmadı; yorum 7195082755, karar 7195126337). Sistemde duranlar: S1, S2 (`fos-ajan`'da `claude` ve giriş), S3, S8. Kanaryalar yerinde (9 + gerçek `AppData\Local\FounderOS`); Step 9'da silinir. `calisma\` altında eski SDK ve proje kopyaları (Step 9'da kurucunun kararıyla silinir). Arkada süreç yok.
+- Dur kuralı kararı: yorum 7194657190 (sürdür; `.ssh` anahtarı ACL çözümlemesiyle `ret`, sahip kurucu). Denetçiye `F0-2/DUR-1` soruldu.
+
+### Görev 3 bulguları (F0-2b girdisi; mimar yorum 7195126337)
+- **B1.** Kurucunun kopyaladığı SDK'nın sahibi kurucu olduğu için ajan hesabının git'i "dubious ownership" veriyor. Seçenekler: SDK'yı ajan hesabı kopyalar ya da süreç düzeyinde `safe.directory`.
+- **B2.** Ajan hesabı için üst klasöre konan bir Deny (S8), PowerShell tabanlı araçları (Flutter'ın başlatma betiği, `Push-Location`) bozuyor; .NET ve doğrudan Win32 çağrıları etkilenmiyor. `ProjectsRoot` için kalıcı çözüm Deny değil, ACL düzeltmesi ve ayrı bir çalışma kökü olmalı.
+- **B3.** Claude masaüstü uygulaması (MSIX) `AppData\Local\FounderOS`'u sanallaştırıyor; uygulamanın içinden ve dışından başlatılan köprü farklı `bridge.db` açar (issue girdi 7'nin olası açıklaması).
+
+### S9 (sistem paketi, defter satırı mimar tarafından eklendi)
+- `f02-sistem.ps1 -Bolum S9`: ön denetim (`C:\FOS-F02` yok; S1 ad, SID, işaret; S3a). Niyet oluşturmadan önce. Klasör `[IO.Directory]::CreateDirectory(yol, DirectorySecurity)` ile ACL'iyle tek adımda (kalıtımsız; kurucu, SYSTEM, Administrators FullControl; `fos-ajan` Modify CI/OI). İşaret dosyası `[IO.File]::Create(yol, 4096, None, FileSecurity)` ile ACL'iyle tek adımda (kalıtımsız; `fos-ajan`'a kapalı). Doğrulama: kalıtım kesik, tek `fos-ajan` Allow kuralı, işaret dosyasında beklenmeyen hesap yok, kayıt ACL'i yerinde.
+- `f02-geri-al.ps1` (`calisma-koku`): işaret dosyası kayıtla tutarsa yalnız o SID'in açık kuralları kaldırılır; klasör silme komutu yalnız ekrana yazılır. `-Denetim`e S9 satırı.
+- Ayrıştırıcı 0 hata; iki .NET aşırı yüklemesinin Windows PowerShell 5.1'de var olduğu doğrulandı. Çalıştırılmadı.
 
 ### Görev 3 (sürüyor)
 - Step 1: kurucu S3a, S1, S3b, S8'i yönetici terminalinde çalıştırdı; doğrulama `F0-2.md`'de.
