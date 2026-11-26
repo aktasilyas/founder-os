@@ -670,7 +670,7 @@ public sealed class GitCliClientTests : IDisposable
     }
 
     [Fact]
-    public void Bridge_source_never_passes_clean_or_reset_to_git()
+    public void Bridge_source_never_passes_clean_or_reset_to_git_nor_deletes_directories()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "FounderOs.Bridge.sln")))
@@ -688,6 +688,7 @@ public sealed class GitCliClientTests : IDisposable
             var text = File.ReadAllText(file);
             Assert.False(text.Contains("\"clean\"", StringComparison.Ordinal), file);
             Assert.False(text.Contains("\"reset\"", StringComparison.Ordinal), file);
+            Assert.False(text.Contains("Directory.Delete", StringComparison.Ordinal), file);
         }
     }
 

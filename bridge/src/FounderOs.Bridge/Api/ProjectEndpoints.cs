@@ -32,13 +32,14 @@ public static class ProjectEndpoints
 
     /// <summary>
     /// Sıra: doğrulama → kimlik var mı (409) → klasör şablondan kurulur (doluysa 409, kurulamazsa 500, kayıt yazılmaz)
-    /// → proje ve ilk iş tek transaction'da yazılır (yazılamazsa kurulan klasör silinir) → iş kuyruğa girer.
-    /// Böylece işçi klasörsüz iş görmez, klasörsüz proje kaydı ya da kayıtsız klasör kalmaz.
+    /// → proje ve ilk iş tek transaction'da yazılır → iş kuyruğa girer. Böylece işçi klasörsüz iş görmez, klasörsüz proje kaydı kalmaz.
+    /// Köprü klasör silmez: kurulum ya da kayıt yarıda kalırsa klasör yerinde bırakılır, hata klasörün adını söyler
+    /// (aynı kimlikle yeniden deneme, klasör dolu olduğu için 409 alır; klasörü kurucu kaldırır).
     /// Kimlik denetiminden sonra aktif proje sınırına bakılır: dolmuşsa ve geçerli <c>overrideReason</c> yoksa 409 (klasör açılmaz);
     /// gerekçe varsa proje açılır ve ilk işe <c>kullanici</c> ajanıyla "Sınır aşıldı: …" olayı yazılır.
     /// </summary>
     private static async Task<IResult> CreateAsync(CreateProjectRequest? body, IJobStore store, JobQueue queue,
-        ProjectScaffolder scaffolder, BridgeOptions options, CancellationToken ct)
+        ProjectScaffolder scaffolder, BridgeOptions options, ILoggerFactory loggers, CancellationToken ct)
     {
         if (body is null)
         {
@@ -90,6 +91,8 @@ public static class ProjectEndpoints
                 }
                 recordedOverride = overrideReason;
             }
+            var logger = loggers.CreateLogger(typeof(ProjectEndpoints));
+            var folderName = Path.GetFileName(workDir);
             try
             {
                 await scaffolder.CreateAsync(workDir, name, idea, ct);
@@ -98,26 +101,39 @@ public static class ProjectEndpoints
             {
                 return Error(StatusCodes.Status409Conflict, ApiMessages.FolderExists);
             }
+            catch (ScaffoldIncompleteException ex)
+            {
+                logger.LogWarning(ex.InnerException, "Proje {ProjectId}: kurulum yarıda kaldı, klasör {Folder} yerinde bırakıldı.", id, ex.FolderName);
+                return Error(StatusCodes.Status500InternalServerError,
+                    $"{ApiMessages.ScaffoldFailed}: {ex.Message.TrimEnd('.')}. {ApiMessages.FolderLeftIncomplete(ex.FolderName)}");
+            }
+            catch (OperationCanceledException)
+            {
+                logger.LogWarning("Proje {ProjectId}: istek kurulum sırasında kesildi; klasör {Folder} yarım kalmış olabilir.", id, folderName);
+                throw;
+            }
             catch (Exception ex) when (ex is GitException or IOException or UnauthorizedAccessException or InvalidOperationException)
             {
                 return Error(StatusCodes.Status500InternalServerError, $"{ApiMessages.ScaffoldFailed}: {ex.Message}");
             }
 
-            // Klasör kuruldu: kayıt istemci bağlantıyı kapatsa da yazılır.
+            // Klasör kuruldu: kayıt istemci bağlantıyı kapatsa da yazılır. Yazılamazsa klasör silinmez.
             (Project Project, Job FirstJob)? created;
             try
             {
                 created = await store.CreateProjectAsync(id, name, idea, CancellationToken.None, recordedOverride);
             }
-            catch
+            catch (Exception ex)
             {
-                ProjectScaffolder.TryDelete(workDir);
-                throw;
+                logger.LogWarning(ex, "Proje {ProjectId}: kayıt yazılamadı, klasör {Folder} yerinde bırakıldı.", id, folderName);
+                return Error(StatusCodes.Status500InternalServerError,
+                    $"{ApiMessages.RecordFailed} {ApiMessages.FolderLeftIncomplete(folderName)}");
             }
             if (created is not { } pair)
             {
-                ProjectScaffolder.TryDelete(workDir);
-                return IdTaken();
+                logger.LogWarning("Proje {ProjectId}: kimlik alınmış, klasör {Folder} yerinde bırakıldı.", id, folderName);
+                return Results.Json(new RuleErrorResponse($"{ApiMessages.ProjectExists} {ApiMessages.FolderLeftIncomplete(folderName)}",
+                    ApiMessages.ProjectExistsRule), statusCode: StatusCodes.Status409Conflict);
             }
             queue.Enqueue(pair.FirstJob.Id);
             return Results.Created($"/api/projects/{id}", ProjectDetail.Of(pair.Project, [pair.FirstJob], [], await store.LastEventAtAsync(id, CancellationToken.None),

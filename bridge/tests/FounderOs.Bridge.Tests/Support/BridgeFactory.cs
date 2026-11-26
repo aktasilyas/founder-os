@@ -28,6 +28,12 @@ public sealed class BridgeFactory : WebApplicationFactory<Program>
 
     public System.Net.IPAddress? LocalIp { get; set; }
 
+    /// <summary>Verilirse gerçek git istemcisinin yerine geçer (ilk istemciden önce verilmeli).</summary>
+    public IGitClient? Git { get; set; }
+
+    /// <summary>Verilirse asıl depoyu sarar (ilk istemciden önce verilmeli).</summary>
+    public Func<IJobStore, IJobStore>? WrapStore { get; set; }
+
     public BridgeFactory()
     {
         // Test süreci kendini Job Object'e almaz; gerçek git istemcisine açık bir job verilir.
@@ -50,7 +56,16 @@ public sealed class BridgeFactory : WebApplicationFactory<Program>
         builder.ConfigureTestServices(s => s.AddSingleton<IAgentRunner>(Runner)
             .AddSingleton<ICommandRunner>(Commands)
             .AddSingleton<IStartupFilter>(new ConnectionAddressFilter(this))
-            .AddSingleton<IGitClient>(new GitCliClient(TestJobs.Shared)));
+            .AddSingleton<IGitClient>(Git ?? new GitCliClient(TestJobs.Shared)));
+        if (WrapStore is { } wrap)
+        {
+            builder.ConfigureTestServices(s =>
+            {
+                var original = s.Last(d => d.ServiceType == typeof(IJobStore));
+                s.Remove(original);
+                s.AddSingleton<IJobStore>(sp => wrap((IJobStore)original.ImplementationFactory!(sp)));
+            });
+        }
     }
 
     private sealed class ConnectionAddressFilter(BridgeFactory factory) : IStartupFilter

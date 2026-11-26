@@ -132,6 +132,11 @@ public static class ApiMessages
     public const string ProjectExistsRule = "projectIdTaken";
     public const string FolderExists = ProjectScaffolder.FolderExistsMessage;
     public const string ScaffoldFailed = "Proje klasörü kurulamadı";
+    public const string RecordFailed = "Proje kaydı yazılamadı.";
+
+    /// <summary>Kurulum ya da kayıt yarıda kalınca: köprü klasörü silmez; yalnız klasör adı yazılır, tam yol değil.</summary>
+    public static string FolderLeftIncomplete(string folderName) =>
+        $"Proje klasörü yarım kaldı ve yerinde bırakıldı: {folderName}. Aynı kimlikle yeniden denemeden önce klasörü kendin kaldır.";
     public const string ProjectNotFound = "Proje bulunamadı.";
     public const string ProjectBusy = "Projenin süren işi var; önce iptal et.";
     public const string JobNotFound = "İş bulunamadı.";

@@ -19,12 +19,12 @@ public sealed partial class ProjectScaffolder(BridgeOptions options, IGitClient 
 
     /// <summary>
     /// Klasör yoksa açılır; var ve boşsa kullanılır; var ve doluysa <see cref="InvalidOperationException"/>.
-    /// Klasörü bu çağrı açtıysa ve kurulum yarıda kalırsa klasör silinir.
+    /// Kurulum klasöre dokunduktan sonra yarıda kalırsa klasör silinmez, olduğu gibi bırakılır ve
+    /// <see cref="ScaffoldIncompleteException"/> atılır (asıl hata <c>InnerException</c>'dadır).
     /// </summary>
     public async Task CreateAsync(string workDir, string name, string idea, CancellationToken ct)
     {
-        var existed = Directory.Exists(workDir);
-        if (existed && Directory.EnumerateFileSystemEntries(workDir).Any())
+        if (Directory.Exists(workDir) && Directory.EnumerateFileSystemEntries(workDir).Any())
         {
             throw new InvalidOperationException(FolderExistsMessage);
         }
@@ -40,10 +40,9 @@ public sealed partial class ProjectScaffolder(BridgeOptions options, IGitClient 
             await git.InitAsync(workDir, ct);
             await git.CommitAllAsync(workDir, SkeletonCommitMessage, ct);
         }
-        catch when (!existed)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            TryDelete(workDir);
-            throw;
+            throw new ScaffoldIncompleteException(Path.GetFileName(workDir), ex);
         }
     }
 
@@ -84,23 +83,11 @@ public sealed partial class ProjectScaffolder(BridgeOptions options, IGitClient 
             return false;
         }
     }
+}
 
-    /// <summary>Klasörü (salt-okunur git nesneleri dahil) siler; silinemezse sessizce bırakır.</summary>
-    public static void TryDelete(string dir)
-    {
-        try
-        {
-            foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
-            {
-                File.SetAttributes(file, FileAttributes.Normal);
-            }
-            Directory.Delete(dir, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
-        }
-    }
+/// <summary>Proje kurulumu klasöre dokunduktan sonra yarıda kaldı; klasör silinmedi, yerinde duruyor.</summary>
+public sealed class ScaffoldIncompleteException(string folderName, Exception inner) : Exception(inner.Message, inner)
+{
+    /// <summary>Yalnız klasör adı (tam yol değil).</summary>
+    public string FolderName { get; } = folderName;
 }
