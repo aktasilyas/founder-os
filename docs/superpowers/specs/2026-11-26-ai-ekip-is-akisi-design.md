@@ -122,7 +122,7 @@ Diğer sınırlar: kimlik bilgisi istem, depo ve rapora yazılmaz. ChatGPT'nin y
 ## 8. Otomasyon aşamaları
 
 1. **Şimdi:** bu belge. Kurucu oturumları tek satırla başlatır.
-2. **Gözetimsiz çalışma kapısından sonra** (F0-2, F0-4, F0-6): Claude Code'un bulutta zamanlanmış görevleri GitHub olayıyla tetiklenebiliyor (issue etiketlenince, PR açılınca). İnceleme ve belge işleri böyle uyandırılabilir. Özellik araştırma önizlemesinde ve abonelik sınırından düşer; köprü işleri yine yerelde kalır.
+2. **Gözetimsiz çalışma kapısından sonra** (F0'ın bütün P0 kabul testleri, F0-1…F0-6): Claude Code'un bulutta zamanlanmış görevleri GitHub olayıyla tetiklenebiliyor (issue etiketlenince, PR açılınca). İnceleme ve belge işleri böyle uyandırılabilir. Özellik araştırma önizlemesinde ve abonelik sınırından düşer; köprü işleri yine yerelde kalır.
 3. **Uzun vade:** Mission Control aynı issue'ları kendi iş kalemleri olarak okur.
 
 ## 9. İlk uçtan uca deneme
@@ -272,7 +272,7 @@ Sınırları: `deny` kalıpları eşdeğer komutları ve başka dosya erişim yo
 | Dispatch | Var; Pro/Max, masaüstü uygulaması açık ve bilgisayar uyanık olmalı, geliştirme işini Code oturumu olarak açar | Denenmedi; görevi kişi verir, başka oturumun görev verebildiğine dair belge bulunmadı | Kurucunun telefondan tek mesajla iş vermesi için aday; F0'dan sonra denenir |
 | Bu oturumun bilgisayar köprüsü | — | Kabuk Linux sanal makinesi; Windows `claude` başlatamaz | Kullanılmaz |
 
-Sonuç: CTO'nun yerel Windows Code oturumunu desteklenen bir yolla **doğrudan** başlatması bugün mümkün değil. Windows Job Object, Flutter cihaz, köprü ve Tailscale testleri yerelde kalır. Bulut yalnız belge ve saf kod işlerine adaydır. F0-2, F0-4 ve F0-6 geçmeden gözetimsiz yerel yürütme önerilmez.
+Sonuç: CTO'nun yerel Windows Code oturumunu desteklenen bir yolla **doğrudan** başlatması bugün mümkün değil. Windows Job Object, Flutter cihaz, köprü ve Tailscale testleri yerelde kalır. Bulut yalnız belge ve saf kod işlerine adaydır. F0'ın bütün P0 kabul testleri (F0-1…F0-6) geçmeden gözetimsiz yerel yürütme önerilmez.
 
 ### A5. `/fos-is` ve Code oturum yaşam döngüsü
 
@@ -284,7 +284,7 @@ Sonuç: CTO'nun yerel Windows Code oturumunu desteklenen bir yolla **doğrudan**
 4. Yeniden çalıştırma: her başlangıçta yetkiyi ve dal durumunu yeniden denetler; dal ve ilerleme yorumu varsa oradan sürdürür, biten görevi yeniden yapmaz. Kirli çalışma ağacını zorla temizlemez; durur ve bildirir.
 5. Her plan görevinden sonra commit atar ve issue'ya tek satır ilerleme yazar (görev no, SHA, test sonucu).
 
-Bağlam kuralı: Code, sıkıştırma olduğunu ya da önceki kararları kaçırdığını fark ederse görevi bitirmeye zorlamaz; güvenli bir noktada durur. Durmadan önce: çalışan süreç kalmadığını denetler, yarım işi sır taramasından (plandaki korumalı ad listesi) geçirip dalda `wip:` commit'i olarak saklar, issue'ya devir yorumu yazar. Devir yorumu: biten görevler, kalanlar, dal, son SHA, çalışma ağacı durumu, test sonucu, açık hatalar. Mimar issue'dan okuyup karar verir: aynı oturum, `/compact`, `--resume` ya da yeni oturum. Yeni oturum aynı komutla (`/fos-is <no>`) kaldığı yerden başlar. Oturum değişimi yetkiyi genişletmez.
+Bağlam kuralı: Code, sıkıştırma olduğunu ya da önceki kararları kaçırdığını fark ederse görevi bitirmeye zorlamaz; güvenli bir noktada durur. Durmadan önce: çalışan süreç kalmadığını denetler, yarım işi korumalı ad denetiminden (plandaki dosya adı listesi; içerik taraması değildir) geçirip dalda **yerel** `wip:` commit'i olarak saklar ve issue'ya devir yorumu yazar. `wip:` commit'i otomatik push edilmez; içeriği gözden geçirilmeden uzak depoya gitmez. Devir yorumu: biten görevler, kalanlar, dal, son SHA, çalışma ağacı durumu, test sonucu, açık hatalar. Mimar issue'dan okuyup karar verir: aynı oturum, `/compact`, `--resume` ya da yeni oturum. Yeni oturum aynı komutla (`/fos-is <no>`) kaldığı yerden başlar. Oturum değişimi yetkiyi genişletmez.
 
 Sınır: mimar yerel Code oturumunun bağlam ölçümünü göremez; yalnız issue yorumlarını, commit'leri ve PR'ı görür. İzleme bu izlere dayanır, canlı değildir.
 

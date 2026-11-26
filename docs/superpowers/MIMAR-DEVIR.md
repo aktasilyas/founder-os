@@ -147,3 +147,18 @@ Dilim üç kısa plana bölündü: K1 köprü çekirdeği, K2 takım ve aşamala
 - **İş akışı (İlyas onayladı, 26 Kasım 05:39):** `docs/superpowers/specs/2026-11-26-ai-ekip-is-akisi-design.md`. Her plan bir GitHub issue; altı durum etiketi; iş başına dal ve PR, `main`'e doğrudan push yok; ChatGPT bağımsız denetçidir ve incelemesini issue'ya yazar; Code işi `/fos-is <no>` ile alır (skill henüz yazılmadı). GitHub'daki onay aşama 1'de sözleşme düzeyindedir, güvenlik sınırı değildir.
 - **Sıradaki, sırayla:** (1) bu belgeleri getiren PR birleşince durum ve risk etiketleri, issue şablonu, `[F0-1]` issue'su ve inceleme talebi; (2) `fos-is` skill'i; (3) ChatGPT incelemesine yanıt, gerekirse plan revizyonu; (4) İlyas'ın onayından sonra Code; (5) F0-2 deneme planı. Çizilmeyen diyagramlar karar belgesinin 14. bölümünde.
 - Araç notları: bu oturumda `add_repo` ilk denemede `read` için de reddedildi; İlyas erişimi kendi cümlesiyle isteyince geçti. Oturumda GitHub GraphQL kapalı; issue ve PR işlemleri `gh api repos/...` (REST) ile yapılır. Depo, masaüstü uygulamasında klasör bağlanınca İlyas'ın bilgisayarından da okunabilir; o yoldan git komutları `--no-optional-locks` ile çalıştırılır, commit atılmaz.
+
+## Durum (26 Kasım, 08:30): bağımsız inceleme iki tur tamamlandı
+
+Bu bölüm 05:45 bölümünün yerine geçer; çeliştiği yerde bu geçerlidir.
+
+- **PR #1 açık, birleşmedi** (dal `docs/2026-11-26-revizyon-ve-is-akisi`). İnceleme birleştirme beklenmeden PR altında yapıldı. ChatGPT iki tur yorum yazdı (7181841492, 7182723435); iz `chatgpt-codex-connector`. Mimar yanıtları 7182267388 ve tur 2 yanıtı. Açık anlaşmazlık kalmadı; kurucuya taşınan ESCALATE yok.
+- **F0-1 planı r3.** Değişenler: SafeCleaner çıktı (köprü proje klasöründe hiçbir şey silmez), `extra` pozitif liste, `ContainSelf` ayarı yok, yol kapısı (ad süzgeci, otomatik `reset` yok, birleştirme gerçek sonuç üzerinden), yerel karar reddi "savunma katmanı, N1'i kapatmaz". Denetçinin genel sonucu PARTIAL_ACCEPT: plan belge düzeyinde uygun, kanıt makinedeki testlerle gelecek.
+- **N1 açık.** F0-2 ve F0-4 geçene dek kapanmış sayılmaz.
+- **Gözetimsiz çalışma kapısı:** F0'ın bütün P0 kabul testleri (F0-1…F0-6). Önceki "F0-2, F0-4, F0-6" ifadesi geçersiz.
+- **Yetki:** 05:45 gece izni (belge ve inceleme, PR #1) sabah özetiyle ya da 10:00'da biter. Kod, merge, etiket, harcama, ayar değişikliği için verilmiş yetki yok.
+- **Bekleyen kurucu kararları:** PR #1'i birleştirmek; iş akışı Ek A1 metnini Project talimatına yapıştırmak; `KARARLAR.md`, `YETKILER.md`, etiketler, issue şablonu ve `fos-is` için "yap" demek; K5 kabulü ve A44; commit `17e4f3a` (bu dosya ve `AGENTS.md` değişikliği) kalsın mı.
+- **Otomasyon:** mimar oturumuna üç uyandırma kuruldu (07:00, 08:20, 09:40); ilk ikisi çalıştı. Yeni oturum bunları devralmaz. ChatGPT tarafında saatlik GitHub takibi var (kurucunun beyanı).
+- **Yeni oturumun ilk görevi:** PR #1 durumunu oku; birleştiyse ve kurucu "devam" dediyse etiketleri, issue şablonunu, `[F0-1]` issue'sunu (2 numara olur) ve `fos-is` becerisini hazırla.
+- **Yapılmayanlar:** kalan diyagramlar, F0-2 deneme planı, K5b revizyonu, `ACIK-KONULAR.md` güncellemesi, Project'teki `claude/mimar-devir.md` işaretçisi.
+

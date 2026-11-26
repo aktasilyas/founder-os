@@ -8,7 +8,7 @@
 
 **Tech Stack:** Mevcut (`net8.0`, `Microsoft.Data.Sqlite`, xUnit). Yeni paket yok. `net10.0` geçişi ayrı plandır (F0-3).
 
-**Revizyon:** r2 (26 Kasım; bağımsız inceleme tur 1, PR #1 yorum 7181841492). Değişenler: SafeCleaner çıkarıldı, `extra` pozitif listeye bağlandı, `ContainSelf` ayarı kaldırıldı, aşamalanan yol denetimi eklendi, yerel karar reddi "N1'i kapatmaz" diye yeniden adlandırıldı, gerçek koşu sentetik ve gözetimli yapıldı.
+**Revizyon:** r3 (26 Kasım; tur 2, yorum 7182723435: yol kapısı `--no-renames` ve ad-durum çıktısıyla, otomatik `reset` yok, birleştirme gerçek sonuç üzerinden denetlenir, ad kuralı yol bileşenlerine uygulanır). r2 (26 Kasım; bağımsız inceleme tur 1, PR #1 yorum 7181841492). Değişenler: SafeCleaner çıkarıldı, `extra` pozitif listeye bağlandı, `ContainSelf` ayarı kaldırıldı, aşamalanan yol denetimi eklendi, yerel karar reddi "N1'i kapatmaz" diye yeniden adlandırıldı, gerçek koşu sentetik ve gözetimli yapıldı.
 
 **Kapsam dışı ve açık kalan:** N1 bu planla kapanmaz (belirteç kayıt defterinden okunabilir, `bridge.db` aynı kullanıcıya açıktır). Hook'ları kapatmak, depo ayarındaki filtre, takma ad ve yardımcıların çalışmasını engellemez. `PATH`, kullanıcı klasörü ve araç ayar dosyaları aynı kullanıcıya yazılabilir kaldığı için güvenilir değildir. Üçü de F0-2 sınırına kayıtlıdır. Bu plan gözetimsiz çalışmayı açmaz.
 
@@ -158,7 +158,8 @@ Koşucular (`ClaudeCliRunner`, `ProcessCommandRunner`) testte sahte job verilebi
 ```csharp
 public static class ProtectedPaths
 {
-    public static bool IsProtectedName(string fileName);   // yalnız dosya adına bakar, harf duyarsız
+    public static bool IsProtectedName(string name);       // tek yol bileşeni, harf duyarsız
+    public static bool IsProtectedPath(string gitPath);    // '/' ile ayrılmış yolun HERHANGİ bir bileşeni korumalıysa true
     public static IReadOnlyList<string> ExcludePatterns { get; }   // aşağıdaki bloğun satırları
 }
 public sealed class ProtectedPathStagedException(IReadOnlyList<string> paths) : Exception;
@@ -168,7 +169,7 @@ public sealed class ProtectedPathStagedException(IReadOnlyList<string> paths) : 
 Task EnsureLocalExcludesAsync(string dir, CancellationToken ct);   // .git/info/exclude içinde yönetilen blok
 ```
 
-`IsProtectedName`: adı `.env` ile başlayan her şey (`.env.example` hariç); `key.properties`; uzantısı `.jks`, `.keystore`, `.p12`, `.pfx`, `.pem`, `.key`, `.p8`, `.mobileprovision` olanlar. Veritabanı uzantıları listede **yoktur** (uygulamalar varlık olarak `.db` taşıyabilir). Exclude bloğundaki sır kalıpları bu listeyle birebir aynıdır; ikisi tek kaynaktan (`ProtectedPaths`) üretilir.
+`IsProtectedName` (harf duyarsız): adı tam `.env` olan ya da `.env.` ile başlayan her ad (`.env.example` hariç; `.envrc`, `.environment` eşleşmez, exclude'daki `.env` ve `.env.*` ile aynı kapsam); `key.properties`; uzantısı `.jks`, `.keystore`, `.p12`, `.pfx`, `.pem`, `.key`, `.p8`, `.mobileprovision` olanlar. Veritabanı uzantıları listede **yoktur** (uygulamalar varlık olarak `.db` taşıyabilir). Exclude bloğundaki sır kalıpları bu listeyle birebir aynıdır; ikisi tek kaynaktan (`ProtectedPaths`) üretilir.
 
 `EnsureLocalExcludesAsync` `.git/info/exclude` içinde şu bloğu tutar (blok varsa yerinde değiştirir, başka satırlara dokunmaz; UTF-8 BOM'suz, `\n`):
 
@@ -196,11 +197,39 @@ Task EnsureLocalExcludesAsync(string dir, CancellationToken ct);   // .git/info/
 # founder-os:end
 ```
 
-Exclude bir kolaylıktır, sır kapısı değildir: izlenen ya da `git add -f` ile eklenen dosyayı durdurmaz. Kapı şudur: `CommitAllAsync` (`:41-50`) `add -A`'dan sonra `git diff --cached --name-only -z` çıktısındaki her yolun dosya adını `IsProtectedName` ile sınar. Eşleşme varsa `git reset -q` ile aşamayı geri alır (çalışma ağacına dokunmaz) ve `ProtectedPathStagedException` atar. `MergeNoFfAsync` birleştirmeden önce `git diff --name-only -z <hedef>...<dal>` çıktısına aynı denetimi uygular. `JobWorker` istisnayı mevcut "İş işlenemedi: …" yoluyla işe yazar; iş `failed` olur, sessizce geçilmez. Bu denetim içerik taraması değildir; farkta sır taraması F0-5'tedir.
+Exclude bir kolaylıktır, sır kapısı değildir: izlenen ya da `git add -f` ile eklenen dosyayı durdurmaz. `EnsureLocalExcludesAsync` yalnız `<dir>/.git` gerçek bir klasörse (bağlantı ya da `gitdir:` dosyası değilse) yazar; değilse istisna atar.
+
+**Yol kapısı** (bir dosya adı süzgecidir; içerik taraması ya da aynı kullanıcıdaki kötü niyetli koda karşı güvenlik sınırı değildir; index üzerindeki check/use yarışı ve depo üst verisine yazma güveni F0-2 ve F0-5'e kayıtlıdır):
+
+- **Önkoşul:** index köprünündür. `CommitAllAsync` `add -A`'dan önce `git diff --cached --quiet` ile index'in boş olduğunu doğrular (doğmamış `HEAD`'de `git ls-files --cached` boş olmalı); değilse `ProtectedPathStagedException` yerine `InvalidOperationException("Index köprü dışında değiştirilmiş; commit atılmadı.")` atar ve hiçbir şeye dokunmaz.
+- **Denetim:** `add -A`'dan sonra `git diff --cached --name-status -z --no-renames` çıktısı NUL ayrımlı okunur. Durumu `D` olmayan ve `IsProtectedPath` true olan her yol ihlaldir. Korumalı bir yolun **silinmesi** (`D`) engellenmez: izlenen bir sırrı index'ten çıkarmak istenen sonuçtur (geçmişte kalır; aşağıya bakın). Doğmamış `HEAD`'de aynı komut boş ağaca karşı çalışır.
+- **Fail-closed:** komut sıfır dışı çıkarsa, çıktı ayrıştırılamazsa (tek sayıda alan, bilinmeyen durum harfi) commit atılmaz ve istisna atılır.
+- **İhlalde:** commit atılmaz, `ProtectedPathStagedException` atılır. **Otomatik `reset` yoktur**; index ve çalışma ağacı olduğu gibi bırakılır. İş `failed` olur; sonraki koşu temizlik denetiminde (`JobWorker.cs:202`) durur, kurucu dosyayı kendisi çıkarır.
+- **Birleştirme:** `MergeNoFfAsync` kaynak ve hedef uç SHA'larını çözer ve iletide sabitler, `merge --no-ff --no-commit` yapar, **gerçek birleştirme sonucunu** aynı denetimden geçirir (`git diff --cached --name-status -z --no-renames HEAD`), temizse commit'ler; ihlalde ya da çakışmada `merge --abort` ile birleştirme durumunu geri alır (bu, köprünün az önce kendi açtığı durumdur) ve istisna atar. Sınır: denetim uç ağaca bakar; dalın ara commit'lerinde eklenip sonra silinmiş bir sır geçmişte kalır ve birleştirmeyle `main` geçmişine girer. Geçmiş taraması F0-5'tedir.
+
+`JobWorker` istisnaları mevcut "İş işlenemedi: …" yoluyla işe yazar; sessizce geçilmez.
 
 `JobWorker`: `RunStageAsync` başında, temizlik denetiminden (`:202`) önce `await git.EnsureLocalExcludesAsync(workDir, None)`. `:229-234`'teki `CleanIgnoredAsync` çağrısı ve `if (feature is not null)` bloğu kaldırılır. Sonuç: önceki maddenin yok sayılan çıktıları (`build/`, `.dart_tool/`) yeni dala taşınır. Bu bilinçli bir takastır; bayat çıktı doğrulamayı bozarsa rapora yazılır ve çözüm F0-2'nin atılabilir çalışma alanıdır, bu planda silme değildir.
 
-- [ ] **Step 1: Başarısız testler.** `ProtectedPathsTests`: `.env`, `.ENV.local`, `.env.production`, `release.keystore`, `a.JKS`, `key.properties`, `x.pem`, `id.KEY` → true; `.env.example`, `notes.txt`, `environment.dart`, `app.db` → false. `GitCliClientTests`: (a) `EnsureLocalExcludesAsync` iki kez çağrılınca dosyada tek blok vardır ve önceden yazılmış `ozel.txt` satırı durur; ardından `.env.local`, `android/key.properties`, `a/b/x.jks`, `c/id.key` oluşturulur: `IsCleanAsync` true, `CommitAllAsync` false. (b) `.env.production` oluşturulup `git add -f` ile eklenir, yanına `lib/a.dart` yazılır: `CommitAllAsync` `ProtectedPathStagedException` atar, iletide `.env.production` geçer, yeni commit yoktur, iki dosya da diskte durur, `git diff --cached --name-only` boştur. (c) Daha önce commit'lenmiş (izlenen) `config/.env` değiştirilir: aynı istisna. (d) Dalda korumalı adlı dosya varken `MergeNoFfAsync` aynı istisnayı atar ve hedef dal değişmez. (e) Kaynak taraması: `bridge/src` altındaki hiçbir `.cs` dosyası `"clean"` dizgisini içermez. `JobWorkerFeatureLoopTests`: ikinci maddenin ilk geliştirmesinde `FakeGitClient`'ta temizlik çağrısı kaydı yoktur; `CommitAllAsync` `ProtectedPathStagedException` atınca iş `failed` olur ve hata metni iletiyi taşır.
+- [ ] **Step 1: Başarısız testler.** Hepsi sentetik değerlerle. `ProtectedPathsTests`: `IsProtectedName`: `.env`, `.ENV`, `.ENV.local`, `.env.production`, `release.keystore`, `a.JKS`, `key.properties`, `KEY.PROPERTIES`, `x.pem`, `id.KEY` → true; `.env.example`, `.ENV.EXAMPLE`, `.envrc`, `.environment`, `notes.txt`, `environment.dart`, `app.db` → false. `IsProtectedPath`: `config/.env`, `a/b/x.jks`, `.env.local/readme.txt` (bileşen eşleşmesi) → true; `lib/env.dart`, `docs/.env.example` → false; exclude bloğundaki her sır satırı için bir örnek yol true döner (iki listenin aynı kaynaktan geldiğinin testi). `GitCliClientTests`:
+
+| # | Kurulum | Beklenen |
+|---|---|---|
+| a | `EnsureLocalExcludesAsync` iki kez; önceden `ozel.txt` satırı; sonra `.env.local`, `android/key.properties`, `a/b/x.jks`, `c/id.key` oluşturulur | Tek blok, `ozel.txt` durur; `IsCleanAsync` true, `CommitAllAsync` false |
+| b | `.git` bir `gitdir:` dosyası | `EnsureLocalExcludesAsync` istisna atar, hiçbir dosya yazılmaz |
+| c | `.env.production` oluşturulur, `lib/a.dart` yazılır, exclude bloğu elle silinir | `CommitAllAsync` `ProtectedPathStagedException`; iletide yol geçer; yeni commit yok; iki dosya diskte; index **sıfırlanmamış** (ikisi de aşamalı) |
+| d | Önceden commit'lenmiş `config/.env` değiştirilir | Aynı istisna |
+| e | Önceden commit'lenmiş `config/.env` silinir, `lib/a.dart` değişir | Commit oluşur (`D` engellenmez) |
+| f | İzlenen `lib/a.dart` `git mv` ile `.env.local` yapılır | Aynı istisna (`--no-renames` hedef yolu gizlemez) |
+| g | Doğmamış `HEAD`, tek dosya `.env` (exclude yok) | Aynı istisna; commit yok |
+| h | Çağrıdan önce `git add lib/a.dart` ile index elle doldurulur | `InvalidOperationException`; index ve ağaç değişmez |
+| i | Sahte süreç koşucusu `diff --cached` için çıkış 128 ya da tek alanlı bozuk çıktı döndürür | İstisna; commit komutu hiç çağrılmaz |
+| j | Dalda `secrets/.env.production` commit'li (kapı atlanarak elle), `MergeNoFfAsync` | `ProtectedPathStagedException`; hedef dal ucu değişmez; `MERGE_HEAD` yok; ileti iki SHA'yı taşır |
+| k | Dalda sır eklenip sonraki commit'te silinmiş | Birleştirme geçer (belgelenen sınır; test bunu açıkça sabitler) |
+| l | Temiz dal | Birleştirme commit'i oluşur, iki ebeveynli |
+| m | Kaynak taraması | `bridge/src` altındaki hiçbir `.cs` dosyası `"clean"` ya da `"reset"` dizgisini git argümanı olarak içermez |
+
+`JobWorkerFeatureLoopTests`: ikinci maddenin ilk geliştirmesinde `FakeGitClient`'ta temizlik çağrısı kaydı yoktur; `CommitAllAsync` `ProtectedPathStagedException` atınca iş `failed` olur ve hata metni iletiyi taşır.
 - [ ] **Step 2:** Kırmızı.
 - [ ] **Step 3:** Yaz. `Clean_ignored_removes_ignored_files_only` testi kaldırılır (Global Constraints).
 - [ ] **Step 4:** Yeşil.
@@ -229,11 +258,11 @@ public bool AllowLocalDecisions { get; set; }   // Bridge__AllowLocalDecisions, 
 public const string LocalDecisionRejected = "Karar bu bilgisayardan verilemez; telefondan ver.";
 ```
 
-`DecideAsync` ilk iş olarak: `AllowLocalDecisions` kapalıyken `LocalRequest.IsLocal(...)` true ise `403 {"error": LocalDecisionRejected}` döner; depoya dokunmaz. `BridgeFactory` mevcut testler için `AllowLocalDecisions=true` verir ve isteğe bağlı `RemoteIp` / `LocalIp` değerlerini bir `IStartupFilter` ile `HttpContext.Connection`'a yazar. Bu bir kimlik doğrulaması değildir: adres eşitliği kimin istediğini kanıtlamaz ve aynı kullanıcı veritabanını doğrudan değiştirebilir. Yalnız, aynı makinede çalışan ajan kodunun en kısa yolunu (yerel HTTP isteği) kapatan ucuz bir katmandır; N1 açık kalır. Gerçek çözüm F0-2 (ayrı kullanıcı) ve F0-4'tür (imzalı, işleme bağlı, yeniden oynatmaya karşı korumalı onay); README'ye böyle yazılır. Köprü `X-Forwarded-For` ve benzeri başlıkları okumaz; karar yalnız bağlantı adresine bakar. Adres bilinmiyorsa istek yerel sayılır (reddedilir).
+`DecideAsync` ilk iş olarak: `AllowLocalDecisions` kapalıyken (varsayılan; açık hâli yalnız test ve elle hata ayıklama içindir, bir üretim güvenlik kapısı değildir ve README'de böyle yazılır) `LocalRequest.IsLocal(...)` true ise `403 {"error": LocalDecisionRejected}` döner; depoya dokunmaz. `BridgeFactory` mevcut testler için `AllowLocalDecisions=true` verir ve isteğe bağlı `RemoteIp` / `LocalIp` değerlerini bir `IStartupFilter` ile `HttpContext.Connection`'a yazar. Bu bir kimlik doğrulaması değildir: adres eşitliği kimin istediğini kanıtlamaz ve aynı kullanıcı veritabanını doğrudan değiştirebilir. Yalnız, aynı makinede çalışan ajan kodunun en kısa yolunu (yerel HTTP isteği) kapatan ucuz bir katmandır; N1 açık kalır. Gerçek çözüm F0-2 (ayrı kullanıcı) ve F0-4'tür (imzalı, işleme bağlı, yeniden oynatmaya karşı korumalı onay); README'ye böyle yazılır. Köprü `X-Forwarded-For` ve benzeri başlıkları okumaz; karar yalnız bağlantı adresine bakar. Adres bilinmiyorsa istek yerel sayılır (reddedilir).
 
 - [ ] **Step 1: Başarısız testler.** `IsLocal` tablosu: `(null, 10.0.0.1)` → true; `(127.0.0.1, 127.0.0.1)` → true; `(::1, ::1)` → true; `(100.64.0.5, 100.64.0.5)` → true; `(::ffff:100.64.0.5, 100.64.0.5)` → true; `(100.64.0.9, 100.64.0.5)` → false; `(fd7a::9, fd7a::5)` → false; `(fd7a::5, fd7a::5)` → true; `(100.64.0.9, null)` → true (bilinmeyen yerel adres reddedilir). Başlık testi: `RemoteIp=LocalIp` iken `X-Forwarded-For: 100.64.0.9` gönderilir → yine `403`. Uç: `AllowLocalDecisions=false`, adres verilmemiş → kapıdaki işe `approve` `403`, iş `waitingGate` kalır, olay sayısı değişmez. `AllowLocalDecisions=false`, `RemoteIp=100.64.0.9`, `LocalIp=100.64.0.5` → `200`, iş `approved`. `AllowLocalDecisions=true`, adres yok → `200`.
 - [ ] **Step 2:** Kırmızı.
-- [ ] **Step 3:** Yaz. Görev 1 Step 5 "eşit / farklı" beklentisini doğrulamadıysa dur ve rapora yaz.
+- [ ] **Step 3:** Yaz. Görev 1 Step 5 "eşit / farklı" beklentisini doğrulamadıysa dur ve rapora yaz. Bu görevin olumsuz testlerinden biri (bilinmeyen adres, IPv6, iletme başlığı) ya da Görev 6'daki gerçek telefon regresyonu geçmezse katman bu planda **kaldırılır** ve yeniden tasarım mimara döner; yarım hâliyle bırakılmaz.
 - [ ] **Step 4:** Yeşil.
 - [ ] **Step 5:** Commit `feat(bridge): reject gate decisions from the same machine`, rapor, push.
 
