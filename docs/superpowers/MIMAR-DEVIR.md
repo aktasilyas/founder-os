@@ -4,25 +4,25 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Sürüm:** 26 Kasım 2026, ~15:50 (UTC+3). Yazan: CTO (ilk Code oturumu).
+- **Sürüm:** 26 Kasım 2026, 15:46 (UTC+3; sistem saati). Yazan: CTO (ilk Code oturumu). Önceki sürümdeki "~15:50" tahmindi; o sürüm ~15:35'te yazılmıştı.
 - **origin/main:** `2b8a43c`. F0-1 birleşti (PR #4, squash `9c1ec11`). Güvenlik temeli 1/6.
 - **Açık PR ve dallar:**
-  - Bu PR (#11, geçiş, r2). PR #9'un iki commit'ini de içerir; #11 merge commit ile birleşirse #9 kendiliğinden kapanır.
+  - PR #11 (geçiş, r2). PR #9'un iki commit'ini de içerir; #11 merge commit ile birleşirse #9 kendiliğinden kapanır.
+  - F0-2 onay kaydı PR'ı `docs/2026-11-26-f0-2-onay` (K-020, Y-007; #11'in üstüne kurulu, ondan sonra birleşir).
   - PR #12 `docs/2026-11-26-f0-2-deneme-plani` (F0-2 deneme planı, r2).
   - `k6/deneme-2026-11-26` (K6 denemesi; birleştirilmez).
   - Yerel ve push edilmemiş: eski `f0-1/kopru-sertlestirme` dalında `2940a6f` merge commit'i. Zararsız; dal zaten birleşti.
-- **Çalışma kopyası:** ana kopya `main`'de ve temiz. CTO belge işlerini `.claude/worktrees/` altındaki worktree'lerde yapar (`f0-2-plan`, `cto-gecis`). Çalışan köprü, deneme ya da test süreci yok. Yerel WIP yok.
+- **Çalışma kopyası:** ana kopya `main`'de ve temiz. CTO belge işlerini `.claude/worktrees/` altındaki worktree'lerde yapar (`f0-2-plan`, `cto-gecis`, `f0-2-onay`). Çalışan köprü, deneme ya da test süreci yok. Yerel WIP yok.
 - **Geçiş (K-019, issue #10):** D1, D2, D3 (Opus) ve D6 (yalnız listeleme) kaydedildi. D4, D5, D7 ve D8 bu PR birleştikten sonra yeni oturumda yapılacak. Denetçinin T1'i PARTIAL_ACCEPT; düzeltmeler r2'de, T2 istendi.
-- **Etkin iş:** uygulama yok. F0-2 deneme planı denetçide (T2, PR #12). Onay ve yetki gelirse kurucu `/fos-is 7` ile başlatır; Görev 3–5 için kurucunun 60–90 dakikası gerekir.
+- **Etkin iş:** uygulama yok. F0-2 deneme planı r2 kabul edildi (denetçi `F0-2/T2` ACCEPT) ve kurucu onayladı (K-020, Y-007). Sıra: PR #11, #12 ve bu kayıt PR'ı birleşince issue #7 `durum:onayli` olur; kurucu yeni bir Code oturumunda (worktree seçili) `/fos-is 7` yazar. Görev 3–5 için kurucunun 60–90 dakikası gerekir.
 - **Çalışma modeli (K-017, K-018):**
   - Gündüz kurucu "GitHub'a bak" der.
   - Gece bulut zamanlanmış görevi çalışır (23:47–07:47 UTC+3, saatte bir; yalnız okuma, yorum, `ROADMAP.md` ve bu blok için PR).
   - Sıradaki adıma geçerken sorulmaz. Kurucu 26 Kasım'da şunu ekledi: "her şeyi bana sorma". Y-005 içindeki işler sorulmadan yapılır; kurucuya yalnız K-013 konuları gider.
-- **Bekleyen inceleme:** PR #11 `GECIS-1/T2`; PR #12 `F0-2/T2`; KOORD-1 (issue #6) için gece görevinin ilk yazma kanıtı ve 27 Kasım'ın sıfır taşıma ölçümü.
-- **Geçerli yetkiler:** `YETKILER.md` Y-005 ve Y-006. Uygulayıcıyı kurucu başlatır (Seçenek A). B yoktur.
+- **Bekleyen inceleme:** yok (PR #11 ve #12 T2 ACCEPT). KOORD-1 (issue #6) için gece görevinin ilk yazma kanıtı ve 27 Kasım'ın sıfır taşıma ölçümü bekleniyor.
+- **Geçerli yetkiler:** `YETKILER.md` Y-005, Y-006 ve Y-007 (F0-2 uygulaması, gözetimli). Uygulayıcıyı kurucu başlatır (Seçenek A). B yoktur.
 - **Bekleyen kurucu kararları:**
-  - PR #11'in merge'i (merge commit; T2 ACCEPT'ten sonra).
-  - F0-2 planının onayı ve uygulama yetkisi (T2'den sonra).
+  - Merge sırası: PR #11 (merge commit; #9 kendiliğinden kapanır), sonra #12, sonra bu kayıt PR'ı.
   - Yerel `deny` kuralları.
   - K5 kabulü ve A44.
 - **Açık riskler:** N1 açık (F0-2 ve F0-4 kapatır). Gözetimsiz yürütme kapalı. `main` korumasız. Bir beceri `main`'de olmadan da okutulabilir; `fos-cto` artık bu durumda salt okunur kalır.
@@ -31,6 +31,7 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
   - Uygulayıcının "doğruladım" cümlesine dayanıp kodu okumadan kabul vermek hataydı.
   - Kontroller yalnız bilinen numaralara bakınca PR #5 2,5 saat görülmedi. Çözüm: her seferinde tam liste.
   - İlk Code CTO oturumu becerinin dal sürümüyle başladı. Çözüm: başlangıç `origin/main`'e bağlı.
+  - Zaman damgası tahminle yazıldı; denetçi yakaladı. Çözüm: saat her seferinde sistemden alınır.
 - **Yeni oturumun ilk görevi:** `/fos-cto`; sonra denetçi yanıtları (PR #11, #12), ardından PR #11 birleştiyse D4, D5, D7 ve D8.
 
 ## Rol
