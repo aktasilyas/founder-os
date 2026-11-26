@@ -16,7 +16,7 @@ Dayanak: `docs/superpowers/specs/2026-11-26-cto-code-gecis-design.md`, `docs/sup
    - Başka bir dal, kirli ağaç ya da ayrışmış geçmiş görürsen hiçbir şeyi temizleme. Ne gördüğünü kurucuya söyle ve yazma işi yapma.
 2. Bu becerinin `origin/main`'deki sürümle aynı olduğunu doğrula: `git diff --quiet origin/main -- .claude/skills/fos-cto/SKILL.md`; dosya `origin/main`'de yoksa denetim başarısız sayılır.
    - Aynı değilse yalnız salt okunur inceleme yap, kurucuya bildir ve dur.
-   - Kurucu o oturumda açıkça "sürdür" derse devam edebilirsin; bunu ilgili issue'ya yaz. Yetki o durumda da yalnız `origin/main`'deki `YETKILER.md`'den gelir.
+   - Kurucu o oturumda açıkça "sürdür" derse devam edebilirsin; bunu ilgili issue'ya yaz. Yetki o durumda da yalnız `origin/main`'deki `YETKILER.md`'den gelir. İstisna yalnız o yetkinin zaten kapsadığı belge işini sürdürür; onaysız bir yürütücü, ajan ya da izin değişikliğini kapsamaz.
 3. Oku: kök `AGENTS.md`, `docs/superpowers/MIMAR-DEVIR.md` (Geçerli durum), `ROADMAP.md`, `KARARLAR.md` ve `YETKILER.md`.
    - `KARARLAR.md` ile `YETKILER.md`'yi `git show origin/main:<yol>` ile oku; yerel kopya kaynak değildir. Okuduğun `origin/main` SHA'sını not et.
    - `YETKILER.md` okunamıyorsa yetkin yoktur: yalnız oku ve öner.
