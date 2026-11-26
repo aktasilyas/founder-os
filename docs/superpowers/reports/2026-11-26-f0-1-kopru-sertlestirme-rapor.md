@@ -83,7 +83,7 @@ Hazırlık: makinede 02:08'den beri çalışan eski köprü durduruldu (çalış
 
 Ek gözlemler:
 - Mimarın notu: geliştirme sonunda index boştu; dört geliştirme ve düzeltme commit'i ve `wip:` kaydı yol kapısından sorunsuz geçti.
-- Eski köprü farklı bir veritabanı dosyasıyla çalışıyormuş (orada `harcama-defteri`, `not-defteri` vb.); yeni köprü varsayılan `%LOCALAPPDATA%\FounderOSridge.db`'yi açtı. `Bridge__DbPath` kullanıcı ortamında yok; eski köprüyü başlatan oturumun süreç ortamındaymış.
+- Eski köprü farklı bir veritabanı dosyasıyla çalışıyormuş (orada `harcama-defteri`, `not-defteri` vb.); yeni köprü varsayılan `%LOCALAPPDATA%\FounderOS\bridge.db`'yi açtı. `Bridge__DbPath` kullanıcı ortamında yok; eski köprüyü başlatan oturumun süreç ortamındaymış.
 - Geliştiricinin notundaki Flutter kanalı `[user-branch]` izin listesiyle de tam ortamla da aynı; makinenin Flutter kurulumundan, izin listesinden değil.
 - Koşu sonunda köprü terminal sekmesinde açık bırakıldı. `f0-sentetik` deposunda `.env.production` aşamalı ve madde 4'ün çıktısı commit'siz duruyor; planın dediği gibi dosyayı kurucu çıkarır.
 
