@@ -9,7 +9,7 @@ Yeni bir mimar oturumu (sohbet tarafındaki Claude) buradan başlar. En üstteki
 - **Açık PR ve dallar:** CTO geçiş PR'ı (bu dosya, `fos-cto` becerisi, alt ajan tanımları, K-017…K-019); PR #9 bu PR'ın içindedir. `k6/deneme-2026-11-26` K6 denemesini tutar (birleştirilmez).
 - **Geçiş (K-019):** CTO rolü Chat'ten Code'a taşınıyor. Tasarım ve kabul denemesi: `specs/2026-11-26-cto-code-gecis-design.md`; kayıt ve deneme sonuçları geçiş issue'sunda. Yeni CTO'nun ilk işi oradaki D1…D8 denemesidir.
 - **Etkin iş:** uygulama yok; Code'da açık uygulayıcı oturumu olmamalı.
-- **Sıradaki (yol haritası):** F0-2 düşük yetkili yürütme. Deneme planının taslağı issue #7'de yorum olarak durur (depoya yazılmadı); CTO onu plan dosyasına çevirip PR açar, denetçiye inceletir, kurucudan uygulama onayı ister (kurucunun bilgisayar başında 60-90 dakikası gerekir).
+- **Sıradaki (yol haritası):** F0-2 düşük yetkili yürütme. Deneme planı **yazılmadı** (Chat oturumunda iki kez denendi, kurucunun açık "yaz" sözü olmadığı için oturumun izin denetimi durdurdu). Girdiler issue #7'de. CTO, kurucunun sözüyle planı yazar, PR açar, denetçiye inceletir; uygulaması kurucunun bilgisayar başında 60-90 dakikasını ister (yönetici işlemleri).
 - **Çalışma modeli (K-017, K-018):** gündüz kurucu tetikler ("GitHub'a bak"); gece bulut zamanlanmış görevi çalışır (23:47–07:47 UTC+3, saatte bir; yalnız okuma, yorum, `ROADMAP.md` ve bu blok için PR). Sıradaki adıma geçerken sorulmaz.
 - **Bekleyen inceleme:** geçiş tasarımı (denetçi). KOORD-1 (issue #6): gece görevinin ilk çalışmasının yazma kanıtı ve bir günlük sıfır manuel taşıma ölçümü bekleniyor.
 - **Geçerli yetkiler:** `YETKILER.md` Y-005, Y-006. Uygulayıcıyı kurucu başlatır (tasarım 6. bölüm, seçenek A).
