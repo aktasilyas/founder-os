@@ -3,12 +3,19 @@
 Plan: `docs/superpowers/plans/2026-11-26-f0-2-dusuk-yetkili-deneme.md` (r2). Issue #7. Dal: `is/7-f0-2-deneme`. Bulgular: `bridge/spike/F0-2.md`.
 
 ## Durum
-Sürüyor — Görev 1 ve 2 bitti; mimarın sistem paketi incelemesindeki Z1–Z5 uygulandı. Görev 3, mimarın sistem paketini yeniden okuyup ACCEPT yazmasını ve kurucuyu bekliyor.
+Takıldı — Görev 3 Step 2 sonunda planın dur kuralı harfiyen tetiklendi: `.ssh\id_ed25519`'in ACL'i klasörden kalıtım almıyor (klasörden daha dar; ayrıntı `F0-2.md` Görev 3 Step 2). Beklenmeyen bir `izin` yok. Mimarın kararı bekleniyor; Step 3 ve sonrası çalıştırılmadı.
 
 ## Kaldığı yer
-- Son biten iş: Z1–Z5 (commit `docs(bridge): f0-2 system package review fixes z1-z5`; SHA issue #7'deki yorumda). Görev 2: `456f7df`. Görev 1: `d20535d`.
-- Sıradaki görev: Görev 3 (kurucu başında). Önce: mimarın `[Mimar] sistem paketi ACCEPT` yorumu ve kurucunun bu oturumda "başındayım, başla" demesi. Sıra `S3a → S1 → S3b → S8`, sonra Step 2.
-- Yarım kalan iş: yok.
+- Son biten adım: Görev 3 Step 2 (erişim matrisi; commit `docs(bridge): f0-2 spike separate user access matrix`, SHA issue #7'deki CHALLENGE yorumunda). Öncesi: Step 1 (kurucu S3a, S1, S3b, S8; kayıtta dördü `yapildi`), Z1–Z5 `19ea33a`, Görev 2 `456f7df`, Görev 1 `d20535d`.
+- Sıradaki adım: mimar "sürdür" derse Görev 3 Step 3 (S2: `fos-ajan` hesabında Claude girişi; `claude` kurucu profili içinde olduğu için o hesaba resmi yükleyiciyle ayrı kurulum, indirme onayı gerekir).
+- Yarım kalan iş: yok. Sistemde duranlar: S1, S3, S8 (defter). Kanaryalar yerinde (9 + gerçek `AppData\Local\FounderOS` kanaryası); Step 9'da silinir. Arkada süreç yok.
+
+### Görev 3 (sürüyor)
+- Step 1: kurucu S3a, S1, S3b, S8'i yönetici terminalinde çalıştırdı; doğrulama `F0-2.md`'de.
+- Ön hazırlık: F0Probe `access`, `logon` kipleri ve `addr` için hesap sınıfı (`Hesap.cs`); `arac\` altına yayım; 29 hedef; 9 kanarya. Derleme `-warnaserror` 0 uyarı, biçim temiz.
+- Step 2: `calisma\` ve `arac\` okuması dışındaki her satır okuma ve yazmada `ret` (kod 5); `fos-ajan` ortamında `Bridge__`, `ANTHROPIC`, `CLAUDE_CODE` önekli ad 0. `ProjectsRoot` ve `C:\FounderOS` kökü sonuçları S8 ile alındı; varsayılan ACL güvensiz.
+- Bulgu: Claude masaüstü uygulaması (MSIX) `AppData\Local\FounderOS`'u sanallaştırıyor; uygulamanın içinden başlatılan köprü paketin özel kopyasındaki `bridge.db`'yi, dışından başlatılan gerçek klasördekini açar. İlk `bridge.db` kanaryası bu yüzden geçersizdi; kurucu uygulama dışından ek deneme yaptı (`ret`).
+- Dur kuralı (harfiyen): `.ssh\id_ed25519` kalıtım almıyor. Claude giriş dosyası ve gerçek `bridge.db` kalıtım alıyor; hiçbirinde `Users`, `Everyone`, `Authenticated Users` ya da `fos-ajan` için açık izin yok.
 
 ### Sistem paketi inceleme döngüsü (Görev 1 Step 5)
 Mimarın yorumu 7193678411 (`d20535d` incelendi): tünel ACCEPT; sistem paketi için Z1–Z5; defter satırı S8 (Mimara sorular 1'in yanıtı, seçenek c). Dayanak: planın Step 5'i (mimar ACCEPT yazmadan Görev 3 başlamaz) ve defter kuralı (yeni satırı mimar issue yorumuyla ekler). Değişen yalnız onay bağındaki kapsam: iki betik ve `F0-2.md`. Betikler yine çalıştırılmadı.
@@ -52,6 +59,7 @@ Mimarın yorumu 7193678411 (`d20535d` incelendi): tünel ACCEPT; sistem paketi i
 3. **`gitdirs\` klasörü S3a'da oluşturuluyor.** Görev 3 Step 6'nın gitdir yeri (`deneme-f02\gitdirs\`) S3'ün klasörü içinde; `fos-ajan`'a hak verilmez.
 
 ## Sorunlar
+- Açık (dur kuralı): `.ssh\id_ed25519` ACL kalıtımı; "Mimara sorular" 4.
 - Çözülen: F0Probe `run`, npm'in `claude.ps1` sarmalayıcısını başlatamıyor (`Win32Exception (193): The specified executable is not a valid application for this OS platform`). Paket içindeki `claude.exe` doğrudan verildi.
 - Çözülen: `proxy` ilk sürümünde ad çözülen her istekte bağlantı yanıtsız kapanıyordu (yukarıda).
 - Açık: yok.
@@ -69,4 +77,6 @@ Yanıtlananlar (yorum 7193678411):
 2. WSL: `Ubuntu-24.04`, Microsoft kaynağı, `FOS-F02` adı kalıyor.
 3. `S4d`: bu hâliyle yeterli; ağ geçidinin öteki portları Görev 4 Step 5'te ölçülür.
 
-Açık soru yok.
+Açık:
+4. **`.ssh\id_ed25519` kalıtım almıyor (Görev 3 dur kuralı, harfiyen).** ACL: SYSTEM ve Administrators FullControl, kurucu Modify; hepsi açık, kalıtım kesik. Klasördeki kanaryanın girdileri (SYSTEM, Administrators, kurucu FullControl, kalıtımla) bunun üst kümesi; `fos-ajan`'ı ya da üyesi olduğu bir grubu kapsayan girdi yok. Kanarya `ret` aldı. Kural "kalıtım almadığı durumda da geçerlidir" dediği için durdum. Öneri: erişim girdilerinin kanaryanınkinin alt kümesi olması eşdeğerlik kanıtı sayılsın ve Step 3 sürsün; ya da satır `belirsiz` kalsın ve Görev 3 burada bitsin. Karar sizin.
+5. **Sanallaştırılmış `bridge.db`.** Bulgu F0-2b girdisi olarak mı alınsın (köprünün `DbPath`'i Claude uygulamasının içinden ve dışından farklı dosyayı açıyor), yoksa bu planda ek ölçüm ister misiniz?

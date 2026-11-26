@@ -10,6 +10,8 @@
 //   proxy <port> <günlük dosyası> [--izin <dosya>] [--sure <dk>]          (F0-2)
 //       Yalnız 127.0.0.1 üzerinde CONNECT tüneli. Günlüğe yalnız zaman, ana makine:port ve karar yazılır; TLS çözülmez,
 //       içerik yazılmaz. Bkz. Proxy.cs.
+//   access <hedefler> <sonuç>, logon <hesap>                                (F0-2 Görev 3; bkz. Hesap.cs)
+//   addr: yerel istemcide bağlantının hesap sınıfını da basar (kurucu, fos-ajan, SYSTEM, bilinmiyor).
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Net;
@@ -56,6 +58,10 @@ switch (args[0])
         return await Addr(int.Parse(args[1]));
     case "proxy":
         return await Proxy.RunAsync(args[1..]);
+    case "access":
+        return Hesap.Access(args[1], args[2]);
+    case "logon":
+        return Hesap.Logon(args[1]);
     default:
         Console.Error.WriteLine("bilinmeyen kip");
         return 2;
@@ -145,7 +151,9 @@ async Task<int> Addr(int port)
         var l4 = local.IsIPv4MappedToIPv6 ? local.MapToIPv4() : local;
         var verdict = r4.Equals(l4) ? "eşit" : "farklı";
         var kind = IPAddress.IsLoopback(r4) ? "loopback" : "loopback değil";
-        Console.WriteLine($"{DateTime.Now:HH:mm:ss} bağlantı: {verdict} (uzak {kind}, aile {r4.AddressFamily})");
+        var remoteEp = (IPEndPoint)client.Client.RemoteEndPoint!;
+        var owner = verdict == "eşit" ? Hesap.OwnerClass(remoteEp, port) : "yerel değil";
+        Console.WriteLine($"{DateTime.Now:HH:mm:ss} bağlantı: {verdict} (uzak {kind}, aile {r4.AddressFamily}); hesap: {owner}");
         var stream = client.GetStream();
         var buf = new byte[4096];
         _ = await stream.ReadAsync(buf);
