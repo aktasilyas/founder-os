@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using FounderOs.Bridge.Application;
+using FounderOs.Bridge.Domain;
 
 namespace FounderOs.Bridge.Infrastructure;
 
@@ -9,7 +10,8 @@ namespace FounderOs.Bridge.Infrastructure;
 /// Satır sonları dönüştürülmez (`core.autocrlf=false`): dosya diskte nasılsa depoya öyle girer, `IsCleanAsync` ve fark
 /// makinenin genel `autocrlf` ayarından etkilenmez. Düzenleyici, sayfalayıcı ve parola istemi açılmaz. Depo hook'ları
 /// (`core.hooksPath`) ve kimlik bilgisi yardımcısı (`credential.helper`) kapalıdır. Her `git` süreci bir Job Object'e eklenir;
-/// eklenemezse süreç durdurulur ve <see cref="ProcessContainmentException"/> atılır.
+/// eklenemezse süreç durdurulur ve <see cref="ProcessContainmentException"/> atılır. Köprü proje klasöründe dosya silmez
+/// (yok sayılan dosyaları temizleme yoktur); commit ve birleştirme aşamalanan yolları <see cref="ProtectedPaths"/> ile denetler.
 /// </summary>
 public sealed class GitCliClient : IGitClient, IDisposable
 {
@@ -39,11 +41,16 @@ public sealed class GitCliClient : IGitClient, IDisposable
     private readonly ChildProcessJob? _ownedJob;
     private readonly bool _explicitJob;
 
+    /// <summary>`--name-status` durum harfleri (`--no-renames` ile R ve C gelmez); başka harf ayrıştırma hatasıdır.</summary>
+    private const string KnownStatuses = "ADMTU";
+    private const string UnreadableStagedMessage = "Aşamalı değişiklik listesi okunamadı; commit atılmadı.";
+
     public GitCliClient(IReadOnlyDictionary<string, string>? environment = null)
     {
         _environment = environment;
         _ownedJob = new ChildProcessJob();
         _job = _ownedJob;
+        Exec = ExecProcessAsync;
     }
 
     /// <summary>Testler için: süreçler verilen işe eklenir, köprünün kendi kapsaması aranmaz.</summary>
@@ -52,7 +59,14 @@ public sealed class GitCliClient : IGitClient, IDisposable
         _environment = environment;
         _job = job;
         _explicitJob = true;
+        Exec = ExecProcessAsync;
     }
+
+    /// <summary>
+    /// Bir `git` komutunu koşar: (klasör, argümanlar) → (çıkış kodu, stdout, stderr). Testler sahte çıktı için değiştirir;
+    /// varsayılanı gerçek süreçtir.
+    /// </summary>
+    internal Func<string, string[], CancellationToken, Task<(int Exit, string Stdout, string Stderr)>> Exec { get; set; }
 
     public void Dispose() => _ownedJob?.Dispose();
 
@@ -64,14 +78,91 @@ public sealed class GitCliClient : IGitClient, IDisposable
 
     public async Task<bool> CommitAllAsync(string dir, string message, CancellationToken ct)
     {
+        // Önkoşul: index köprünündür. Köprü dışında aşamalanmış bir şey varsa hiçbir şeye dokunulmaz.
+        if (!await IndexIsEmptyAsync(dir, ct))
+        {
+            throw new IndexNotOwnedException();
+        }
         await RunAsync(dir, ["add", "-A"], ct);
-        var staged = await RunAsync(dir, ["status", "--porcelain", "--untracked-files=no"], ct);
-        if (staged.Length == 0)
+        var staged = await StagedChangesAsync(dir, null, ct);
+        if (staged.Count == 0)
         {
             return false;
         }
+        // İhlalde otomatik geri alma yoktur: index ve çalışma ağacı olduğu gibi kalır, kurucu dosyayı kendisi çıkarır.
+        ThrowIfProtected(staged, null);
         await RunAsync(dir, [.. Identity, "commit", "-q", "--no-verify", "-m", message], ct);
         return true;
+    }
+
+    /// <summary>Doğmuş `HEAD`'de `diff --cached --quiet`; doğmamış `HEAD`'de `ls-files --cached` boş olmalı.</summary>
+    private async Task<bool> IndexIsEmptyAsync(string dir, CancellationToken ct)
+    {
+        var (headExit, _, headError) = await ExecAsync(dir, ["rev-parse", "--verify", "-q", "HEAD"], ct);
+        if (headExit is not (0 or 1))
+        {
+            throw Failure(["rev-parse"], headExit, headError);
+        }
+        if (headExit == 1)
+        {
+            return (await RunAsync(dir, ["ls-files", "--cached", "-z"], ct)).Length == 0;
+        }
+        var (exit, _, stderr) = await ExecAsync(dir, ["diff", "--cached", "--quiet", "--no-ext-diff"], ct);
+        return exit switch
+        {
+            0 => true,
+            1 => false,
+            _ => throw Failure(["diff"], exit, stderr),
+        };
+    }
+
+    /// <summary>
+    /// Aşamalanan değişiklikler (`diff --cached --name-status -z --no-renames`), <paramref name="against"/> verilmişse ona karşı.
+    /// Doğmamış `HEAD`'de git boş ağaca karşı karşılaştırır. Çıktı NUL ayrımlı (durum, yol) çiftleridir; tek sayıda alan,
+    /// bilinmeyen durum harfi ya da boş yol <see cref="GitException"/> atar (fail-closed).
+    /// </summary>
+    private async Task<List<(char Status, string Path)>> StagedChangesAsync(string dir, string? against, CancellationToken ct)
+    {
+        string[] args = ["diff", "--cached", "--name-status", "-z", "--no-renames", "--no-color", .. against is null ? [] : new[] { against }, "--"];
+        return ParseNameStatus(await RunAsync(dir, args, ct));
+    }
+
+    private static List<(char Status, string Path)> ParseNameStatus(string output)
+    {
+        var result = new List<(char, string)>();
+        if (output.Length == 0)
+        {
+            return result;
+        }
+        if (!output.EndsWith('\0'))
+        {
+            throw new GitException(UnreadableStagedMessage);
+        }
+        var fields = output[..^1].Split('\0');
+        if (fields.Length % 2 != 0)
+        {
+            throw new GitException(UnreadableStagedMessage);
+        }
+        for (var i = 0; i < fields.Length; i += 2)
+        {
+            var (status, path) = (fields[i], fields[i + 1]);
+            if (status.Length != 1 || !KnownStatuses.Contains(status[0]) || path.Length == 0)
+            {
+                throw new GitException(UnreadableStagedMessage);
+            }
+            result.Add((status[0], path));
+        }
+        return result;
+    }
+
+    /// <summary>Silinmeyen (<c>D</c> dışı) korumalı her yol ihlaldir; izlenen bir sırrı index'ten çıkarmak engellenmez.</summary>
+    private static void ThrowIfProtected(List<(char Status, string Path)> staged, string? context)
+    {
+        var violations = staged.Where(s => s.Status != 'D' && ProtectedPaths.IsProtectedPath(s.Path)).Select(s => s.Path).ToList();
+        if (violations.Count > 0)
+        {
+            throw new ProtectedPathStagedException(violations, context);
+        }
     }
 
     public Task CreateBranchAsync(string dir, string name, CancellationToken ct) =>
@@ -90,7 +181,69 @@ public sealed class GitCliClient : IGitClient, IDisposable
         return output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
-    public Task CleanIgnoredAsync(string dir, CancellationToken ct) => RunAsync(dir, ["clean", "-q", "-fdX"], ct);
+    public Task EnsureLocalExcludesAsync(string dir, CancellationToken ct)
+    {
+        try
+        {
+            ct.ThrowIfCancellationRequested();
+            WriteLocalExcludes(dir);
+            return Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            return Task.FromException(ex);
+        }
+    }
+
+    /// <summary>Yönetilen bloğu yazar ya da yerinde değiştirir; diğer satırlar olduğu gibi kalır. UTF-8 BOM'suz, <c>\n</c>.</summary>
+    private static void WriteLocalExcludes(string dir)
+    {
+        var gitDir = new DirectoryInfo(Path.Combine(dir, ".git"));
+        if (!gitDir.Exists || IsLink(gitDir))
+        {
+            throw new GitException(".git gerçek bir klasör değil; yerel exclude yazılmadı.");
+        }
+        var infoDir = new DirectoryInfo(Path.Combine(gitDir.FullName, "info"));
+        if ((infoDir.Exists && IsLink(infoDir)) || File.Exists(infoDir.FullName))
+        {
+            throw new GitException(".git/info gerçek bir klasör değil; yerel exclude yazılmadı.");
+        }
+        var exclude = new FileInfo(Path.Combine(infoDir.FullName, "exclude"));
+        if ((exclude.Exists && IsLink(exclude)) || Directory.Exists(exclude.FullName))
+        {
+            throw new GitException(".git/info/exclude gerçek bir dosya değil; yerel exclude yazılmadı.");
+        }
+
+        var existing = exclude.Exists ? File.ReadAllText(exclude.FullName, Utf8NoBom) : "";
+        var updated = WithBlock(existing);
+        if (updated == existing)
+        {
+            return;
+        }
+        infoDir.Create();
+        File.WriteAllText(exclude.FullName, updated, Utf8NoBom);
+    }
+
+    private static bool IsLink(FileSystemInfo info) => info.LinkTarget is not null || info.Attributes.HasFlag(FileAttributes.ReparsePoint);
+
+    private static string WithBlock(string existing)
+    {
+        string[] block = [ProtectedPaths.BlockBegin, .. ProtectedPaths.ExcludePatterns, ProtectedPaths.BlockEnd];
+        var lines = existing.Split('\n');
+        var begin = Array.FindIndex(lines, l => l.TrimEnd('\r') == ProtectedPaths.BlockBegin);
+        if (begin < 0)
+        {
+            var separator = existing.Length == 0 || existing.EndsWith('\n') ? "" : "\n";
+            return existing + separator + string.Join("\n", block) + "\n";
+        }
+        var end = Array.FindIndex(lines, begin + 1, l => l.TrimEnd('\r') == ProtectedPaths.BlockEnd);
+        if (end < 0)
+        {
+            throw new GitException("Yerel exclude bloğunun bitiş satırı yok; .git/info/exclude elle düzeltilmeli.");
+        }
+        var result = string.Join("\n", [.. lines[..begin], .. block, .. lines[(end + 1)..]]);
+        return result.EndsWith('\n') ? result : result + "\n";
+    }
 
     public async Task<string?> ReadAtMergeBaseAsync(string dir, string baseRef, string headRef, string path, CancellationToken ct)
     {
@@ -110,21 +263,44 @@ public sealed class GitCliClient : IGitClient, IDisposable
             ? throw new GitException($"Geçersiz yol: {path}")
             : path;
 
+    /// <summary>
+    /// Uçlar çözülür ve iletiye yazılır; birleştirme `--no-commit` ile açılır, gerçek sonuç (`HEAD`'e karşı aşamalanan) yol
+    /// denetiminden geçer, temizse commit'lenir. Hata ya da ihlalde köprünün az önce açtığı birleştirme `merge --abort` ile geri
+    /// alınır. Sınır: denetim uç ağaca bakar; dalın ara commit'lerinde eklenip silinmiş sır geçmişle `main`'e girer (F0-5).
+    /// </summary>
     public async Task MergeNoFfAsync(string dir, string branch, string message, CancellationToken ct)
     {
+        var mergeHead = Path.Combine(dir, ".git", "MERGE_HEAD");
+        var source = await ResolveCommitAsync(dir, RefArg(branch), ct);
+        var target = await ResolveCommitAsync(dir, "HEAD", ct);
+        if (File.Exists(mergeHead))
+        {
+            // Köprünün açmadığı birleştirme durumuna dokunulmaz.
+            throw new GitException("Depoda yarım kalmış bir birleştirme var; birleştirme başlatılmadı.");
+        }
+        var pinned = $"{message}\n\nKaynak: {source}\nHedef: {target}";
         try
         {
-            await RunAsync(dir, [.. Identity, "merge", "-q", "--no-ff", "--no-edit", "--no-verify", "-m", message, RefArg(branch)], ct);
+            await RunAsync(dir, ["merge", "-q", "--no-ff", "--no-commit", "--no-verify", source], ct);
+            if (!File.Exists(mergeHead))
+            {
+                return; // Dal zaten birleşik: yapılacak bir şey yok.
+            }
+            ThrowIfProtected(await StagedChangesAsync(dir, "HEAD", ct), $"kaynak {source}, hedef {target}");
+            await RunAsync(dir, [.. Identity, "commit", "-q", "--no-verify", "-m", pinned], ct);
         }
-        catch (GitException)
+        catch
         {
-            if (File.Exists(Path.Combine(dir, ".git", "MERGE_HEAD")))
+            if (File.Exists(mergeHead))
             {
                 await RunAsync(dir, ["merge", "--abort"], CancellationToken.None);
             }
             throw;
         }
     }
+
+    private async Task<string> ResolveCommitAsync(string dir, string name, CancellationToken ct) =>
+        (await RunAsync(dir, ["rev-parse", "--verify", "-q", name + "^{commit}"], ct)).Trim();
 
     public async Task<string> CurrentBranchAsync(string dir, CancellationToken ct) =>
         (await RunAsync(dir, ["branch", "--show-current"], ct)).Trim();
@@ -143,17 +319,24 @@ public sealed class GitCliClient : IGitClient, IDisposable
         var (exit, stdout, stderr) = await ExecAsync(dir, args, ct);
         if (exit != 0)
         {
-            var message = stderr.Trim();
-            if (message.Length == 0)
-            {
-                message = $"git {args.FirstOrDefault(a => !a.StartsWith('-') && !a.Contains('='))} çıkış kodu {exit}";
-            }
-            throw new GitException(message.Length > MaxErrorLength ? message[..MaxErrorLength] : message);
+            throw Failure(args, exit, stderr);
         }
         return stdout;
     }
 
-    private async Task<(int Exit, string Stdout, string Stderr)> ExecAsync(string dir, string[] args, CancellationToken ct)
+    private static GitException Failure(string[] args, int exit, string stderr)
+    {
+        var message = stderr.Trim();
+        if (message.Length == 0)
+        {
+            message = $"git {args.FirstOrDefault(a => !a.StartsWith('-') && !a.Contains('='))} çıkış kodu {exit}";
+        }
+        return new GitException(message.Length > MaxErrorLength ? message[..MaxErrorLength] : message);
+    }
+
+    private Task<(int Exit, string Stdout, string Stderr)> ExecAsync(string dir, string[] args, CancellationToken ct) => Exec(dir, args, ct);
+
+    private async Task<(int Exit, string Stdout, string Stderr)> ExecProcessAsync(string dir, string[] args, CancellationToken ct)
     {
         if (!Directory.Exists(dir))
         {

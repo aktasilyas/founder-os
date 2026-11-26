@@ -550,4 +550,98 @@ public sealed partial class JobWorkerTests
             await worker.StopAsync(Ct);
         }
     }
+
+    [Fact]
+    public async Task Second_item_develop_runs_no_clean_and_every_stage_writes_local_excludes_before_the_status_check()
+    {
+        var team = new Team { Titles = ["Not ekleme", "Not silme"] };
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team);
+            await WaitForJobs("not-defteri", js => js.Any(MergedSeq(2)));
+
+            var calls = _git.Calls;
+            Assert.DoesNotContain(calls, c => c.StartsWith("clean", StringComparison.Ordinal));
+            var develop2 = Oldest(await _store.ListAsync("not-defteri", Ct), Stage.Develop)[1];
+            Assert.Contains($"branch {develop2.Branch}", calls);
+            var statuses = Enumerable.Range(0, calls.Count).Where(i => calls[i] == "status").ToList();
+            Assert.NotEmpty(statuses);
+            Assert.All(statuses, i => Assert.Equal("excludes", calls[i - 1]));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    /// <summary>
+    /// Gerçek akış: geliştirme commit'i korumalı yolda durur, index aşamalı kalır; yarım işi saklama commit'i bu yüzden
+    /// <see cref="IndexNotOwnedException"/> alır. İş yine de `failed` olur ve iki ileti de hata metnindedir.
+    /// </summary>
+    [Fact]
+    public async Task Protected_path_on_the_develop_commit_fails_the_job_with_the_gate_message()
+    {
+        _git.CommitError = message => message.StartsWith("feat:", StringComparison.Ordinal)
+            ? new ProtectedPathStagedException([".env.production"])
+            : message == WipMessage ? new IndexNotOwnedException() : null;
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", new Team());
+            var failed = await WaitForLatest("not-defteri", Is(Stage.Develop, JobStatus.Failed));
+
+            Assert.StartsWith("İş işlenemedi: Korumalı dosya commit'e giremez: .env.production", failed.Error);
+            Assert.Contains("Index köprü dışında değiştirilmiş; commit atılmadı.", failed.Error);
+            Assert.Contains(_git.Calls, c => c == $"commit {WipMessage}");
+            Assert.DoesNotContain(_git.Commits, c => c.Message == WipMessage);
+            Assert.Contains(await _store.ReadEventsAsync(failed.Id, 0, Ct), e => e.Text.Contains(".env.production"));
+            Assert.False(worker.ExecuteTask!.IsCompleted);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Theory]
+    [InlineData("index")]
+    [InlineData("containment")]
+    public async Task Recovery_survives_a_refused_interrupted_save_and_keeps_serving(string kind)
+    {
+        var research = await NewProject(enqueue: false);
+        await Move(research, JobStatus.Running, JobStatus.Done);
+        var scope = (await _store.CreateNextAsync(research.Id, new NextJob(Stage.Scope, "fikir"), Ct))!;
+        await Move(scope, JobStatus.Running, JobStatus.WaitingGate, JobStatus.Approved);
+        var develop = (await _store.CreateNextAsync(scope.Id, new NextJob(Stage.Develop, "fikir"), Ct))!;
+        await Move(develop, JobStatus.Running);
+        _git.SetBranch(BranchOf(develop));
+        File.WriteAllText(Path.Combine(Dir("deneme"), "yarim.dart"), "x");
+        _git.CommitError = message => message != WipMessage ? null
+            : kind == "index" ? new IndexNotOwnedException() : new ProcessContainmentException(ChildProcessJob.ContainmentFailedMessage);
+        _runner.Lines = Samples.Lines("basit");
+
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            var failed = await WaitForStatus(develop.Id, s => s != JobStatus.Running);
+            Assert.Equal(JobStatus.Failed, failed.Status);
+            Assert.Equal(JobWorker.RestartedMessage, failed.Error);
+            await WaitUntil(() => _git.Calls.Contains($"commit {WipMessage}"));
+
+            // Servis düşmedi: yeni bir işi alıp bitirir.
+            var other = await NewProject("baska");
+            Assert.Equal(JobStatus.Done, (await WaitForStatus(other.Id, s => s is not (JobStatus.Queued or JobStatus.Running))).Status);
+            Assert.False(worker.ExecuteTask!.IsCompleted);
+            Assert.Equal(JobStatus.Failed, (await _store.GetAsync(develop.Id, Ct))!.Status);
+            Assert.DoesNotContain(_git.Commits, c => c.Message == WipMessage);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
 }
