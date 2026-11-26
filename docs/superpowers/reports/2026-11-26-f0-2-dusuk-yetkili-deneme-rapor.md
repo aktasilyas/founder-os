@@ -3,17 +3,26 @@
 Plan: `docs/superpowers/plans/2026-11-26-f0-2-dusuk-yetkili-deneme.md` (r2). Issue #7. Dal: `is/7-f0-2-deneme`. Bulgular: `bridge/spike/F0-2.md`.
 
 ## Durum
-Sürüyor — Görev 3, kurucu başında. Step 1–3 bitti. Step 4 S9'u bekliyor (betikte; mimarın yeniden ACCEPT'i gerekiyor). Step 5 ve 6 sürüyor.
+Sürüyor — Görev 1, 2 ve 3 bitti. Görev 4 (WSL; isteğe bağlı, kurucunun kararı) ve Görev 5 (kurucu oturum açmadan çalışma; yeniden başlatma) kurucunun oturumunu bekliyor; sonra Görev 6.
 
 ## Kaldığı yer
-- Son biten adım: Görev 3 Step 3 (`fos-ajan` ile `claude -p` çıkış 0). Öncesi: Step 2 `834392e`, `.ssh` satırı `f011cb4`, Z1–Z5 `19ea33a`, Görev 2 `456f7df`, Görev 1 `d20535d`.
-- Sıradaki: Step 5 (kurucu `F0Probe logon`), Step 6; S9 ACCEPT'ten sonra kurucu S9 → kopyalar → Step 4.
-- Yarım kalan iş: Step 4 (S8 altında Flutter'ın PowerShell betiği çalışmadı; yorum 7195082755, karar 7195126337). Sistemde duranlar: S1, S2 (`fos-ajan`'da `claude` ve giriş), S3, S8. Kanaryalar yerinde (9 + gerçek `AppData\Local\FounderOS`); Step 9'da silinir. `calisma\` altında eski SDK ve proje kopyaları (Step 9'da kurucunun kararıyla silinir). Arkada süreç yok.
-- Dur kuralı kararı: yorum 7194657190 (sürdür; `.ssh` anahtarı ACL çözümlemesiyle `ret`, sahip kurucu). Denetçiye `F0-2/DUR-1` soruldu.
+- Son biten görev: Görev 3 (commit `docs(bridge): f0-2 spike separate user`; SHA issue #7'deki "Görev 3 bitti" yorumunda). Step'ler: 2 `834392e`, `.ssh` satırı `f011cb4`, 4 `18d3281`, 5–6 `d35cc10`, 7.2 `37b5acc`, 7.1 `df17e35`, 8 `4fd0dda`. Görev 2 `456f7df`, Görev 1 `d20535d`.
+- Sıradaki görev: Görev 4 Step 1 (kurucunun kararı: WSL kurulu, mimarın önerisine göre yalnız ayrı dağıtım `FOS-F02` ile; `S5a` indirme ister). Görev 4 yapılmazsa "denenmedi" yazılır ve Görev 5'e geçilir. Yeni oturum önerilir (bu oturum çok uzadı).
+- Yarım kalan iş: yok. Kurucudan beklenen tek kapanış adımı: gerçek `AppData\Local\FounderOS` kanaryasının uygulamanın dışındaki bir terminalden silinmesi (komut issue yorumunda); yeni oturum bunu `-Denetim` ile değil elle doğrulatır.
+- Sistemde duranlar: S1, S2, S3, S8, S9. Güvenlik duvarı kuralı yok; arkada süreç yok. `C:\FOS-F02` (SDK kopyası, iki proje, `pubcache-tunel`, `s7`, `s8`) ve `calisma\sentetik` duruyor.
+- Dur kuralı kararı: yorum 7194657190 (sürdür). Denetçiye `F0-2/DUR-1` soruldu (yanıt bekleniyor). Sistem paketinin geçerli ACCEPT'i: yorum 7196151825 (`dd5723f`; sistem `a52d975`, geri-al `78fc45f`).
+
+### Görev 3 özeti
+- Step 1 S3a, S1, S3b, S8 → Step 2 erişim matrisi (beklenmeyen izin yok; `.ssh` anahtarı için dur kuralı, mimar "sürdür") → Step 3 `fos-ajan` ile `claude -p` (4,3 sn) → Step 4 S8 altında Flutter çalışmadı (B2), S9 ile `C:\FOS-F02`'de geçti → Step 5 öldürme geçti → Step 6 gitdir ayrımı; bağlantı ile vekil saldırısı (B4) → Step 8 `deny` geçti → Step 7.2 dış ağ (DNS hizmeti ve ICMP açık) → Step 7.1 hesap eşlemesi doğru; güvenlik duvarı yerel trafiğe uygulanmıyor → Step 9 kapanış.
+- Ek bulgu B5 (mimar notu, yorum 7195199319): `fos-ajan`'ın `C:\FOS-F02`'nin kendisi üzerindeki `Modify` hakkı `DELETE`'i içeriyor ve sistem diskinin kökü `Authenticated Users`'a klasör oluşturma veriyor; ajan kökü yeniden adlandırabilir. F0-2b: köke `DELETE`'siz hak, alt öğelere `InheritOnly` `Modify`. Step 9'da `-Denetim` S9 satırı "VAR" yazdı.
+- Ek bulgu B6 (mimar notu, yorum 7196105755): S4f gibi program yoluna bağlı gelen kural hesaba bağlı değildir; kural durduğu sürece `fos-ajan` da aynı programla dinleyebilirdi. F0-2b: gelen kuralları `-LocalUser` ile hesaba bağlama denenir.
+- Betik notu: `f02-geri-al.ps1`'in başlığındaki `-Bolum S6,S4c` örneği `powershell -File` ile çalışmaz (dizi tek metin olarak geçer); her bölüm ayrı çalıştırıldı. Betik ACCEPT'e bağlı olduğu için değiştirilmedi.
+- İzin denetiminin reddettiği bir adım: F0-1'den kalan, kurucu profilindeki eski bir yola bağlı F0Probe izin kuralını yeniden kullanmak için yeni derlemeyi o yola kopyalama. Reddedildi, yeniden denenmedi; doğru yol S4f oldu.
 
 ### Görev 3 bulguları (F0-2b girdisi; mimar yorum 7195126337)
 - **B1.** Kurucunun kopyaladığı SDK'nın sahibi kurucu olduğu için ajan hesabının git'i "dubious ownership" veriyor. Seçenekler: SDK'yı ajan hesabı kopyalar ya da süreç düzeyinde `safe.directory`.
 - **B2.** Ajan hesabı için üst klasöre konan bir Deny (S8), PowerShell tabanlı araçları (Flutter'ın başlatma betiği, `Push-Location`) bozuyor; .NET ve doğrudan Win32 çağrıları etkilenmiyor. `ProjectsRoot` için kalıcı çözüm Deny değil, ACL düzeltmesi ve ayrı bir çalışma kökü olmalı.
+- **B4.** Ajan, çalışma ağacına ayrıcalıksız koyduğu bir dizin bağlantısıyla köprüyü vekil olarak kullanabilir: kendi okuyamadığı içeriği köprünün `add -A`/`commit` adımıyla depoya sokar; `switch` hedefteki dosyayı siler (Step 6 e).
 - **B3.** Claude masaüstü uygulaması (MSIX) `AppData\Local\FounderOS`'u sanallaştırıyor; uygulamanın içinden ve dışından başlatılan köprü farklı `bridge.db` açar (issue girdi 7'nin olası açıklaması).
 
 ### S9 (sistem paketi, defter satırı mimar tarafından eklendi)
