@@ -1,5 +1,6 @@
 using FounderOs.Bridge.Application;
 using FounderOs.Bridge.Infrastructure;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -22,6 +23,11 @@ public sealed class BridgeFactory : WebApplicationFactory<Program>
 
     public Dictionary<string, string?> Settings { get; }
 
+    /// <summary>Verilirse her isteğin bağlantı adresi olarak yazılır (TestServer varsayılanı null).</summary>
+    public System.Net.IPAddress? RemoteIp { get; set; }
+
+    public System.Net.IPAddress? LocalIp { get; set; }
+
     public BridgeFactory()
     {
         // Test süreci kendini Job Object'e almaz; gerçek git istemcisine açık bir job verilir.
@@ -34,6 +40,7 @@ public sealed class BridgeFactory : WebApplicationFactory<Program>
             ["Bridge:RolesDir"] = Path.Combine(AppContext.BaseDirectory, "roles"),
             ["Bridge:TemplatesDir"] = Path.Combine(AppContext.BaseDirectory, "templates", "proje"),
             ["Bridge:TempDir"] = Path.Combine(_dir, "tmp"),
+            ["Bridge:AllowLocalDecisions"] = "true",
         };
     }
 
@@ -42,7 +49,28 @@ public sealed class BridgeFactory : WebApplicationFactory<Program>
         builder.ConfigureAppConfiguration(c => c.AddInMemoryCollection(Settings));
         builder.ConfigureTestServices(s => s.AddSingleton<IAgentRunner>(Runner)
             .AddSingleton<ICommandRunner>(Commands)
+            .AddSingleton<IStartupFilter>(new ConnectionAddressFilter(this))
             .AddSingleton<IGitClient>(new GitCliClient(TestJobs.Shared)));
+    }
+
+    private sealed class ConnectionAddressFilter(BridgeFactory factory) : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, nextMiddleware) =>
+            {
+                if (factory.RemoteIp is not null)
+                {
+                    context.Connection.RemoteIpAddress = factory.RemoteIp;
+                }
+                if (factory.LocalIp is not null)
+                {
+                    context.Connection.LocalIpAddress = factory.LocalIp;
+                }
+                return nextMiddleware();
+            });
+            next(app);
+        };
     }
 
     public HttpClient CreateAuthorizedClient()

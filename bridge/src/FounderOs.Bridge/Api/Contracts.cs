@@ -121,6 +121,7 @@ public static class ApiMessages
     public const string ActiveLimitRule = "activeProjects";
     public const string OverrideReasonTooLong = "Gerekçe en çok 500 karakter olabilir.";
     public const string WrongPairingCode = "Kod yanlış ya da süresi dolmuş.";
+    public const string LocalDecisionRejected = "Karar bu bilgisayardan verilemez; telefondan ver.";
     public const string EmptyBody = "İstek gövdesi boş olamaz.";
     public const string InvalidProject = "Proje kimliği geçersiz.";
     public const string EmptyName = "Proje adı boş olamaz.";

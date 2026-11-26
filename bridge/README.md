@@ -22,6 +22,7 @@ Windows bilgisayarda çalışan küçük bir .NET servisi. Bir fikirden proje a�
 | `Bridge__Models__<ajan>` | hayır | `arastirmaci`: `sonnet`, `sef`: `sonnet`, `mimar`: `opus`, `gelistirici`: `sonnet`, `inceleyici`: `opus` | Ajanın koşusuna `--model` ile verilen takma ad (`sonnet`, `opus`, `haiku`, `fable` ya da tam model adı), ör. `Bridge__Models__mimar=sonnet`. Tanımsız ajan için `--model` yazılmaz (abonelik varsayılanı). Geçersiz değer servisi açtırmaz. |
 | `Bridge__EscalationModel` | hayır | `opus` | İkinci inceleme düzeltmesinde geliştiricinin kullandığı model. |
 | `Bridge__TemplatesDir` | hayır | repo içindeki `bridge/templates/proje` | Yeni proje klasörünün şablonu. |
+| `Bridge__AllowLocalDecisions` | hayır | `false` | Kapalıyken (varsayılan) kapıdaki karar isteği (`POST /api/jobs/{id}/decision`) bu bilgisayardan gelirse (uzak adres loopback ya da köprünün kendi adresiyle aynıysa; adres bilinmiyorsa da) `403` döner; karar telefondan verilir. `true` yalnız testler ve elle hata ayıklama içindir; bir üretim güvenlik kapısı değildir. Bu bir kimlik doğrulaması değildir: aynı kullanıcı veritabanını doğrudan değiştirebilir, N1 açık kalır; katman yalnız aynı makinedeki ajan kodunun en kısa yolunu (yerel HTTP isteği) kapatır. Köprü `X-Forwarded-For` ve benzeri başlıkları okumaz. Gerçek çözüm F0-2 (ayrı kullanıcı) ve F0-4 (imzalı, işleme bağlı onay). |
 
 Belirteci bir kez üretip kullanıcı ortamına yazmak (değeri ekrana basmadan):
 
