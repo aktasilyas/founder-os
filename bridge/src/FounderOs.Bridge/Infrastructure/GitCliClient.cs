@@ -9,7 +9,12 @@ namespace FounderOs.Bridge.Infrastructure;
 /// Makinedeki `git` ile <see cref="IGitClient"/>. Kabuk yok (`ArgumentList`), çıktı UTF-8, `core.quotepath=false`.
 /// Satır sonları dönüştürülmez (`core.autocrlf=false`): dosya diskte nasılsa depoya öyle girer, `IsCleanAsync` ve fark
 /// makinenin genel `autocrlf` ayarından etkilenmez. Düzenleyici, sayfalayıcı ve parola istemi açılmaz. Depo hook'ları
-/// (`core.hooksPath`) ve kimlik bilgisi yardımcısı (`credential.helper`) kapalıdır. Her `git` süreci bir Job Object'e eklenir;
+/// (`core.hooksPath`) ve kimlik bilgisi yardımcısı (`credential.helper`) kapalıdır. Depo kaynaklı üç çalıştırma yolu da
+/// kapalıdır: `core.fsmonitor` betiği ve yerleşik daemon (`core.fsmonitor=false`), commit sonrası ayrılmış arka plan bakımı
+/// (`maintenance.auto=false`) ve içerik farkında `textconv` (`--no-textconv`). Sınır: bunlar yolları daraltır, kapatmaz.
+/// Ajan aynı kullanıcıyla `.git/config` ve `.git/info/attributes` yazabildiği sürece depo ayarındaki süzgeç
+/// (`filter.*.clean`/`smudge`) ve birleştirme sürücüsü (`merge.*.driver`) köprünün işlemlerinde çalışır; gerçek çözüm
+/// gitdir'in ajanın yazamayacağı yerde durmasıdır (F0-2b). Her `git` süreci bir Job Object'e eklenir;
 /// eklenemezse süreç durdurulur ve <see cref="ProcessContainmentException"/> atılır. Köprü proje klasöründe dosya silmez
 /// (yok sayılan dosyaları temizleme yoktur); commit ve birleştirme aşamalanan yolları <see cref="ProtectedPaths"/> ile denetler.
 /// </summary>
@@ -34,6 +39,8 @@ public sealed class GitCliClient : IGitClient, IDisposable
         "-c", "i18n.logOutputEncoding=utf-8",
         "-c", "core.hooksPath=" + (OperatingSystem.IsWindows() ? "NUL" : "/dev/null"),
         "-c", "credential.helper=",
+        "-c", "core.fsmonitor=false",
+        "-c", "maintenance.auto=false",
     ];
 
     private readonly IReadOnlyDictionary<string, string>? _environment;
@@ -107,7 +114,7 @@ public sealed class GitCliClient : IGitClient, IDisposable
         {
             return (await RunAsync(dir, ["ls-files", "--cached", "-z"], ct)).Length == 0;
         }
-        var (exit, _, stderr) = await ExecAsync(dir, ["diff", "--cached", "--quiet", "--no-ext-diff"], ct);
+        var (exit, _, stderr) = await ExecAsync(dir, ["diff", "--cached", "--quiet", "--no-ext-diff", "--no-textconv"], ct);
         return exit switch
         {
             0 => true,
@@ -172,7 +179,7 @@ public sealed class GitCliClient : IGitClient, IDisposable
         RunAsync(dir, ["switch", "-q", RefArg(name)], ct);
 
     public Task<string> DiffAsync(string dir, string baseRef, string headRef, string? excludePath, CancellationToken ct) =>
-        RunAsync(dir, ["diff", "--no-color", "--no-ext-diff", $"{RefArg(baseRef)}...{RefArg(headRef)}", .. PathFilter(excludePath)], ct);
+        RunAsync(dir, ["diff", "--no-color", "--no-ext-diff", "--no-textconv", $"{RefArg(baseRef)}...{RefArg(headRef)}", .. PathFilter(excludePath)], ct);
 
     public async Task<IReadOnlyList<string>> ChangedFilesAsync(string dir, string baseRef, string headRef, string? excludePath, CancellationToken ct)
     {

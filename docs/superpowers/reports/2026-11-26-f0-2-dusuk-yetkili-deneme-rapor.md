@@ -3,11 +3,11 @@
 Plan: `docs/superpowers/plans/2026-11-26-f0-2-dusuk-yetkili-deneme.md` (r2). Issue #7. Dal: `is/7-f0-2-deneme`. Bulgular: `bridge/spike/F0-2.md`.
 
 ## Durum
-Sürüyor — Görev 1 bitti. Görev 2 sırada (kurucu gerekmez).
+Sürüyor — Görev 1 ve 2 bitti. Sistem paketi mimarın Z1–Z5 düzeltmelerinde (issue #7 yorum 7193678411); Görev 3 sistem paketi ACCEPT ve kurucuyu bekliyor.
 
 ## Kaldığı yer
-- Son biten görev: Görev 1 (commit `docs(bridge): f0-2 spike inventory and system package`; SHA issue #7'deki "Görev 1 bitti" yorumunda).
-- Sıradaki görev: Görev 2 (`GitCliClient` ek kapatmaları).
+- Son biten görev: Görev 2 (commit `fix(bridge): close fsmonitor, textconv and background gc paths`; SHA issue #7'deki "Görev 2 bitti" yorumunda). Görev 1: `d20535d`.
+- Sıradaki iş: mimarın sistem paketi incelemesindeki Z1–Z5 (Görev 1 Step 5 döngüsü), sonra Görev 3.
 - Yarım kalan iş: yok.
 - Görev 3 başlamadan önce gerekenler: mimarın issue #7'de `[Mimar] sistem paketi ACCEPT` yorumu (sistem paketi ve tünel kodu), "Mimara sorular" 1'in yanıtı, kurucunun bu oturumda "başındayım, başla" demesi.
 
@@ -31,6 +31,11 @@ Sürüyor — Görev 1 bitti. Görev 2 sırada (kurucu gerekmez).
 - Step 5 (sistem paketi): `f02-sistem.ps1` (bölümler `S3a S1 S3b S4a–S4e S5a S5b S6 S7`) ve `f02-geri-al.ps1` (`-Dene`, `-Bolum`, `-Denetim`). Ayrıştırıcı: iki dosyada 0 hata. Çalıştırılmadı. Denetçinin T2 ek ölçütlerinin karşılığı `F0-2.md` Step 5 tablosunda.
 - İlk `proxy` sürümünde bir hata bulundu ve düzeltildi: IPv4 adresine `ScopeId` atanması `SocketException` atıyor, bağlantı yanıtsız kapanıyordu. Düzeltme: yalnız IPv6 adresler kapsamsız kopyalanır; beklenmeyen her hata günlüğe yazılır ve istemci `403` alır (fail-closed).
 - Arkada süreç: matristen ve tünel denemelerinden sonra `git.exe` ve `F0Probe` süreci yok; `fsmonitor--daemon` üç depoda "is not watching".
+
+### Görev 2
+- `Infrastructure/GitCliClient.cs`: `FixedConfig` sonuna `-c core.fsmonitor=false` ve `-c maintenance.auto=false`; `DiffAsync` ve `diff --cached --quiet --no-ext-diff` çağrısına `--no-textconv`. `gc.auto=0` eklenmedi ("Plandan sapmalar" 1). `ChangedFilesAsync` (`--name-only`) değişmedi: ad listesi `textconv` çalıştırmaz (matriste `dr` yalnız içerik farkında tetiklendi) ve plan onu saymıyor. Sınıf yorumu sınırı söyler: süzgeç ve birleştirme sürücüsü açık, gerçek çözüm gitdir ayrımı (F0-2b).
+- Testler (`GitCliClientTests`, gerçek git, geçici depo, kanarya): (a) `Repo_fsmonitor_hook_does_not_run_for_bridge_operations`: `IsCleanAsync` ve `CommitAllAsync` sonrası kanarya yok; denetim olarak köprü dışı `git status` kanaryayı oluşturur. (b) `Fsmonitor_and_background_maintenance_are_fixed_off`: depo ayarında `core.fsmonitor=true` ve `maintenance.auto=true` iken iç koşucuyla `alias.cfg` çıktısı `false`, `false`. (c) `Repo_textconv_does_not_run_for_bridge_diffs`: `DiffAsync` sonrası kanarya yok; köprü dışı `git diff` kanaryayı oluşturur. (d) `Repo_filter_driver_still_runs_documented_limit`: `CommitAllAsync` sonrası kanarya **var**.
+- Kırmızı: a, b, c başarısız (kanarya köprü işleminde oluştu; b'de çıktı `false`, `false` değil); d geçti. Yeşil: `dotnet format --verify-no-changes` temiz, `dotnet build -warnaserror` 0 uyarı, `dotnet test` 822/822. Test silinmedi.
 
 ## Plandan sapmalar
 1. **`gc.auto=0` Görev 2'ye girmeyecek.** Plan "yalnız Görev 1 Step 3'te etkisi gösterilenler eklenir; gösterilmeyen eklenmez ve rapora yazılır" diyor. Ayrı denemede `-c gc.auto=0` arka plan paketlemesini durdurmadı (gevşek 1500 → 0, 2 pack), `-c maintenance.auto=false` durdurdu (gevşek 1503, pack 0). Bu yüzden Görev 2 Step 1 test b'nin beklediği çıktı `false`, `0`, `false` değil, yalnız `core.fsmonitor` ve `maintenance.auto` için `false`, `false` olacak.
