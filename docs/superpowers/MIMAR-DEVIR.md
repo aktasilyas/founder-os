@@ -1,22 +1,37 @@
 # Mimar devir notu
 
-Yeni bir mimar oturumu (sohbet tarafındaki Claude) buradan başlar. En üstteki "Geçerli durum" bloğu her devirde **yeniden yazılır** (en çok 40 satır); eski durum bölümleri git geçmişindedir (son uzun sürüm: commit `728b6d5`). Açık PR ve dallardaki daha yeni sürüme de bak.
+Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstteki "Geçerli durum" bloğu her devirde **yeniden yazılır** (en çok 40 satır); eski durum bölümleri git geçmişindedir (son uzun sürüm: commit `728b6d5`). Açık PR ve dallardaki daha yeni sürüme de bak.
 
 ## Geçerli durum
 
-- **Sürüm:** 26 Kasım 2026, 15:10 (UTC+3). Yazan: mimar (Chat oturumu; geçiş öncesi son devir).
-- **main:** `2b8a43c`. F0-1 birleşti (PR #4, squash `9c1ec11`). Güvenlik temeli 1/6.
-- **Açık PR ve dallar:** CTO geçiş PR'ı (bu dosya, `fos-cto` becerisi, alt ajan tanımları, K-017…K-019); PR #9 bu PR'ın içindedir. `k6/deneme-2026-11-26` K6 denemesini tutar (birleştirilmez).
-- **Geçiş (K-019):** CTO rolü Chat'ten Code'a taşınıyor. Tasarım ve kabul denemesi: `specs/2026-11-26-cto-code-gecis-design.md`; kayıt ve deneme sonuçları geçiş issue'sunda. Yeni CTO'nun ilk işi oradaki D1…D8 denemesidir.
-- **Etkin iş:** uygulama yok; Code'da açık uygulayıcı oturumu olmamalı.
-- **Sıradaki (yol haritası):** F0-2 düşük yetkili yürütme. Deneme planı **yazılmadı** (Chat oturumunda iki kez denendi, kurucunun açık "yaz" sözü olmadığı için oturumun izin denetimi durdurdu). Girdiler issue #7'de. CTO, kurucunun sözüyle planı yazar, PR açar, denetçiye inceletir; uygulaması kurucunun bilgisayar başında 60-90 dakikasını ister (yönetici işlemleri).
-- **Çalışma modeli (K-017, K-018):** gündüz kurucu tetikler ("GitHub'a bak"); gece bulut zamanlanmış görevi çalışır (23:47–07:47 UTC+3, saatte bir; yalnız okuma, yorum, `ROADMAP.md` ve bu blok için PR). Sıradaki adıma geçerken sorulmaz.
-- **Bekleyen inceleme:** geçiş tasarımı (denetçi). KOORD-1 (issue #6): gece görevinin ilk çalışmasının yazma kanıtı ve bir günlük sıfır manuel taşıma ölçümü bekleniyor.
-- **Geçerli yetkiler:** `YETKILER.md` Y-005, Y-006. Uygulayıcıyı kurucu başlatır (tasarım 6. bölüm, seçenek A).
-- **Bekleyen kurucu kararları:** geçiş PR'ının merge'i ve geçişin kabulü; uygulayıcıyı başlatma seçeneği (A/B); yerel `deny` kuralları; K5 kabulü ve A44 ("Alışveriş Listesi" kapıda).
-- **Açık riskler:** N1 açık (F0-2 ve F0-4 kapatır). Gözetimsiz yürütme kapalı. `main` korumasız. Köprü 26 Kasım'da bir terminal sekmesinde açık bırakılmıştı; kurucu yokken çalışmamalı.
-- **Chat oturumundan dersler:** aynı klasörde iki Code oturumu dalı karıştırdı (çözüm: worktree kuralı); bulut oturumunun izin denetimi kurucunun açık sözü olmayan depo yazımını ve birleştirmeyi reddetti (kurucu "ben yap demeden depoya yazma" ister; sıradaki adımı tek satırla söyle); uygulayıcının "doğruladım" cümlesine dayanıp kodu okumadan kabul vermek hataydı (denetçi yakaladı); kontroller yalnız bilinen numaralara bakınca PR #5 2,5 saat görülmedi (çözüm: hep tam liste).
-- **Yeni oturumun ilk görevi:** `/fos-cto`; sonra geçiş denemesi D1…D8.
+- **Sürüm:** 26 Kasım 2026, ~15:50 (UTC+3). Yazan: CTO (ilk Code oturumu).
+- **origin/main:** `2b8a43c`. F0-1 birleşti (PR #4, squash `9c1ec11`). Güvenlik temeli 1/6.
+- **Açık PR ve dallar:**
+  - Bu PR (#11, geçiş, r2). PR #9'un iki commit'ini de içerir; #11 merge commit ile birleşirse #9 kendiliğinden kapanır.
+  - PR #12 `docs/2026-11-26-f0-2-deneme-plani` (F0-2 deneme planı, r2).
+  - `k6/deneme-2026-11-26` (K6 denemesi; birleştirilmez).
+  - Yerel ve push edilmemiş: eski `f0-1/kopru-sertlestirme` dalında `2940a6f` merge commit'i. Zararsız; dal zaten birleşti.
+- **Çalışma kopyası:** ana kopya `main`'de ve temiz. CTO belge işlerini `.claude/worktrees/` altındaki worktree'lerde yapar (`f0-2-plan`, `cto-gecis`). Çalışan köprü, deneme ya da test süreci yok. Yerel WIP yok.
+- **Geçiş (K-019, issue #10):** D1, D2, D3 (Opus) ve D6 (yalnız listeleme) kaydedildi. D4, D5, D7 ve D8 bu PR birleştikten sonra yeni oturumda yapılacak. Denetçinin T1'i PARTIAL_ACCEPT; düzeltmeler r2'de, T2 istendi.
+- **Etkin iş:** uygulama yok. F0-2 deneme planı denetçide (T2, PR #12). Onay ve yetki gelirse kurucu `/fos-is 7` ile başlatır; Görev 3–5 için kurucunun 60–90 dakikası gerekir.
+- **Çalışma modeli (K-017, K-018):**
+  - Gündüz kurucu "GitHub'a bak" der.
+  - Gece bulut zamanlanmış görevi çalışır (23:47–07:47 UTC+3, saatte bir; yalnız okuma, yorum, `ROADMAP.md` ve bu blok için PR).
+  - Sıradaki adıma geçerken sorulmaz. Kurucu 26 Kasım'da şunu ekledi: "her şeyi bana sorma". Y-005 içindeki işler sorulmadan yapılır; kurucuya yalnız K-013 konuları gider.
+- **Bekleyen inceleme:** PR #11 `GECIS-1/T2`; PR #12 `F0-2/T2`; KOORD-1 (issue #6) için gece görevinin ilk yazma kanıtı ve 27 Kasım'ın sıfır taşıma ölçümü.
+- **Geçerli yetkiler:** `YETKILER.md` Y-005 ve Y-006. Uygulayıcıyı kurucu başlatır (Seçenek A). B yoktur.
+- **Bekleyen kurucu kararları:**
+  - PR #11'in merge'i (merge commit; T2 ACCEPT'ten sonra).
+  - F0-2 planının onayı ve uygulama yetkisi (T2'den sonra).
+  - Yerel `deny` kuralları.
+  - K5 kabulü ve A44.
+- **Açık riskler:** N1 açık (F0-2 ve F0-4 kapatır). Gözetimsiz yürütme kapalı. `main` korumasız. Bir beceri `main`'de olmadan da okutulabilir; `fos-cto` artık bu durumda salt okunur kalır.
+- **Dersler:**
+  - Aynı klasörde iki Code oturumu dalı karıştırdı. Çözüm: worktree kuralı.
+  - Uygulayıcının "doğruladım" cümlesine dayanıp kodu okumadan kabul vermek hataydı.
+  - Kontroller yalnız bilinen numaralara bakınca PR #5 2,5 saat görülmedi. Çözüm: her seferinde tam liste.
+  - İlk Code CTO oturumu becerinin dal sürümüyle başladı. Çözüm: başlangıç `origin/main`'e bağlı.
+- **Yeni oturumun ilk görevi:** `/fos-cto`; sonra denetçi yanıtları (PR #11, #12), ardından PR #11 birleştiyse D4, D5, D7 ve D8.
 
 ## Rol
 

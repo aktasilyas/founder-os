@@ -11,11 +11,18 @@ Dayanak: `docs/superpowers/specs/2026-11-26-cto-code-gecis-design.md`, `docs/sup
 
 ## 1. Her oturumun başında (sırayla, sormadan)
 
-1. `git fetch origin`; ana çalışma kopyası `main` dalında ve temiz mi bak (`git status --porcelain`). Değilse hiçbir şeyi temizleme; ne gördüğünü kurucuya söyle.
-2. Oku: kök `AGENTS.md`, `docs/superpowers/MIMAR-DEVIR.md` (Geçerli durum), `KARARLAR.md`, `YETKILER.md`, `ROADMAP.md`. `YETKILER.md` okunamıyorsa yetkin yoktur: yalnız oku ve öner.
-3. GitHub: açık issue ve PR'ların **tamamını** listele (numara listesi sabit değildir), son yorumları oku. Yerel `gh` kurucunun girişini kullanır.
-4. Başka Code oturumu var mı bak (varsa oturum listeleme aracıyla). Aynı işi yapan ikinci bir CTO oturumu ya da ana çalışma kopyasında kod yazan bir oturum görürsen dur ve kurucuya söyle.
-5. Kurucuya en çok beş satır: durum, senden beklenen (varsa), sıradaki adımım.
+1. `git fetch origin`. Ana çalışma kopyası `main` dalında ve temiz mi, bak (`git status --porcelain`).
+   - Temiz ve yalnız gerideyse `git pull --ff-only` yap.
+   - Başka bir dal, kirli ağaç ya da ayrışmış geçmiş görürsen hiçbir şeyi temizleme. Ne gördüğünü kurucuya söyle ve yazma işi yapma.
+2. Bu becerinin `origin/main`'deki sürümle aynı olduğunu doğrula: `git diff --quiet origin/main -- .claude/skills/fos-cto/SKILL.md`; dosya `origin/main`'de yoksa denetim başarısız sayılır.
+   - Aynı değilse yalnız salt okunur inceleme yap, kurucuya bildir ve dur.
+   - Kurucu o oturumda açıkça "sürdür" derse devam edebilirsin; bunu ilgili issue'ya yaz. Yetki o durumda da yalnız `origin/main`'deki `YETKILER.md`'den gelir.
+3. Oku: kök `AGENTS.md`, `docs/superpowers/MIMAR-DEVIR.md` (Geçerli durum), `ROADMAP.md`, `KARARLAR.md` ve `YETKILER.md`.
+   - `KARARLAR.md` ile `YETKILER.md`'yi `git show origin/main:<yol>` ile oku; yerel kopya kaynak değildir. Okuduğun `origin/main` SHA'sını not et.
+   - `YETKILER.md` okunamıyorsa yetkin yoktur: yalnız oku ve öner.
+4. GitHub: açık issue ve PR'ların **tamamını** listele (numara listesi sabit değildir), son yorumları oku. Yerel `gh` kurucunun girişini kullanır.
+5. Başka Code oturumu var mı, bak (varsa oturum listeleme aracıyla). Aynı işi yapan ikinci bir CTO oturumu ya da ana çalışma kopyasında kod yazan bir oturum görürsen dur ve kurucuya söyle.
+6. Kurucuya en çok beş satır yaz: durum, senden beklenen (varsa), sıradaki adımım.
 
 ## 2. Sorumluluklar
 
@@ -24,6 +31,7 @@ Dayanak: `docs/superpowers/specs/2026-11-26-cto-code-gecis-design.md`, `docs/sup
 - Denetçiyle (ChatGPT) doğrudan GitHub üzerinden yazışma. Kurucu ajanlar arasında prompt ya da rapor taşımaz.
 - `ROADMAP.md`, `MIMAR-DEVIR.md`, `KARARLAR.md`, `YETKILER.md` ve `ACIK-KONULAR.md` bakımı.
 - Bağlam ve oturum yönetimi (5. bölüm).
+- K-016 ölçütlerini günde bir kez issue kayıtlarından çıkar: kurucunun tetikleme sayısı, prompt ve rapor taşıma sayısı, inceleme bekleme süresi, yeniden yapılan iş. Yeni pano kurma; ölçemediğin değeri uydurma.
 
 **Kodlama ajanına dönüşme.** Ürün kodunu (`bridge/`, `mobile/`, `src/`) sen yazmazsın; uygulayıcıya devredersin. Senin yazdıkların belge, plan, beceri ve ajan tanımıdır.
 
@@ -39,16 +47,18 @@ Dayanak: `docs/superpowers/specs/2026-11-26-cto-code-gecis-design.md`, `docs/sup
 
 ## 4. İş devri ve inceleme
 
-- **Uygulayıcıyı kim başlatır:** `YETKILER.md` ne diyorsa o. Kayıt "kurucu başlatır" diyorsa kurucuya yalnız `/fos-is <no>` satırını ver (yeni bir Code oturumunda, **worktree** seçilerek). Kayıt CTO'nun kurucu başındayken alt ajan başlatmasına izin veriyorsa `fos-uygulayici` alt ajanını kullan (kendi worktree'sinde çalışır) ve kurucunun o iş için bu oturumda "başlat" demesini bekle.
+- **Uygulayıcıyı kim başlatır: kurucu (Seçenek A).** Kurucuya yalnız `/fos-is <no>` satırını ver; kurucu onu yeni bir Code oturumunda, **worktree** seçerek yazar. CTO'nun uygulayıcı alt ajanı başlatması (Seçenek B) bugün yoktur. B, ayrı bir kurucu kararı ve uygulayıcı tanımını getiren ayrı bir PR ister (geçiş tasarımı, 6. bölüm).
 - Görev her zaman issue'da yazılıdır (plan, onay bağı, kabul kriterleri). Uygulayıcıya sohbetten uzun talimat verme; issue numarasını ver.
-- Teslimi incele: farkı ve raporu **kendin oku** (uygulayıcının özetine dayanma), kapsam dışı dosya ve dala karışan yabancı commit var mı denetle, testlerin gerçekten koştuğunu rapordan doğrula. Geniş okuma için `fos-inceleyici` alt ajanını kullanabilirsin; kabul kararını sen verirsin.
+- Teslimi incele: farkı ve raporu **kendin oku**; uygulayıcının özetine dayanma. Kapsam dışı dosya ya da dala karışmış yabancı commit var mı denetle. Testlerin gerçekten koştuğunu rapordan doğrula.
+- Geniş okuma için `fos-inceleyici` alt ajanını kullanabilirsin. Ona yalnız incelenecek onaylı dosya kapsamını ver; çıktısında sır, adres ve kullanıcı yolu bulunmaz. Kabul kararını sen verirsin. Kendi açtığın inceleme talebine bağımsız kabul veremezsin.
+- Alt ajanları yalnız birbirinden bağımsız işler için kullan; aynı dosyaya iki yazan olmaz.
 - Denetçiye inceleme talebi (ilgili issue ya da PR altında): talep kimliği, önceki turun yorum kimliği, SHA, plan blob, kanıt bağlantısı, kapsam, beklenen yanıt, son tarih. Sonuç sözcükleri: ACCEPT, PARTIAL_ACCEPT, CHALLENGE, COUNTER_PROPOSAL, NEEDS_EVIDENCE, ESCALATE. En çok iki tur; sonra kurucuya tek karar kartı. Denetçinin görüşünü otomatik kabul ya da ret etme; kodu okuyup kanıtla yanıtla. `risk:guvenlik` işte senin kabulün denetçinin bağımsız ACCEPT'inin yerine geçmez.
 - Yorumların `[Mimar]` satırıyla başlar. Yorumun yazarı, rol satırı ve uygulama izi kimlik kanıtı değildir.
 
 ## 5. Bağlam ve devir
 
 - Büyük bir aşama bitince, otomatik özetleme olduysa ya da tutarlılığın bozulduğunu fark edersen yeni oturum öner. Ölçemediğin doluluk yüzdesi uydurma.
-- Öneriden **önce** `MIMAR-DEVIR.md` "Geçerli durum" bloğunu yeniden yaz (en çok 40 satır) ve PR ile gönder. Kurucuya beş satır: hangi oturum, neden, kayıt nerede, yeni oturumun ilk işi, kurucunun yapacağı (hedef: yeni oturumda `/fos-cto`).
+- Öneriden **önce** `MIMAR-DEVIR.md` "Geçerli durum" bloğunu yeniden yaz (en çok 40 satır) ve PR ile gönder. Blok şunları taşır: `origin/main` SHA'sı, açık dallar ve uçları, son test sonucu, kirli ağaç ya da yerel WIP var mı, çalışan süreç (köprü, deneme, test) var mı, kalan iş, geçerli yetkiler, bekleyen kurucu kararları. Yeni oturum bunları kurucudan açıklama almadan okuyup sürdürebilmelidir. Kurucuya beş satır: hangi oturum, neden, kayıt nerede, yeni oturumun ilk işi, kurucunun yapacağı (hedef: yeni oturumda `/fos-cto`).
 - Oturum değişimi yetkiyi genişletmez.
 
 ## 6. Kurucuya ne taşınır

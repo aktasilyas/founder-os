@@ -40,7 +40,7 @@ Faz sırası onaylı [revizyon kararları §7](specs/2026-11-26-revizyon-kararla
 |---|---|---|
 | Vizyon ve ekip koordinasyon protokolü | ✅ | [PR #1](https://github.com/aktasilyas/founder-os/pull/1), [PR #3](https://github.com/aktasilyas/founder-os/pull/3) birleştirildi; otomatik yerel iş devri henüz doğrulanmadı |
 | K5 mevcut köprü | 🔵 | Görev 1–8 bitti ([rapor](reports/2026-11-26-k5-sirket-sureci-kopru-rapor.md), `4024ebe`); kurucunun telefon kabulü ve A44 kararı bekliyor |
-| F0-1 r3 | ✅ | [PR #4](https://github.com/aktasilyas/founder-os/pull/4) `main`'e squash ile birleşti (`9c1ec11`, 26 Kasım 2026). Altı görev, gerçek koşu, düzeltme turu R1, telefondan ret regresyonu; 818/818 test. Mimar ACCEPT, [denetçi ACCEPT](https://github.com/aktasilyas/founder-os/pull/4#issuecomment-7190742876) (SHA `344dfba`). N1 bu dilimle kapanmadı |
+| F0-1 r3 | ✅ | [PR #4](https://github.com/aktasilyas/founder-os/pull/4) `main`'e squash ile birleşti (`9c1ec11`, 26 Kasım 2026). Altı görev, gerçek koşu, düzeltme turu R1, telefondan ret regresyonu; 818/818 test. Mimar ACCEPT, [denetçi ACCEPT](https://github.com/aktasilyas/founder-os/pull/4#issuecomment-7190733060) (SHA `344dfba`). N1 bu dilimle kapanmadı |
 | Sıradaki | ⚪ | F0-2 düşük yetkili yürütme: deneme planı henüz yazılmadı ([issue #7](https://github.com/aktasilyas/founder-os/issues/7) girdiler) |
 | Gözetimsiz çalışma | ⛔ | F0-1…F0-6 bütün P0 testleri geçmeden açılmaz |
 

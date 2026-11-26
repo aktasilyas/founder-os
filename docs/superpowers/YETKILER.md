@@ -11,7 +11,7 @@ Kurucunun verdiği operasyonel yetkiler. Bu dosyayı mimar tutar; ajan kendi yet
 
 ## Verilmemiş (kurucu onayı şart)
 
-Birleştirme (her PR), `durum:bitti`, gözetimsiz ajan yürütme (yerel köprü ve Code dahil), uygulayıcının otomatik tetiklenmesi, CTO'nun uygulayıcı alt ajan başlatması (geçiş denemesindeki zararsız D5 adımı dışında; kalıcı kullanım ayrı karar), yerel zamanlanmış görev, kullanım kredisi açma, otomatik merge, production yayını, ücretli API, harcama, güvenlik kapısını ya da `risk:guvenlik` etiketini kaldırma, Claude Code ayar dosyası (A3), Dispatch, bulutta uygulayıcı tetikleme, mimarın depoda ürün kodu yazması.
+Birleştirme (her PR), `durum:bitti`, gözetimsiz ajan yürütme (yerel köprü ve Code dahil), uygulayıcının otomatik tetiklenmesi, CTO'nun uygulayıcı alt ajan başlatması (Seçenek B; ayrı kurucu kararı ve ayrı PR ister. Geçiş denemesinin D5 adımı yalnız `Read` ve `Glob` taşıyan `fos-worktree-deneme` ile ve kurucunun o oturumdaki onayıyla yapılır; B için yetki doğurmaz. Yürütmeyi etkileyen bir belgenin birleşmesi tek başına uygulama izni değildir), yerel zamanlanmış görev, kullanım kredisi açma, otomatik merge, production yayını, ücretli API, harcama, güvenlik kapısını ya da `risk:guvenlik` etiketini kaldırma, Claude Code ayar dosyası (A3), Dispatch, bulutta uygulayıcı tetikleme, mimarın depoda ürün kodu yazması.
 
 ## Biten
 
