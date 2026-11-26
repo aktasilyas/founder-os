@@ -36,6 +36,8 @@ Bölümler (değişiklik defteri, F0-2.md):
   S4a  FOS-F02-ajan-yerel-engel: fos-ajan'ın -Port'a giden TCP'si engel                              (defter S4)
   S4b  FOS-F02-ajan-dis-engel: fos-ajan'ın loopback dışı bütün giden trafiği engel                    (defter S4)
   S4c  FOS-F02-health-in: arac\F0Probe.exe, -Port, uzak 100.64.0.0/10, gelen izin                     (defter S4)
+  S4f  FOS-F02-addr-in: arac\F0Probe.exe, -Port (5091), uzak 100.64.0.0/10, gelen izin. Ömrü yalnız Görev 3 Step 7.1:
+       Step 7.1 bitince, Step 7.2'den önce f02-geri-al.ps1 -Bolum S4f ile kaldırılır                 (defter S4)
   S4d  FOS-F02-wsl-dis-engel: WSL sanal makinesinin -GecitAdres dışı giden trafiği engel (Hyper-V)    (defter S4)
   S4e  FOS-F02-wsl-tunel-izin: WSL'den -GecitAdres:-Port TCP izin (Hyper-V)                          (defter S4)
        UYARI (S4d, S4e): bütün WSL dağıtımları tek bir sanal makineyi paylaşır. Bu kurallar kurucunun öteki
@@ -53,7 +55,7 @@ S2 (fos-ajan hesabında Claude girişi) betikle yapılmaz; elle yapılır ve def
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('S3a', 'S1', 'S3b', 'S4a', 'S4b', 'S4c', 'S4d', 'S4e', 'S5a', 'S5b', 'S6', 'S7', 'S8', 'S9')]
+    [ValidateSet('S3a', 'S1', 'S3b', 'S4a', 'S4b', 'S4c', 'S4d', 'S4e', 'S4f', 'S5a', 'S5b', 'S6', 'S7', 'S8', 'S9')]
     [string]$Bolum,
     [ValidateRange(1024, 65535)]
     [int]$Port = 0,
@@ -411,6 +413,17 @@ switch ($Bolum) {
         $program = Join-Path $Arac 'F0Probe.exe'
         if (-not (Test-Path -LiteralPath $program)) { Dur 'arac\F0Probe.exe yok; önce yayımlanır.' }
         New-FosKural $r 'FOS-F02-health-in' @{
+            Direction = 'Inbound'; Action = 'Allow'; Protocol = 'TCP'; LocalPort = $Port; Program = $program; RemoteAddress = '100.64.0.0/10'
+        }
+    }
+
+    'S4f' {
+        if ($Port -eq 0) { Dur '-Port gerekli (F0Probe addr portu, 5091).' }
+        $r = Read-Kayit
+        $program = Join-Path $Arac 'F0Probe.exe'
+        if (-not (Test-Path -LiteralPath $program)) { Dur 'arac\F0Probe.exe yok; önce yayımlanır.' }
+        Write-Host 'Ömür: yalnız Görev 3 Step 7.1. Bitince .\f02-geri-al.ps1 -Bolum S4f ile kaldırılır.' -ForegroundColor Yellow
+        New-FosKural $r 'FOS-F02-addr-in' @{
             Direction = 'Inbound'; Action = 'Allow'; Protocol = 'TCP'; LocalPort = $Port; Program = $program; RemoteAddress = '100.64.0.0/10'
         }
     }

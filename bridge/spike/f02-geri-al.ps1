@@ -25,7 +25,7 @@ Kullanım:
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('S3a', 'S1', 'S3b', 'S4a', 'S4b', 'S4c', 'S4d', 'S4e', 'S5a', 'S5b', 'S6', 'S7', 'S8', 'S9')]
+    [ValidateSet('S3a', 'S1', 'S3b', 'S4a', 'S4b', 'S4c', 'S4d', 'S4e', 'S4f', 'S5a', 'S5b', 'S6', 'S7', 'S8', 'S9')]
     [string[]]$Bolum = @(),
     [switch]$Dene,
     [switch]$Denetim
@@ -40,7 +40,7 @@ $Kayit = Join-Path $Kok 'arac\f02-kayit.json'
 $IsaretDosyasi = Join-Path $Kok '.fos-f02-kimlik'
 $DagitimAdi = 'FOS-F02'
 $GorevAdi = 'FOS-F02-health'
-$KuralAdlari = @('FOS-F02-ajan-yerel-engel', 'FOS-F02-ajan-dis-engel', 'FOS-F02-health-in')
+$KuralAdlari = @('FOS-F02-ajan-yerel-engel', 'FOS-F02-ajan-dis-engel', 'FOS-F02-health-in', 'FOS-F02-addr-in')
 $HvKuralAdlari = @('FOS-F02-wsl-dis-engel', 'FOS-F02-wsl-tunel-izin')
 $SidSystem = 'S-1-5-18'
 $SidAdmins = 'S-1-5-32-544'
