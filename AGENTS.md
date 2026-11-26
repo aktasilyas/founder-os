@@ -62,6 +62,7 @@ Giriş ve hesaplar, ekip, ödeme, bulut barındırma, uygulama içinden LLM API 
 - Açık konular: `docs/superpowers/ACIK-KONULAR.md`
 - Raporlar: `docs/superpowers/reports/`
 - Sıradaki plan: `docs/superpowers/plans/2026-11-26-f0-1-kopru-sertlestirme.md` (F0-1: köprü sertleştirme, r3; yalnız `bridge/`). Issue #2, `durum:onayli`, `risk:guvenlik`; kurucu 26 Kasım 2026'da **gözetimli** uygulamayı onayladı (`docs/superpowers/KARARLAR.md` K-003). İş `/fos-is 2` ile alınır, dal `f0-1/kopru-sertlestirme`, `main`'e doğrudan push yok. Dayanak: `docs/superpowers/reports/2026-11-26-mevcut-durum-ve-guvenlik-dogrulamasi.md` ve `docs/superpowers/specs/2026-11-26-revizyon-kararlari-design.md`. Rapor: `docs/superpowers/reports/2026-11-26-f0-1-kopru-sertlestirme-rapor.md`
+- Yol haritası (kurucu görünümü; bakımı mimarda): `docs/superpowers/ROADMAP.md`
 - Kurucu kararları: `docs/superpowers/KARARLAR.md`. Yetki kayıtları: `docs/superpowers/YETKILER.md` (okunamıyorsa yetki yok sayılır). Bu iki dosyayı yalnız mimar değiştirir
 - İş alma becerisi: `.claude/skills/fos-is/SKILL.md` (Codex için aynısı `.agents/skills/fos-is/SKILL.md`). Issue şablonu: `.github/ISSUE_TEMPLATE/is.md`
 - İş akışı (issue, durum etiketi, dal ve PR, bağımsız inceleme): `docs/superpowers/specs/2026-11-26-ai-ekip-is-akisi-design.md`

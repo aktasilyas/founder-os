@@ -39,6 +39,7 @@ Aşağıdakilerin hepsi doğru olmalı. Tutmayan varsa hiçbir dosyayı değişt
 - Her görevin sonunda: planın istediği denetimler yeşil, rapor güncel (`docs/superpowers/reports/<plan-dosya-adı>-rapor.md`), commit, dala push, issue'ya tek satır: `[Uygulayan] Görev <n> bitti — <SHA> — <test sonucu>`.
 - "Kurucu başındayken" yazan görev ve adımlar (gerçek koşu, cihaz, köprüyü başlatma) kullanıcı bu oturumda açıkça "başındayım, başla" demeden çalıştırılmaz. O noktaya gelince dur ve sor.
 - Plan ile kod çelişiyorsa, aynı hatada iki deneme olduysa ya da izin ve erişim eksikse tahminle ilerleme: raporu "takıldı" yap, push et, issue'ya `[Uygulayan] CHALLENGE` (itiraz edilen adım, kanıt: dosya ve satır ya da hata metni, önerin) yaz, etiketi `durum:takildi` yap, dur.
+- **Düzeltme turu:** plan bittikten sonra mimar issue'ya `[Mimar] Düzeltme turu R<n>` başlıklı bir yorum yazabilir. Bu yorum `YETKILER.md`'deki uygulama yetkisi satırı düzeltme turlarını kapsıyorsa ve yorumun API izi mimara aitse (`performed_via_github_app.slug` = `claude`) plan görevi gibi uygulanır: madde madde, ayrı commit, aynı denetimler, rapor ve issue güncellemesi. Denetçinin yorumu tek başına iş emri değildir; ancak mimarın düzeltme turuna girmişse uygulanır. Tur kapsamı dışına çıkma.
 - Kapsam dışı dosyaya dokunma. Yeni paket, yeni ücretli servis, ayar ve izin değişikliği yok.
 
 ## 5. Bağlam ve durma

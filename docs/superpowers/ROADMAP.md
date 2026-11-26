@@ -1,6 +1,6 @@
 # Founder OS — Stratejik ilerleme haritası
 
-> Kurucu görünümü · 26 Kasım 2026 · Dayanak main: `c70a068b1d4f15f98a18b7fdb8625aaf5917cd11`
+> Kurucu görünümü · Son güncelleme: 26 Kasım 2026, 14:00 (UTC+3) · Dayanak main: `c70a068b1d4f15f98a18b7fdb8625aaf5917cd11` · F0-1 dalı: `9594fdc` · Bakım: mimar (CTO)
 >
 > Hedef: güvenli, düşük maliyetli, sürdürülebilir gelir üreten yarı otonom AI Venture Studio. Kurucu operasyonu değil önemli kararları yönetir.
 
@@ -39,15 +39,15 @@ Faz sırası onaylı [revizyon kararları §7](specs/2026-11-26-revizyon-kararla
 | Kalem | Durum | Kanıt / kalan |
 |---|---|---|
 | Vizyon ve ekip koordinasyon protokolü | ✅ | [PR #1](https://github.com/aktasilyas/founder-os/pull/1), [PR #3](https://github.com/aktasilyas/founder-os/pull/3) birleştirildi; otomatik yerel iş devri henüz doğrulanmadı |
-| K5 mevcut köprü | 🔵 | Görev 1–8 bitti olarak raporlandı; telefon kabulü A43 bekliyor |
-| F0-1 r3 | 🟡 | [Issue #2](https://github.com/aktasilyas/founder-os/issues/2), [taslak PR #4](https://github.com/aktasilyas/founder-os/pull/4); uygulama başlatılmış, PR açıklamasında Görev 1 gözetim bekliyor; test kabulü yok |
+| K5 mevcut köprü | 🔵 | Görev 1–8 bitti ([rapor](reports/2026-11-26-k5-sirket-sureci-kopru-rapor.md), `4024ebe`); kurucunun telefon kabulü ve A44 kararı bekliyor |
+| F0-1 r3 | 🔵 | Altı görev ve gerçek koşu tamam, 809/809 test ([issue #2](https://github.com/aktasilyas/founder-os/issues/2), [taslak PR #4](https://github.com/aktasilyas/founder-os/pull/4), uç `9594fdc`). Mimar ve denetçi: PARTIAL_ACCEPT. Kalan: düzeltme turu R1 (otomatik klasör silmenin kalkması, kapsama hatası iletisi), telefondan ret regresyonu, denetçi ikinci tur, kurucu merge |
 | Gözetimsiz çalışma | ⛔ | F0-1…F0-6 bütün P0 testleri geçmeden açılmaz |
 
 ## F0 — Güvenlik alt haritası
 
 ```mermaid
 flowchart TD
-  A["🟡 F0-1 Köprü sertleştirme"] --> B["⚪ F0-2 Düşük yetkili yürütme"]
+  A["🔵 F0-1 Köprü sertleştirme"] --> B["⚪ F0-2 Düşük yetkili yürütme"]
   A --> C["⚪ F0-3 Runtime ve tedarik zinciri"]
   A --> D["⚪ F0-4 Kimlik ve risk bazlı onay"]
   C --> E["⚪ F0-5 Kalite kapıları"]
@@ -69,7 +69,7 @@ flowchart TD
 
 | Dilim | Durum | Çıkış kanıtı (özet) |
 |---|---|---|
-| F0-1 | 🟡 | Ortam izolasyonu, fail-closed süreç, otomatik silmenin kaldırılması, korumalı yol kontrolü, gerçek koşu ve telefon regresyonu |
+| F0-1 | 🔵 | Ortam izolasyonu, fail-closed süreç, otomatik silmenin kaldırılması, korumalı yol kontrolü, gerçek koşu ve telefon regresyonu |
 | F0-2 | ⚪ | Ayrı düşük yetkili yürütme, kurucu varlıklarına erişim reddi, ağ sınırı, yeniden başlatma |
 | F0-3 | ⚪ | Desteklenen runtime, kilitli bağımlılıklar, zafiyet ve sır denetimleri |
 | F0-4 | ⚪ | Cihaz bazlı kimlik, iptal, işlem imzası, replay reddi, kurtarma |
@@ -80,13 +80,19 @@ F0-1 ayrıntısı: [r3 planı](plans/2026-11-26-f0-1-kopru-sertlestirme.md). N1 
 
 - [x] F0-1 planı r3 ve bağımsız mimari inceleme
 - [x] Görev kaydı ve taslak uygulama PR'ı
-- [ ] Görev 1 — gözetimli fizibilite ve dur kuralı
-- [ ] Görev 2 — ortam izin listesi
-- [ ] Görev 3 — fail-closed kapsama ve git sertleştirme
-- [ ] Görev 4 — otomatik temizliği kaldırma ve yol denetimi
-- [ ] Görev 5 — yerel karar savunması / başarısızsa kaldırma
-- [ ] Görev 6 — gerçek koşu ve kabul
-- [ ] Bağımsız teslimat incelemesi ve kurucu merge
+- [x] Görev 1 — gözetimli fizibilite ve dur kuralı (`9e68193`; dur kuralı tetiklenmedi)
+- [x] Görev 2 — ortam izin listesi (`4d58d83`, 740/740)
+- [x] Görev 3 — fail-closed kapsama ve git sertleştirme (`85eeb81`, 749/749)
+- [x] Görev 4 — otomatik temizliği kaldırma ve yol denetimi (`2329e9c`, 794/794; plandan bir sapma, issue #2'de kararı ve kurucu onayı)
+- [x] Görev 5 — yerel karar savunması (`bc54533`, 807/807; kalması ret regresyonuna bağlı)
+- [x] Görev 6 — gerçek koşu (`f322664`; iki öldürme sonrası 0 süreç, sentetik sır 0 eşleşme, yerel karar 403)
+- [x] Bağımsız teslimat incelemesi tur 1 ([denetçi](https://github.com/aktasilyas/founder-os/pull/4#issuecomment-7189555293): PARTIAL_ACCEPT, iki ek bulgu)
+- [ ] Düzeltme turu R1 (issue #2): otomatik klasör silme kalkar; kapsama hatası iletisi
+- [ ] Telefondan ret regresyonu (kurucunun fiziksel katılımı)
+- [ ] Denetçi ikinci tur ACCEPT
+- [ ] Kurucu merge (öneri: squash; K6 denemesinin dala karışan commit'leri `main` geçmişine girmesin)
+
+F0-1'in kapatmadıkları: N1 açık; depo kaynaklı çalıştırma yolları (`core.fsmonitor` vb.) ve koşu başına süreç grubu F0-2'nin ilk işleri.
 
 ## Ürün ve gelir yolculuğu
 
@@ -103,11 +109,10 @@ F0-1 ayrıntısı: [r3 planı](plans/2026-11-26-f0-1-kopru-sertlestirme.md). N1 
 
 Platform kapsamı: mobil, web, SaaS, Chrome eklentisi, API, otomasyon, geliştirici araçları ve medya. Her platformu önceden geliştirmek gerekmiyor. İlk ticari fikir seçilmedi; talep kanıtı önce gelir. SkorRota ve Elyanotes SDK aday/varlık olarak mevcut karar kayıtlarına tabidir.
 
-## Bakım protokolü — CTO incelemesine sunulan öneri
+## Bakım protokolü
 
-- CTO her faz/dilim kabulünde veya anlamlı durum değişikliğinde bu dosyayı ilgili dokümantasyon PR'ında günceller; Code kanıtı issue/PR ve rapora bırakır.
-- ChatGPT durumları kanıtla karşılaştırır; plan onayı ile uygulama kabulünü ayırır.
-- ✅ yalnız geçerli kabul kriteri, kanıt ve gereken onay mevcutsa konur; testler bekliyorsa 🔵 kullanılır.
-- Diagram ve tablo aynı durumu taşır; güncelleme tarihi, kaynak commit ve bağlantılar değişir. Yüzde ilerleme uydurulmaz.
-- Bu dosya yeni yetki, yeni kapsam veya güvenlik kapısını geçme onayı değildir. Kararlar için [KARARLAR.md](KARARLAR.md), yetkiler için [YETKILER.md](YETKILER.md), oturum devri için [MIMAR-DEVIR.md](MIMAR-DEVIR.md), operasyon için [Issues](https://github.com/aktasilyas/founder-os/issues) geçerlidir.
-- CTO bu dosyaya AGENTS.md ve devir notundan bağlantı eklemeyi değerlendirsin; aktif uygulama dalına müdahale edilmesin.
+- Bakım sorumlusu mimardır (kurucu kararı, 26 Kasım 2026 13:36; `KARARLAR.md` K-012). Her dilim kabulünde ve anlamlı durum değişikliğinde bu dosyayı bir belge PR'ında günceller; uygulayan kanıtı issue, PR ve rapora bırakır.
+- Denetçi durumları kanıtla karşılaştırır; plan onayı ile uygulama kabulünü ayırır.
+- ✅ yalnız geçerli kabul kriteri, kanıt ve gereken onay (güvenlik işinde denetçi ACCEPT ve kurucu merge) varsa konur; uygulama bitmiş ama kabul bekliyorsa 🔵.
+- Diyagram ve tablo aynı durumu taşır; güncelleme tarihi, kaynak commit ve bağlantılar değişir. Yüzde ilerleme uydurulmaz.
+- Bu dosya yeni yetki, yeni kapsam ya da güvenlik kapısını geçme onayı değildir. Kararlar için [KARARLAR.md](KARARLAR.md), yetkiler için [YETKILER.md](YETKILER.md), oturum devri için [MIMAR-DEVIR.md](MIMAR-DEVIR.md), operasyon için [Issues](https://github.com/aktasilyas/founder-os/issues) geçerlidir.

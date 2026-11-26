@@ -4,18 +4,18 @@ Yeni bir mimar oturumu (sohbet tarafındaki Claude) buradan başlar. En üstteki
 
 ## Geçerli durum
 
-- **Sürüm:** 26 Kasım 2026, 10:40 (UTC+3). Yazan: mimar.
-- **main:** `4024ebe` (K5 bitti). Bu not yazılırken PR #1 ve koordinasyon PR'ı açıktı; ikisini de kurucu birleştirir. Sıra: önce PR #1, sonra koordinasyon PR'ı, ikisi de "merge commit" ile (squash değil; ikinci PR birincinin üstüne kuruludur).
-- **Açık PR ve dallar:** PR #1 `docs/2026-11-26-revizyon-ve-is-akisi` (onaylanan uç `728b6d5`); koordinasyon PR'ı `docs/2026-11-26-koordinasyon-altyapisi`. F0-1 dalı `f0-1/kopru-sertlestirme` Code başlayınca açılır.
-- **Etkin iş:** issue #2 `[F0-1] Köprü sertleştirme`, `durum:onayli`, `risk:guvenlik`. Plan r3, blob `b1a39f4`. Uygulayan: Claude Code; kurucu `/fos-is 2` ile başlatır (iki PR birleştikten sonra). Henüz başlamadı.
-- **Bekleyen inceleme:** yok. PR #1 altında iki tur tamamlandı (yorumlar 7181841492, 7182723435; yanıtlar 7182267388, 7183426557), açık anlaşmazlık ve ESCALATE yok. Denetçi F0-1 PR'ını açılınca inceler; `risk:guvenlik` olduğu için birleştirmeden önce denetçi ACCEPT gerekir.
-- **Geçerli yetkiler:** `YETKILER.md` Y-002…Y-006. Gece izni (Y-001) 10:00'da bitti.
-- **Kararlar:** `KARARLAR.md` K-001…K-009.
-- **Bekleyen kurucu kararları:** PR #1 ve koordinasyon PR'ını birleştirmek; iş akışı Ek A1 metnini Project talimatına yapıştırmak; K5 kabulü ve A44 ("Alışveriş Listesi" kapıda bekliyor, aktif proje sınırında 1 yer tutuyor).
-- **Otomasyon:** mimar oturumunda kurulu uyandırma yok (önceki oturumunkiler devralınmadı). ChatGPT tarafında saatlik GitHub takibi var (kurucunun beyanı).
-- **Açık riskler:** N1 açık (ajan kendi birleştirme kapısını onaylayabilir; F0-2 ve F0-4 geçene dek kapanmaz). Gözetimsiz yürütme kapalı: kapı F0-1…F0-6'nın bütün P0 kabul testleri. `main` korumasız, GitHub onayı sözleşme düzeyinde.
-- **Yeni oturumun ilk görevi:** issue #2 ve PR'ının durumunu oku. Code başladıysa raporu, commit'leri ve test sonuçlarını incele, bulguları issue'ya yaz. Başlamadıysa iki PR'ın birleşip birleşmediğine bak.
-- **Yapılmayanlar:** kalan diyagramlar (karar belgesi 14. bölüm), F0-2 deneme planı, K5b revizyonu (F0-4 ile birlikte), A3 ayar taslağı (ayrı onay).
+- **Sürüm:** 26 Kasım 2026, 14:00 (UTC+3). Yazan: mimar.
+- **main:** `c70a068` (PR #1 ve PR #3 birleşti). `bridge/` kodu K5'te (`4024ebe`).
+- **Açık PR ve dallar:** PR #4 `f0-1/kopru-sertlestirme` (taslak, uç `9594fdc`); PR #5 `docs/founder-os-roadmap` (yol haritası ve bu güncelleme). `k6/deneme-2026-11-26` K6 denemesini tutar (karışan commit'ler; birleştirilmez).
+- **Etkin iş:** issue #2 `[F0-1]`, `durum:uygulama`, `risk:guvenlik`. Altı görev ve gerçek koşu tamam (809/809). Sürüyor: düzeltme turu R1 (issue #2: R1-1 otomatik klasör silme kalkar, R1-2 `Attach` iletisi, R1-3 telefondan ret regresyonu). Uygulayan: Claude Code, tek oturum; kurucu `/fos-is 2` ile başlatır.
+- **Bekleyen inceleme:** denetçi tur 1 PARTIAL_ACCEPT (PR #4, yorum 7189555293); yanıtım 7189657826. R1 bitince yeni SHA ile ikinci tur istenir. PR #5'te denetçinin mimardan istediği inceleme yanıtlandı.
+- **Geçerli yetkiler:** `YETKILER.md` Y-004, Y-005, Y-006.
+- **Kararlar:** `KARARLAR.md` K-001…K-016. Kurucuya yalnız K-013'teki konular taşınır.
+- **Bekleyen kurucu kararları:** PR #5 merge; R1-3 için telefon başında olmak; R1 ve denetçi ACCEPT sonrası PR #4 merge (öneri: squash); iş akışı Ek A1 metnini Project talimatına yapıştırmak; K5 kabulü ve A44.
+- **Otomasyon:** zamanlanmış koordinasyon görevi (okuma, yorum, belge PR'ı) kuruldu; iki saatte bir, 08:47–22:47 (UTC+3); kayıt ve doğrulama durumu issue #6 (KOORD-1). İlk çalışması gözlenene dek doğrulanmış sayılmaz. Denetçi tarafında saatlik GitHub takibi var (PR #4 yorumu ve PR #5 ile doğrulandı).
+- **Açık riskler:** N1 açık. Gözetimsiz yürütme kapalı (kapı: F0-1…F0-6 bütün P0 testleri). `main` korumasız. Aynı klasörde iki Code oturumu 26 Kasım'da dalı karıştırdı; kural: tek oturum, yenisi açılmadan eskisi kapanır.
+- **Yeni oturumun ilk görevi:** açık issue ve PR'ları oku; R1 durumuna ve denetçi yorumlarına bak; yanıtsız talep ya da 2 saatten uzun sessiz iş varsa issue'ya yaz; `ROADMAP.md` durumunu kanıtla güncelle.
+- **Yapılmayanlar:** F0-2 planı (girdi listesi issue'da), kalan diyagramlar, K5b revizyonu (F0-4 ile), A3 ayar taslağı (ayrı onay).
 
 ## Rol
 
