@@ -1,6 +1,6 @@
 # Founder OS — Stratejik ilerleme haritası
 
-> Kurucu görünümü · Son güncelleme: 26 Kasım 2026, 14:00 (UTC+3) · Dayanak main: `c70a068b1d4f15f98a18b7fdb8625aaf5917cd11` · F0-1 dalı: `9594fdc` · Bakım: mimar (CTO)
+> Kurucu görünümü · Son güncelleme: 26 Kasım 2026, 14:25 (UTC+3) · Dayanak main: `c70a068b1d4f15f98a18b7fdb8625aaf5917cd11` · F0-1 dalı: `344dfba` · Bakım: mimar (CTO)
 >
 > Hedef: güvenli, düşük maliyetli, sürdürülebilir gelir üreten yarı otonom AI Venture Studio. Kurucu operasyonu değil önemli kararları yönetir.
 
@@ -40,7 +40,7 @@ Faz sırası onaylı [revizyon kararları §7](specs/2026-11-26-revizyon-kararla
 |---|---|---|
 | Vizyon ve ekip koordinasyon protokolü | ✅ | [PR #1](https://github.com/aktasilyas/founder-os/pull/1), [PR #3](https://github.com/aktasilyas/founder-os/pull/3) birleştirildi; otomatik yerel iş devri henüz doğrulanmadı |
 | K5 mevcut köprü | 🔵 | Görev 1–8 bitti ([rapor](reports/2026-11-26-k5-sirket-sureci-kopru-rapor.md), `4024ebe`); kurucunun telefon kabulü ve A44 kararı bekliyor |
-| F0-1 r3 | 🔵 | Altı görev ve gerçek koşu tamam, 809/809 test ([issue #2](https://github.com/aktasilyas/founder-os/issues/2), [taslak PR #4](https://github.com/aktasilyas/founder-os/pull/4), uç `9594fdc`). Mimar ve denetçi: PARTIAL_ACCEPT. Kalan: düzeltme turu R1 (otomatik klasör silmenin kalkması, kapsama hatası iletisi), telefondan ret regresyonu, denetçi ikinci tur, kurucu merge |
+| F0-1 r3 | 🔵 | Altı görev, gerçek koşu ve düzeltme turu R1 tamam, 818/818 test ([issue #2](https://github.com/aktasilyas/founder-os/issues/2), [taslak PR #4](https://github.com/aktasilyas/founder-os/pull/4), uç `344dfba`). Telefondan ret regresyonu geçti. Kalan: denetçi ikinci tur ACCEPT, kurucu merge |
 | Gözetimsiz çalışma | ⛔ | F0-1…F0-6 bütün P0 testleri geçmeden açılmaz |
 
 ## F0 — Güvenlik alt haritası
@@ -87,8 +87,8 @@ F0-1 ayrıntısı: [r3 planı](plans/2026-11-26-f0-1-kopru-sertlestirme.md). N1 
 - [x] Görev 5 — yerel karar savunması (`bc54533`, 807/807; kalması ret regresyonuna bağlı)
 - [x] Görev 6 — gerçek koşu (`f322664`; iki öldürme sonrası 0 süreç, sentetik sır 0 eşleşme, yerel karar 403)
 - [x] Bağımsız teslimat incelemesi tur 1 ([denetçi](https://github.com/aktasilyas/founder-os/pull/4#issuecomment-7189555293): PARTIAL_ACCEPT, iki ek bulgu)
-- [ ] Düzeltme turu R1 (issue #2): otomatik klasör silme kalkar; kapsama hatası iletisi
-- [ ] Telefondan ret regresyonu (kurucunun fiziksel katılımı)
+- [x] Düzeltme turu R1: otomatik klasör silme kalktı (`ff6b7d1`), kapsama hatası iletisi (`9bb6a23`); 818/818
+- [x] Telefondan ret regresyonu (`344dfba`; kurucu kapsam kapısını telefondan reddetti, iş `rejected`, proje `stopped`; bilgisayardan ret iki adresten 403)
 - [ ] Denetçi ikinci tur ACCEPT
 - [ ] Kurucu merge (öneri: squash; K6 denemesinin dala karışan commit'leri `main` geçmişine girmesin)
 
