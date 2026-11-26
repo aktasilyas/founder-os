@@ -121,6 +121,7 @@ public static class ApiMessages
     public const string ActiveLimitRule = "activeProjects";
     public const string OverrideReasonTooLong = "Gerekçe en çok 500 karakter olabilir.";
     public const string WrongPairingCode = "Kod yanlış ya da süresi dolmuş.";
+    public const string LocalDecisionRejected = "Karar bu bilgisayardan verilemez; telefondan ver.";
     public const string EmptyBody = "İstek gövdesi boş olamaz.";
     public const string InvalidProject = "Proje kimliği geçersiz.";
     public const string EmptyName = "Proje adı boş olamaz.";
@@ -131,6 +132,11 @@ public static class ApiMessages
     public const string ProjectExistsRule = "projectIdTaken";
     public const string FolderExists = ProjectScaffolder.FolderExistsMessage;
     public const string ScaffoldFailed = "Proje klasörü kurulamadı";
+    public const string RecordFailed = "Proje kaydı yazılamadı.";
+
+    /// <summary>Kurulum ya da kayıt yarıda kalınca: köprü klasörü silmez; yalnız klasör adı yazılır, tam yol değil.</summary>
+    public static string FolderLeftIncomplete(string folderName) =>
+        $"Proje klasörü yarım kaldı ve yerinde bırakıldı: {folderName}. Aynı kimlikle yeniden denemeden önce klasörü kendin kaldır.";
     public const string ProjectNotFound = "Proje bulunamadı.";
     public const string ProjectBusy = "Projenin süren işi var; önce iptal et.";
     public const string JobNotFound = "İş bulunamadı.";

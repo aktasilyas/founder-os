@@ -265,6 +265,67 @@ public sealed class ProjectEndpointsTests : IDisposable
         Assert.Equal(0, (await Json(await client.GetAsync("/api/projects"))).GetArrayLength());
     }
 
+    [Fact]
+    public async Task Record_failure_on_existing_empty_folder_leaves_the_folder_and_names_it()
+    {
+        _factory.WrapStore = inner => new CreateProjectOverrideStore(inner, () => throw new InvalidOperationException("CANARY-kayit-hatasi"));
+        var client = _factory.CreateAuthorizedClient();
+        var dir = Path.Combine(ProjectsRoot, "bos-klasor");
+        Directory.CreateDirectory(dir);
+
+        var response = await PostProject(client, "bos-klasor");
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        var error = await Error(response);
+        Assert.Equal("Proje kaydı yazılamadı. Proje klasörü yarım kaldı ve yerinde bırakıldı: bos-klasor. "
+            + "Aynı kimlikle yeniden denemeden önce klasörü kendin kaldır.", error);
+        Assert.DoesNotContain(ProjectsRoot, error);
+        Assert.DoesNotContain("CANARY-", error);
+        Assert.True(Directory.Exists(Path.Combine(dir, ".git")), "Klasör silinmemeli.");
+        Assert.True(File.Exists(Path.Combine(dir, "AGENTS.md")));
+    }
+
+    [Fact]
+    public async Task Scaffold_failure_in_a_new_folder_leaves_the_folder_and_names_it()
+    {
+        _factory.Git = new FakeGitClient { FailWhen = method => method == nameof(IGitClient.CommitAllAsync) };
+        var client = _factory.CreateAuthorizedClient();
+        var dir = Path.Combine(ProjectsRoot, "yeni-klasor");
+
+        var response = await PostProject(client, "yeni-klasor");
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        var error = await Error(response);
+        Assert.StartsWith("Proje klasörü kurulamadı: sahte hata. ", error);
+        Assert.Contains("yerinde bırakıldı: yeni-klasor.", error);
+        Assert.DoesNotContain(ProjectsRoot, error);
+        Assert.True(File.Exists(Path.Combine(dir, "AGENTS.md")), "Klasör silinmemeli.");
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/projects/yeni-klasor")).StatusCode);
+
+        var again = await PostProject(client, "yeni-klasor");
+
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Equal("Proje klasörü zaten var.", await Error(again));
+        Assert.True(File.Exists(Path.Combine(dir, "AGENTS.md")));
+    }
+
+    [Fact]
+    public async Task Id_taken_at_record_time_leaves_the_folder_and_names_it()
+    {
+        _factory.WrapStore = inner => new CreateProjectOverrideStore(inner, () => null);
+        var client = _factory.CreateAuthorizedClient();
+        var dir = Path.Combine(ProjectsRoot, "alinmis");
+
+        var response = await PostProject(client, "alinmis");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var body = await Json(response);
+        Assert.Equal("projectIdTaken", body.GetProperty("rule").GetString());
+        Assert.Equal("Bu kimlikle bir proje zaten var. Proje klasörü yarım kaldı ve yerinde bırakıldı: alinmis. "
+            + "Aynı kimlikle yeniden denemeden önce klasörü kendin kaldır.", body.GetProperty("error").GetString());
+        Assert.True(Directory.Exists(Path.Combine(dir, ".git")), "Klasör silinmemeli.");
+    }
+
     [Theory]
     [InlineData("../x", "Ad", "fikir", "Proje kimliği geçersiz.")]
     [InlineData("Buyuk", "Ad", "fikir", "Proje kimliği geçersiz.")]

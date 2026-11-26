@@ -49,6 +49,22 @@ if (errors.Count > 0)
     throw new InvalidOperationException(message);
 }
 
+// Köprü süreci koşulsuz olarak kendi Job Object'ine girer: köprü nasıl ölürse ölsün bütün alt ağaç ölür. Bunu kapatan bir ayar
+// yoktur; yalnız test fabrikası kod içinden geçer (`SkipSelfContainmentForTests`).
+if (!Program.SkipSelfContainmentForTests)
+{
+    try
+    {
+        ChildProcessJob.EnterSelf();
+    }
+    catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or PlatformNotSupportedException)
+    {
+        var message = "Köprü süreci Job Object'e alınamadı, servis açılmadı:\n- " + ex.Message;
+        Console.Error.WriteLine(message);
+        throw new InvalidOperationException(message, ex);
+    }
+}
+
 // Kod yalnız burada, açılışta konsola yazılır; belirteç hiçbir yere yazılmaz.
 Console.WriteLine($"Eşleştirme kodu: {app.Services.GetRequiredService<PairingService>().CurrentCode} ({PairingService.Validity.TotalMinutes:0} dakika geçerli)");
 
@@ -60,4 +76,8 @@ app.MapProjectEndpoints();
 
 app.Run();
 
-public partial class Program;
+public partial class Program
+{
+    /// <summary>Yalnız testler kurar (`BridgeFactory`); yapılandırmadan ya da ortamdan okunmaz.</summary>
+    internal static bool SkipSelfContainmentForTests;
+}

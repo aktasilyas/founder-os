@@ -10,7 +10,7 @@ public sealed class ProjectScaffolderTests : IDisposable
     private const string Name = "Çiğdem'in Şişe Takibi";
     private const string Idea = "Günlük su içmeyi hatırlatan, ölçülü ve sade bir uygulama. İğne, ğ, ü, ş, ı, ö, ç.";
     private readonly TempDir _tmp = new("iskelet");
-    private readonly GitCliClient _git = new();
+    private readonly GitCliClient _git = new(TestJobs.Shared);
     private readonly ProjectScaffolder _scaffolder;
 
     public ProjectScaffolderTests()
@@ -93,6 +93,39 @@ public sealed class ProjectScaffolderTests : IDisposable
 
         Assert.True(File.Exists(Path.Combine(WorkDir, "AGENTS.md")));
         Assert.True(await _git.IsCleanAsync(WorkDir, Ct));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Failure_after_touching_the_folder_leaves_it_in_place(bool existedEmpty)
+    {
+        if (existedEmpty)
+        {
+            Directory.CreateDirectory(WorkDir);
+        }
+        var git = new FakeGitClient { FailWhen = method => method == nameof(IGitClient.CommitAllAsync) };
+        var scaffolder = new ProjectScaffolder(
+            new BridgeOptions { TemplatesDir = Path.Combine(AppContext.BaseDirectory, "templates", "proje") }, git);
+
+        var ex = await Assert.ThrowsAsync<ScaffoldIncompleteException>(() => scaffolder.CreateAsync(WorkDir, Name, Idea, Ct));
+
+        Assert.Equal("proje", ex.FolderName);
+        Assert.IsType<GitException>(ex.InnerException);
+        Assert.Equal("sahte hata", ex.Message);
+        Assert.True(File.Exists(Path.Combine(WorkDir, "AGENTS.md")), "Klasör silinmemeli.");
+        Assert.True(Directory.Exists(Path.Combine(WorkDir, ".git")));
+    }
+
+    [Fact]
+    public async Task Missing_template_is_rejected_before_the_folder_is_created()
+    {
+        var scaffolder = new ProjectScaffolder(new BridgeOptions { TemplatesDir = _tmp.Combine("sablon-yok") }, _git);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => scaffolder.CreateAsync(WorkDir, Name, Idea, Ct));
+
+        Assert.IsNotType<ScaffoldIncompleteException>(ex);
+        Assert.False(Directory.Exists(WorkDir));
     }
 
     [Fact]

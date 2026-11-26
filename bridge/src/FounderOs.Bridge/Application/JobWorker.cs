@@ -1,6 +1,7 @@
 using System.Text;
 using FounderOs.Bridge.Domain;
 using FounderOs.Bridge.Domain.Docs;
+using FounderOs.Bridge.Infrastructure;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -148,11 +149,18 @@ public sealed class JobWorker(
                 }
             }
         }
-        catch (GitException ex)
+        catch (Exception ex) when (IsSaveRefusal(ex))
         {
             logger.LogWarning(ex, "İş {JobId}: yarım geliştirme saklanamadı.", job.Id);
         }
     }
+
+    /// <summary>
+    /// Yarım işi saklarken beklenen retler: git hatası, korumalı yol kapısı, köprü dışında doldurulmuş index, süreç kapsaması.
+    /// Hiçbiri commit atmaz ve index'e dokunmaz; başka istisna tipi yakalanmaz.
+    /// </summary>
+    private static bool IsSaveRefusal(Exception ex) =>
+        ex is GitException or ProtectedPathStagedException or IndexNotOwnedException or ProcessContainmentException;
 
     private async Task ProcessAsync(Guid id, CancellationToken stoppingToken)
     {
@@ -199,6 +207,7 @@ public sealed class JobWorker(
         RunUsage? usage = null;
         try
         {
+            await git.EnsureLocalExcludesAsync(workDir, None);
             if (!await git.IsCleanAsync(workDir, None))
             {
                 await FailAsync(job.Id, null, DirtyTreeMessage);
@@ -227,11 +236,6 @@ public sealed class JobWorker(
                     await git.CheckoutAsync(workDir, branch, None);
                     break;
                 case Stage.Develop:
-                    if (feature is not null)
-                    {
-                        // Önceki maddenin dalda ürettiği yok sayılan dosyalar yeni dala taşınmasın.
-                        await git.CleanIgnoredAsync(workDir, None);
-                    }
                     await git.CreateBranchAsync(workDir, BranchName(job), None);
                     branch = BranchName(job);
                     break;
@@ -608,7 +612,7 @@ public sealed class JobWorker(
             await SaveWipAsync(workDir, branch);
             return null;
         }
-        catch (GitException ex)
+        catch (Exception ex) when (IsSaveRefusal(ex))
         {
             logger.LogWarning(ex, "İş {JobId}: yarım geliştirme saklanamadı.", job.Id);
             return GitFailure(ex.Message);

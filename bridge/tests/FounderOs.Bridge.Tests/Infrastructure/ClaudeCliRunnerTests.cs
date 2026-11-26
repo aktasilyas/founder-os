@@ -1,5 +1,7 @@
 using FounderOs.Bridge.Application;
 using FounderOs.Bridge.Infrastructure;
+using FounderOs.Bridge.Tests.Support;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FounderOs.Bridge.Tests.Infrastructure;
 
@@ -62,18 +64,19 @@ public sealed class ClaudeCliRunnerTests : IDisposable
     {
         var env = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
         {
-            ["ANTHROPIC_API_KEY"] = "x",
-            ["ANTHROPIC_AUTH_TOKEN"] = "x",
-            ["ANTHROPIC_BASE_URL"] = "x",
-            ["CLAUDECODE"] = "1",
-            ["CLAUDE_CODE_ENTRYPOINT"] = "x",
-            ["PATH"] = "C:\\bin",
-            ["USERPROFILE"] = "C:\\Users\\u",
+            ["ANTHROPIC_API_KEY"] = "CANARY-x",
+            ["ANTHROPIC_AUTH_TOKEN"] = "CANARY-x",
+            ["ANTHROPIC_BASE_URL"] = "CANARY-x",
+            ["CLAUDECODE"] = "CANARY-1",
+            ["CLAUDE_CODE_ENTRYPOINT"] = "CANARY-x",
+            ["PATH"] = "C:/bin",
+            ["USERPROFILE"] = "C:/Users/u",
         };
+        var target = new Dictionary<string, string?>();
 
-        ClaudeCliRunner.SanitizeEnvironment(env);
+        ChildEnvironment.Apply(target, env);
 
-        Assert.Equal(["PATH", "USERPROFILE"], env.Keys.Order());
+        Assert.Equal(["PATH", "USERPROFILE"], target.Keys.Order());
     }
 
     [Fact]
@@ -102,6 +105,34 @@ public sealed class ClaudeCliRunnerTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, "");
         return path;
+    }
+
+    [Fact]
+    public async Task Job_add_failure_throws_containment_exception()
+    {
+        var job = new ThrowingJob();
+        using var runner = new ClaudeCliRunner(new BridgeOptions { ClaudePath = "cmd" }, NullLogger<ClaudeCliRunner>.Instance, job);
+        var spec = new AgentRunSpec(_dir, "istem", ["Read"], ["Read"], [], Path.Combine(_dir, "s.md"), TimeSpan.FromMinutes(1));
+
+        var ex = await Assert.ThrowsAsync<ProcessContainmentException>(() => runner.RunAsync(spec, _ => Task.CompletedTask, CancellationToken.None));
+
+        Assert.Equal(ChildProcessJob.ContainmentFailedMessage, ex.Message);
+        Assert.Equal(1, job.Calls);
+    }
+
+    [Fact]
+    public async Task Uncontained_runner_without_job_starts_nothing_and_throws()
+    {
+        Assert.False(ChildProcessJob.IsContained);
+        var lines = 0;
+        using var runner = new ClaudeCliRunner(new BridgeOptions { ClaudePath = "cmd" }, NullLogger<ClaudeCliRunner>.Instance);
+        var spec = new AgentRunSpec(_dir, "istem", ["Read"], ["Read"], [], Path.Combine(_dir, "s.md"), TimeSpan.FromMinutes(1));
+
+        var ex = await Assert.ThrowsAsync<ProcessContainmentException>(() =>
+            runner.RunAsync(spec, _ => { lines++; return Task.CompletedTask; }, CancellationToken.None));
+
+        Assert.Equal(ChildProcessJob.ContainmentFailedMessage, ex.Message);
+        Assert.Equal(0, lines);
     }
 
     [Fact]

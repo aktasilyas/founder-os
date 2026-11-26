@@ -41,8 +41,14 @@ public static class JobEndpoints
         await store.GetAsync(id, ct) is { } job ? Results.Ok(job) : NotFound();
 
     private static async Task<IResult> DecideAsync(Guid id, DecisionRequest? body, IJobStore store, EventHub hub,
-        PipelineService pipeline, ILoggerFactory loggers, CancellationToken ct)
+        PipelineService pipeline, ILoggerFactory loggers, BridgeOptions options, HttpContext http, CancellationToken ct)
     {
+        // Savunma katmanı, kimlik doğrulaması değil: yalnız bağlantı adresine bakar, başlık okumaz.
+        if (!options.AllowLocalDecisions
+            && LocalRequest.IsLocal(http.Connection.RemoteIpAddress, http.Connection.LocalIpAddress))
+        {
+            return Results.Json(new ErrorResponse(ApiMessages.LocalDecisionRejected), statusCode: StatusCodes.Status403Forbidden);
+        }
         if (await store.GetAsync(id, ct) is not { } decided)
         {
             return NotFound();

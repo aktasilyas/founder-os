@@ -7,18 +7,39 @@ namespace FounderOs.Bridge.Infrastructure;
 
 /// <summary>
 /// Komutu kabuksuz başlatır; stdout ve stderr birleşik toplanır (en çok 1 MB, sonu tutulur). Süreç köprüyle yaşayan
-/// <see cref="ChildProcessJob"/>'a eklenir. Ad PATH'te `.exe`, `.bat`, `.cmd` sırasıyla aranır (Windows'ta `flutter.bat`).
+/// <see cref="ChildProcessJob"/>'a eklenir; eklenemezse süreç durdurulur ve <see cref="ProcessContainmentException"/> atılır.
+/// Köprü süreci kapsanmamışsa (<see cref="ChildProcessJob.IsContained"/>) hiçbir süreç başlatılmaz.
+/// Ad PATH'te `.exe`, `.bat`, `.cmd` sırasıyla aranır (Windows'ta `flutter.bat`).
 /// </summary>
-public sealed class ProcessCommandRunner(ILogger<ProcessCommandRunner> logger) : ICommandRunner, IDisposable
+public sealed class ProcessCommandRunner : ICommandRunner, IDisposable
 {
     private const int MaxOutput = 1_000_000;
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
-    private readonly ChildProcessJob _job = new();
+    private readonly ILogger<ProcessCommandRunner> _logger;
+    private readonly IProcessJob _job;
+    private readonly ChildProcessJob? _ownedJob;
+    private readonly bool _explicitJob;
 
-    public void Dispose() => _job.Dispose();
+    public ProcessCommandRunner(ILogger<ProcessCommandRunner> logger)
+    {
+        _logger = logger;
+        _ownedJob = new ChildProcessJob();
+        _job = _ownedJob;
+    }
+
+    /// <summary>Testler için: süreçler verilen işe eklenir, köprünün kendi kapsaması aranmaz.</summary>
+    internal ProcessCommandRunner(ILogger<ProcessCommandRunner> logger, IProcessJob job)
+    {
+        _logger = logger;
+        _job = job;
+        _explicitJob = true;
+    }
+
+    public void Dispose() => _ownedJob?.Dispose();
 
     public async Task<CommandResult> RunAsync(string workDir, string file, IReadOnlyList<string> args, TimeSpan timeout, CancellationToken ct)
     {
+        ProcessContainment.EnsureCanStart(_explicitJob);
         var psi = new ProcessStartInfo(ResolveExecutable(file, Environment.GetEnvironmentVariable("PATH")))
         {
             WorkingDirectory = workDir,
@@ -34,7 +55,7 @@ public sealed class ProcessCommandRunner(ILogger<ProcessCommandRunner> logger) :
         {
             psi.ArgumentList.Add(arg);
         }
-        ClaudeCliRunner.SanitizeEnvironment(psi.Environment);
+        ChildEnvironment.Apply(psi.Environment, ChildEnvironment.Current());
 
         using var timer = new CancellationTokenSource(timeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timer.Token);
@@ -58,14 +79,7 @@ public sealed class ProcessCommandRunner(ILogger<ProcessCommandRunner> logger) :
         process.OutputDataReceived += (_, e) => Append(e.Data);
         process.ErrorDataReceived += (_, e) => Append(e.Data);
         process.Start();
-        try
-        {
-            _job.Add(process);
-        }
-        catch (System.ComponentModel.Win32Exception ex)
-        {
-            logger.LogWarning(ex, "{File} süreci köprüye bağlanamadı.", file);
-        }
+        ProcessContainment.Attach(_job, process, _logger);
         process.StandardInput.Close();
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
@@ -112,7 +126,7 @@ public sealed class ProcessCommandRunner(ILogger<ProcessCommandRunner> logger) :
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            logger.LogWarning(ex, "Süreç durdurulamadı.");
+            _logger.LogWarning(ex, "Süreç durdurulamadı.");
         }
     }
 }

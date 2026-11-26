@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using FounderOs.Bridge.Api;
 using FounderOs.Bridge.Application;
 using FounderOs.Bridge.Domain;
 using FounderOs.Bridge.Tests.Support;
@@ -193,6 +194,74 @@ public sealed class JobEndpointsTests : IDisposable
         var after = await Json(await client.GetAsync($"/api/jobs/{id}"));
         Assert.Equal("approved", after.GetProperty("status").GetString());
         Assert.Equal("devam", after.GetProperty("decisionNote").GetString());
+    }
+
+    private async Task<(HttpClient Client, Guid Id)> GateJob()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/projects", NewProject())).StatusCode);
+        return (client, await WaitForScopeGate(client));
+    }
+
+    private async Task<int> EventCount(Guid id) =>
+        (await _factory.Services.GetRequiredService<IJobStore>().ReadEventsAsync(id, 0, CancellationToken.None)).Count;
+
+    [Fact]
+    public async Task Local_decision_is_rejected_without_touching_the_job()
+    {
+        _factory.Settings["Bridge:AllowLocalDecisions"] = "false";
+        var (client, id) = await GateJob();
+        var before = await EventCount(id);
+
+        var response = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { action = "approve" });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(ApiMessages.LocalDecisionRejected, await Error(response));
+        Assert.Equal("waitingGate", await GetStatus(client, id));
+        Assert.Equal(before, await EventCount(id));
+    }
+
+    [Fact]
+    public async Task Forwarding_header_does_not_make_a_local_decision_remote()
+    {
+        _factory.Settings["Bridge:AllowLocalDecisions"] = "false";
+        _factory.RemoteIp = System.Net.IPAddress.Parse("100.64.0.5");
+        _factory.LocalIp = System.Net.IPAddress.Parse("100.64.0.5");
+        var (client, id) = await GateJob();
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/jobs/{id}/decision")
+        {
+            Content = JsonContent.Create(new { action = "approve" }),
+        };
+        request.Headers.Add("X-Forwarded-For", "100.64.0.9");
+
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal("waitingGate", await GetStatus(client, id));
+    }
+
+    [Fact]
+    public async Task Remote_decision_is_accepted_when_local_decisions_are_off()
+    {
+        _factory.Settings["Bridge:AllowLocalDecisions"] = "false";
+        _factory.RemoteIp = System.Net.IPAddress.Parse("100.64.0.9");
+        _factory.LocalIp = System.Net.IPAddress.Parse("100.64.0.5");
+        var (client, id) = await GateJob();
+
+        var response = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { action = "approve" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("approved", (await Json(response)).GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Local_decision_is_accepted_when_allowed_and_address_unknown()
+    {
+        var (client, id) = await GateJob();
+
+        var response = await client.PostAsJsonAsync($"/api/jobs/{id}/decision", new { action = "approve" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]

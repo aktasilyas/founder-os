@@ -14,8 +14,8 @@ public sealed class FakeGitClient : IGitClient
     private readonly Dictionary<string, Dictionary<string, string>> _snapshots = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Dictionary<string, string>> _branchBases = new(StringComparer.Ordinal);
 
-    /// <summary>Temizlenen klasörler (<see cref="CleanIgnoredAsync"/>).</summary>
-    public List<string> Cleaned { get; } = [];
+    /// <summary>Commit iletisi verilir; istisna dönerse <see cref="CommitAllAsync"/> commit atmadan onu atar (çağrı yine kaydedilir).</summary>
+    public Func<string, Exception?>? CommitError { get; set; }
 
     public string Branch { get; private set; } = "main";
 
@@ -62,6 +62,10 @@ public sealed class FakeGitClient : IGitClient
     public Task<bool> CommitAllAsync(string dir, string message, CancellationToken ct)
     {
         Record($"commit {message}", nameof(CommitAllAsync));
+        if (CommitError?.Invoke(message) is { } error)
+        {
+            throw error;
+        }
         var now = Scan(dir);
         if (_snapshots.TryGetValue(dir, out var last) && Same(last, now))
         {
@@ -121,10 +125,9 @@ public sealed class FakeGitClient : IGitClient
         return Task.FromResult<IReadOnlyList<string>>(changed);
     }
 
-    public Task CleanIgnoredAsync(string dir, CancellationToken ct)
+    public Task EnsureLocalExcludesAsync(string dir, CancellationToken ct)
     {
-        Record("clean", nameof(CleanIgnoredAsync));
-        Cleaned.Add(dir);
+        Record("excludes", nameof(EnsureLocalExcludesAsync));
         return Task.CompletedTask;
     }
 

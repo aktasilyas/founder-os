@@ -44,6 +44,9 @@ public sealed class BridgeOptions
     /// <summary>İkinci inceleme düzeltmesinde geliştiricinin kullanacağı model (`Bridge__EscalationModel`).</summary>
     public string EscalationModel { get; set; } = "opus";
 
+    /// <summary>Aynı bilgisayardan gelen karar isteğini kabul eder (`Bridge__AllowLocalDecisions`). Yalnız test ve elle hata ayıklama içindir; üretim güvenlik kapısı değildir.</summary>
+    public bool AllowLocalDecisions { get; set; }
+
     public string TempDir { get; set; } = Path.Combine(Path.GetTempPath(), "founder-os-bridge");
 
     /// <summary>Boş liste: ayarlar geçerli. Aksi hâlde Türkçe nedenler.</summary>

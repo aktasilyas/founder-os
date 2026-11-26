@@ -1,5 +1,6 @@
 using System.Text;
 using FounderOs.Bridge.Application;
+using FounderOs.Bridge.Domain;
 using FounderOs.Bridge.Infrastructure;
 using FounderOs.Bridge.Tests.Support;
 
@@ -9,7 +10,7 @@ public sealed class GitCliClientTests : IDisposable
 {
     private static readonly CancellationToken Ct = CancellationToken.None;
     private readonly TempDir _tmp = new();
-    private readonly GitCliClient _git = new();
+    private readonly GitCliClient _git = new(TestJobs.Shared);
 
     public void Dispose() => _tmp.Dispose();
 
@@ -164,11 +165,30 @@ public sealed class GitCliClientTests : IDisposable
     }
 
     [Fact]
+    public async Task Git_child_does_not_see_parent_canary_variable()
+    {
+        await _git.InitAsync(Repo, Ct);
+        GitRaw.Run(Repo, "config", "alias.envdump", "!set; :");
+        Environment.SetEnvironmentVariable("CANARY_PROC", "CANARY-PROC-5555");
+        try
+        {
+            var output = await _git.RunAsync(Repo, ["envdump"], Ct);
+
+            Assert.DoesNotContain("CANARY-", output);
+            Assert.Contains("GIT_TERMINAL_PROMPT=0", output);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("CANARY_PROC", null);
+        }
+    }
+
+    [Fact]
     public async Task Without_machine_identity_commits_as_founder_os()
     {
         var emptyConfig = _tmp.Combine("bos.gitconfig");
         File.WriteAllText(emptyConfig, "");
-        var git = new GitCliClient(new Dictionary<string, string>
+        var git = new GitCliClient(TestJobs.Shared, new Dictionary<string, string>
         {
             ["GIT_CONFIG_GLOBAL"] = emptyConfig,
             ["GIT_CONFIG_NOSYSTEM"] = "1",
@@ -183,11 +203,56 @@ public sealed class GitCliClientTests : IDisposable
     }
 
     [Fact]
+    public async Task Without_machine_identity_merges_as_founder_os()
+    {
+        var emptyConfig = _tmp.Combine("bos-merge.gitconfig");
+        File.WriteAllText(emptyConfig, "");
+        var git = new GitCliClient(TestJobs.Shared, new Dictionary<string, string>
+        {
+            ["GIT_CONFIG_GLOBAL"] = emptyConfig,
+            ["GIT_CONFIG_NOSYSTEM"] = "1",
+        });
+        await git.InitAsync(Repo, Ct);
+        File.WriteAllText(Path.Combine(Repo, "a.txt"), "a\n");
+        Assert.True(await git.CommitAllAsync(Repo, "chore: a", Ct));
+        await git.CreateBranchAsync(Repo, "ozellik/kimliksiz", Ct);
+        File.WriteAllText(Path.Combine(Repo, "b.txt"), "b\n");
+        Assert.True(await git.CommitAllAsync(Repo, "feat: b", Ct));
+        await git.CheckoutAsync(Repo, "main", Ct);
+
+        await git.MergeNoFfAsync(Repo, "ozellik/kimliksiz", "merge: b", Ct);
+
+        Assert.Equal(2, GitRaw.Run(Repo, "log", "-1", "--format=%P").Trim().Split(' ').Length);
+        Assert.Equal("Founder OS <kopru@founder-os.local>", GitRaw.Run(Repo, "log", "-1", "--format=%an <%ae>").Trim());
+        Assert.Equal("Founder OS <kopru@founder-os.local>", GitRaw.Run(Repo, "log", "-1", "--format=%cn <%ce>").Trim());
+    }
+
+    [Fact]
+    public async Task Failed_merge_abort_does_not_replace_original_exception()
+    {
+        await InitWithFirstCommit();
+        await _git.CreateBranchAsync(Repo, "ozellik/c2", Ct);
+        File.WriteAllText(Path.Combine(Repo, "README.md"), "# dal\n");
+        await _git.CommitAllAsync(Repo, "feat: dal", Ct);
+        await _git.CheckoutAsync(Repo, "main", Ct);
+        File.WriteAllText(Path.Combine(Repo, "README.md"), "# ana\n");
+        await _git.CommitAllAsync(Repo, "feat: ana", Ct);
+        var real = _git.Exec;
+        _git.Exec = (dir, args, ct) => args.Contains("--abort")
+            ? Task.FromResult((1, "", "ABORT-FAILED"))
+            : real(dir, args, ct);
+
+        var ex = await Assert.ThrowsAsync<GitException>(() => _git.MergeNoFfAsync(Repo, "ozellik/c2", "merge: c2", Ct));
+
+        Assert.DoesNotContain("ABORT-FAILED", ex.Message);
+    }
+
+    [Fact]
     public async Task With_machine_identity_still_commits_and_merges_as_founder_os()
     {
         var config = _tmp.Combine("kisi.gitconfig");
         File.WriteAllText(config, "[user]\n\tname = Deneme Kişi\n\temail = deneme@example.test\n", new UTF8Encoding(false));
-        var git = new GitCliClient(new Dictionary<string, string>
+        var git = new GitCliClient(TestJobs.Shared, new Dictionary<string, string>
         {
             ["GIT_CONFIG_GLOBAL"] = config,
             ["GIT_CONFIG_NOSYSTEM"] = "1",
@@ -211,6 +276,65 @@ public sealed class GitCliClientTests : IDisposable
             ["Founder OS <kopru@founder-os.local> chore: a", "Founder OS <kopru@founder-os.local> feat: b", "Founder OS <kopru@founder-os.local> merge: b"],
             GitRaw.Run(Repo, "log", "--format=%an <%ae> %s", "main").Trim().Split('\n').Order(StringComparer.Ordinal));
         Assert.Equal("Founder OS <kopru@founder-os.local>", GitRaw.Run(Repo, "log", "-1", "--format=%cn <%ce>").Trim());
+    }
+
+    [Fact]
+    public async Task Repository_hooks_do_not_run_for_bridge_operations()
+    {
+        await _git.InitAsync(Repo, Ct);
+        var canary = _tmp.Combine("HOOK-RAN");
+        var script = $"#!/bin/sh\necho ran >> '{canary.Replace('\\', '/')}'\n";
+        foreach (var hook in new[] { "post-checkout", "post-commit", "post-merge" })
+        {
+            File.WriteAllText(Path.Combine(Repo, ".git", "hooks", hook), script, new UTF8Encoding(false));
+        }
+        File.WriteAllText(Path.Combine(Repo, "README.md"), "# deneme\n");
+
+        Assert.True(await _git.CommitAllAsync(Repo, "chore: first", Ct));
+        await _git.CreateBranchAsync(Repo, "ozellik/kanca", Ct);
+        File.WriteAllText(Path.Combine(Repo, "b.txt"), "b\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "feat: b", Ct));
+        await _git.CheckoutAsync(Repo, "main", Ct);
+        await _git.MergeNoFfAsync(Repo, "ozellik/kanca", "merge: b", Ct);
+
+        Assert.False(File.Exists(canary), "Köprünün git işlemleri depo hook'larını çalıştırmamalı.");
+        // Denetim: hook'lar gerçekten çalışır durumda (köprü dışı git ile).
+        GitRaw.Run(Repo, "-c", "user.name=t", "-c", "user.email=t@example.test", "commit", "-q", "--allow-empty", "-m", "ctrl");
+        Assert.True(File.Exists(canary), "Denetim: hook'lar köprü dışında çalışmalı.");
+    }
+
+    [Fact]
+    public async Task Hooks_path_and_credential_helper_are_fixed()
+    {
+        await _git.InitAsync(Repo, Ct);
+
+        Assert.Equal(OperatingSystem.IsWindows() ? "NUL" : "/dev/null", (await _git.RunAsync(Repo, ["config", "--get", "core.hooksPath"], Ct)).Trim());
+        Assert.Equal("", (await _git.RunAsync(Repo, ["config", "--get", "credential.helper"], Ct)).Trim());
+    }
+
+    [Fact]
+    public async Task Uncontained_client_without_job_starts_nothing_and_throws()
+    {
+        Assert.False(ChildProcessJob.IsContained);
+        var git = new GitCliClient();
+
+        var ex = await Assert.ThrowsAsync<ProcessContainmentException>(() => git.InitAsync(Repo, Ct));
+
+        Assert.Equal(ChildProcessJob.ContainmentFailedMessage, ex.Message);
+        Assert.False(Directory.Exists(Path.Combine(Repo, ".git")));
+    }
+
+    [Fact]
+    public async Task Job_add_failure_throws_containment_exception()
+    {
+        Directory.CreateDirectory(Repo);
+        var job = new ThrowingJob();
+        var git = new GitCliClient(job);
+
+        var ex = await Assert.ThrowsAsync<ProcessContainmentException>(() => git.CurrentBranchAsync(Repo, Ct));
+
+        Assert.Equal(ChildProcessJob.ContainmentFailedMessage, ex.Message);
+        Assert.Equal(1, job.Calls);
     }
 
     private void Write(string relative, string text)
@@ -260,22 +384,312 @@ public sealed class GitCliClientTests : IDisposable
         await Assert.ThrowsAsync<GitException>(() => _git.ChangedFilesAsync(Repo, "main", "main", "-x", Ct));
     }
 
+    private string Exclude => Path.Combine(Repo, ".git", "info", "exclude");
+
+    /// <summary>Kapıyı atlayarak (köprü dışı git, `add -f`) commit eder.</summary>
+    private void RawCommit(string message, params string[] paths)
+    {
+        GitRaw.Run(Repo, ["add", "-f", "-A", "--", .. paths]);
+        GitRaw.Run(Repo, "-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "core.hooksPath=NUL", "commit", "-q", "-m", message);
+    }
+
+    private string Staged() => GitRaw.Run(Repo, "diff", "--cached", "--name-only");
+
+    private string Head() => GitRaw.Run(Repo, "rev-parse", "HEAD").Trim();
+
+    private void RemoveExcludeBlock() => File.WriteAllText(Exclude, "");
+
     [Fact]
-    public async Task Clean_ignored_removes_ignored_files_only()
+    public async Task Local_excludes_block_is_written_once_keeps_other_lines_and_ignores_secrets()
+    {
+        await InitWithFirstCommit();
+        File.WriteAllText(Exclude, "ozel.txt\n");
+
+        await _git.EnsureLocalExcludesAsync(Repo, Ct);
+        await _git.EnsureLocalExcludesAsync(Repo, Ct);
+
+        var text = File.ReadAllText(Exclude);
+        Assert.Single(text.Split('\n'), l => l == ProtectedPaths.BlockBegin);
+        Assert.Single(text.Split('\n'), l => l == ProtectedPaths.BlockEnd);
+        Assert.StartsWith("ozel.txt\n", text);
+        Assert.Contains(string.Join("\n", [ProtectedPaths.BlockBegin, .. ProtectedPaths.ExcludePatterns, ProtectedPaths.BlockEnd]) + "\n", text);
+        Assert.DoesNotContain("\r", text);
+        var bytes = File.ReadAllBytes(Exclude);
+        Assert.False(bytes is [0xEF, 0xBB, 0xBF, ..]);
+
+        Write(".env.local", "CANARY-env\n");
+        Write("android/key.properties", "CANARY-key\n");
+        Write("a/b/x.jks", "CANARY-jks\n");
+        Write("c/id.key", "CANARY-key\n");
+        Write("ozel.txt", "x\n");
+
+        Assert.True(await _git.IsCleanAsync(Repo, Ct));
+        Assert.False(await _git.CommitAllAsync(Repo, "chore: sir", Ct));
+    }
+
+    [Fact]
+    public async Task Local_excludes_replace_an_existing_block_in_place()
+    {
+        await InitWithFirstCommit();
+        File.WriteAllText(Exclude, $"once\n{ProtectedPaths.BlockBegin}\neski\n{ProtectedPaths.BlockEnd}\nsonra\n");
+
+        await _git.EnsureLocalExcludesAsync(Repo, Ct);
+
+        var lines = File.ReadAllText(Exclude).Split('\n');
+        Assert.Equal("once", lines[0]);
+        Assert.Equal(ProtectedPaths.BlockBegin, lines[1]);
+        Assert.DoesNotContain("eski", lines);
+        Assert.Equal(["sonra", ""], lines[^2..]);
+    }
+
+    [Fact]
+    public async Task Local_excludes_refuse_a_gitdir_file_and_write_nothing()
+    {
+        var real = _tmp.Combine("gercek");
+        await _git.InitAsync(real, Ct);
+        var realExclude = Path.Combine(real, ".git", "info", "exclude");
+        var before = File.Exists(realExclude) ? File.ReadAllText(realExclude) : null;
+        Directory.CreateDirectory(Repo);
+        File.WriteAllText(Path.Combine(Repo, ".git"), "gitdir: " + Path.Combine(real, ".git").Replace('\\', '/') + "\n");
+
+        await Assert.ThrowsAsync<GitException>(() => _git.EnsureLocalExcludesAsync(Repo, Ct));
+
+        Assert.Equal([".git"], Directory.EnumerateFileSystemEntries(Repo).Select(Path.GetFileName));
+        Assert.Equal(before, File.Exists(realExclude) ? File.ReadAllText(realExclude) : null);
+    }
+
+    [Fact]
+    public async Task Staged_secret_blocks_the_commit_and_leaves_index_and_tree_as_they_are()
+    {
+        await InitWithFirstCommit();
+        await _git.EnsureLocalExcludesAsync(Repo, Ct);
+        Write(".env.production", "CANARY-prod\n");
+        Write("lib/a.dart", "void a() {}\n");
+        RemoveExcludeBlock();
+        var head = Head();
+
+        var ex = await Assert.ThrowsAsync<ProtectedPathStagedException>(() => _git.CommitAllAsync(Repo, "feat: a", Ct));
+
+        Assert.Contains(".env.production", ex.Message);
+        Assert.Equal([".env.production"], ex.Paths);
+        Assert.Equal(head, Head());
+        Assert.True(File.Exists(Path.Combine(Repo, ".env.production")));
+        Assert.True(File.Exists(Path.Combine(Repo, "lib", "a.dart")));
+        Assert.Equal([".env.production", "lib/a.dart"], Staged().Split('\n', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    [Fact]
+    public async Task Modified_tracked_secret_blocks_the_commit()
+    {
+        await InitWithFirstCommit();
+        Write("config/.env", "CANARY-1\n");
+        RawCommit("chore: elle sir", "config/.env");
+        await _git.EnsureLocalExcludesAsync(Repo, Ct);
+        Write("config/.env", "CANARY-2\n");
+        var head = Head();
+
+        var ex = await Assert.ThrowsAsync<ProtectedPathStagedException>(() => _git.CommitAllAsync(Repo, "chore: x", Ct));
+
+        Assert.Contains("config/.env", ex.Message);
+        Assert.Equal(head, Head());
+    }
+
+    [Fact]
+    public async Task Deleting_a_tracked_secret_is_allowed()
+    {
+        await InitWithFirstCommit();
+        Write("config/.env", "CANARY-1\n");
+        Write("lib/a.dart", "void a() {}\n");
+        RawCommit("chore: elle sir", "config/.env", "lib/a.dart");
+        await _git.EnsureLocalExcludesAsync(Repo, Ct);
+        File.Delete(Path.Combine(Repo, "config", ".env"));
+        Write("lib/a.dart", "void b() {}\n");
+
+        Assert.True(await _git.CommitAllAsync(Repo, "chore: sir cikar", Ct));
+
+        Assert.Equal("", GitRaw.Run(Repo, "ls-files", "config/.env"));
+        Assert.True(await _git.IsCleanAsync(Repo, Ct));
+    }
+
+    /// <summary>
+    /// `git mv` index'i doldurur ve önkoşul (h) onu reddeder; aynı ağaç durumu diskte taşımayla kurulur. `add -A` sonrası
+    /// rename algılansaydı tek bir `R` satırı olurdu; `--no-renames` hedef yolu `A` olarak gösterir.
+    /// </summary>
+    [Fact]
+    public async Task Renaming_a_tracked_file_to_a_secret_name_is_blocked()
     {
         await _git.InitAsync(Repo, Ct);
-        Write(".gitignore", "build/\n*.log\n");
-        Assert.True(await _git.CommitAllAsync(Repo, "chore: ignore", Ct));
-        Write("build/out.txt", "x\n");
-        Write("a.log", "x\n");
-        Write("yeni.txt", "izlenmiyor\n");
+        Write("lib/a.dart", "void a() {}\n// yeterince uzun bir içerik, rename benzerliği için\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "feat: a", Ct));
+        var head = Head();
+        File.Move(Path.Combine(Repo, "lib", "a.dart"), Path.Combine(Repo, ".env.local"));
 
-        await _git.CleanIgnoredAsync(Repo, Ct);
+        var ex = await Assert.ThrowsAsync<ProtectedPathStagedException>(() => _git.CommitAllAsync(Repo, "chore: mv", Ct));
 
-        Assert.False(Directory.Exists(Path.Combine(Repo, "build")));
-        Assert.False(File.Exists(Path.Combine(Repo, "a.log")));
-        Assert.True(File.Exists(Path.Combine(Repo, "yeni.txt")));
-        Assert.True(File.Exists(Path.Combine(Repo, ".gitignore")));
+        Assert.Equal([".env.local"], ex.Paths);
+        Assert.Equal(head, Head());
+    }
+
+    [Fact]
+    public async Task Unborn_head_with_only_a_secret_is_blocked()
+    {
+        await _git.InitAsync(Repo, Ct);
+        Write(".env", "CANARY-unborn\n");
+
+        var ex = await Assert.ThrowsAsync<ProtectedPathStagedException>(() => _git.CommitAllAsync(Repo, "chore: ilk", Ct));
+
+        Assert.Equal([".env"], ex.Paths);
+        await Assert.ThrowsAsync<GitException>(() => _git.RunAsync(Repo, ["rev-parse", "--verify", "-q", "HEAD"], Ct));
+    }
+
+    [Fact]
+    public async Task Index_filled_outside_the_bridge_is_refused_and_left_untouched()
+    {
+        await InitWithFirstCommit();
+        Write("lib/a.dart", "void a() {}\n");
+        Write("lib/b.dart", "void b() {}\n");
+        GitRaw.Run(Repo, "add", "lib/a.dart");
+        var staged = Staged();
+        var status = GitRaw.Run(Repo, "status", "--porcelain", "--untracked-files=all");
+        var head = Head();
+
+        var ex = await Assert.ThrowsAnyAsync<InvalidOperationException>(() => _git.CommitAllAsync(Repo, "feat: a", Ct));
+
+        Assert.IsType<IndexNotOwnedException>(ex);
+        Assert.Equal("Index köprü dışında değiştirilmiş; commit atılmadı.", ex.Message);
+        Assert.Equal(staged, Staged());
+        Assert.Equal(status, GitRaw.Run(Repo, "status", "--porcelain", "--untracked-files=all"));
+        Assert.Equal(head, Head());
+    }
+
+    [Fact]
+    public async Task Index_filled_outside_the_bridge_on_unborn_head_is_refused()
+    {
+        await _git.InitAsync(Repo, Ct);
+        Write("lib/a.dart", "void a() {}\n");
+        GitRaw.Run(Repo, "add", "lib/a.dart");
+
+        await Assert.ThrowsAsync<IndexNotOwnedException>(() => _git.CommitAllAsync(Repo, "feat: a", Ct));
+
+        Assert.Equal("lib/a.dart\n", Staged());
+    }
+
+    [Theory]
+    [InlineData("exit128")]
+    [InlineData("odd")]
+    [InlineData("unknown")]
+    public async Task Unreadable_staged_list_fails_closed_without_commit(string mode)
+    {
+        await InitWithFirstCommit();
+        Write("lib/a.dart", "void a() {}\n");
+        var calls = new List<string[]>();
+        var real = _git.Exec;
+        _git.Exec = (dir, args, ct) =>
+        {
+            calls.Add(args);
+            if (args is ["diff", "--cached", "--name-status", ..])
+            {
+                return Task.FromResult(mode switch
+                {
+                    "exit128" => (128, "", "fatal: CANARY-bozuk"),
+                    "odd" => (0, "M\0lib/a.dart\0A\0", ""),
+                    _ => (0, "Q\0lib/a.dart\0", ""),
+                });
+            }
+            return real(dir, args, ct);
+        };
+        var head = Head();
+
+        await Assert.ThrowsAsync<GitException>(() => _git.CommitAllAsync(Repo, "feat: a", Ct));
+
+        Assert.Contains(calls, a => a is ["diff", "--cached", "--name-status", ..]);
+        Assert.DoesNotContain(calls, a => a.Contains("commit"));
+        Assert.Equal(head, Head());
+    }
+
+    [Fact]
+    public async Task Merge_with_a_secret_at_the_branch_tip_is_aborted()
+    {
+        await InitWithFirstCommit();
+        await _git.CreateBranchAsync(Repo, "ozellik/sir", Ct);
+        Write("secrets/.env.production", "CANARY-dal\n");
+        RawCommit("chore: elle sir", "secrets/.env.production");
+        var source = Head();
+        await _git.CheckoutAsync(Repo, "main", Ct);
+        var target = Head();
+
+        var ex = await Assert.ThrowsAsync<ProtectedPathStagedException>(() => _git.MergeNoFfAsync(Repo, "ozellik/sir", "merge: sir", Ct));
+
+        Assert.Contains("secrets/.env.production", ex.Message);
+        Assert.Contains(source, ex.Message);
+        Assert.Contains(target, ex.Message);
+        Assert.Equal(target, Head());
+        Assert.False(File.Exists(Path.Combine(Repo, ".git", "MERGE_HEAD")));
+        Assert.True(await _git.IsCleanAsync(Repo, Ct));
+    }
+
+    /// <summary>Belgelenen sınır: denetim uç ağaca bakar; ara commit'te eklenip silinen sır geçmişle birlikte `main`'e girer (F0-5).</summary>
+    [Fact]
+    public async Task Merge_passes_when_a_secret_was_added_and_removed_on_the_branch_documented_limit()
+    {
+        await InitWithFirstCommit();
+        await _git.CreateBranchAsync(Repo, "ozellik/gecmis", Ct);
+        Write("secrets/.env", "CANARY-gecmis\n");
+        RawCommit("chore: elle sir", "secrets/.env");
+        File.Delete(Path.Combine(Repo, "secrets", ".env"));
+        Write("lib/a.dart", "void a() {}\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "chore: sir cikar", Ct));
+        await _git.CheckoutAsync(Repo, "main", Ct);
+
+        await _git.MergeNoFfAsync(Repo, "ozellik/gecmis", "merge: gecmis", Ct);
+
+        Assert.Equal("", GitRaw.Run(Repo, "ls-tree", "-r", "--name-only", "main", "secrets"));
+        Assert.Contains("chore: elle sir", GitRaw.Run(Repo, "log", "--full-history", "--format=%s", "main", "--", "secrets/.env"));
+    }
+
+    [Fact]
+    public async Task Clean_merge_creates_a_two_parent_commit_pinning_both_tips()
+    {
+        await InitWithFirstCommit();
+        await _git.CreateBranchAsync(Repo, "ozellik/temiz", Ct);
+        Write("lib/a.dart", "void a() {}\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "feat: a", Ct));
+        var source = Head();
+        await _git.CheckoutAsync(Repo, "main", Ct);
+        var target = Head();
+
+        await _git.MergeNoFfAsync(Repo, "ozellik/temiz", "merge: temiz", Ct);
+
+        var parents = GitRaw.Run(Repo, "rev-list", "--parents", "-n", "1", "HEAD").Trim().Split(' ');
+        Assert.Equal([target, source], parents[1..]);
+        Assert.Equal("merge: temiz", GitRaw.Run(Repo, "log", "-1", "--format=%s").Trim());
+        var body = GitRaw.Run(Repo, "log", "-1", "--format=%b");
+        Assert.Contains(source, body);
+        Assert.Contains(target, body);
+        Assert.True(await _git.IsCleanAsync(Repo, Ct));
+    }
+
+    [Fact]
+    public void Bridge_source_never_passes_clean_or_reset_to_git_nor_deletes_directories()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "FounderOs.Bridge.sln")))
+        {
+            dir = dir.Parent;
+        }
+        Assert.NotNull(dir);
+        var src = Path.Combine(dir.FullName, "src");
+        var files = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Split(Path.DirectorySeparatorChar).Any(p => p is "bin" or "obj"))
+            .ToList();
+        Assert.Contains(files, f => f.EndsWith("GitCliClient.cs", StringComparison.Ordinal));
+        foreach (var file in files)
+        {
+            var text = File.ReadAllText(file);
+            Assert.False(text.Contains("\"clean\"", StringComparison.Ordinal), file);
+            Assert.False(text.Contains("\"reset\"", StringComparison.Ordinal), file);
+            Assert.False(text.Contains("Directory.Delete", StringComparison.Ordinal), file);
+        }
     }
 
     [Fact]
