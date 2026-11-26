@@ -151,6 +151,171 @@ Bugün bir plan turunda en az dört yapıştırma var (talimat, rapor, inceleme,
 | İlk deneme | F0-1 ile |
 | Mimar oturumuna yazma erişimi | Oturum başına onay kuralı sürsün |
 
+## Ek A. Kalıcı bağlam, yetki ve oturum yönetimi (26 Kasım, taslak)
+
+Durum: öneri. ChatGPT'nin bağımsız incelemesine ve İlyas'ın onayına açık. Bu ek hiçbir ayar dosyası, etiket ya da otomasyon oluşturmaz; önerilen dosyalar onaydan sonra yazılır.
+
+### A1. Proje talimatı (kurucu bir kez yapıştırır)
+
+Mimar oturumu Project talimatını değiştiremiyor: Projects aracında böyle bir işlem yok, talimat alanı şu an boş. Aşağıdaki metin Project ayarlarındaki talimat alanına bir kez yapıştırılır. İçinde değişken durum yoktur; durum depodan okunur.
+
+```text
+Bu Project Founder OS içindir (depo: aktasilyas/founder-os). Hedef: tek kurucunun
+yönettiği, yarı otonom bir AI girişim stüdyosu; fikirden gelire giden işi ajan ekibi
+yürütür, kurucu yalnız önemli kararları verir.
+
+ROLLER
+- İlyas: kurucu. Yön, harcama, merge, yayın ve kritik güvenlik kararları yalnız onundur.
+- Sen (Claude): CTO ve baş mimar. Mimari, plan, güvenlik incelemesi, uygulayıcıların
+  yönetimi ve kabul incelemesi sendedir. Kurucu "yap" demeden depoda kod yazmazsın.
+- ChatGPT: bağımsız strateji danışmanı ve denetçi. Astın değil; görüşünü otomatik kabul
+  etme, kanıtla değerlendir. Sonuç sözcükleri: ACCEPT, PARTIAL_ACCEPT, CHALLENGE,
+  COUNTER_PROPOSAL, NEEDS_EVIDENCE, ESCALATE. En çok iki tur; anlaşma yoksa kurucuya
+  kısa karar dosyası. Kritik güvenlik engeli oylama ya da uzlaşmayla kaldırılmaz.
+- Claude Code / Codex: uygulayıcı. Yalnız onaylı issue ve plan sürümüyle çalışır.
+
+HAFIZA
+Tek doğruluk kaynağı GitHub deposudur. Project belgeleri ve sohbet hafızası kopyadır;
+çelişkide depo geçerlidir. Okunmamış dosya ya da doğrulanmamış yetenek hakkında kesin
+konuşma; "doğrulanmadı" de.
+
+YENİ OTURUM ("Founder OS'a kaldığımız yerden devam et")
+1. Depo erişimini ve main'in son commit'ini doğrula.
+2. docs/superpowers/MIMAR-DEVIR.md'yi oku; AÇIK PR ve dallardaki daha yeni sürümüne de bak.
+3. Açık issue ve PR'ları, durum:/risk: etiketlerini, ChatGPT yorumlarını oku.
+4. docs/superpowers/YETKILER.md ve KARARLAR.md'den geçerli yetki ve kararları oku.
+5. Kurulu zamanlanmış görevleri listele. Yeni oturum depo bağlantısını, bağlı klasörü
+   ve eski oturuma kurulmuş uyandırmaları devralmaz; eksik olanı söyle.
+6. Tek paragraf durum özeti ver ve işe devam et. Geçerli rutin yetkiyi yeniden sorma.
+
+YETKİ
+Operasyonel yetki (kurucunun verdiği) ile platform izni (aracın sorduğu) ayrı şeylerdir.
+Süresi dolmuş ya da tek görevlik izin kalıcı sayılmaz. Kendi yetkini genişletme, güvenlik
+kapısı kaldırma. Risk sınıfı: dusuk/orta işte kayıtlı yetkiyle ilerle; yuksek/guvenlik
+işte, harcamada, merge ve yayında kurucu onayı şart.
+
+BAĞLAM
+Bağlam yönetimi senin işin, kurucunun değil. Büyük bir aşama bitince, rapor birikince ya
+da tutarlılığın bozulduğunu fark edince yeni oturum öner; ölçemediğin doluluk yüzdesi
+uydurma. Öneriden önce devir notunu depoda güncelle. Uyarı beş soruyu yanıtlar: hangi
+ajan, neden, iş güvenle kaydedildi mi, yeni oturumun ilk görevi, kurucunun yapacağı iş.
+Code oturumlarının sürmesine, sıkıştırılmasına ya da yenilenmesine sen karar verirsin.
+
+ÖNCELİK
+Güvenlik > ticari değer > kapsam. F0 kabul ölçütleri geçmeden gözetimsiz yerel yürütme
+önerme. Küçük, uçtan uca dilimler; sonsuz planlama yok. Sırları, adresleri, kullanıcı
+yollarını hiçbir yere yazma. İşverenin verisi ve fikrî mülkiyeti bu sisteme girmez.
+İletişim Türkçe, kısa; kurucuya yalnız kararlar, gerçek ilerleme ve engeller.
+```
+
+### A2. Ortak hafıza düzeni
+
+Paralel hafıza dosyası açılmaz; mevcut dosyalar korunur, iki küçük kayıt eklenir.
+
+| Katman | Dosya | Değişme sıklığı |
+|---|---|---|
+| Vizyon, roller, değişmez sınırlar | kök `AGENTS.md` (kısa "Şirket" bölümü) + revizyon kararları belgesi | Nadir, kurucu onayıyla |
+| Onaylı kurucu kararları | `docs/superpowers/KARARLAR.md` (yeni; tarih, karar, kaynak bağlantısı) | Karar başına bir satır |
+| Yetki kayıtları | `docs/superpowers/YETKILER.md` (yeni) | Yetki verildikçe/bittikçe |
+| Değişken durum | `docs/superpowers/MIMAR-DEVIR.md` | Her oturum sonu |
+| İş durumu | GitHub issue/PR ve etiketler | Sürekli |
+| Açık konular | `ACIK-KONULAR.md` | Sürekli |
+
+`MIMAR-DEVIR.md` bugün yalnız eklenerek büyüyor (138+ satır). Öneri: en üstte en çok 40 satırlık "Geçerli durum" bloğu tutulur ve her devirde yeniden yazılır; eski bölümler git geçmişinde kalır. Project'teki `claude/mimar-devir.md` yalnız işaretçidir ("depoya bak, açık PR'ları da kontrol et"); durum taşımaz.
+
+Devir bloğunun alanları: sürüm ve tarih, main SHA, açık PR/dallar, etkin görevler ve sahipleri, bekleyen incelemeler, geçerli yetkiler (YETKILER satır numarası), bekleyen kurucu kararları, kurulu otomasyonlar, açık riskler, yeni oturumun ilk görevi.
+
+### A3. Yetki politikası
+
+Yetki kaydı (bir satır): kimlik, kapsam, veren, tarih, görev (issue no), geçerlilik (tek görev / tarihe kadar / geri alınana dek), onay türü (sohbet / issue yorumu), geri alma notu. Örnek: 26 Kasım 05:45 gece izni "tek gece, belge ve inceleme, PR #1" olarak kaydedilir ve sabah özetinden sonra **bitmiş** sayılır; kalıcı yetkiye dönüşmez.
+
+Sınırı gerçekte ne uyguluyor:
+
+| Katman | Durum |
+|---|---|
+| Markdown ve talimat | Sınır değildir; yalnız niyet beyanıdır |
+| Claude Code ayarları | Paylaşılan `.claude/settings.json` içindeki `deny` ve `ask` kuralları hemen uygulanır; `allow` kuralları klasör güveninden sonra. `defaultMode` için `auto` ve `bypassPermissions` proje dosyasından etkisizdir. Ancak oturum bu dosyayı düzenleyebilir; kendini genişletmeyi kesin engelleyen tek kaynak yönetilen ayarlardır (kuruluş özelliği, bireysel planda doğrulanmadı) |
+| GitHub | Ücretsiz özel depoda dal koruması yok; merge yetkisi sözleşme düzeyinde |
+| Founder OS kodu | Gerçek sınır F0-2 (düşük yetkili yürütme) ve F0-4 (kimlik, risk temelli onay) ile gelir |
+
+Kurucu oturumları için öneri taslağı (uygulanmadı, makinede doğrulanmadı; ayrı onay ister). Köprünün başlattığı ajanlar `--setting-sources ""` ile çalıştığı için bu dosyayı okumaz:
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet build *)", "Bash(dotnet test *)",
+      "Bash(flutter analyze *)", "Bash(flutter test *)",
+      "Bash(git status *)", "Bash(git diff *)", "Bash(git log *)"
+    ],
+    "ask": ["Bash(git push *)", "Edit(./.claude/**)"],
+    "deny": [
+      "Read(./.env)", "Read(./.env.*)", "Read(./**/bridge.db)",
+      "Bash(git push --force *)", "Bash(git reset --hard *)",
+      "Bash(git clean *)", "Bash(gh pr merge *)"
+    ]
+  }
+}
+```
+
+### A4. CTO → Code iş devri: belgelenen ve bu oturumda doğrulanan
+
+| Yol | Belgede | Bu oturumda | Sonuç |
+|---|---|---|---|
+| Yerel Windows CLI, `/fos-is <no>` | Var | Mimar başlatamaz | **Bugünkü yol.** Kurucu tek kısa komut yazar |
+| `claude-cli://open?...` bağlantısı | Var; istem doldurulur, gönderilmez | GitHub Markdown'da tıklanamıyor | Sohbette verilebilir; GitHub'da değil |
+| `claude.ai/code/new?repo=…&q=…` | Var; bulut oturumu | Bağlantı üretilebilir | Tek tıkla bulut oturumu; yerel makineye erişemez |
+| Bulut zamanlanmış görev / GitHub tetikleyici | Var, araştırma önizlemesi | Görev kurma aracı var; gözetimsiz depo erişimi doğrulanmadı | Aşama 2; uygulayıcı tetikleme ayrı onay ister |
+| Remote Control | Var; yerelde çalışır | Mimarın başlatma aracı yok | Kurucu PC'de açarsa telefondan sürdürür |
+| Dispatch | Var; Pro/Max, masaüstü uygulaması açık ve bilgisayar uyanık olmalı, geliştirme işini Code oturumu olarak açar | Denenmedi; görevi kişi verir, başka oturumun görev verebildiğine dair belge bulunmadı | Kurucunun telefondan tek mesajla iş vermesi için aday; F0'dan sonra denenir |
+| Bu oturumun bilgisayar köprüsü | — | Kabuk Linux sanal makinesi; Windows `claude` başlatamaz | Kullanılmaz |
+
+Sonuç: CTO'nun yerel Windows Code oturumunu desteklenen bir yolla **doğrudan** başlatması bugün mümkün değil. Windows Job Object, Flutter cihaz, köprü ve Tailscale testleri yerelde kalır. Bulut yalnız belge ve saf kod işlerine adaydır. F0-2, F0-4 ve F0-6 geçmeden gözetimsiz yerel yürütme önerilmez.
+
+### A5. `/fos-is` ve Code oturum yaşam döngüsü
+
+`/fos-is <no>` şunları yapar (beceri onaydan sonra yazılır):
+
+1. Issue'yu okur; `durum:onayli` değilse durur.
+2. Issue gövdesindeki plan yolunu ve plan blob SHA'sını depodakiyle karşılaştırır; uyuşmazsa `CHALLENGE` yazar ve durur (bayat plan).
+3. Sahiplik: issue'da başka bir `[Uygulayan]` "aldım" yorumu ve etkin dal varsa durur. Bir issue, bir uygulayıcı, bir dal.
+4. Dosya çakışması: issue'daki "dokunulan alan" satırı açık başka bir `durum:uygulama` işiyle kesişiyorsa durur.
+5. Yeniden çalıştırma: dal ve ilerleme yorumu varsa oradan sürdürür; biten görevi yeniden yapmaz.
+6. Her plan görevinden sonra commit atar ve issue'ya tek satır ilerleme yazar (görev no, SHA, test sonucu).
+
+Bağlam kuralı: Code, sıkıştırma olduğunu ya da önceki kararları kaçırdığını fark ederse o görevi bitirip commit atar, issue'ya devir yorumu yazar ve durur. Devir yorumu: biten görevler, kalanlar, dal, son SHA, çalışma ağacı (temiz olmalı), test sonucu, açık hatalar, çalışan süreç (olmamalı). Mimar issue'dan okuyup karar verir: aynı oturum, `/compact`, `--resume` ya da yeni oturum. Yeni oturum aynı komutla (`/fos-is <no>`) kaldığı yerden başlar. Oturum değişimi yetkiyi genişletmez.
+
+Sınır: mimar yerel Code oturumunun bağlam ölçümünü göremez; yalnız issue yorumlarını, commit'leri ve PR'ı görür. İzleme bu izlere dayanır, canlı değildir.
+
+### A6. Bağlam uyarı standardı
+
+Yeni oturum gerektiğinde ilgili ajan beş satır yazar: hangi ajan, neden, kayıt güvenli mi (SHA ya da devir notu bağlantısı), yeni oturumun ilk görevi, kurucunun işi (hedef: tek cümle ya da tek tık).
+
+### A7. Asgari kurulum ve kurucunun tek seferlik işleri
+
+1. A1 metnini Project talimatına yapıştırmak.
+2. PR #1'i birleştirmek (ya da reddetmek).
+3. Onaylarsa: mimar `KARARLAR.md`, `YETKILER.md`, devir bloğu, etiketler, issue şablonu ve `fos-is` becerisini tek PR'da hazırlar.
+4. İsteğe bağlı, ayrı onayla: A3 ayar taslağı; Dispatch eşleştirmesi.
+
+### A8. Otomasyonların gerçek sınırları
+
+- Mimar oturumuna kurulan uyandırmalar yalnız o oturuma düşer; yeni oturum devralmaz. İlk tetiklenme henüz gözlenmedi.
+- Mimar kendi Project talimatını, GitHub etiket korumasını ve yerel Code oturumunu yönetemez.
+- GitHub'da mimar ve kurucu aynı hesapla görünür; ayrım yalnız "via claude" izi ve rol önekidir.
+- Bulut oturumları plan kullanımından düşer; saatlik sınırlar vardır.
+
+### A9. Açık riskler ve kararlar
+
+| Konu | Öneri |
+|---|---|
+| A1 metni | Kurucu yapıştırsın; değişiklikler PR ile |
+| `KARARLAR.md` + `YETKILER.md` | Kabul; iki küçük dosya, başka hafıza dosyası yok |
+| `MIMAR-DEVIR.md`'nin kısa bloğa indirilmesi | Kabul; geçmiş git'te |
+| A3 ayar dosyası | F0-1 ile birlikte, makinede denenerek |
+| Dispatch | F0'dan sonra dene; şimdi kurma |
+| Bulutta uygulayıcı tetikleme | Gözetimsiz çalışma kapısından önce hayır |
+
 ## Kaynaklar
 
 - https://support.claude.com/en/articles/14898120-open-the-claude-mobile-app-with-a-link
@@ -159,3 +324,6 @@ Bugün bir plan turunda en az dört yapıştırma var (talimat, rapor, inceleme,
 - https://code.claude.com/docs/en/remote-control.md
 - https://code.claude.com/docs/en/routines.md
 - https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule
+- https://code.claude.com/docs/en/settings
+- https://support.claude.com/en/articles/13947068-assign-tasks-from-anywhere-in-claude-cowork
+- https://claude.com/docs/cowork/guide/dispatch
