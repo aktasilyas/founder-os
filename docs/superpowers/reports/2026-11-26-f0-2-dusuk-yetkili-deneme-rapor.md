@@ -8,7 +8,7 @@ Sürüyor — Görev 1, 2 ve 3 bitti. Görev 5 Step 1 (`health` kipi; yalnız ko
 ## Kaldığı yer (27 Kasım 2026, ikinci uygulayıcı oturumu)
 - Biten: Görev 5 Step 1 (`54425ac`, defter düzeltmesiyle). Görev 4 başladı (kurucu "başındayım, başla"): Step 1 öncesi kaydı; Step 2'de S5a yapıldı, **S5b betik hatasıyla ön denetimde durdu** (değişiklik yok). Düzeltme commit'i `fix(bridge): f0-2 spike native stderr under stop`; SHA issue #7'de.
 - Bekleyen: mimarın sistem paketine yeniden ACCEPT'i (yalnız `Invoke-Yerel` farkı). Ondan sonra kurucu S5b'yi çalıştırır, Step 2'nin denemeleri sürer.
-- Kurucudan ayrıca: gerçek `AppData\Local\FounderOS` kanaryasının uygulama dışından doğrulanması (sonuç henüz gelmedi).
+- Gerçek `AppData\Local\FounderOS` kanaryası: kurucu uygulama dışından denetledi, sayı 0 (silinmiş; `F0-2.md` Görev 4 Step 1).
 - Sistemde duranlar: S1, S2, S3, S5a, S8, S9. `FOS-F02` durmuş.
 
 ## Kaldığı yer (26 Kasım, ilk oturumun devri; tarihçe)
@@ -109,7 +109,7 @@ Mimarın yorumu 7193678411 (`d20535d` incelendi): tünel ACCEPT; sistem paketi i
 
 ## İlyas'tan beklenen
 - Görev 4 ve 5 için oturum ve "başındayım, başla" (Görev 3 bitti).
-- Gerçek `AppData\Local\FounderOS` kanaryasının silindiğinin Claude uygulamasının dışındaki bir PowerShell'den doğrulanması.
+- (Yapıldı, 27 Kasım) Gerçek `AppData\Local\FounderOS` kanaryası denetimi: 0.
 - Görev 4'ün indirmeleri için onay: Microsoft'un `Ubuntu-24.04` dağıtımı, Linux `claude` (resmi yükleyici), Linux Flutter SDK (~1 GB, flutter.dev).
 
 ## Mimara sorular
