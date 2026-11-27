@@ -1,6 +1,6 @@
 # Founder OS — Stratejik ilerleme haritası
 
-> Kurucu görünümü · Son güncelleme: 27 Kasım 2026, 18:55 (UTC+3) · Dayanak main: `26f6f16` · Bakım: mimar (CTO)
+> Kurucu görünümü · Son güncelleme: 27 Kasım 2026, 21:20 (UTC+3) · Dayanak main: `bbaf449` · Bakım: mimar (CTO)
 >
 > Hedef: güvenli, düşük maliyetli, sürdürülebilir gelir üreten yarı otonom AI Venture Studio. Kurucu operasyonu değil önemli kararları yönetir.
 
@@ -42,8 +42,9 @@ Faz sırası onaylı [revizyon kararları §7](specs/2026-11-26-revizyon-kararla
 | K5 mevcut köprü | 🔵 | Görev 1–8 bitti ([rapor](reports/2026-11-26-k5-sirket-sureci-kopru-rapor.md), `4024ebe`); kurucunun telefon kabulü ve A44 kararı bekliyor |
 | F0-1 r3 | ✅ | [PR #4](https://github.com/aktasilyas/founder-os/pull/4) `main`'e squash ile birleşti (`9c1ec11`, 26 Kasım 2026). Altı görev, gerçek koşu, düzeltme turu R1, telefondan ret regresyonu; 818/818 test. Mimar ACCEPT, [denetçi ACCEPT](https://github.com/aktasilyas/founder-os/pull/4#issuecomment-7190733060) (SHA `344dfba`). N1 bu dilimle kapanmadı |
 | F0-2 deneme | ✅ | [PR #15](https://github.com/aktasilyas/founder-os/pull/15) `main`'e merge commit ile birleşti (`26f6f16`, 27 Kasım 2026). Görev 1–6: ayrı hesap, kurucu yollarına doğrudan erişim reddi (S8 altında), WSL dağıtımı, git sertleştirmesi (fsmonitor, maintenance, textconv), bütün nesnelerin geri alınması; 822/822. Mimar ACCEPT, [denetçi ACCEPT](https://github.com/aktasilyas/founder-os/pull/15#issuecomment-7222418657) (`209ec49`), kurucu kabulü. Bu bir deneme teslimidir, kalıcı izolasyon kabulü değildir: B4 ve B2 açık, yeniden başlatma ve tünel ölçülmedi |
-| F0-2b | ⚪ | Ortam seçimi ve uygulama ([issue #16](https://github.com/aktasilyas/founder-os/issues/16)). P0: B4 (köprü üzerinden dolaylı erişim), B2 (varsayılan klasör izinleri). Plan kurucunun ortam kararından sonra |
-| Codex ikinci uygulayıcı (KOORD-2) | 🟡 | P1 salt okunur görev kabul edildi ([#19](https://github.com/aktasilyas/founder-os/issues/19), altıncı koşuda; rapor kurucu taşımadan GitHub'a geldi; mimar ve denetçi ACCEPT). Sıradaki P4: ilk yazma görevi; ayrı plan, ayrı yetki ve önce izin envanteri ister ([#18](https://github.com/aktasilyas/founder-os/issues/18)) |
+| **Ürün sprinti SPRINT-1** | 🟡 | 28 Kasım – 4 Aralık 2026 ([issue #28](https://github.com/aktasilyas/founder-os/issues/28), kurucu kararı K-024). Hedef: K5 şirket süreci telefondan uçtan uca (yapım ekranı, yol haritası, "düzelt" ve istek, harcama; A38 kusurları). Claude Code `mobile/`, Codex bakım ve belgelerle paralel çalışır. İş paketlerinin planları yazılıyor; henüz başlayan iş yok |
+| F0-2b | ⚪ | Ertelendi; 4 Aralık'ta yeniden karara gelir (K-024). Ortam kararı WSL2 ayrı dağıtım (K-023). F0-2b-1 planı iki turda denetçiden kabul almadı ([PR #27](https://github.com/aktasilyas/founder-os/pull/27), birleştirilmedi); bulgular [issue #16](https://github.com/aktasilyas/founder-os/issues/16)'da. P0: B4, B2 ve N1 açık. Bu yüzden köprü yalnız kurucu başındayken ve sentetik projelerle çalışır |
+| Codex ikinci uygulayıcı (KOORD-2) | 🟡 | P1 salt okunur görev kabul edildi ([#19](https://github.com/aktasilyas/founder-os/issues/19)). İlk yazma görevleri SPRINT-1 içinde, sınıf temelli yetkiyle (Y-010); ayrı P4 planı ([PR #25](https://github.com/aktasilyas/founder-os/pull/25)) birleştirilmeden kapandı. Pilot ölçümü sprint sonunda [#18](https://github.com/aktasilyas/founder-os/issues/18)'e yazılır |
 | Gözetimsiz çalışma | ⛔ | F0-1…F0-6 bütün P0 testleri geçmeden açılmaz |
 
 ## F0 — Güvenlik alt haritası

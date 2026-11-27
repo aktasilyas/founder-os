@@ -4,38 +4,38 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Sürüm:** 27 Kasım 2026, 18:55 (UTC+3). Yazan: CTO (Code oturumu "FOS CTO"; bağlam bir kez özetlendiği için devrediyor).
-- **origin/main:** `26f6f16` (PR #15, F0-2 deneme, merge commit). Açık PR yok (bu devir PR'ı hariç). Birleşmiş eski uzak dallar duruyor; silme kurucunun kararı (#8).
-- **Worktree'ler:** `fos-is-7-daaaac` (`69481a9`) ve `fos-is-7-da2367` (`is7-r1`, `209ec49`): bitmiş #7 uygulayıcı oturumlarının. Kurucu oturumları arşivler. Ana kopya `main`'de ve temiz. Çalışan köprü, deneme ya da test süreci yok; yerel WIP yok.
-- **Son test:** `dotnet test` 822/822, mimarın kendi koşumu (`939ba49`; ürün kodu `26f6f16`'ya dek değişmedi).
-- **Bugün biten:**
-  - F0-2 deneme (#7 kapandı, `durum:bitti` kurucunun sözüyle). Mimar ve denetçi ACCEPT (`F0-2/TESLIM-T1`), kurucu birleştirdi. Kalıcı izolasyon kabulü değil.
-  - KOORD-2 P1 (#19 kapandı). Codex salt okunur görevi Nesil 6'da tamamladı; rapor doğrudan GitHub'a geldi. Mimar ve denetçi ACCEPT (`KOORD-2/P1-RAPOR`).
-- **Açık işler:**
-  - #16 F0-2b (`durum:taslak`, `risk:guvenlik`): girdiler B1–B9, NET-1, T1, Z7, Z8. P0: B2 (`ProjectsRoot` ACL), B4 (vekil erişim). Plan, kurucunun ortam seçiminden sonra yazılır.
-  - #18 KOORD-2: sıradaki P4, Codex'in ilk yazma görevi. Şartlar denetçide (yorum 7222306794): dar, geri alınabilir, çakışmasız kapsam; ayrı yetki kaydı; önce izin envanteri (hesap bağlayıcıları, varsayılan `auto_review`, onaylayıcı kullanıcı). P6 ölçümü altı koşunun hepsini sayar.
-  - #10 geçiş, #6 KOORD-1, #8 bakım: önceki durum; değişmedi.
-- **Codex düzeni (kurucu, 27 Kasım akşamı: "Şimdilik GitHub yeter"):** Codex'i kurucu başlatır, iş ve rapor GitHub'dan geçer. CTO'nun Codex'i başlatması yetkili değil.
-  - Klon `founder-os-codex-p1` (`8f2eb06`) duruyor. Klonda iki, ana depoda bir `refs/codex/` denetim noktası var (ağaçları HEAD ile aynı). Silme kurucunun kararı.
-  - Codex kural klasörü boş. Uygulamanın yeni sohbet varsayılanı `auto_review`; kurucu uygulama ayarlarından düzeltmeli.
-- **Geçerli yetkiler:** Y-005, Y-006, Y-008. Y-007 ve Y-009 bitti (bu PR Biten'e taşır). Seçenek A; B yok.
-- **Bekleyen kurucu işleri ve kararları:**
-  - Bu PR'ın birleşmesi (yetki dosyası ve `AGENTS.md` değiştiği için kurucu).
-  - F0-2b ortam seçimi.
-  - Deneme hesabından açılan iki Claude girişinin kapatılması.
-  - Codex uygulamasında onaylayıcı varsayılanının kullanıcıya çevrilmesi.
-  - K5 kabulü ve A44.
-- **Açık riskler:** N1 açık. B2 ve B4 P0. Gözetimsiz yürütme kapalı. `main` korumasız. Kurucunun `gh` girişi geniş; Codex de onu kullanır.
+- **Sürüm:** 27 Kasım 2026, 21:25 (UTC+3). Yazan: CTO (Code oturumu; bağlam özetlendiği için devrediyor).
+- **origin/main:** `bbaf449` (PR #23 ve #26 birleşti). Bu PR birleşince K-024 ve Y-010 geçerli olur.
+- **Yön (K-024, kurucu, 27 Kasım akşamı):** ürün hızı öncelikli. Süreç yükü azaltıldı: sprint işlerinde görev başına ayrı kurucu kararı, yetki kaydı ve denetçi turu yok. Kurucu ayrıca: "sonraki aşamalarda sürekli altyapıyla uğraşmayalım, sağlam olsun".
+- **SPRINT-1 (#28; 28 Kasım – 4 Aralık):** hedef, K5 şirket sürecinin telefondan uçtan uca kullanılması. Paketler:
+  - S1 (Claude Code, `mobile/`): K5 sözleşmesinin veri katmanı, yeni ilerleme çubuğu, D12 yapım, D13 yol haritası.
+  - S3 (Codex): B-1 madde 6 (iki rapordaki adres ve yol; satırlar k3 74, 126, 128 ve m2 192) ile #8'in güvenlik katmanına dokunmayan maddeleri (3 ve 4). Madde 2 ve 5 sınıf dışıdır (`ProcessContainment`, `GitCliClient`, `LocalRequest`); #8'de kalır.
+  - Codex'e ilk yarıda ek iş: A38'in proje ekranına dokunmayan kusurları (D1, Projeler listesi, D5). Dosya listesi S1 ile çakışmamalı.
+  - S2 (Claude Code, S1 birleşince): D14–D15 not sayfası, D17 harcama. S4 (Codex, S1 birleşince): A38'in proje ekranındaki kusurları.
+  - S5: kurucunun telefonda kabul koşusu (gün 7).
+- **Paketler henüz yazılmadı.** `fos-is` becerisi plan dosyası, plan blob'u ve taban SHA ister; bu yüzden her paket kısa bir plan dosyası ve `[SPRINT-1/…]` başlıklı issue alır. S1 ve S3 planları tek PR'da gelir (kurucu için tek birleştirme). Sınıf içi işte `durum:onayli` etiketini mimar koyar (K-024).
+- **İnceleme:** sınıf içi PR'larda tek inceleme mimarındır; testleri kabulden önce mimar da koşar (CI yok). Denetçi yalnız sınıf dışı işlere ve yönetim PR'larına bakar; sprint sonunda iki PR'ı örnekler. Birleştirme kurucuda ya da Y-008.
+- **Ertelenen:** F0-2b (#16; 4 Aralık'ta yeniden karar). F0-2b-1 planı iki turda kabul almadı; PR #27 kapatıldı, dal `docs/2026-11-27-f0-2b-1-plan` (`76fdf97`) kayıt olarak duruyor. Açık bulgular #16'da: vekilden bağımsız fail-closed hedef sınırı, öz denetimin gerçek kafeste yapılması, git paketi karantinası. F0-3, F0-4, K6 da ertelendi. PR #25 (P4) kapatıldı; dal `docs/2026-11-27-koord-2-p4-plan` (`82085de`).
+- **Köprü kullanım kuralı (K-024 şart 2):** yalnız kurucu başındayken, yalnız sentetik projelerle; araştırma aşaması gerçek fikirle koşulmaz. N1, B2 ve B4 açık.
+- **Codex düzeni:** kurucu başlatır; iş ve rapor GitHub'dan geçer. Y-010: "Onay iste" kipi, kendi klonu, onaylayıcı kullanıcı; salt okunur `gh api` GET kalıcı izinli olabilir, yazan komutlar tek seferlik onayla. Her paket için mimar yeni bağımsız klon hazırlar (uzak depo `origin`, ayrık HEAD). Eski klon `founder-os-codex-p1` duruyor; silme kurucunun kararı.
+- **Worktree'ler:** `fos-is-7-daaaac` ve `fos-is-7-da2367` (bitmiş #7 oturumları; kurucu arşivler). Ana kopya `main`'de ve temiz. Çalışan süreç yok; yerel WIP yok.
+- **Son test:** `dotnet test` 822/822 (mimarın koşumu, `939ba49`; ürün kodu o günden beri değişmedi). Mobil testler bu oturumda koşulmadı.
+- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-010 (bu PR ile). Seçenek A; B yok.
+- **Bekleyen kurucu işleri:**
+  - Bu PR'ın birleşmesi.
+  - K5b çerçeveleri D12–D15 ve D17'nin onayı (`docs/flutter/ekranlar/d/D11-D17-taslak.png`); S1 bundan önce başlamaz.
+  - Telefonda K4 uygulamasının yeni köprüyle açıldığına bakmak (A43) ve A44 kararı.
+  - Codex'te onaylayıcıyı kullanıcıya çevirmek; `main` için dal koruması (plan izin veriyorsa).
+  - Makinede işveren verisi olup olmadığının doğrulanması (K-024 şart 2).
+- **Açık riskler:** N1, B2, B4. `main` korumasız. Kurucunun `gh` girişi geniş; Codex de onu kullanır. CI yok.
 - **Dersler (bugün):**
-  - Codex altı koşuda da fail-closed davrandı ve depoya yazmadı. Duruşların nedeni plan değil işletim: onay penceresinde kalıcı izin, uygulamanın beceri eşlemesi, varsayılan onaylayıcı.
-  - Uygulama `refs/codex/` denetim noktasını tur sonunda, Codex'in ölçümünden sonra yazar. Mimarın öncesi/sonrası karşılaştırması zorunlu.
-  - Profil karşılaştırması ayar dosyasıyla sınırlı kalmamalı: hesap bağlayıcıları ve oturum kaydı da girer.
-  - Denetçi yorumlarını ararken `since` süresini öncekiyle örtüştür, kimliğe göre ayıkla (iki kez kaçırıldı).
+  - Yavaşlığın kaynağı süreçti: dört satırlık iş için dokuz onaylı plan, her belgeye iki tur. Düşük riskli işte en küçük süreci seç.
+  - Güvenlik planında denetçinin iki turdaki bulguları doğruydu; plan yazmadan önce "kural silinirse ne olur" ve "denetim gerçek kafeste mi" sorularını kendin sor.
+  - Tablo hücresindeki `\|` kaçışı komutu bozar; komutları borusuz yaz ve kendin sına.
 - **Yeni oturumun ilk görevi:** `/fos-cto`, sonra:
-  1. Bu PR'ın denetçi yanıtı (`DEVIR/27K`) ve kurucu birleştirmesi.
-  2. KOORD-2 P4 planı. Kapsam `bridge/` dışı ya da F0-2b ile ayrıştırılmış olmalı.
-  3. Kurucunun ortam seçimiyle F0-2b planı.
-  4. K-016 ölçümü #10'a, P6 ölçümü #18'e.
+  1. Bu PR birleştiyse S1 ve S3 planlarını ve issue'larını yaz (tek PR); `mobile/lib` veri katmanını ve #8 dosyalarını okuyarak dosya listelerini ayır.
+  2. Kurucuya `/fos-is <S1 no>` satırını ver; Codex için klonu hazırla ve başlatma satırını ver.
+  3. K-016 ve P6 ölçümünü #10 ve #18'e yaz (denetçinin `DEVIR/27K` düzeltme notlarıyla).
 
 ## Rol
 
