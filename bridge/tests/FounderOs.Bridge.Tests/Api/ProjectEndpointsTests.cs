@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FounderOs.Bridge.Application;
+using FounderOs.Bridge.Domain;
+using FounderOs.Bridge.Infrastructure;
 using FounderOs.Bridge.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -307,6 +309,82 @@ public sealed class ProjectEndpointsTests : IDisposable
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
         Assert.Equal("Proje klasörü zaten var.", await Error(again));
         Assert.True(File.Exists(Path.Combine(dir, "AGENTS.md")));
+    }
+
+    // ---- #8 madde 3: kurulumun ilk commit'i korumalı yola ya da süreç kapsama hatasına takılırsa ----
+
+    private static Exception SkeletonCommitError(string kind) => kind == "korumali-yol"
+        ? new ProtectedPathStagedException([".env.production"])
+        : new ProcessContainmentException(ChildProcessJob.ContainmentFailedMessage);
+
+    /// <summary>Sahte git istemcisi yalnız iskelet commit'inde verilen istisnayı atar: hata kurulumun içinden çıkar.</summary>
+    private FakeGitClient FailSkeletonCommitWith(string kind)
+    {
+        var git = new FakeGitClient
+        {
+            CommitError = message => message == ProjectScaffolder.SkeletonCommitMessage ? SkeletonCommitError(kind) : null,
+        };
+        _factory.Git = git;
+        return git;
+    }
+
+    /// <summary>500, Türkçe ileti ve klasör adı; tam yol sızmaz, kayıt oluşmaz, klasör silinmez.</summary>
+    private async Task AssertScaffoldFailureIsReported(string kind, string id, string detail)
+    {
+        FailSkeletonCommitWith(kind);
+        var client = _factory.CreateAuthorizedClient();
+        var dir = Path.Combine(ProjectsRoot, id);
+
+        var response = await PostProject(client, id);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        var error = await Error(response);
+        Assert.StartsWith($"Proje klasörü kurulamadı: {detail}. ", error);
+        Assert.EndsWith($"Proje klasörü yarım kaldı ve yerinde bırakıldı: {id}. Aynı kimlikle yeniden denemeden önce klasörü kendin kaldır.", error);
+        Assert.DoesNotContain(ProjectsRoot, error);
+        Assert.True(File.Exists(Path.Combine(dir, "AGENTS.md")), "Klasör silinmemeli.");
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/projects/{id}")).StatusCode);
+        Assert.Equal(0, (await Json(await client.GetAsync("/api/projects"))).GetArrayLength());
+    }
+
+    [Fact]
+    public Task Protected_path_on_the_skeleton_commit_is_500_with_turkish_message_and_leaves_the_folder() =>
+        AssertScaffoldFailureIsReported("korumali-yol", "korumali", "Korumalı dosya commit'e giremez: .env.production");
+
+    [Fact]
+    public Task Process_containment_failure_on_the_skeleton_commit_is_500_with_turkish_message_and_leaves_the_folder() =>
+        AssertScaffoldFailureIsReported("surec-kapsama", "kapsanmayan", "Süreç köprünün Job Object'ine eklenemedi ve durduruldu");
+
+    [Theory]
+    [InlineData("korumali-yol")]
+    [InlineData("surec-kapsama")]
+    public async Task Scaffold_failure_queues_no_job_and_the_next_project_is_the_first_run(string kind)
+    {
+        _factory.Runner.HoldAfterFirstLine = new TaskCompletionSource().Task;
+        var git = FailSkeletonCommitWith(kind);
+        var client = _factory.CreateAuthorizedClient();
+        var store = _factory.Services.GetRequiredService<IJobStore>();
+
+        var failed = await PostProject(client, "yarim");
+
+        Assert.Equal(HttpStatusCode.InternalServerError, failed.StatusCode);
+        Assert.Empty(await store.ListAsync(null, CancellationToken.None));
+        Assert.Empty(await store.ListByStatusAsync(JobStatus.Queued, CancellationToken.None));
+
+        // Kuyruk boş kaldı: sonraki projenin ilk işi, işçinin aldığı ilk ve tek iştir.
+        git.CommitError = null;
+        var created = await CreateProject(client, "sonraki");
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (_factory.Runner.Running == 0)
+        {
+            Assert.True(DateTime.UtcNow < deadline, "Koşu başlamadı.");
+            await Task.Delay(20);
+        }
+        var job = Assert.Single(await store.ListAsync(null, CancellationToken.None));
+        Assert.Equal(LatestJobId(created), job.Id);
+        Assert.Equal("sonraki", job.ProjectId);
+        var spec = Assert.Single(_factory.Runner.Specs);
+        Assert.Equal(Path.Combine(ProjectsRoot, "sonraki"), spec.WorkingDirectory);
     }
 
     [Fact]

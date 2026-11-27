@@ -4,32 +4,36 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Sürüm:** 27 Kasım 2026, ~23:10 (UTC+3). Yazan: CTO (Code oturumu, `/fos-cto`).
-- **origin/main:** `db2c3b1` (PR #29: K-024, Y-010). PR #29, K-025 commit'i (`cd2dda4`) push edilmeden 13 sn önce birleşti; K-025 bu PR'la `main`'e girer (cherry-pick).
+- **Sürüm:** 27 Kasım 2026, ~23:25 (UTC+3). Yazan: CTO (Code oturumu, `/fos-cto`).
+- **origin/main:** `4a755f8` (PR #32: K-025, S1 ve S3 planları). Bu blok PR #35 ile gelir.
 - **Yön (K-024):** ürün hızı öncelikli; sprint işlerinde görev başına kurucu kararı, yetki kaydı ve denetçi turu yok. Sprintten sonra altyapı yalnız sağlamlığın gerektirdiği kadar.
 - **SPRINT-1 (#28; 28 Kasım – 4 Aralık):** hedef K5 şirket sürecinin telefondan uçtan uca kullanılması.
-  - S1 #30 (Claude Code, `mobile/`): K5 sözleşmesi, ilerleme çubuğu, D12, D13. Plan `plans/2026-11-27-sprint-1-s1-k5-mobil.md`.
-  - S3 #31 (Codex): #8 madde 6 (iki rapor) ve madde 3 (regresyon testi; bugünkü kodda kapalı görünüyor), A38 madde 5 ve 6 (`projects_screen.dart`, `doc_summary.dart`). Plan `plans/2026-11-27-sprint-1-s3-bakim.md`. #24'ün işini kapsar.
+  - S1 #30 (Claude Code, `mobile/`): K5 sözleşmesi, ilerleme çubuğu, D12, D13. Plan `plans/2026-11-27-sprint-1-s1-k5-mobil.md`. **Sürüyor:** dal `is/30-s1-k5-mobil`, taslak PR #33, Görev 1 bitti (`9c16d74`, 892/892).
+  - S3 #31 (**Claude Code**; 27 Kasım 23:10'da Codex'ten devredildi, yorum 7227182046): dal `is/31-s3-bakim` (uç `943c918`, yalnız Codex'in takılma raporu), taslak PR #34. Kurucu `/fos-is 31` ile başlatır. Kapsam: #8 madde 6 (iki rapor) ve madde 3 (regresyon testi; bugünkü kodda kapalı görünüyor), A38 madde 5 ve 6 (`projects_screen.dart`, `doc_summary.dart`). Plan `plans/2026-11-27-sprint-1-s3-bakim.md`. #24'ün işini kapsar.
   - Daralma: #8 madde 4 `GitCliClient.cs` ister, sınıf dışı; #8'de kalır (2 ve 5 ile). A38 madde 1–4 S4'e (S1 birleşince).
-  - S2 (Claude Code): D14–D15 not sayfası, kapılarda "Düzelt", D17 harcama. S4 (Codex): A38 madde 1–4. İkisi de S1 birleşince yazılır.
+  - S2 (Claude Code): D14–D15 not sayfası, kapılarda "Düzelt", D17 harcama. S4 (Claude Code): A38 madde 1–4. İkisi de S1 birleşince yazılır; tek pakette birleştirmeyi düşün (kurucuya tek başlatma).
   - S5: kurucunun telefonda kabul koşusu (gün 7).
-- **Akış:** plan PR'ı birleşince mimar #30 ve #31'e onay bağını yazar (plan blob, birleşme commit'i, taban) ve `durum:onayli` yapar. Sonra kurucu: `/fos-is 30` (yeni Code oturumu, worktree) ve Codex'te S3. Codex için yeni bağımsız klonu mimar hazırlar (uzak `origin`, ayrık HEAD).
+- **Akış (K-026, Y-011; PR #35 birleşince geçerli):** uygulayıcı oturumunu CTO başlatır (ayrı Code oturumu, worktree, `/fos-is <no>`), yalnız kurucunun kendi iletisiyle başlayan turda ve Y-011 şartlarıyla. Kurucuya paket başına yalnız birleştirme kalır. İnceleme, düzeltme turu ve kabul mimarda ve GitHub'da. S1 oturumunu kurucu başlatmıştı (Seçenek A).
+- **Codex (KOORD-2):** SPRINT-1'de yazma işi almaz (mimarın ataması; bulgu #18 yorum 7227186140). Neden: izolasyon olmadığı için "Onay iste" kipine bağlı; o kipte kurucu komut başına onay verir ve her duruşta yeniden başlatır; kurucu 27 Kasım gecesi buna açıkça tepki gösterdi. Y-010 metni değişmedi. K-022 pilotunun sürmesi ya da bitmesi 4 Aralık'ta kurucuya gelir (F0-2b ile birlikte); mimarın önerisi: izole ortam kurulmadan Codex'e yazma işi verilmez.
 - **İnceleme:** sınıf içi PR'larda tek inceleme mimarındır; testleri kabulden önce mimar da koşar (CI yok). Golden çakışmasında ikinci birleşen dal `main`'i merge commit ile alır ve yeniden üretir.
 - **Denetçi:** `SPRINT-1/YETKI-T1` (PR #29 altında) yanıtsız; son tarih 28 Kasım 12:00. PR birleşti; düzeltme maddesi gelirse sprint içinde ayrı belge PR'ı.
 - **Ertelenen:** F0-2b (#16; 4 Aralık'ta yeniden karar; açık bulgular #16 yorum 7225273323). F0-3, F0-4, K6. Kayıt dalları: `docs/2026-11-27-f0-2b-1-plan` (`76fdf97`), `docs/2026-11-27-koord-2-p4-plan` (`82085de`).
 - **Köprü kuralı (K-024 şart 2):** yalnız kurucu başındayken, yalnız sentetik projelerle; araştırma gerçek fikirle koşulmaz. N1, B2, B4 açık.
-- **Worktree'ler:** `fos-is-7-daaaac`, `fos-is-7-da2367` (bitmiş #7), `sprint1` (önceki CTO, dal `docs/2026-11-27-sprint-1`, işi bu PR'a taşındı) ve bu PR'ın `cto-sprint-1-paketler`'i. Ana kopya `main`'de ve temiz. Çalışan süreç yok.
-- **Son test:** `dotnet test` 822/822 (`939ba49`; ürün kodu o günden beri değişmedi). Mobil testler bu oturumda koşulmadı.
-- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-010. Seçenek A; B yok.
+- **Worktree'ler:** `fos-is-7-da2367` (**S1 oturumu burada çalışıyor**, dal `is/30-s1-k5-mobil`; silinmez), `fos-is-7-daaaac` (bitmiş #7), `sprint1` (önceki CTO; işi PR #32'ye taşındı), `cto-agents-denetim` (PR #35). Ana kopya `main`'de ve temiz.
+- **Son test:** `dotnet test` 822/822 (`939ba49`; köprü kodu o günden beri değişmedi). Mobil: S1 uygulayanının koşusu 892/892 (`9c16d74`); mimar henüz kendisi koşmadı.
+- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-010, Y-011 (PR #35 ile). Seçenek B yalnız ayrı oturum biçimiyle; Agent aracıyla uygulayıcı alt ajan yok.
 - **Bekleyen kurucu işleri:**
-  - Bu PR'ın birleşmesi (merge commit; `KARARLAR.md` değiştiği için Y-008 dışı).
+  - PR #35'in birleşmesi (`KARARLAR.md`, `YETKILER.md`, `AGENTS.md` ve beceriler değiştiği için Y-008 dışı). Birleşince CTO, kurucunun iletisiyle S3'ü (#31) başlatır.
   - Telefonda K4 uygulamasının yeni köprüyle açıldığına bakmak (A43) ve A44 kararı.
-  - Codex'te onaylayıcıyı kullanıcıya çevirmek; `main` için dal koruması (plan izin veriyorsa).
+  - `main` için dal koruması (plan izin veriyorsa).
   - Makinede işveren verisi olup olmadığının doğrulanması (K-024 şart 2).
-  - Eski worktree'lerin ve `founder-os-codex-p1` klonunun silinmesi (kurucunun kararı).
-- **Açık riskler:** N1, B2, B4. `main` korumasız. Kurucunun `gh` girişi geniş; Codex de onu kullanır. CI yok.
-- **Ders (bugün):** birleştirmeden önce PR ucunu denetle; uç değiştiyse PR yorumu yetmez, kurucuya söyle.
-- **Yeni oturumun ilk görevi:** `/fos-cto`, sonra: bu PR birleştiyse #30 ve #31'in onay bağı ve `durum:onayli`; Codex klonu ve başlatma satırı; 28 Kasım K-016 ölçümü (#10, denetçinin `DEVIR/27K` notlarıyla).
+  - Eski worktree'lerin (`fos-is-7-daaaac`, `sprint1`) ve iki Codex klonunun (`founder-os-codex-p1`, `founder-os-codex-s3`) silinmesi (kurucunun kararı).
+- **Açık riskler:** N1, B2, B4. `main` korumasız. Kurucunun `gh` girişi geniş. CI yok.
+- **Dersler (bugün):**
+  - Birleştirmeden önce PR ucunu denetle; uç değiştiyse PR yorumu yetmez, kurucuya söyle.
+  - Paralellik kurucunun dikkatiyle ödeniyorsa kazanç değildir. Bir uygulayıcıyı atamadan önce say: kurucu kaç kez dokunacak? Paket başına bir başlatma ve bir birleştirmeden fazlasıysa atama.
+  - Kök `AGENTS.md` kuralları kapsamını söylemeli; harfiyen okuyan ajan belirsiz kuralda durur (PR #35).
+- **Yeni oturumun ilk görevi:** `/fos-cto`, sonra: S3 başlamadıysa Y-011 ile başlat; #33 ve #34'teki teslimleri incele (farkı ve raporu kendin oku, testleri kendin koş); S1 kabul edilince S2 (ve S4) planını yaz; 28 Kasım K-016 ölçümü (#10, denetçinin `DEVIR/27K` notlarıyla).
 
 ## Rol
 
