@@ -175,7 +175,7 @@ void main() {
         expect(requests.single.url.path, '/api/projects/p1/requests');
         expect(requests.single.headers['Authorization'], 'Bearer sir');
         expect(jsonDecode(bodies.single), {'text': 'Karanlık tema olsun'});
-        expect(f.seq, 5);
+        expect(f!.seq, 5);
         expect(f.title, 'Karanlık tema');
       });
 
@@ -189,11 +189,38 @@ void main() {
         });
       });
 
-      test('addRequest: seq ya da başlık yoksa biçim hatası', () async {
-        final g = build((_) async => json({'kind': 'request'}, 201));
+      test('addRequest: 201 ve çözülemeyen gövde başarıdır (null)', () async {
+        for (final body in [
+          jsonEncode({'kind': 'request'}),
+          '{bozuk',
+          '',
+        ]) {
+          final g = build((_) async => http.Response(body, 201));
+          expect(await g.addRequest('p1', 'x'), isNull);
+          expect(requests, hasLength(1));
+        }
+      });
+
+      test('400, 404, 409: error metni yoksa Unexpected(kod)', () async {
+        for (final (code, body) in [
+          (400, '{}'),
+          (404, 'düz metin'),
+          (409, jsonEncode({'message': 'x'})),
+        ]) {
+          final g = build((_) async => http.Response(body, code));
+          final f = await failureOf(() => g.addRequest('p1', 'x'));
+          expect(f, isA<Unexpected>(), reason: '$code');
+          expect((f as Unexpected).code, '$code');
+        }
+      });
+
+      test('rule taşıyan gövde error yoksa da Rejected', () async {
+        final g = build(
+          (_) async => json({'rule': 'activeProjects', 'active': []}, 409),
+        );
         final f = await failureOf(() => g.addRequest('p1', 'x'));
-        expect(f, isA<Unexpected>());
-        expect((f as Unexpected).code, 'format');
+        expect(f, isA<Rejected>());
+        expect((f as Rejected).rule, 'activeProjects');
       });
 
       test('revise: karar ucuna action ve not gider', () async {
@@ -372,9 +399,11 @@ void main() {
       expect(f.activeNames, ['Birinci', 'İkinci']);
     });
 
-    test('gövdesi JSON olmayan 409 yine Rejected', () async {
+    test('gövdesi JSON olmayan 409 Unexpected("409") (S2)', () async {
       final g = build((_) async => http.Response('düz metin', 409));
-      expect(await failureOf(g.listProjects), isA<Rejected>());
+      final f = await failureOf(g.listProjects);
+      expect(f, isA<Unexpected>());
+      expect((f as Unexpected).code, '409');
     });
 
     test('500 -> Unexpected("500")', () async {

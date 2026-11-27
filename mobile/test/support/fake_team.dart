@@ -96,9 +96,13 @@ class FakeTeamGateway implements TeamGateway {
   TeamFailure? getFailure;
   final List<String> getCalls = [];
 
+  /// Doluysa `getProject` bu tamamlanana dek bekler (meşguliyet testi).
+  Completer<void>? getGate;
+
   @override
   Future<TeamProject> getProject(String id) async {
     getCalls.add(id);
+    if (getGate case final gate?) await gate.future;
     if (getFailure case final f?) throw TeamException(f);
     final p = details[id];
     if (p == null) throw const TeamException(Rejected('Proje bulunamadı.'));
@@ -176,8 +180,11 @@ class FakeTeamGateway implements TeamGateway {
   /// `addRequest` yanıtı; null ise çağrıdan bir madde üretilir.
   TeamFeature? addRequestResult;
 
+  /// `201` geldi ama gövde çözülemedi: geçit null döner.
+  bool addRequestUndecodable = false;
+
   @override
-  Future<TeamFeature> addRequest(
+  Future<TeamFeature?> addRequest(
     String projectId,
     String text, {
     int? refSeq,
@@ -185,6 +192,7 @@ class FakeTeamGateway implements TeamGateway {
   }) async {
     addRequestCalls.add((projectId, text, refSeq, overrideReason));
     await _action();
+    if (addRequestUndecodable) return null;
     return addRequestResult ??
         TeamFeature(
           seq: 1,

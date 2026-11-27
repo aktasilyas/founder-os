@@ -97,7 +97,7 @@ class HttpTeamGateway implements TeamGateway {
   );
 
   @override
-  Future<TeamFeature> addRequest(
+  Future<TeamFeature?> addRequest(
     String projectId,
     String text, {
     int? refSeq,
@@ -112,7 +112,12 @@ class HttpTeamGateway implements TeamGateway {
         'overrideReason': ?overrideReason,
       },
     );
-    return _decode(() => decodeFeature(_object(body)));
+    // `201` geldi: istek köprüde. Gövde çözülemezse başarı bozulmaz.
+    try {
+      return decodeFeature(_object(body));
+    } on FormatException {
+      return null;
+    }
   }
 
   @override
@@ -207,14 +212,19 @@ class HttpTeamGateway implements TeamGateway {
     throw TeamException(_failure(code, response.bodyBytes));
   }
 
+  /// `400`/`403`/`404`/`409`: gövdede `error` metni ya da `rule` varsa
+  /// `Rejected` (metin aynen); yoksa `Unexpected('<kod>')`, ekran çıplak kod
+  /// yerine genel hata metnini gösterir.
   TeamFailure _failure(int code, List<int> bodyBytes) {
     if (code == 401) return const Unauthorized();
     if (code == 400 || code == 404 || code == 409 || code == 403) {
       final parsed = _tryParse(bodyBytes);
-      if (code == 403 && parsed == null) return Unexpected('$code');
+      final error = parsed?['error'];
+      final rule = parsed?['rule'];
+      if (error is! String && rule is! String) return Unexpected('$code');
       return Rejected(
-        parsed?['error'] is String ? parsed!['error'] as String : '$code',
-        rule: parsed?['rule'] is String ? parsed!['rule'] as String : null,
+        error is String ? error : '$code',
+        rule: rule is String ? rule : null,
         activeNames: [
           if (parsed?['active'] case final List<Object?> active)
             for (final item in active)
@@ -225,6 +235,14 @@ class HttpTeamGateway implements TeamGateway {
     }
     return Unexpected('$code');
   }
+
+  /// Akışta `404`: proje yok, akış biter. Bildirimci bunu `Rejected` ile
+  /// tanır; gövdede metin yoksa da `Rejected` kalır.
+  TeamFailure _streamGone(List<int> bodyBytes) =>
+      switch (_failure(404, bodyBytes)) {
+        final Rejected r => r,
+        _ => const Rejected('404'),
+      };
 
   Map<String, Object?>? _tryParse(List<int> bytes) {
     try {
@@ -311,7 +329,7 @@ class HttpTeamGateway implements TeamGateway {
               bytes = const [];
             }
             if (cancelled) return;
-            fail(_failure(404, bytes));
+            fail(_streamGone(bytes));
             break;
           }
           if (response.statusCode != 200) {
