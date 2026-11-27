@@ -23,7 +23,7 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 - **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-010 (bu PR ile). Seçenek A; B yok.
 - **Bekleyen kurucu işleri:**
   - Bu PR'ın birleşmesi.
-  - K5b çerçeveleri D12–D15 ve D17'nin onayı (`docs/flutter/ekranlar/d/D11-D17-taslak.png`); S1 bundan önce başlamaz.
+  - (Tamam: K5b çerçeveleri D12–D15 ve D17 onaylandı, K-025.)
   - Telefonda K4 uygulamasının yeni köprüyle açıldığına bakmak (A43) ve A44 kararı.
   - Codex'te onaylayıcıyı kullanıcıya çevirmek; `main` için dal koruması (plan izin veriyorsa).
   - Makinede işveren verisi olup olmadığının doğrulanması (K-024 şart 2).

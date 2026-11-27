@@ -165,7 +165,9 @@ Alt sayfa (üst köşeler 28, tutamaç 36 × 4): "Yeni proje" 20/26 Bold; açık
 
 Üst çubuk "Tüm adımlar". Aşamalar yeni → eski; her aşama başlık + adım sayısı etiketi (süren `research` tonu, biten `go`, takılan `noGo`) ve bir kart; kartta adımlar yeni → eski: avatar 22, insan diliyle metin 13/18, sağda saat 11/14. Reddedilen komut soluk. `message`, `result` ve `error` satırına dokununca D7. Yeni olay gelince K3'teki kaydırma kuralı geçerli.
 
-## K5b ekleri: şirket süreci ekranları (taslak, İlyas'ın onayını bekliyor)
+## K5b ekleri: şirket süreci ekranları (D12–D15 ve D17 onaylı; D11 ve D16 taslak)
+
+**Onay:** D12, D13, D14, D15 ve D17'yi İlyas 27 Kasım 2026'da onayladı (`KARARLAR.md` K-025); SPRINT-1'de uygulanır. D11 ve D16 karar kartları F0-4 ile yeniden çizilecek, taslak kalır.
 
 Çizildi: 26 Kasım 2026. Figma bölümü `D · Şirket süreci (K5b)` (`44:713`); toplu görüntü `ekranlar/d/D11-D17-taslak.png`. Köprü sözleşmesi K5 planı Görev 7'dedir; ölçüler ve türetme kuralları K5b planında kesinleşir. Örnek metinler temsilidir.
 
