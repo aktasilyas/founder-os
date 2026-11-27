@@ -16,6 +16,9 @@
 //       Yalnız o adreste ve portta dinler; "GET /health" isteğine "200 ok", başka her isteğe 404 döner, başka bir şey
 //       yapmaz. Adres 100.64.0.0/10 içinde olmalı. Adres henüz yoksa (açılışta Tailscale bağlanmadıysa) 2 dakika
 //       boyunca yeniden dener, sonra çıkar. Süre dolunca (varsayılan 30 dk) kendiliğinden kapanır. Adres basılmaz.
+//   jobrun <exe> [arg...]                                                      (F0-2 Görev 4 Step 4)
+//       job kipinin türü: kendini KILL_ON_JOB_CLOSE job'ına alır, exe'yi çocuk olarak başlatır (job'ı kalıtır), PID'i
+//       basar ve bekler (dışarıdan öldürülmek için).
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Net;
@@ -68,6 +71,8 @@ switch (args[0])
         return Hesap.Logon(args[1]);
     case "health":
         return await Health(args[1..]);
+    case "jobrun":
+        return JobRun(args[1], args[2..]);
     default:
         Console.Error.WriteLine("bilinmeyen kip");
         return 2;
@@ -139,6 +144,26 @@ int Job(string gitPath)
     Console.WriteLine("bekliyorum");
     Thread.Sleep(Timeout.Infinite);
     GC.KeepAlive(inner);
+    return 0;
+}
+
+int JobRun(string exe, string[] rest)
+{
+    var job = Native.CreateKillOnCloseJob();
+    if (!Native.AssignProcessToJobObject(job, Process.GetCurrentProcess().Handle))
+    {
+        Console.WriteLine($"kendini job'a alma BAŞARISIZ: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
+        return 1;
+    }
+    var psi = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true };
+    foreach (var a in rest)
+    {
+        psi.ArgumentList.Add(a);
+    }
+    using var child = Process.Start(psi)!;
+    Console.WriteLine($"kendini job'a alma: tamam; çocuk pid {child.Id}; bekliyorum");
+    Thread.Sleep(Timeout.Infinite);
+    GC.KeepAlive(job);
     return 0;
 }
 
