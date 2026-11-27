@@ -2,11 +2,11 @@
 
 ## Durum
 
-Sürüyor. #31, `is/31-s3-bakim`, taslak PR #34. Uygulayan: Claude Code (27 Kasım 23:10'da Codex'ten devralındı; issue gövdesindeki Sahiplik tablosu).
+Bitti — İlyas'ın kabulünü bekliyor. #31, `is/31-s3-bakim`, taslak PR #34. Uygulayan: Claude Code (27 Kasım 23:10'da Codex'ten devralındı; issue gövdesindeki Sahiplik tablosu). Bir açık madde var: birleştirmeden sonraki ilk `dotnet test` koşusunda iki test düştü, yeniden üretilemedi ("Sorunlar").
 
 ## Kaldığı yer
 
-Son biten görev: Görev 3, commit `9c9f563`. Sıradaki: Görev 4 (teslim: `origin/main`'i merge commit ile almak, iki klasörde denetimleri yeniden koşmak). Yarım kalan iş yok. Taban `4a755f8`.
+Dört görev bitti. Son kod commit'i `9c9f563` (Görev 3), birleştirme commit'i `967bc73` (Görev 4). Sıradaki görev yok; mimarın incelemesi bekleniyor. Yarım kalan iş yok. Taban `4a755f8`; dal `origin/main`'i (`ba62e25`) içeriyor.
 
 ## Görev kayıtları
 
@@ -19,6 +19,22 @@ Son biten görev: Görev 3, commit `9c9f563`. Sıradaki: Görev 4 (teslim: `orig
   - Madde 6: özet satırında ters tırnak (`` `kod` `` → `kod`, içi olduğu gibi kalır), bağlantı (`[metin](adres)` → `metin`), kalın ve kelime sınırındaki eğik işaretleri atılır. `snake_case_ad`, `2*3`, `2 * 3 * 4` değişmez. Kırpma temizlenmiş metne uygulanır (80 karakter kuralı aynı). Çitli kod bloğunun içindeki satırlar ve `|` ile başlayan tablo satırları eski kuralla kalır.
   - Önce kırmızı: yeni `doc_summary` testlerinden 13'ü eski kodla düştü (ham işaretler); çift ters tırnak ve görsel durumları kod yazıldıktan sonra eklendi, kırmızıları görülmedi. Yenileme testlerinden 7'si eski ekranla düştü (15 sn sonra çağrı sayısı 1 kaldı, dönüşte okuma yok). "Ekran kapanınca çağrı durur" eski kodda da geçiyordu; yeni zamanlayıcının sızmadığını denetler.
   - Denetim (`mobile/` içinde): `dart format --set-exit-if-changed lib test` çıkış 0; `flutter analyze` "No issues found"; `flutter test` 912/912 geçti (taban 877 + 35 yeni: 8 yenileme, 27 özet). Golden değişmedi; görüntü yeniden üretilmedi. `mobile/AGENTS.md` katman denetimleri (domain içe aktarmaları, `/data/`, `Duration(milliseconds`, `DateTime.now()`) boş.
+  - 401 koruması da kırmızı olabiliyor: `_poll` içindeki koşul geçici olarak etkisiz bırakılınca iki "zamanlayıcı istek atmaz" testi düştü (çağrı sayısı 13'ten 17'ye çıktı); değişiklik geri alındı, commit edilmedi.
+- **Görev 4 (teslim), `967bc73`:** `origin/main` (`ba62e25`) dalda yoktu; merge commit ile alındı, çakışma olmadı (`main`'den gelen dosyaların hiçbiri `bridge/` ya da `mobile/` içinde değil). Golden yeniden üretilmedi (değişen yok). Dal `origin/main`'i içeriyor; PR #34 çakışmasız.
+  - Denetimler birleştirmeden sonra yeniden koşuldu. `mobile/`: biçim çıkış 0, analiz sıfır bulgu, `flutter test` 912/912. `bridge/`: `dotnet format --verify-no-changes` çıkış 0, `dotnet build -warnaserror` 0 uyarı ve 0 hata, `dotnet test` birleştirmeden sonraki dört koşunun üçünde 826/826, birinde 824/826 ("Sorunlar"daki açık madde).
+  - Görev 1'in iki `git grep` komutu birleştirilmiş dalda da boş (çıkış kodu 1).
+  - `git diff --stat origin/main...HEAD` (8 dosya, hepsi izinli listede):
+
+    ```
+     .../Api/ProjectEndpointsTests.cs                   |  78 ++++++++
+     .../reports/2026-11-25-k3-mobil-kumanda-rapor.md   |   6 +-
+     .../2026-11-25-m2-mobil-arastirma-dosyasi-rapor.md |   2 +-
+     .../reports/2026-11-27-sprint-1-s3-bakim-rapor.md  |  (bu rapor)
+     mobile/lib/domain/team/doc_summary.dart            |  49 ++++-
+     mobile/lib/presentation/team/projects_screen.dart  | 115 ++++++++++--
+     mobile/test/domain/team/doc_summary_test.dart      |  88 +++++++++
+     .../team/projects_screen_refresh_test.dart         | 200 +++++++++++++++++++++
+    ```
 
 ## Plandan sapmalar
 
@@ -34,7 +50,7 @@ Son biten görev: Görev 3, commit `9c9f563`. Sıradaki: Görev 4 (teslim: `orig
 ## Sorunlar
 
 - Çözülen: önceki uygulayan (Codex) Görev 1'de `npm ci` sırasında `better-sqlite3@13.2.0` derlemesinde `missing any VC++ toolset` hatasıyla durmuştu (`943c918`). Hata plan dışı bir denetimden geliyordu; npm denetimi bu planın dışında bırakıldı, ortamda bir şey kurulmadı.
-- Açık: yok.
+- Açık: birleştirmeden sonraki ilk `dotnet test` koşusu `Başarısız: 2, Başarılı: 824, Toplam: 826` verdi (3 dk 29 sn; aynı anda `mobile/` içinde `flutter test` koşuyordu). Çıktı son iki satıra kırpıldığı için düşen iki testin adı ve hata metni yakalanmadı. Aynı commit'te (`967bc73`) üç koşu daha yapıldı, üçü de 826/826: biri tek başına (2 dk 57 sn), ikisi yine `flutter test` ile aynı anda ve tam günlükle (4 dk ve 3 dk 6 sn). Birleştirmeden önceki koşu da 826/826 idi (1 dk 49 sn). Düşüş yeniden üretilemedi; hangi testler olduğu ve bu dalın eklediği dört test durumundan biri olup olmadığı bilinmiyor. `main`'den gelen değişiklik `bridge/` içine dokunmuyor. Aynı makinede S1 oturumu (#30) da açıktı; o sırada yük oluşturup oluşturmadığı bilinmiyor.
 
 ## Ertelenen bulgular
 
@@ -45,8 +61,9 @@ Son biten görev: Görev 3, commit `9c9f563`. Sıradaki: Görev 4 (teslim: `orig
 
 ## İlyas'tan beklenen
 
-Şimdilik yok.
+Kabul ve birleştirme kararı (PR #34 taslak; `durum:bitti` ve birleştirme kurucunun).
 
 ## Mimara sorular
 
-Yok.
+- Köprüde yük altında bir kez görülen iki test düşüşü için ne istenir: kendi koşunda adları yakalaman yeterli mi, yoksa ayrı bir iş mi açılsın? Bu dalda başka deneme yapılmadı.
+- Görev 3'teki üç yorum ("Plandan sapmalar") planla uyumlu mu; değilse düzeltme turu.
