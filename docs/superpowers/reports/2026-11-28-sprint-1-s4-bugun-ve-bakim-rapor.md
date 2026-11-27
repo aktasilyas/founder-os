@@ -6,14 +6,15 @@ Plan: `docs/superpowers/plans/2026-11-28-sprint-1-s4-bugun-ve-bakim.md` · Issue
 Sürüyor.
 
 ## Kaldığı yer
-- Son biten görev: Görev 3 (kendiliğinden birleştirmede yenileme).
-- Sıradaki görev: Görev 4 (Riverpod kendiliğinden yeniden deneme).
+- Son biten görev: Görev 4 (Riverpod kendiliğinden yeniden deneme).
+- Sıradaki görev: Görev 5 (golden hata görüntüleri).
 - Yarım iş: yok.
 
 ## Görevler
 - **Görev 1 (plan kapısı):** `pendingSentence` plan kapısını önce denetler (`isPlanGate`, sonra `isMergeGate`); plan kapısında cümle "Mimar · Planı yazdı" (`teamDotPair` + `activityPlanFinished`), kapsam özetinden öneri aranmaz. Durum satırında başlık "Mimar kararını bekliyor", alt yazı "<ad> · Plan kararı". Ofis dört masalı kaldı. Yeni testler: `today_screen_test.dart` "plan kapısı: …" (ekran) ve "plan kapısı cümlesi: …" (yalnız özetle, kapı adı yokken, kapsam ve birleştirme cümleleri eskisi gibi). Denetimler: biçim, analiz (0 bulgu), `flutter test` 1043/1043 yeşil.
 - **Görev 2 (A38 madde 3–4):** Kartta göreli zaman cümleden ayrı satır (`chip` 11/14, `textMuted`, ağırlık 400); cümle yeni `pendingTime` yardımcısından ayrı kuruluyor, `pendingWithTime` artık kullanılmıyor (anahtar `app_tr.arb`'de kaldı). Durum satırında etkinlik yokken (köprü ya da ajan) alt yazı "<ad> · <aşama adı>" (`stageName`, koşan işin aşaması). Sözleşmesi değişen mevcut testler güncellendi: "karar bekleniyor: …" ve "öneri okunamazsa …" artık cümle ile zamanı ayrı arıyor; plan kapısı testleri tam eşleşmeye çevrildi. Yeni testler: "doğrulama olaysız koşarken alt yazıda aşamanın adı", "ajanın henüz olayı yokken alt yazıda aşamanın adı". 320 dp ve metin ölçeği 2.0 testi yeşil. Yeniden üretilen golden'lar: `D1.png`, `D1-karar-bekliyor.png`, `D1-320dp.png` (başka görüntü değişmedi). Denetimler: biçim, analiz 0 bulgu, `flutter test` 1045/1045.
 - **Görev 3 (kendiliğinden birleştirme):** `TodayNotifier._onEvent`, köprünün (`kopru`) `merge` aşamasındaki `status` olayında da arka plan yenilemesi yapar; koşul `ProjectDetailNotifier._onEvent` ile aynı. Yeni testler (`today_notifier_test.dart`, grup "kendiliğinden birleştirme"): aynı aşamadaki köprü birleştirme durum olayı listeyi bir kez daha okur ve proje "birleşti" görünür; ajanın durum olayı ve doğrulama aşamasındaki köprü durum olayı okumaz. Kırmızı görüldü (`Expected: <2> Actual: <1>`). Denetimler: biçim, analiz 0 bulgu, `flutter test` 1047/1047.
+- **Görev 4 (yeniden deneme):** Kaynak: pub önbelleğindeki `riverpod-3.5.0` (`pubspec.lock` sürümü). `ProviderContainer.defaultRetry` hata veren sağlayıcıyı 200 ms'den başlayıp iki katına çıkarak (en çok 6,4 sn) 10 kez yeniden dener; `TeamException` bir `Exception` olduğu için kapsamda. Bu sürede değer `AsyncLoading(error, retrying: true)` kalır, yani hata görünmez. Uygulamanın kapsayıcısında `retry` ayarı yok. Düzeltme: `projectsProvider` ve `activeProjectLimitProvider` `retry: _noRetry` (her zaman `null`) alır. Yeni test `test/presentation/team/team_providers_test.dart`: hata hemen `AsyncError` (yükleniyor değil), 2 dakikalık sahte saatte çağrı sayısı 1 kalır, `invalidate` sonrası bir çağrı daha gider. Kırmızı görüldü (`Expected: AsyncError, Actual: AsyncLoading(error: TeamException(unreachable) …)`). Testin sonunda kapsayıcı test içinde kapatılır; kapatılmazsa `invalidate` sonrası bekleyen zamanlayıcı `!timersPending` denetimine takılıyordu. Denetimler: biçim, analiz 0 bulgu, `flutter test` 1049/1049.
 
 ## Plandan sapmalar
 - Yok.
