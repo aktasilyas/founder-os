@@ -312,6 +312,85 @@ public sealed class GitCliClientTests : IDisposable
         Assert.Equal("", (await _git.RunAsync(Repo, ["config", "--get", "credential.helper"], Ct)).Trim());
     }
 
+    /// <summary>Kanarya dosyasına bir satır ekleyen kabuk betiği yazar; (betiğin git'e verilecek yolu, kanarya yolu) döner.</summary>
+    private (string Script, string Canary) CanaryScript(string name, string tail)
+    {
+        var canary = _tmp.Combine($"CANARY-{name}");
+        var script = _tmp.Combine($"{name}.sh");
+        File.WriteAllText(script, $"#!/bin/sh\necho ran >> '{canary.Replace('\\', '/')}'\n{tail}\n", new UTF8Encoding(false));
+        return (script.Replace('\\', '/'), canary);
+    }
+
+    [Fact]
+    public async Task Repo_fsmonitor_hook_does_not_run_for_bridge_operations()
+    {
+        await InitWithFirstCommit();
+        var (script, canary) = CanaryScript("fsmonitor", "exit 1");
+        GitRaw.Run(Repo, "config", "core.fsmonitor", script);
+        Write("a.txt", "a\n");
+
+        Assert.False(await _git.IsCleanAsync(Repo, Ct));
+        Assert.True(await _git.CommitAllAsync(Repo, "feat: a", Ct));
+
+        Assert.False(File.Exists(canary), "Köprünün git işlemleri depo ayarındaki core.fsmonitor betiğini çalıştırmamalı.");
+        // Denetim: betik köprü dışında çalışır.
+        GitRaw.Run(Repo, "status", "--porcelain");
+        Assert.True(File.Exists(canary), "Denetim: core.fsmonitor betiği köprü dışında çalışmalı.");
+    }
+
+    [Fact]
+    public async Task Fsmonitor_and_background_maintenance_are_fixed_off()
+    {
+        await _git.InitAsync(Repo, Ct);
+        GitRaw.Run(Repo, "config", "core.fsmonitor", "true");
+        GitRaw.Run(Repo, "config", "maintenance.auto", "true");
+        GitRaw.Run(Repo, "config", "alias.cfg", "!git config --get core.fsmonitor; git config --get maintenance.auto");
+
+        var output = await _git.RunAsync(Repo, ["cfg"], Ct);
+
+        Assert.Equal(["false", "false"], output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+    }
+
+    [Fact]
+    public async Task Repo_textconv_does_not_run_for_bridge_diffs()
+    {
+        await InitWithFirstCommit();
+        var (script, canary) = CanaryScript("textconv", "cat \"$1\"");
+        Write(".gitattributes", "*.txt diff=k\n");
+        Write("a.txt", "a\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "chore: a", Ct));
+        GitRaw.Run(Repo, "config", "diff.k.textconv", "sh " + script);
+        await _git.CreateBranchAsync(Repo, "ozellik/tc", Ct);
+        Write("a.txt", "b\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "feat: b", Ct));
+
+        var diff = await _git.DiffAsync(Repo, "main", "ozellik/tc", null, Ct);
+
+        Assert.Contains("a.txt", diff);
+        Assert.False(File.Exists(canary), "Köprünün farkı depo ayarındaki textconv betiğini çalıştırmamalı.");
+        // Denetim: betik köprü dışında çalışır.
+        GitRaw.Run(Repo, "diff", "main...ozellik/tc");
+        Assert.True(File.Exists(canary), "Denetim: textconv betiği köprü dışında çalışmalı.");
+    }
+
+    /// <summary>
+    /// Belgelenen sınır: depo ayarındaki süzgeç (`filter.*.clean`) köprünün commit'inde hâlâ çalışır. Ajan aynı kullanıcıyla
+    /// `.git/config` yazabildiği sürece bu yol açıktır; gitdir ayrımı (F0-2b) gelince bu test ters çevrilir.
+    /// </summary>
+    [Fact]
+    public async Task Repo_filter_driver_still_runs_documented_limit()
+    {
+        await InitWithFirstCommit();
+        var (script, canary) = CanaryScript("filter", "cat");
+        Write(".gitattributes", "*.txt filter=k\n");
+        GitRaw.Run(Repo, "config", "filter.k.clean", "sh " + script);
+        Write("a.txt", "a\n");
+
+        Assert.True(await _git.CommitAllAsync(Repo, "feat: a", Ct));
+
+        Assert.True(File.Exists(canary), "Sınır değişti: süzgeç artık çalışmıyorsa bu test ve sınıf yorumu güncellenir.");
+    }
+
     [Fact]
     public async Task Uncontained_client_without_job_starts_nothing_and_throws()
     {
