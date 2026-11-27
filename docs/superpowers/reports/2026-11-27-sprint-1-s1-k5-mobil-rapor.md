@@ -70,6 +70,85 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 - Kapsam: fark yalnız izinli dosyalarda. `lib/data/db/**`, `pubspec.yaml`, `pubspec.lock`, `doc_summary.dart`, `projects_screen.dart`, `projects_screen_refresh_test.dart`, `presentation/theme/**` ve `presentation/today/**` (`active_project_card.dart` dışında) bu dalda değişmedi; `test/goldens/failures/**` commit edilmedi.
 - `git diff --stat origin/main...HEAD` (rapor commit'inden önce):
 
+```
+ docs/superpowers/reports/2026-11-27-sprint-1-s1-k5-mobil-rapor.md |  76 +++++++++++
+ mobile/lib/app/router.dart                                        |   7 +
+ mobile/lib/data/team/http_team_gateway.dart                       |  33 +++++
+ mobile/lib/domain/team/activity_text.dart                         |  58 ++++++--
+ mobile/lib/domain/team/feature_progress.dart                      | 136 +++++++++++++++++++
+ mobile/lib/domain/team/feed_highlights.dart                       |  10 +-
+ mobile/lib/domain/team/merge_gate.dart                            |   7 +
+ mobile/lib/domain/team/office_state.dart                          |   1 +
+ mobile/lib/domain/team/roadmap.dart                               |  51 +++++++
+ mobile/lib/domain/team/stage_progress.dart                        | 152 +++++++++++++++++++--
+ mobile/lib/domain/team/team_board.dart                            |  65 ++++++---
+ mobile/lib/domain/team/team_decoding.dart                         | 148 +++++++++++++++++++++
+ mobile/lib/domain/team/team_event.dart                            |   4 +
+ mobile/lib/domain/team/team_gateway.dart                          |  16 +++
+ mobile/lib/domain/team/team_job.dart                              |  42 +++++-
+ mobile/lib/domain/team/team_project.dart                          |  27 +++-
+ mobile/lib/domain/team/usage.dart                                 |  67 ++++++++++
+ mobile/lib/l10n/app_localizations.dart                            | 228 +++++++++++++++++++++++++++++++
+ mobile/lib/l10n/app_localizations_tr.dart                         | 140 +++++++++++++++++++
+ mobile/lib/l10n/app_tr.arb                                        | 229 ++++++++++++++++++++++++++++++++
+ mobile/lib/presentation/team/activity_l10n.dart                   |  32 +++--
+ mobile/lib/presentation/team/all_steps_screen.dart                |   8 ++
+ mobile/lib/presentation/team/document_screen.dart                 |   4 +-
+ mobile/lib/presentation/team/failure_text.dart                    |  21 +++
+ mobile/lib/presentation/team/project_detail_notifier.dart         |  15 ++-
+ mobile/lib/presentation/team/project_detail_screen.dart           |  60 +++++----
+ mobile/lib/presentation/team/roadmap_screen.dart                  | 286 +++++++++++++++++++++++++++++++++++++++
+ mobile/lib/presentation/team/team_text.dart                       |  13 +-
+ mobile/lib/presentation/team/widgets/agent_avatar.dart            |  14 +-
+ mobile/lib/presentation/team/widgets/decision_card.dart           | 156 ++++++++++++++++------
+ mobile/lib/presentation/team/widgets/documents_card.dart          |   4 +-
+ mobile/lib/presentation/team/widgets/feature_parts.dart           |  97 ++++++++++++++
+ mobile/lib/presentation/team/widgets/highlight_feed.dart          |  36 ++---
+ mobile/lib/presentation/team/widgets/now_card.dart                |  10 +-
+ mobile/lib/presentation/team/widgets/project_card.dart            |  14 +-
+ mobile/lib/presentation/team/widgets/roadmap_card.dart            | 123 +++++++++++++++++
+ mobile/lib/presentation/team/widgets/section_heading.dart         |  50 +++++++
+ mobile/lib/presentation/team/widgets/stage_segments.dart          | 165 +++++++++++++++++++----
+ mobile/lib/presentation/team/widgets/team_strip.dart              |   7 +-
+ mobile/lib/presentation/today/widgets/active_project_card.dart    |   5 +-
+ mobile/test/data/team/http_team_gateway_test.dart                 |  93 +++++++++++++
+ mobile/test/domain/team/activity_text_test.dart                   | 128 ++++++++++++++++++
+ mobile/test/domain/team/feature_progress_test.dart                | 230 ++++++++++++++++++++++++++++++++
+ mobile/test/domain/team/feed_highlights_test.dart                 |  29 ++++
+ mobile/test/domain/team/gate_and_tool_rules_test.dart             |  20 +++
+ mobile/test/domain/team/office_state_test.dart                    |  16 +++
+ mobile/test/domain/team/stage_progress_test.dart                  | 209 +++++++++++++++++++++++++++++
+ mobile/test/domain/team/team_board_test.dart                      | 252 ++++++++++++++++++++++++++++++-----
+ mobile/test/domain/team/team_k5_decoding_test.dart                | 216 ++++++++++++++++++++++++++++++
+ mobile/test/goldens/D-parcalar.png                                | Bin 70401 -> 70347 bytes
+ mobile/test/goldens/D1-320dp.png                                  | Bin 204588 -> 207247 bytes
+ mobile/test/goldens/D1-takildi.png                                | Bin 238553 -> 241363 bytes
+ mobile/test/goldens/D1.png                                        | Bin 260907 -> 262956 bytes
+ mobile/test/goldens/D12.png                                       | Bin 0 -> 139348 bytes
+ mobile/test/goldens/D13.png                                       | Bin 0 -> 101153 bytes
+ mobile/test/goldens/D2.png                                        | Bin 111214 -> 110896 bytes
+ mobile/test/goldens/D3-durduruldu.png                             | Bin 85729 -> 85609 bytes
+ mobile/test/goldens/D3.png                                        | Bin 121433 -> 124799 bytes
+ mobile/test/goldens/D4-ozetsiz.png                                | Bin 90689 -> 90558 bytes
+ mobile/test/goldens/D4.png                                        | Bin 112483 -> 112354 bytes
+ mobile/test/goldens/D8-sinir.png                                  | Bin 85783 -> 85448 bytes
+ mobile/test/goldens/D8.png                                        | Bin 109420 -> 109056 bytes
+ mobile/test/goldens/screens_golden_test.dart                      | 304 ++++++++++++++++++++++++++++++++++++++++++
+ mobile/test/presentation/team/activity_l10n_test.dart             |  46 +++++++
+ mobile/test/presentation/team/all_steps_screen_test.dart          |  26 ++++
+ mobile/test/presentation/team/project_detail_notifier_test.dart   |  27 ++++
+ mobile/test/presentation/team/project_detail_screen_test.dart     | 332 +++++++++++++++++++++++++++++++++++++++++++++-
+ mobile/test/presentation/team/projects_screen_test.dart           |   6 +-
+ mobile/test/presentation/team/roadmap_screen_test.dart            | 249 ++++++++++++++++++++++++++++++++++
+ mobile/test/presentation/team/team_text_test.dart                 |  38 ++++++
+ mobile/test/presentation/team/widgets/agent_avatar_test.dart      |  11 ++
+ mobile/test/presentation/team/widgets/roadmap_card_test.dart      |  90 +++++++++++++
+ mobile/test/presentation/team/widgets/stage_segments_test.dart    | 156 ++++++++++++++++++++++
+ mobile/test/support/fake_team.dart                                |  48 +++++++
+ mobile/test/support/team_details.dart                             | 142 ++++++++++++++++++++
+ mobile/test/support/team_k5_fixture.dart                          | 146 ++++++++++++++++++++
+ 76 files changed, 5201 insertions(+), 230 deletions(-)
+```
 
 ## Sorunlar
 - Yok.
