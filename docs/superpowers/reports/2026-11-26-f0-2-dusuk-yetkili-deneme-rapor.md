@@ -3,7 +3,7 @@
 Plan: `docs/superpowers/plans/2026-11-26-f0-2-dusuk-yetkili-deneme.md` (r2). Issue #7. Dal: `is/7-f0-2-deneme`. Bulgular: `bridge/spike/F0-2.md`.
 
 ## Durum
-**Bitti — İlyas'ın kabulünü bekliyor.** Görev 1–6 bitti. Görev 5 Step 3 "ölçülemedi" (mimar kararı (c), yorum 7218787297); Görev 4 Step 5'in tünelli denemeleri denenmedi (mimar kararı (B), yorum 7217509161). `addr` eşlemesi de denenmedi, ama başka bir nedenle: defterde olmayan bir gelen kural gerekirdi (`F0-2.md` Görev 4 Step 5). Defterdeki bütün nesneler geri alındı; kurucunun kararıyla üç klasör (`deneme-f02`, `C:\FOS-F02`, `fos-ajan` profili) silindi. Sistemde deneme nesnesi ve arkada süreç yok. Tek istisna: iki `claude` girişi (`fos-ajan` ve `FOS-F02`) Claude hesabı tarafında açık; kapatmak kurucuya kalıyor. PR #15 taslak kalır.
+**Bitti — İlyas'ın kabulünü bekliyor.** Görev 1–6 bitti. Görev 5 Step 3 "ölçülemedi" (mimar kararı (c), yorum 7218787297); Görev 4 Step 5'in tünelli denemeleri denenmedi (mimar kararı (B), yorum 7217509161). `addr` eşlemesi de denenmedi, ama başka bir nedenle: defterde olmayan bir gelen kural gerekirdi (`F0-2.md` Görev 4 Step 5). Defterdeki bütün nesneler geri alındı; kurucunun kararıyla üç klasör (`deneme-f02`, `C:\FOS-F02`, `fos-ajan` profili) silindi. Sistemde deneme nesnesi ve arkada süreç yok. Tek istisna: iki `claude` girişi (`fos-ajan` ve `FOS-F02`) Claude hesabı tarafında açık; kapatmak kurucuya kalıyor. PR #15 taslak kalır. Düzeltme turu R1 (yorum 7219492069) uygulandı; mimarın dar yeniden incelemesi bekleniyor.
 
 ## Sonuç özeti (Görev 6)
 - Karşılaştırma tablosu: `bridge/spike/F0-2.md` Görev 6 Step 1 (A ayrı Windows kullanıcısı ve B WSL2 gözlenen değerlerle; C ve D `[V]`).
@@ -12,7 +12,30 @@ Plan: `docs/superpowers/plans/2026-11-26-f0-2-dusuk-yetkili-deneme.md` (r2). Iss
 - Son denetim (27 Kasım, `bridge/`, kapanış commit'inden önce): `dotnet format --verify-no-changes` temiz, `dotnet build -warnaserror` 0 uyarı 0 hata, `dotnet test` **822/822** (1 dk 54 sn). Dalın kendi farkında (`origin/main...HEAD`, 9 dosya) gizli değer taraması temiz: SID, kullanıcı klasörü yolu, hesap adı, tailnet ve WSL ağ geçidi adresi, belirteç kalıpları; yalnız genel `100.64.0.0/10` aralığı ve belge örneği `100.64.0.1`.
 - Kod: ürün kodu yalnız Görev 2'de değişti (`GitCliClient.cs` ve testleri). Deneme kodu: `F0Probe` `health` ve `jobrun` kipleri. Sistem paketi: `Invoke-Yerel` ve CR düzeltmesi (ACCEPT `e5838e8`).
 
-## Kaldığı yer (27 Kasım 2026, ikinci oturumun devri)
+## Kaldığı yer (27 Kasım 2026, üçüncü oturum: R1)
+- Kurucu bu oturumda "R1 turunu uygula" dedi; düzeltme turunun dört koşulu da tuttu.
+- R1, yorum 7219492069'daki sırayla uygulandı; her madde ayrı commit:
+
+  | Madde | Commit |
+  |---|---|
+  | 1 | `db511d1` |
+  | 2 | `1f4cedc` |
+  | 3 | `7e0c138` |
+  | 4 | `e68d979` |
+  | 5 | `d864452` |
+
+  Ek commit `990a91f`: madde 5(d)'deki hata, madde 1'de yazdığım üst durum satırında da vardı (`addr` eşlemesi karar (B)'ye bağlanmıştı). Aynı biçimde düzeltildi.
+- Madde 2(a): "dağıtım diski 5,6 GB" için dayanak bulunamadı (`F0-2.md`, rapor, issue #7 ve PR #15 yorumları tarandı). Hücreye `[V]` yazıldı.
+- Yalnız `bridge/spike/F0-2.md` ve bu rapor değişti. Kod, test ve betik değişmedi (betik blob'ları `7b38549`, `27d38df`).
+- Denetim (27 Kasım):
+  - `dotnet format --verify-no-changes` temiz.
+  - `dotnet build -warnaserror` 0 uyarı, 0 hata.
+  - `dotnet test` 822/822 (1 dk 59 sn).
+  - R1 farkında gizli değer taraması temiz.
+- Dal önceki oturumun worktree'sinde açık duruyor. Bu oturum kendi worktree'sinde aynı uzak dalı izleyen yerel bir dalla çalıştı ve `is/7-f0-2-deneme`'ye push etti.
+- Sıradaki: mimarın dar yeniden incelemesi, sonra denetçinin bağımsız incelemesi. PR #15 taslak kalır. Yarım iş yok.
+
+## Kaldığı yer (27 Kasım 2026, ikinci oturumun devri; tarihçe)
 - Plan bitti (`939ba49`). Mimarın incelemesi (issue #7, yorum 7219492069): kod ve betikler ACCEPT; belgeler için düzeltme turu **R1** istendi (yalnız `bridge/spike/F0-2.md` ve bu rapor).
 - Kurucu bu oturumda "R1 turunu uygula" dedi; oturumda otomatik özetleme olduğu için tur **başlamadı** (çalışma protokolü). Yarım iş yok, yerel `wip:` yok, çalışma ağacı temiz. Son testler 822/822.
 - Yeni oturumun ilk işi: `/fos-is 7` ile birlikte kurucu turu açıkça isterse R1'i yorum 7219492069'daki sırayla, madde madde ve ayrı commit'lerle uygulamak; bitince uç SHA'yı issue #7'ye yazmak.
