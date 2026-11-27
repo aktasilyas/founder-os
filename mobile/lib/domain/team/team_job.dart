@@ -1,5 +1,23 @@
+import 'package:founder_os/domain/team/usage.dart';
+
 /// Köprünün aşama adları. `verify` ve `merge` köprünün kendi işidir.
-enum TeamStage { research, scope, develop, verify, review, merge, unknown }
+enum TeamStage {
+  research,
+  scope,
+  plan,
+  spec,
+  develop,
+  verify,
+  review,
+  merge,
+  unknown,
+}
+
+/// Karar kapısı (köprüde `kapsam`, `plan`, `birlestirme`).
+enum TeamGate { kapsam, plan, birlestirme, unknown }
+
+/// İşin neden açıldığı (köprüde camelCase: `verifyFix`).
+enum TeamJobReason { initial, verifyFix, reviewFix, userFix, revise, unknown }
 
 /// İş durumu (köprüde camelCase: `waitingGate`).
 enum TeamJobStatus {
@@ -8,6 +26,7 @@ enum TeamJobStatus {
   waitingGate,
   approved,
   rejected,
+  revised,
   failed,
   cancelled,
   done,
@@ -25,6 +44,12 @@ class TeamJob {
     this.result,
     this.error,
     this.decisionNote,
+    this.featureSeq,
+    this.reason = TeamJobReason.initial,
+    this.note,
+    this.branch,
+    this.usage,
+    this.quality,
   });
 
   final String id;
@@ -36,4 +61,17 @@ class TeamJob {
   final String? decisionNote;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// İşin bağlı olduğu yol haritası maddesi; K4 işlerinde null.
+  final int? featureSeq;
+  final TeamJobReason reason;
+  final String? note;
+  final String? branch;
+
+  /// Çalışma kullanımı (model dahil); yoksa null.
+  final TeamRunUsage? usage;
+  final TeamQuality? quality;
+
+  /// Çalıştıran modelin adı; kullanım yoksa null.
+  String? get model => usage?.model;
 }

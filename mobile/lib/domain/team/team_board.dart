@@ -46,7 +46,8 @@ MemberState _state(TeamJobStatus status) => switch (status) {
   TeamJobStatus.running => MemberState.working,
   TeamJobStatus.done ||
   TeamJobStatus.approved ||
-  TeamJobStatus.rejected => MemberState.done,
+  TeamJobStatus.rejected ||
+  TeamJobStatus.revised => MemberState.done,
   TeamJobStatus.waitingGate => MemberState.awaitingYou,
   TeamJobStatus.failed || TeamJobStatus.cancelled => MemberState.stuck,
   TeamJobStatus.queued || TeamJobStatus.unknown => MemberState.queued,

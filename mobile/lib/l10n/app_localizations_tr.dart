@@ -852,6 +852,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get teamStageScope => 'Kapsam';
 
   @override
+  String get teamStagePlan => 'Plan';
+
+  @override
+  String get teamStageSpec => 'Görev tanımı';
+
+  @override
   String get teamStageDevelop => 'Geliştirme';
 
   @override
@@ -871,6 +877,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get teamAgentChief => 'Şef';
+
+  @override
+  String get teamAgentArchitect => 'Mimar';
 
   @override
   String get teamAgentDeveloper => 'Geliştirici';
@@ -1265,6 +1274,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get documentScope => 'Kapsam belgesi';
+
+  @override
+  String get documentPlan => 'Mimari belgesi';
 
   @override
   String get documentDevelop => 'Geliştirme özeti';

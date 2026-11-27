@@ -6,15 +6,15 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 **Sürüyor.** Kapılar tuttu; görevler alt ajanlarla, her görevden sonra bağımsız inceleme ile uygulanıyor.
 
 ## Kaldığı yer
-- Son biten görev: yok (başlangıç).
-- Sıradaki görev: Görev 1 (alan modeli ve çözümleme).
+- Son biten görev: Görev 1 (alan modeli ve çözümleme).
+- Sıradaki görev: Görev 2 (geçit).
 - Yarım iş: yok.
 
 ## Görevler
 
 | Görev | Durum | Commit | Test |
 |---|---|---|---|
-| 1 Alan modeli ve çözümleme | sırada | | |
+| 1 Alan modeli ve çözümleme | bitti | | 892 test yeşil (15 yeni: `team_k5_decoding_test.dart`) |
 | 2 Geçit | sırada | | |
 | 3 İlerleme çubuğu | sırada | | |
 | 5 D13 yol haritası ekranı | sırada | | |
@@ -30,9 +30,13 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 ## Kararlar (uygulayanın, plan ve belgede açık kalan yerler)
 - İlerleme çubuğunda sıra = birleşen sayısı + 1 (süren iş varken), yoksa birleşen sayısı; parçalar konuma göre boyanır. Çıkarılan madde ve düzeltmelerin öne geçmesi rozet numarasıyla farka yol açabilir.
 - Takım şeridi her zaman beş üyelidir; mimarın durumu `plan` ve `spec` işlerinin sonuncusundan. K4 projesinde mimar "Sırada" görünür.
+- K4 köprüsü `roadmap` göndermezse `roadmap` `null` olur (boş değer değil); `features` boş, `usage` `null`.
 - Yeni JSON alanları yoksa ya da bozuksa boş ya da `null` olur; bilinmeyen metin `unknown`.
 - Ofis sahnesi dört masalı kalır (`today/**` kapalı); `plan` ve `spec` işleri durum satırında mimara bağlanır.
 - D12'de yol haritası satırının oku da D13'ü açar.
+
+## Değişen sözleşme testleri ve goldenlar
+- Görev 1: mevcut hiçbir test ya da golden değişmedi; yeni dosya `test/domain/team/team_k5_decoding_test.dart`, fikstür `test/support/team_k5_fixture.dart`.
 
 ## Sorunlar
 - Yok.

@@ -1181,6 +1181,8 @@
   },
   "teamStageResearch": "Araştırma",
   "teamStageScope": "Kapsam",
+  "teamStagePlan": "Plan",
+  "teamStageSpec": "Görev tanımı",
   "teamStageDevelop": "Geliştirme",
   "teamStageVerify": "Doğrulama",
   "teamStageReview": "İnceleme",
@@ -1191,6 +1193,7 @@
   },
   "teamAgentResearcher": "Araştırmacı",
   "teamAgentChief": "Şef",
+  "teamAgentArchitect": "Mimar",
   "teamAgentDeveloper": "Geliştirici",
   "teamAgentReviewer": "İnceleyici",
   "teamAgentBridge": "Köprü",
@@ -1756,6 +1759,10 @@
   },
   "documentScope": "Kapsam belgesi",
   "@documentScope": {
+    "description": "Belgeler kartı satırı."
+  },
+  "documentPlan": "Mimari belgesi",
+  "@documentPlan": {
     "description": "Belgeler kartı satırı."
   },
   "documentDevelop": "Geliştirme özeti",

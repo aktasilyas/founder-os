@@ -1486,6 +1486,18 @@ abstract class AppLocalizations {
   /// **'Kapsam'**
   String get teamStageScope;
 
+  /// No description provided for @teamStagePlan.
+  ///
+  /// In tr, this message translates to:
+  /// **'Plan'**
+  String get teamStagePlan;
+
+  /// No description provided for @teamStageSpec.
+  ///
+  /// In tr, this message translates to:
+  /// **'Görev tanımı'**
+  String get teamStageSpec;
+
   /// No description provided for @teamStageDevelop.
   ///
   /// In tr, this message translates to:
@@ -1527,6 +1539,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Şef'**
   String get teamAgentChief;
+
+  /// No description provided for @teamAgentArchitect.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mimar'**
+  String get teamAgentArchitect;
 
   /// No description provided for @teamAgentDeveloper.
   ///
@@ -2205,6 +2223,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Kapsam belgesi'**
   String get documentScope;
+
+  /// Belgeler kartı satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mimari belgesi'**
+  String get documentPlan;
 
   /// Belgeler kartı satırı.
   ///

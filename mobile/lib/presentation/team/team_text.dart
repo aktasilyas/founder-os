@@ -11,6 +11,8 @@ import 'package:founder_os/presentation/team/activity_l10n.dart';
 String stageName(AppLocalizations l, TeamStage stage) => switch (stage) {
   TeamStage.research => l.teamStageResearch,
   TeamStage.scope => l.teamStageScope,
+  TeamStage.plan => l.teamStagePlan,
+  TeamStage.spec => l.teamStageSpec,
   TeamStage.develop => l.teamStageDevelop,
   TeamStage.verify => l.teamStageVerify,
   TeamStage.review => l.teamStageReview,
@@ -30,6 +32,7 @@ TeamStage stageFromKey(String key) {
 String agentName(AppLocalizations l, String agent) => switch (agent) {
   'arastirmaci' => l.teamAgentResearcher,
   'sef' => l.teamAgentChief,
+  'mimar' => l.teamAgentArchitect,
   'gelistirici' => l.teamAgentDeveloper,
   'inceleyici' => l.teamAgentReviewer,
   'kopru' => l.teamAgentBridge,
@@ -120,6 +123,7 @@ String agoText(AppLocalizations l, DateTime then, DateTime now) {
 String stageAgent(TeamStage stage) => switch (stage) {
   TeamStage.research => 'arastirmaci',
   TeamStage.scope => 'sef',
+  TeamStage.plan || TeamStage.spec => 'mimar',
   TeamStage.develop => 'gelistirici',
   TeamStage.review => 'inceleyici',
   TeamStage.verify || TeamStage.merge || TeamStage.unknown => bridgeAgent,
@@ -130,10 +134,11 @@ String stageAgent(TeamStage stage) => switch (stage) {
 String? documentName(AppLocalizations l, TeamStage stage) => switch (stage) {
   TeamStage.research => l.documentResearch,
   TeamStage.scope => l.documentScope,
+  TeamStage.plan => l.documentPlan,
   TeamStage.develop => l.documentDevelop,
   TeamStage.verify => l.documentVerify,
   TeamStage.review => l.documentReview,
-  TeamStage.merge || TeamStage.unknown => null,
+  TeamStage.spec || TeamStage.merge || TeamStage.unknown => null,
 };
 
 /// Koşan iş (yeniden denemede en yenisi); yoksa null.
