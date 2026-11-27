@@ -269,7 +269,7 @@ foreach ($g in $girdiler) {
             }
             Invoke-Adim "wsl --unregister $($g.ad)" { & wsl.exe --unregister $g.ad; if ($LASTEXITCODE -ne 0) { throw "wsl --unregister çıkış kodu $LASTEXITCODE" } } | Out-Null
             Set-Sonuc $g 'geri-alindi' 'dağıtım kaydı silindi'
-            $simdi = (& wsl.exe -l -v 2>&1 | Out-String).Trim()
+            $simdi = (Invoke-Yerel { & wsl.exe -l -v 2>&1 } | Out-String).Trim()
             Write-Host '    Önce (kayıt):'; Write-Host $g.once.wsl_l_v
             Write-Host '    Şimdi:'; Write-Host $simdi
             $cfg = Join-Path $env:USERPROFILE '.wslconfig'

@@ -7,7 +7,8 @@ Sürüyor — Görev 1, 2 ve 3 bitti. Görev 5 Step 1 (`health` kipi; yalnız ko
 
 ## Kaldığı yer (27 Kasım 2026, ikinci uygulayıcı oturumu)
 - Biten: Görev 5 Step 1 (`54425ac`, defter düzeltmesiyle). Görev 4 başladı (kurucu "başındayım, başla"): Step 1 öncesi kaydı; Step 2'de S5a yapıldı, **S5b betik hatasıyla ön denetimde durdu** (değişiklik yok). Düzeltme commit'i `fix(bridge): f0-2 spike native stderr under stop`; SHA issue #7'de.
-- Bekleyen: mimarın sistem paketine yeniden ACCEPT'i (yalnız `Invoke-Yerel` farkı). Ondan sonra kurucu S5b'yi çalıştırır, Step 2'nin denemeleri sürer.
+- Yeniden ACCEPT (`3e8fd6d`) geldi; S5b ikinci koşuda dağıtım içindeki işi bitirdi ama sondaki `\r` satırında 127 ile düştü: kayıtta S5b `niyet`, dağıtımın durumu doğru (doğrulandı). İkinci düzeltme ve Z6 tek farkta: commit `fix(bridge): f0-2 spike trailing cr and z6`.
+- Bekleyen: mimarın (1) bu fark için yeniden ACCEPT'i, (2) S5b'nin `niyet` girdisiyle nasıl sürüleceği kararı. Ondan sonra Step 2 denemeleri.
 - Gerçek `AppData\Local\FounderOS` kanaryası: kurucu uygulama dışından denetledi, sayı 0 (silinmiş; `F0-2.md` Görev 4 Step 1).
 - Sistemde duranlar: S1, S2, S3, S5a, S8, S9. `FOS-F02` durmuş.
 
@@ -121,7 +122,9 @@ Yanıtlananlar (yorum 7193678411):
 Yanıtlananlar (yorum 7194657190 ve 7196700171): 4 "sürdür" (ACL çözümlemesi, denetçi DUR-1 ACCEPT); 5 F0-2b girdisi, `ACIK-KONULAR.md`'ye mimar taşıyor.
 
 Açık:
-6. Sistem paketinin yeniden ACCEPT'i: yalnız `Invoke-Yerel` farkı (iki betik, üç çağrı). S5b bundan sonra çalıştırılır.
+6. (Yanıtlandı, yorum 7216208385: ACCEPT `3e8fd6d`.)
+7. **S5b `niyet` girdisi.** Dağıtım içi değişiklikler tam ve doğru, ama betik son adımda düştüğü için kayıt `niyet` diyor. Öneri (a): girdi `niyet` kalır, gerçek durum `F0-2.md`'de doğrulanmış olarak yazılı; geri alma bu türü zaten S5a'nın `--unregister`'ıyla kapatıyor; Step 2 sürer. (b): S5b'ye kanıtla tamamlama yolu eklenir (yeni kod, yeni inceleme). (c): S5a ve S5b geri alınıp yeniden kurulur (indirme yeniden, `--unregister` yolu). Karar sizin.
+8. İkinci düzeltme ve Z6 farkı için yeniden ACCEPT.
 
 Tarihçe:
 4. **`.ssh\id_ed25519` kalıtım almıyor (Görev 3 dur kuralı, harfiyen).** ACL: SYSTEM ve Administrators FullControl, kurucu Modify; hepsi açık, kalıtım kesik. Klasördeki kanaryanın girdileri (SYSTEM, Administrators, kurucu FullControl, kalıtımla) bunun üst kümesi; `fos-ajan`'ı ya da üyesi olduğu bir grubu kapsayan girdi yok. Kanarya `ret` aldı. Kural "kalıtım almadığı durumda da geçerlidir" dediği için durdum. Öneri: erişim girdilerinin kanaryanınkinin alt kümesi olması eşdeğerlik kanıtı sayılsın ve Step 3 sürsün; ya da satır `belirsiz` kalsın ve Görev 3 burada bitsin. Karar sizin.

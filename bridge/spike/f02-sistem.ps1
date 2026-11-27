@@ -277,7 +277,7 @@ function ConvertTo-Ipv4([uint32]$N) {
 }
 
 function Get-WslDurumu {
-    $liste = (& wsl.exe -l -v 2>&1 | Out-String)
+    $liste = (Invoke-Yerel { & wsl.exe -l -v 2>&1 } | Out-String)
     $ozet = [ordered]@{ var = $false; boyut = 0; sha256 = '' }
     $cfg = Join-Path $env:USERPROFILE '.wslconfig'
     if (Test-Path -LiteralPath $cfg) {
@@ -477,7 +477,7 @@ switch ($Bolum) {
 
     'S5a' {
         $r = Read-Kayit
-        if (-not ((& wsl.exe --help 2>&1 | Out-String) -match '--name')) { Dur 'Bu WSL sürümü --install --name desteklemiyor.' }
+        if (-not ((Invoke-Yerel { & wsl.exe --help 2>&1 } | Out-String) -match '--name')) { Dur 'Bu WSL sürümü --install --name desteklemiyor.' }
         if (Get-DagitimGuid $DagitimAdi) { Dur "$DagitimAdi dağıtımı zaten kayıtlı." }
         if (Test-Path -LiteralPath $WslYeri) { Dur "$WslYeri zaten var." }
         $once = Get-WslDurumu
@@ -508,8 +508,9 @@ printf '[automount]\nenabled=false\n\n[interop]\nenabled=false\nappendWindowsPat
 chmod 644 /etc/wsl.conf
 chown root:root /etc/wsl.conf
 '@
-        # PowerShell boruya yazarken son satıra CRLF ekler; son satır zararsız bir yorumdur.
-        $betik = ($betik -replace "`r", '') + "`n# son`n"
+        # PowerShell 5.1 boruya yazarken metnin sonuna CRLF ekler. Metin satır sonuyla bitseydi bu ayrı bir "\r" satırı
+        # olur ve sh onu komut sayardı (127). Bu yüzden metin satır sonu olmadan bir yorumla biter; CR yorumda kalır.
+        $betik = ($betik -replace "`r", '') + "`n# son"
         $betik | & wsl.exe -d $DagitimAdi -u root -- sh -s
         if ($LASTEXITCODE -ne 0) { Hata "dağıtım içi ayar çıkış kodu $LASTEXITCODE" }
         & wsl.exe --terminate $DagitimAdi | Out-Null
