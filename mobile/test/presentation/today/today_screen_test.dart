@@ -165,6 +165,33 @@ void main() {
     await h.dispose(t);
   });
 
+  testWidgets('doğrulama olaysız koşarken alt yazıda aşamanın adı', (t) async {
+    final verifying = project(
+      stage: TeamStage.verify,
+      jobs: [
+        job('j-develop', TeamStage.develop, TeamJobStatus.done),
+        job('j-verify', TeamStage.verify, TeamJobStatus.running),
+      ],
+    );
+    final h = await open(t, projects: [notSummary()], details: [verifying]);
+    expect(find.text(l.nowWorking(l.teamAgentBridge)), findsOneWidget);
+    expect(
+      find.text(l.teamDotPair('Not Defteri', l.teamStageVerify)),
+      findsOneWidget,
+    );
+    await h.dispose(t);
+  });
+
+  testWidgets('ajanın henüz olayı yokken alt yazıda aşamanın adı', (t) async {
+    final h = await open(t, projects: [notSummary()], details: [notDefteri()]);
+    expect(find.text(l.nowWorking(l.teamAgentDeveloper)), findsOneWidget);
+    expect(
+      find.text(l.teamDotPair('Not Defteri', l.teamStageDevelop)),
+      findsOneWidget,
+    );
+    await h.dispose(t);
+  });
+
   testWidgets('karar bekleniyor: durum satırı, balon ve Senden beklenen', (
     t,
   ) async {
@@ -176,14 +203,15 @@ void main() {
     );
     expect(find.text(l.officeWaitingBubble), findsOneWidget);
     expect(find.text(l.todayPendingTitle), findsOneWidget);
+    // Cümle ve göreli zaman ayrı satırlardır (A38 madde 4).
     expect(
-      find.text(
-        l.pendingWithTime(
-          l.pendingScopeRecommends(l.recommendationWordGo),
-          l.teamAgoMinutes(3),
-        ),
-      ),
+      find.text(l.pendingScopeRecommends(l.recommendationWordGo)),
       findsOneWidget,
+    );
+    expect(find.text(l.teamAgoMinutes(3)), findsOneWidget);
+    expect(
+      find.textContaining('${l.recommendationWordGo}” öneriyor. '),
+      findsNothing,
     );
     expect(find.text(l.todayDecide), findsOneWidget);
     // Karar bekleyen proje aktif proje kartlarında yok.
@@ -201,10 +229,8 @@ void main() {
       projects: [faturaSummary()],
       details: [fatura(doc: 'Kapsam taslağı.')],
     );
-    expect(
-      find.text(l.pendingWithTime(l.pendingScopeWritten, l.teamAgoMinutes(3))),
-      findsOneWidget,
-    );
+    expect(find.text(l.pendingScopeWritten), findsOneWidget);
+    expect(find.text(l.teamAgoMinutes(3)), findsOneWidget);
     await h.dispose(t);
   });
 
@@ -254,9 +280,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.textContaining(
-        l.teamDotPair(l.teamAgentArchitect, l.activityPlanFinished),
-      ),
+      find.text(l.teamDotPair(l.teamAgentArchitect, l.activityPlanFinished)),
       findsOneWidget,
     );
     // Kapsam metinleri plan kapısında görünmez.
@@ -275,24 +299,18 @@ void main() {
   test('plan kapısı cümlesi: yalnız özetle ve kapı adı yokken de plan', () {
     final plan = l.teamDotPair(l.teamAgentArchitect, l.activityPlanFinished);
     // Ayrıntı okunamadı: özetin kapı adı yeter.
-    expect(pendingSentence(l, planSummary(), null, _now), startsWith(plan));
+    expect(pendingSentence(l, planSummary(), null, _now), plan);
     // Kapı adı yok (eski köprü): kapıdaki işin aşaması plan.
-    expect(
-      pendingSentence(l, planSummary(gate: null), null, _now),
-      startsWith(plan),
-    );
-    expect(
-      pendingSentence(l, planSummary(), planGateProject(), _now),
-      startsWith(plan),
-    );
+    expect(pendingSentence(l, planSummary(gate: null), null, _now), plan);
+    expect(pendingSentence(l, planSummary(), planGateProject(), _now), plan);
     // Kapsam ve birleştirme cümleleri eskisi gibi.
     expect(
       pendingSentence(l, faturaSummary(), fatura(), _now),
-      startsWith(l.pendingScopeRecommends(l.recommendationWordGo)),
+      l.pendingScopeRecommends(l.recommendationWordGo),
     );
     expect(
       pendingSentence(l, faturaSummary(), null, _now),
-      startsWith(l.pendingScopeWritten),
+      l.pendingScopeWritten,
     );
     final merge = mergeGateProject();
     final mergeSummary = summary(
@@ -303,11 +321,11 @@ void main() {
     );
     expect(
       pendingSentence(l, mergeSummary, merge, _now),
-      startsWith(l.pendingReviewRecommends(l.verdictWordMergeable)),
+      l.pendingReviewRecommends(l.verdictWordMergeable),
     );
     expect(
       pendingSentence(l, mergeSummary, null, _now),
-      startsWith(l.pendingReviewWritten),
+      l.pendingReviewWritten,
     );
   });
 

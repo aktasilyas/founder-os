@@ -29,13 +29,15 @@ import 'package:founder_os/presentation/theme/app_text_styles.dart';
       final bubble = desk?.bubble;
       return (
         l.nowWorking(agentName(l, role ?? '')),
-        withName(bubble == null ? null : activityClause(l, bubble)),
+        withName(bubble == null ? _stage(l, focus) : activityClause(l, bubble)),
       );
     case OfficeMood.bridgeWorking:
       final activity = focus == null ? null : _bridgeActivity(focus, events);
       return (
         l.nowWorking(l.teamAgentBridge),
-        withName(activity == null ? null : activityClause(l, activity)),
+        withName(
+          activity == null ? _stage(l, focus) : activityClause(l, activity),
+        ),
       );
     case OfficeMood.awaitingDecision:
       // Plan kapısında bekleyen mimardır (ofiste masası yok).
@@ -51,6 +53,13 @@ import 'package:founder_os/presentation/theme/app_text_styles.dart';
     case OfficeMood.idle:
       return (l.officeIdle, l.officeIdleHint);
   }
+}
+
+/// Etkinlik yokken alt yazının ikinci yarısı: koşan işin aşamasının adı
+/// (A38 madde 3); alt yazı yalnız addan ibaret kalmaz.
+String? _stage(AppLocalizations l, TeamProject? focus) {
+  if (focus == null) return null;
+  return stageName(l, runningJob(focus)?.stage ?? focus.stage);
 }
 
 /// Köprünün koşan işinin (doğrulama, birleştirme) son araç olayı, şimdiki
