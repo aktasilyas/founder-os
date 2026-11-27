@@ -14,7 +14,8 @@ import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
 /// "Senden beklenen" cümlesi: rol, belge, öneri ve göreli zaman ("Şef
 /// kapsamı yazdı ve “go” öneriyor. 3 dk önce"). Öneri okunamazsa cümlenin ikinci yarısı düşer;
-/// ayrıntı yoksa (eski ya da okunamamış) öneri aranmaz.
+/// ayrıntı yoksa (eski ya da okunamamış) öneri aranmaz. Plan kapısında cümle
+/// mimarındır ("Mimar · Planı yazdı").
 String pendingSentence(
   AppLocalizations l,
   TeamProjectSummary project,
@@ -22,7 +23,17 @@ String pendingSentence(
   DateTime now,
 ) {
   final job = detail == null ? null : gateJob(detail);
-  final merge = isMergeGate(project.gate, job?.stage ?? project.stage);
+  final stage = job?.stage ?? project.stage;
+  final at = job?.updatedAt ?? project.lastEventAt ?? project.createdAt;
+  // Plan önce denetlenir (`decisionKind` ile aynı sıra); plan kapısında
+  // kapsam özetinden öneri aranmaz.
+  if (isPlanGate(project.gate, stage)) {
+    return l.pendingWithTime(
+      l.teamDotPair(agentName(l, 'mimar'), l.activityPlanFinished),
+      agoText(l, at, now),
+    );
+  }
+  final merge = isMergeGate(project.gate, stage);
   final String? word;
   if (job == null) {
     word = null;
@@ -46,7 +57,6 @@ String pendingSentence(
     (false, final String w) => l.pendingScopeRecommends(w),
     (false, null) => l.pendingScopeWritten,
   };
-  final at = job?.updatedAt ?? project.lastEventAt ?? project.createdAt;
   return l.pendingWithTime(sentence, agoText(l, at, now));
 }
 

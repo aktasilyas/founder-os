@@ -3,6 +3,7 @@ import 'package:founder_os/domain/team/activity_text.dart';
 import 'package:founder_os/domain/team/merge_gate.dart';
 import 'package:founder_os/domain/team/office_state.dart';
 import 'package:founder_os/domain/team/team_event.dart';
+import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/team/activity_l10n.dart';
@@ -37,10 +38,12 @@ import 'package:founder_os/presentation/theme/app_text_styles.dart';
         withName(activity == null ? null : activityClause(l, activity)),
       );
     case OfficeMood.awaitingDecision:
+      // Plan kapısında bekleyen mimardır (ofiste masası yok).
+      final waiting = focus != null && _isPlanGate(focus) ? 'mimar' : role;
       return (
-        role == null
+        waiting == null
             ? l.teamPhaseAwaitingDecision
-            : l.officeAwaiting(agentName(l, role)),
+            : l.officeAwaiting(agentName(l, waiting)),
         withName(focus == null ? null : _gateLabel(l, focus)),
       );
     case OfficeMood.stuck:
@@ -59,9 +62,16 @@ ActivityText? _bridgeActivity(TeamProject focus, List<TeamEvent> events) {
   return last == null ? null : activityText(last, tense: ActivityTense.present);
 }
 
+TeamStage _gateStage(TeamProject focus) =>
+    focus.jobs.isEmpty ? focus.stage : focus.jobs.last.stage;
+
+bool _isPlanGate(TeamProject focus) =>
+    isPlanGate(focus.gate, _gateStage(focus));
+
+/// Plan önce denetlenir (`decisionKind` ile aynı sıra).
 String _gateLabel(AppLocalizations l, TeamProject focus) {
-  final stage = focus.jobs.isEmpty ? focus.stage : focus.jobs.last.stage;
-  return isMergeGate(focus.gate, stage)
+  if (_isPlanGate(focus)) return l.teamPhaseGatePlan;
+  return isMergeGate(focus.gate, _gateStage(focus))
       ? l.teamPhaseGateMerge
       : l.teamPhaseGateScope;
 }

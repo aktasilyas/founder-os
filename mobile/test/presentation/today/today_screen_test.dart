@@ -7,7 +7,9 @@ import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/team/widgets/stage_segments.dart';
 import 'package:founder_os/presentation/today/today_screen.dart';
+import 'package:founder_os/presentation/today/widgets/office_layout.dart';
 import 'package:founder_os/presentation/today/widgets/office_scene.dart';
+import 'package:founder_os/presentation/today/widgets/pending_decision_card.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/router_location.dart';
@@ -227,6 +229,86 @@ void main() {
       findsOneWidget,
     );
     await h.dispose(t);
+  });
+
+  TeamProjectSummary planSummary({String? gate = 'plan'}) => summary(
+    'not-defteri',
+    name: 'Not Defteri',
+    phase: TeamPhase.awaitingDecision,
+    stage: TeamStage.plan,
+    gate: gate,
+    lastEventAt: _now.subtract(const Duration(minutes: 3)),
+  );
+
+  testWidgets('plan kapısı: mimar başlığı, Plan kararı ve plan cümlesi', (
+    t,
+  ) async {
+    final h = await open(
+      t,
+      projects: [planSummary()],
+      details: [planGateProject()],
+    );
+    expect(find.text(l.officeAwaiting(l.teamAgentArchitect)), findsOneWidget);
+    expect(
+      find.text(l.teamDotPair('Not Defteri', l.teamPhaseGatePlan)),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        l.teamDotPair(l.teamAgentArchitect, l.activityPlanFinished),
+      ),
+      findsOneWidget,
+    );
+    // Kapsam metinleri plan kapısında görünmez.
+    expect(find.textContaining(l.pendingScopeWritten), findsNothing);
+    expect(find.textContaining(l.teamPhaseGateScope), findsNothing);
+    expect(
+      find.textContaining(l.pendingScopeRecommends(l.recommendationWordGo)),
+      findsNothing,
+    );
+    // Ofis dört masalı kalır; mimarın masası yok, bekleyen balonu da yok.
+    expect(OfficeLayout.slots, hasLength(4));
+    expect(find.text(l.officeWaitingBubble), findsNothing);
+    await h.dispose(t);
+  });
+
+  test('plan kapısı cümlesi: yalnız özetle ve kapı adı yokken de plan', () {
+    final plan = l.teamDotPair(l.teamAgentArchitect, l.activityPlanFinished);
+    // Ayrıntı okunamadı: özetin kapı adı yeter.
+    expect(pendingSentence(l, planSummary(), null, _now), startsWith(plan));
+    // Kapı adı yok (eski köprü): kapıdaki işin aşaması plan.
+    expect(
+      pendingSentence(l, planSummary(gate: null), null, _now),
+      startsWith(plan),
+    );
+    expect(
+      pendingSentence(l, planSummary(), planGateProject(), _now),
+      startsWith(plan),
+    );
+    // Kapsam ve birleştirme cümleleri eskisi gibi.
+    expect(
+      pendingSentence(l, faturaSummary(), fatura(), _now),
+      startsWith(l.pendingScopeRecommends(l.recommendationWordGo)),
+    );
+    expect(
+      pendingSentence(l, faturaSummary(), null, _now),
+      startsWith(l.pendingScopeWritten),
+    );
+    final merge = mergeGateProject();
+    final mergeSummary = summary(
+      merge.id,
+      phase: TeamPhase.awaitingDecision,
+      stage: TeamStage.review,
+      gate: 'birlestirme',
+    );
+    expect(
+      pendingSentence(l, mergeSummary, merge, _now),
+      startsWith(l.pendingReviewRecommends(l.verdictWordMergeable)),
+    );
+    expect(
+      pendingSentence(l, mergeSummary, null, _now),
+      startsWith(l.pendingReviewWritten),
+    );
   });
 
   testWidgets('takıldı: Ekip takıldı ve hatanın ilk satırı', (t) async {
