@@ -101,3 +101,29 @@ FeatureCounts featureCounts(List<FeatureProgress> rows) {
     pending: rows.where((r) => r.status == FeatureStatus.pending).length,
   );
 }
+
+/// D12 kartının penceresi: en çok [size] satır, süren madde ortada. Çapa
+/// süren madde; yoksa son birleşen; o da yoksa ilk madde. Pencere listenin
+/// başına ve sonuna dayanınca kayar.
+List<FeatureProgress> roadmapWindow(
+  List<FeatureProgress> rows, {
+  int size = 3,
+}) {
+  if (rows.isEmpty || size < 1) return const [];
+  var anchor = rows.indexWhere(
+    (r) => r.feature.state == TeamFeatureState.active,
+  );
+  if (anchor < 0) {
+    anchor = rows.lastIndexWhere((r) => r.status == FeatureStatus.merged);
+  }
+  if (anchor < 0) anchor = 0;
+  final last = rows.length > size ? rows.length - size : 0;
+  final start = (anchor - 1).clamp(0, last);
+  final end = start + size > rows.length ? rows.length : start + size;
+  return rows.sublist(start, end);
+}
+
+/// Maddenin sırası → adı (çıkarılanlar dahil); etkinlik cümleleri için.
+Map<int, String> featureTitles(TeamProject project) => {
+  for (final f in project.features) f.seq: f.title,
+};

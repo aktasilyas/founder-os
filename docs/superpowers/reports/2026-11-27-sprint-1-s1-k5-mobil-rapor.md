@@ -6,8 +6,8 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 **Sürüyor.** Kapılar tuttu; görevler alt ajanlarla, her görevden sonra bağımsız inceleme ile uygulanıyor.
 
 ## Kaldığı yer
-- Son biten görev: Görev 5 (D13 yol haritası ekranı).
-- Sıradaki görev: Görev 4 (D12 proje ekranı; D13 yolu ve `featureProgress` hazır).
+- Son biten görev: Görev 4 (D12 proje ekranı, yapım).
+- Sıradaki görev: Görev 6 (teslim).
 - Yarım iş: yok.
 
 ## Görevler
@@ -17,8 +17,8 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 | 1 Alan modeli ve çözümleme | bitti | `9c16d74` | 892 test yeşil (15 yeni: `team_k5_decoding_test.dart`) |
 | 2 Geçit | bitti | `6193ecf` | 899 test yeşil (7 yeni: `http_team_gateway_test.dart` yol haritası uçları) |
 | 3 İlerleme çubuğu | bitti | `4e79b58` | 914 test yeşil (yeni: 8 alan, 7 bileşen testi) |
-| 5 D13 yol haritası ekranı | bitti | | 933 test yeşil (18 yeni: `feature_progress_test.dart` 9, `roadmap_screen_test.dart` 9; yeni golden `D13.png`) |
-| 4 D12 proje ekranı, yapım | sırada | | |
+| 5 D13 yol haritası ekranı | bitti | `2c68137` | 933 test yeşil (18 yeni: `feature_progress_test.dart` 9, `roadmap_screen_test.dart` 9; yeni golden `D13.png`) |
+| 4 D12 proje ekranı, yapım | bitti | | 990 test yeşil (57 yeni: alan 26, sunum 30, golden `D12.png` 1) |
 | 6 Teslim | sırada | | |
 
 ## Plandan sapmalar
@@ -29,6 +29,10 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 
 - Görev 3: `StageProgress` yeni alanlarla genişledi (`total`, `kind`, `item`, `itemTitle`, `step`, `allMerged`); eski kurucu aynı kaldı. Yol haritasız `merged` proje (aşaması ne olursa olsun) eski altı parçalı çubuğu korur. Adım noktaları 6 dp çaplıdır (`AppStageBar.height`; tema dosyası kapalı). D1 kartı eski projelerde de alt yazı gösterir.
 - Görev 5: "Çıkar" onay sayfası alt sayfa olarak açılır (`showConfirmSheet`); "Çıkar" metin düğmesi 48 dp dokunma alanı taşıdığından bekleyen satırlar tasarım görselinden biraz daha ayrık durur. Etiketler satırın en çok %55'ini alır, sığmazsa alta sarar.
+- Görev 4: D12'de fikir metni gösterilmeye devam eder (D3-D6 kuralı: yalnız D5 ve D6'da gizli); Figma D12 çerçevesinde fikir yok, K5b metni de gizlemeyi söylemiyor. Bu yüzden `D12.png`'de akış kartının alt satırı ekranın altında kesilir.
+- Görev 4: plan kapısı ara çözümle D4 kartının üçüncü türü olarak gelir ("Planı onaylıyor musun?", mimar satırı, "Mimari belgesinin tamamını oku" → D7 "Mimari"); D11 kutusu ve "Düzelt" yok (S2, F0-4). Kart türü önce `isPlanGate`, sonra `isMergeGate` ile seçilir; `isMergeGate` değişmedi.
+- Görev 4: "Eşiği geçemeyen" kutusu birleştirme kartında doğrulama satırının altında, "Yazılan" kutusunun üstündedir; maddeler köprünün metniyle (kenar boşlukları kırpılır, boş madde atlanır), en çok 2 satır.
+- Görev 4: `featureStatusTag`, `featureKindTag` ve sıra rozeti D13'ten `widgets/feature_parts.dart`'a taşındı (D12 ve D13 aynı türetmeyi kullanır). D13'teki elle satır yüksekliği (`18 / 13`, `14 / 11`) kaldırıldı: başlık `bodySmall` (13/19) SemiBold, özet `chip` (11/14) Regular.
 
 ## Kararlar (uygulayanın, plan ve belgede açık kalan yerler)
 - İlerleme çubuğunda sıra = birleşen sayısı + 1 (süren iş varken), yoksa birleşen sayısı; parçalar konuma göre boyanır. Çıkarılan madde ve düzeltmelerin öne geçmesi rozet numarasıyla farka yol açabilir.
@@ -37,6 +41,9 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 - Yeni JSON alanları yoksa ya da bozuksa boş ya da `null` olur; bilinmeyen metin `unknown`.
 - Ofis sahnesi dört masalı kalır (`today/**` kapalı); `plan` ve `spec` işleri durum satırında mimara bağlanır.
 - D12'de yol haritası satırının oku da D13'ü açar.
+- D12 kartının penceresi (`roadmapWindow`): çapa süren madde, yoksa son birleşen, o da yoksa ilk madde; başlangıç = çapa − 1, listenin başına ve sonuna dayanınca kayar. Kart yalnız "çalışıyor" dalında, plan sonrası aşamada (araştırma, kapsam, plan değil) ve görünen madde varken çizilir; "Tümü (n)" görünen madde sayısıdır.
+- Akışta kendiliğinden birleştirme yalnız K5 metniyle ("<İş> ana dala birleştirildi.") öne çıkar; K4'ün "Ana dala birleştirildi." metni ve köprünün diğer durum satırları (sıraya alındı, başladı, iptal) eskisi gibi akışa girmez.
+- Mimarın `plan` sonucu "Planı yazdı", plan kapısı "Kararını bekliyor: plan", kararlar "Planı onayladın" / "Planı reddettin"; "Düzeltme istendi" henüz ham metin (S2). Belgeler kartında "Mimari belgesi" kapsamla geliştirme arasında; görev tanımları listelenmez. Listede plan kapısı "Plan kararı".
 
 ## Değişen sözleşme testleri ve goldenlar
 - Görev 1: mevcut hiçbir test ya da golden değişmedi; yeni dosya `test/domain/team/team_k5_decoding_test.dart`, fikstür `test/support/team_k5_fixture.dart`.
@@ -48,11 +55,15 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 
 - Görev 5: mevcut hiçbir test ya da golden değişmedi; yeni golden `D13.png`, yeni testler `test/domain/team/feature_progress_test.dart` ve `test/presentation/team/roadmap_screen_test.dart`.
 
+- Görev 4 testleri (sözleşmesi değişen): `test/domain/team/team_board_test.dart` — "dört rol" → "beş rol" (sırada `mimar`), şef sonrası sıra kaydı (geliştirici `board[2]` → `board[3]`, inceleyici `board[3]` → `board[4]`); `test/presentation/team/project_detail_screen_test.dart` — "takım şeridi dört rolü" → "beş rolü" (mimar şefle geliştirici arasında, "Sırada" sayısı 1 → 2), metin ölçeği 2.0 testine D12 ve plan kapısı projeleri eklendi. `test/presentation/team/activity_l10n_test.dart` tablosu yeni türlerle genişledi (eski satırlar aynı). Fikstür `test/support/team_details.dart` genişledi (`job` `featureSeq`/`quality`, `project` `features`/`roadmap`, `event` `featureSeq`, `buildingProject`, `planGateProject`, `planDoc`).
+- Görev 4 goldenlar: yeni `D12.png`; yeniden üretilen `D3.png` (takım şeridi beş üye, mimar "Sırada") ve `D13.png` (satır başlığının yüksekliği 18 → 19). Başka golden değişmedi.
+
 ## Sorunlar
 - Yok.
 
 ## Ertelenen bulgular
 - D1 (Bugün) karar kartı ve durum satırı `plan` kapısını kapsam kapısı gibi adlandırıyor (`pending_decision_card.dart`, `office_status_row.dart`; `isMergeGate` yalnız birleştirmeyi ayırıyor). `today/**` bu pakette kapalı; S4'e.
+- Takım şeridi maddeden bağımsızdır: rolün durumu o rolün son işinden gelir. Gerçek K5 koşusunda ikinci madde geliştirilirken inceleyici birinci maddenin incelemesinden "Bitti" görünür; Figma D12'de "Sırada". `D12.png` fikstüründe birinci maddenin inceleme işi yok. Şeridi süren maddeye göre türetmek ayrı karar ister (mimara).
 
 ## İlyas'tan beklenen
 - Telefonda kabul S5'te.

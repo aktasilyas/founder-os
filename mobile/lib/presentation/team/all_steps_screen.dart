@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/domain/team/activity_text.dart';
+import 'package:founder_os/domain/team/feature_progress.dart';
 import 'package:founder_os/domain/team/team_board.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_job.dart';
@@ -216,6 +217,7 @@ class _AllStepsScreenState extends ConsumerState<AllStepsScreen> {
       );
     }
     final current = currentActivity(project, events)?.globalId;
+    final titles = featureTitles(project);
     final groups = _groups(events);
     return SliverMainAxisGroup(
       slivers: [
@@ -255,6 +257,7 @@ class _AllStepsScreenState extends ConsumerState<AllStepsScreen> {
                     key: ValueKey('step-${e.globalId}'),
                     event: e,
                     now: e.globalId == current,
+                    featureTitles: titles,
                     onTap: doc == null ? null : () => _open(doc),
                   );
                 },
@@ -309,12 +312,16 @@ class StepRow extends StatelessWidget {
     required this.event,
     required this.now,
     this.onTap,
+    this.featureTitles = const {},
     super.key,
   });
 
   final TeamEvent event;
   final bool now;
   final VoidCallback? onTap;
+
+  /// Yol haritası maddelerinin adları (`featureTitles(project)`).
+  final Map<int, String> featureTitles;
 
   @override
   Widget build(BuildContext context) {
@@ -324,6 +331,7 @@ class StepRow extends StatelessWidget {
     final a = activityText(
       e,
       tense: now ? ActivityTense.present : ActivityTense.past,
+      featureTitles: featureTitles,
     );
     final color = switch (e.type) {
       TeamEventType.error => c.statusNoGoFg,

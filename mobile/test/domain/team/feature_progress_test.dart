@@ -138,4 +138,89 @@ void main() {
     final c = featureCounts(featureProgress(p));
     expect((c.total, c.merged, c.active, c.pending), (5, 1, 1, 2));
   });
+
+  group('roadmapWindow (D12 kartı, en çok 3 satır)', () {
+    List<int> window(List<TeamFeatureState> states, [List<TeamJob>? jobs]) {
+      final p = project([
+        for (var i = 0; i < states.length; i++) feature(i + 1, states[i]),
+      ], jobs ?? const []);
+      return [for (final r in roadmapWindow(featureProgress(p))) r.feature.seq];
+    }
+
+    const m = TeamFeatureState.merged;
+    const a = TeamFeatureState.active;
+    const w = TeamFeatureState.pending;
+
+    test('süren iş ortada', () {
+      expect(window([m, a, w, w, w]), [1, 2, 3]);
+      expect(window([m, m, a, w, w]), [2, 3, 4]);
+    });
+
+    test('ilk iş sürüyorsa ilk üç', () {
+      expect(window([a, w, w, w, w]), [1, 2, 3]);
+    });
+
+    test('son iş sürüyorsa son üç', () {
+      expect(window([m, m, m, m, a]), [3, 4, 5]);
+    });
+
+    test('süren iş yoksa son birleşen ortada', () {
+      expect(window([m, m, w, w, w]), [1, 2, 3]);
+      expect(window([m, m, m, w, w]), [2, 3, 4]);
+      expect(window([m, m, m, m, m]), [3, 4, 5]);
+    });
+
+    test('ne süren ne birleşen varsa baştan', () {
+      expect(window([w, w, w, w]), [1, 2, 3]);
+    });
+
+    test('üçten az madde: hepsi', () {
+      expect(window([m, a]), [1, 2]);
+      expect(window([a]), [1]);
+      expect(window(const []), isEmpty);
+    });
+
+    test('kapıda bekleyen süren iş de çapadır', () {
+      expect(
+        window(
+          [m, m, m, a, w],
+          [job('x', TeamStage.review, TeamJobStatus.waitingGate, seq: 4)],
+        ),
+        [3, 4, 5],
+      );
+    });
+
+    test('çıkarılan madde pencereye girmez', () {
+      final p = project([
+        feature(1, TeamFeatureState.merged),
+        feature(2, TeamFeatureState.dropped),
+        feature(3, TeamFeatureState.active),
+        feature(4, TeamFeatureState.pending),
+        feature(5, TeamFeatureState.pending),
+      ], const []);
+      expect(
+        [for (final r in roadmapWindow(featureProgress(p))) r.feature.seq],
+        [1, 3, 4],
+      );
+    });
+  });
+
+  test('featureTitles: sıra → ad (çıkarılanlar dahil)', () {
+    final p = project(const [
+      TeamFeature(
+        seq: 1,
+        kind: TeamFeatureKind.feature,
+        title: 'Fatura ekleme',
+        state: TeamFeatureState.merged,
+      ),
+      TeamFeature(
+        seq: 2,
+        kind: TeamFeatureKind.feature,
+        title: 'Ödendi işaretleme',
+        state: TeamFeatureState.dropped,
+      ),
+    ], const []);
+    expect(featureTitles(p), {1: 'Fatura ekleme', 2: 'Ödendi işaretleme'});
+    expect(featureTitles(project(const [], const [])), isEmpty);
+  });
 }

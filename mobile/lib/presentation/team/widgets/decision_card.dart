@@ -13,14 +13,24 @@ import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
-/// D4 ve D5 karar kartı. Özet belgenin başlıklarından çıkarılır; bulunamayan
-/// parça çizilmez, kart yine çalışır. Eylemler kartta değil, eylem
-/// çubuğundadır.
+/// Karar kartının türü: kapsam (D4), plan (ara çözüm; D11 değil) ve
+/// birleştirme (D5). Plan önce denetlenir: kapı adı `plan` ise kesin plandır.
+enum DecisionKind { scope, plan, merge }
+
+DecisionKind decisionKind(TeamProject project, TeamJob job) {
+  if (isPlanGate(project.gate, job.stage)) return DecisionKind.plan;
+  if (isMergeGate(project.gate, job.stage)) return DecisionKind.merge;
+  return DecisionKind.scope;
+}
+
+/// D4, D5 ve plan kapısı karar kartı. Özet belgenin başlıklarından çıkarılır;
+/// bulunamayan parça çizilmez, kart yine çalışır. Eylemler kartta değil,
+/// eylem çubuğundadır.
 class DecisionCard extends StatelessWidget {
   const DecisionCard({
     required this.project,
     required this.job,
-    required this.onReadScope,
+    required this.onReadDocument,
     super.key,
   });
 
@@ -29,15 +39,14 @@ class DecisionCard extends StatelessWidget {
   /// Kapıda bekleyen iş.
   final TeamJob job;
 
-  /// Kapsam belgesinin tamamını D7'de açar (yalnız kapsam kapısında).
-  final VoidCallback onReadScope;
-
-  bool get _merge => isMergeGate(project.gate, job.stage);
+  /// Kapıdaki işin belgesinin tamamını D7'de açar (kapsam ve plan kapısında).
+  final VoidCallback onReadDocument;
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
+    final kind = decisionKind(project, job);
     return DetailCard(
       radius: AppRadius.card,
       padding: const EdgeInsets.all(AppSpacing.cardPadding),
@@ -46,24 +55,30 @@ class DecisionCard extends StatelessWidget {
         children: [
           Semantics(
             header: true,
-            child: Text(
-              _merge ? l.mergeQuestion : l.scopeQuestion,
-              style: AppTextStyles.focusTitle.copyWith(color: c.textPrimary),
-            ),
+            child: Text(switch (kind) {
+              DecisionKind.scope => l.scopeQuestion,
+              DecisionKind.plan => l.planQuestion,
+              DecisionKind.merge => l.mergeQuestion,
+            }, style: AppTextStyles.focusTitle.copyWith(color: c.textPrimary)),
           ),
           const SizedBox(height: AppSpacing.inner),
-          ...(_merge ? _mergeBody(context) : _scopeBody(context)),
+          ...switch (kind) {
+            DecisionKind.scope => _scopeBody(context),
+            DecisionKind.plan => _planBody(context),
+            DecisionKind.merge => _mergeBody(context),
+          },
         ],
       ),
     );
   }
+
+  bool get _hasDocument => (job.result ?? '').trim().isNotEmpty;
 
   List<Widget> _scopeBody(BuildContext context) {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
     final s = scopeSummary(job.result);
     final feature = s.firstFeature;
-    final hasDocument = (job.result ?? '').trim().isNotEmpty;
     return [
       _JudgeRow(
         agent: 'sef',
@@ -90,26 +105,22 @@ class DecisionCard extends StatelessWidget {
                 ),
         ),
       ],
-      if (hasDocument) ...[
+      if (_hasDocument) ...[
         const SizedBox(height: AppSpacing.s),
-        TapRow(
-          onTap: onReadScope,
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l.scopeReadAll,
-                  style: AppTextStyles.button.copyWith(color: c.accentStrong),
-                ),
-              ),
-              Icon(
-                LucideIcons.chevron_right,
-                size: AppIconSize.m,
-                color: c.textMuted,
-              ),
-            ],
-          ),
-        ),
+        _ReadAllRow(label: l.scopeReadAll, onTap: onReadDocument),
+      ],
+    ];
+  }
+
+  /// Plan kapısı (ara çözüm): mimar satırı ve belgenin tamamına bağlantı.
+  /// D11'in yol haritası kutusu ve "Düzelt" düğmesi S2'dedir.
+  List<Widget> _planBody(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return [
+      _JudgeRow(agent: 'mimar', label: l.planArchitectLabel),
+      if (_hasDocument) ...[
+        const SizedBox(height: AppSpacing.s),
+        _ReadAllRow(label: l.planReadAll, onTap: onReadDocument),
       ],
     ];
   }
@@ -123,6 +134,10 @@ class DecisionCard extends StatelessWidget {
       verifyPassed: verifyPassed(project),
     );
     final finding = s.finding;
+    final issues = [
+      for (final issue in job.quality?.issues ?? const <String>[])
+        if (issue.trim().isNotEmpty) issue.trim(),
+    ];
     return [
       _JudgeRow(
         agent: 'inceleyici',
@@ -143,6 +158,15 @@ class DecisionCard extends StatelessWidget {
           null => (l.verifyNotRunTag, StatusTone.hold),
         },
       ),
+      if (issues.isNotEmpty) ...[
+        const SizedBox(height: AppSpacing.inner),
+        _SummaryBox(
+          key: const ValueKey('merge-quality-issues'),
+          title: l.mergeQualityIssues,
+          items: issues,
+          itemMaxLines: 2,
+        ),
+      ],
       if (s.built.isNotEmpty || finding != null) ...[
         const SizedBox(height: AppSpacing.inner),
         _SummaryBox(
@@ -159,6 +183,37 @@ class DecisionCard extends StatelessWidget {
         ),
       ],
     ];
+  }
+}
+
+/// "… belgesinin tamamını oku" satırı: metin ve ok, dokununca D7.
+class _ReadAllRow extends StatelessWidget {
+  const _ReadAllRow({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return TapRow(
+      onTap: onTap,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: AppTextStyles.button.copyWith(color: c.accentStrong),
+            ),
+          ),
+          Icon(
+            LucideIcons.chevron_right,
+            size: AppIconSize.m,
+            color: c.textMuted,
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -193,14 +248,21 @@ class _JudgeRow extends StatelessWidget {
   }
 }
 
-/// Özet kutusu (`bgField`, köşe 14): başlık, en çok 3 madde (tek satır) ve
-/// alt satır.
+/// Özet kutusu (`bgField`, köşe 14): başlık, maddeler ([itemMaxLines]
+/// satır; özetlerde 1, köprünün eşik maddelerinde 2) ve alt satır.
 class _SummaryBox extends StatelessWidget {
-  const _SummaryBox({required this.title, required this.items, this.footer});
+  const _SummaryBox({
+    required this.title,
+    required this.items,
+    this.footer,
+    this.itemMaxLines = 1,
+    super.key,
+  });
 
   final String title;
   final List<String> items;
   final Widget? footer;
+  final int itemMaxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -228,20 +290,28 @@ class _SummaryBox extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: AppSpacing.xs),
                 child: Row(
+                  crossAxisAlignment: itemMaxLines > 1
+                      ? CrossAxisAlignment.start
+                      : CrossAxisAlignment.center,
                   children: [
-                    Container(
-                      width: AppDot.bullet,
-                      height: AppDot.bullet,
-                      decoration: BoxDecoration(
-                        color: c.textPrimary,
-                        shape: BoxShape.circle,
+                    Padding(
+                      padding: EdgeInsets.only(
+                        top: itemMaxLines > 1 ? AppBrief.bulletTop : 0,
+                      ),
+                      child: Container(
+                        width: AppDot.bullet,
+                        height: AppDot.bullet,
+                        decoration: BoxDecoration(
+                          color: c.textPrimary,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.s),
                     Expanded(
                       child: Text(
                         text,
-                        maxLines: 1,
+                        maxLines: itemMaxLines,
                         overflow: TextOverflow.ellipsis,
                         style: item,
                       ),

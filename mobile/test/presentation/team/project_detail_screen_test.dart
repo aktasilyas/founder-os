@@ -7,7 +7,9 @@ import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
+import 'package:founder_os/domain/team/usage.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/format.dart';
 import 'package:founder_os/presentation/team/document_screen.dart';
 import 'package:founder_os/presentation/team/widgets/highlight_feed.dart';
 import 'package:founder_os/presentation/team/widgets/team_strip.dart';
@@ -106,19 +108,22 @@ void main() {
       await h.dispose(t);
     });
 
-    testWidgets('takım şeridi dört rolü sabit sırayla, durum metniyle', (
+    testWidgets('takım şeridi beş rolü sabit sırayla, durum metniyle', (
       t,
     ) async {
       final h = await open(t, workingProject());
       double x(String s) => t.getTopLeft(find.text(s).first).dx;
       double y(String s) => t.getTopLeft(find.text(s).first).dy;
       expect(y(l.teamAgentResearcher), y(l.teamAgentReviewer));
+      expect(y(l.teamAgentArchitect), y(l.teamAgentReviewer));
       expect(x(l.teamAgentResearcher), lessThan(x(l.teamAgentChief)));
-      expect(x(l.teamAgentChief), lessThan(x(l.teamAgentDeveloper)));
+      expect(x(l.teamAgentChief), lessThan(x(l.teamAgentArchitect)));
+      expect(x(l.teamAgentArchitect), lessThan(x(l.teamAgentDeveloper)));
       expect(x(l.teamAgentDeveloper), lessThan(x(l.teamAgentReviewer)));
       expect(find.text(l.teamMemberDone), findsNWidgets(2));
       expect(find.text(l.teamMemberWorking), findsOneWidget);
-      expect(find.text(l.teamMemberQueued), findsOneWidget);
+      // K4 projesinde mimarın işi yok: mimar ve inceleyici sırada.
+      expect(find.text(l.teamMemberQueued), findsNWidgets(2));
       await h.dispose(t);
     });
 
@@ -512,6 +517,288 @@ void main() {
     });
   });
 
+  group('D12 yapım', () {
+    Finder row(int seq) => find.byKey(ValueKey('roadmap-card-row-$seq'));
+    List<int> visibleRows() => [
+      for (var seq = 1; seq <= 5; seq++)
+        if (row(seq).evaluate().isNotEmpty) seq,
+    ];
+    double rowY(WidgetTester t, int seq) => t.getTopLeft(row(seq)).dy;
+
+    testWidgets('5 maddede kartta 3 satır, süren iş ortada', (t) async {
+      final h = await open(t, buildingProject());
+      expect(find.text(l.roadmapTitle), findsOneWidget);
+      expect(find.text(l.roadmapAll(5)), findsOneWidget);
+      expect(visibleRows(), [1, 2, 3]);
+      expect(rowY(t, 1), lessThan(rowY(t, 2)));
+      expect(rowY(t, 2), lessThan(rowY(t, 3)));
+      expect(find.text(buildingTitles[1]), findsWidgets);
+      expect(find.text(buildingTitles[3]), findsNothing);
+      await h.dispose(t);
+    });
+
+    testWidgets('kart "Şu an" kartının altında, takımın üstünde', (t) async {
+      final h = await open(t, buildingProject());
+      double y(String s) => t.getTopLeft(find.text(s).first).dy;
+      expect(
+        y(l.nowWorking(l.teamAgentDeveloper)),
+        lessThan(y(l.roadmapTitle)),
+      );
+      expect(rowY(t, 3), lessThan(y(l.teamAgentArchitect)));
+      await h.dispose(t);
+    });
+
+    testWidgets(
+      'pencere kayar: ilk iş sürerken ilk üç, son iş sürerken son üç',
+      (t) async {
+        var h = await open(t, buildingProject(active: 1));
+        expect(visibleRows(), [1, 2, 3]);
+        await h.dispose(t);
+        h = await open(t, buildingProject(active: 5));
+        expect(visibleRows(), [3, 4, 5]);
+        await h.dispose(t);
+        h = await open(t, buildingProject(active: 3));
+        expect(visibleRows(), [2, 3, 4]);
+        await h.dispose(t);
+      },
+    );
+
+    testWidgets('durum satırları: birleşti saatiyle, sürüyor, sırada', (
+      t,
+    ) async {
+      final at = DateTime.utc(2026, 11, 25, 14, 42);
+      final h = await open(t, buildingProject(at: at));
+      expect(
+        find.text(l.teamDotPair(l.roadmapStatusMerged, clockTime(at))),
+        findsOneWidget,
+      );
+      expect(find.text(l.teamPhaseWorking(l.teamStageDevelop)), findsWidgets);
+      expect(
+        find.descendant(
+          of: row(3),
+          matching: find.text(l.roadmapStatusPending),
+        ),
+        findsOneWidget,
+      );
+      await h.dispose(t);
+    });
+
+    testWidgets('"Tümü (5)" yol haritasını açar', (t) async {
+      final h = await open(t, buildingProject());
+      await tapText(t, l.roadmapAll(5));
+      expect(routerLocation(t), '/proje/not-defteri/yol-haritasi');
+      await h.dispose(t);
+    });
+
+    testWidgets('satıra dokunmak da yol haritasını açar', (t) async {
+      final h = await open(t, buildingProject());
+      await t.ensureVisible(row(3));
+      await t.pumpAndSettle();
+      await t.tap(row(3));
+      await t.pumpAndSettle();
+      expect(routerLocation(t), '/proje/not-defteri/yol-haritasi');
+      await h.dispose(t);
+    });
+
+    testWidgets('takımda beş üye; mimar görev tanımını bitirdi', (t) async {
+      final h = await open(t, buildingProject());
+      for (final name in [
+        l.teamAgentResearcher,
+        l.teamAgentChief,
+        l.teamAgentArchitect,
+        l.teamAgentDeveloper,
+        l.teamAgentReviewer,
+      ]) {
+        expect(
+          find.descendant(
+            of: find.byType(TeamStrip),
+            matching: find.text(name),
+          ),
+          findsOneWidget,
+          reason: name,
+        );
+      }
+      final members = t.widget<TeamStrip>(find.byType(TeamStrip)).members;
+      expect(members.map((m) => m.agent).toList(), [
+        'arastirmaci',
+        'sef',
+        'mimar',
+        'gelistirici',
+        'inceleyici',
+      ]);
+      expect(members[2].state, MemberState.done);
+      expect(members[3].state, MemberState.working);
+      await h.dispose(t);
+    });
+
+    testWidgets(
+      'akış: görev tanımı maddenin adıyla, kendiliğinden birleştirme',
+      (t) async {
+        final h = await open(
+          t,
+          buildingProject(),
+          history: [
+            event(
+              1,
+              jobId: 'j-merge-1',
+              agent: 'kopru',
+              type: TeamEventType.status,
+              stage: TeamStage.merge,
+              text: 'Fatura ekleme ve listeleme ana dala birleştirildi.',
+              featureSeq: 1,
+            ),
+            event(
+              2,
+              jobId: 'j-spec-2',
+              agent: 'mimar',
+              type: TeamEventType.result,
+              stage: TeamStage.spec,
+              text: '# Görev tanımı',
+              featureSeq: 2,
+            ),
+          ],
+        );
+        expect(
+          find.text(l.activitySpecWritten('Ödendi işaretleme')),
+          findsOneWidget,
+        );
+        expect(
+          find.text(l.activityFeatureMerged('Fatura ekleme ve listeleme')),
+          findsOneWidget,
+        );
+        await h.dispose(t);
+      },
+    );
+
+    testWidgets('K4 projesi: yol haritası kartı yok, eski çubuk', (t) async {
+      final h = await open(t, workingProject());
+      expect(t.takeException(), isNull);
+      expect(find.text(l.roadmapTitle), findsNothing);
+      expect(find.byKey(const ValueKey('roadmap-all')), findsNothing);
+      expect(find.text('3/6 · Geliştirme'), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('plan aşamasında kart çizilmez', (t) async {
+      final h = await open(t, buildingProject(stage: TeamStage.plan));
+      expect(find.text(l.roadmapTitle), findsNothing);
+      await h.dispose(t);
+    });
+
+    testWidgets('320 dp: beş üyeli şerit ve kart taşmaz', (t) async {
+      final h = await open(t, buildingProject());
+      t.view.physicalSize = const Size(640, 1688);
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(t.getSize(find.byType(TeamStrip)).width, lessThanOrEqualTo(320));
+      await h.dispose(t);
+    });
+  });
+
+  group('plan kapısı (ara çözüm)', () {
+    testWidgets('başlık, mimarın planı, belge bağlantısı D7 "Mimari"', (
+      t,
+    ) async {
+      final h = await open(t, planGateProject());
+      expect(find.text(l.planQuestion), findsOneWidget);
+      expect(find.text(l.planArchitectLabel), findsOneWidget);
+      expect(find.text(l.scopeQuestion), findsNothing);
+      expect(find.text(l.roadmapTitle), findsNothing);
+      await tapText(t, l.planReadAll);
+      expect(routerLocation(t), '/proje/not-defteri/belge');
+      expect(openedDocument(t)?.title, l.documentTitlePlan);
+      expect(openedDocument(t)?.body, planDoc);
+      expect(openedDocument(t)?.stage, TeamStage.plan);
+      expect(openedDocument(t)?.agent, 'mimar');
+      await h.dispose(t);
+    });
+
+    testWidgets('Onayla plan işine onay gönderir', (t) async {
+      final h = await open(t, planGateProject());
+      expect(find.widgetWithText(FilledButton, l.gateReject), findsOneWidget);
+      await tapText(t, l.gateApprove);
+      expect(h.team.decideCalls, [('j-plan', true, null)]);
+      await h.dispose(t);
+    });
+
+    testWidgets('Reddet gerekçe sayfasıyla plan işini reddeder', (t) async {
+      final h = await open(t, planGateProject());
+      await tapText(t, l.gateReject);
+      expect(find.text(l.gateRejectTitle), findsOneWidget);
+      await t.enterText(find.byType(TextField), 'Çok fazla iş');
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FilledButton, l.gateReject).last);
+      await t.pumpAndSettle();
+      expect(h.team.decideCalls, [('j-plan', false, 'Çok fazla iş')]);
+      await h.dispose(t);
+    });
+
+    testWidgets('belgeler kartında mimari belgesi, kapsamın üstünde', (
+      t,
+    ) async {
+      final h = await open(t, planGateProject());
+      double y(String s) => t.getTopLeft(find.text(s).first).dy;
+      expect(find.text(l.documentPlan), findsOneWidget);
+      expect(y(l.documentPlan), lessThan(y(l.documentScope)));
+      expect(y(l.documentScope), lessThan(y(l.documentResearch)));
+      await h.dispose(t);
+    });
+
+    testWidgets('belgesiz plan: bağlantı yok, Onayla çalışır', (t) async {
+      final h = await open(t, planGateProject(doc: null));
+      expect(t.takeException(), isNull);
+      expect(find.text(l.planReadAll), findsNothing);
+      await tapText(t, l.gateApprove);
+      expect(h.team.decideCalls, [('j-plan', true, null)]);
+      await h.dispose(t);
+    });
+  });
+
+  group('birleştirme kapısı: kalite eşiği', () {
+    TeamProject withIssues(List<String> issues) {
+      final base = mergeGateProject();
+      return project(
+        phase: base.phase,
+        stage: base.stage,
+        gate: base.gate,
+        jobs: [
+          ...base.jobs.take(base.jobs.length - 1),
+          job(
+            'j-review',
+            TeamStage.review,
+            TeamJobStatus.waitingGate,
+            result: reviewDoc,
+            quality: TeamQuality(passed: false, issues: issues),
+          ),
+        ],
+      );
+    }
+
+    testWidgets('eşiği geçemeyen maddeler köprünün metniyle', (t) async {
+      final long = List.filled(12, 'Uzun bulgu').join(' ');
+      final h = await open(
+        t,
+        withIssues(['Birim testi eksik.', 'Lint uyarısı: unused_import', long]),
+      );
+      expect(find.text(l.mergeQuestion), findsOneWidget);
+      expect(find.text(l.mergeQualityIssues), findsOneWidget);
+      expect(find.text('Birim testi eksik.'), findsOneWidget);
+      expect(find.text('Lint uyarısı: unused_import'), findsOneWidget);
+      expect(find.text(long), findsOneWidget);
+      expect(t.widget<Text>(find.text(long)).maxLines, 2);
+      await tapText(t, l.mergeApprove);
+      expect(h.team.decideCalls, [('j-review', true, null)]);
+      await h.dispose(t);
+    });
+
+    testWidgets('madde yoksa kutu yok (D5 aynen)', (t) async {
+      final h = await open(t, withIssues(const []));
+      expect(find.text(l.mergeQualityIssues), findsNothing);
+      expect(find.text(l.mergeBuilt), findsOneWidget);
+      await h.dispose(t);
+    });
+  });
+
   testWidgets('bağlantı koparsa şerit; olay gelince kalkar', (t) async {
     final h = await open(t, workingProject());
     h.team.emitError(const Unreachable());
@@ -667,7 +954,9 @@ void main() {
     await h.dispose(t);
   });
 
-  testWidgets('metin ölçeği 2.0: D3, D4, D5, D6 taşmaz', (t) async {
+  testWidgets('metin ölçeği 2.0: D3, D4, D5, D6, D12 ve plan kapısı taşmaz', (
+    t,
+  ) async {
     t.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     for (final p in [
@@ -675,6 +964,8 @@ void main() {
       scopeGateProject(),
       mergeGateProject(),
       failedProject(),
+      buildingProject(),
+      planGateProject(),
     ]) {
       final h = await open(
         t,

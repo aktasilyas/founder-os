@@ -13,31 +13,33 @@ class TeamMember {
   final MemberState state;
 }
 
-/// Kartta yer alan roller ve aşamaları, sabit sırayla. `verify` ve `merge`
-/// Köprü işidir; kartta görünmez.
-const _roles = <(String, TeamStage)>[
-  ('arastirmaci', TeamStage.research),
-  ('sef', TeamStage.scope),
-  ('gelistirici', TeamStage.develop),
-  ('inceleyici', TeamStage.review),
+/// Kartta yer alan roller ve aşamaları, sabit sırayla. Mimar `plan` ve
+/// `spec` işlerini yapar. `verify` ve `merge` Köprü işidir; kartta görünmez.
+const _roles = <(String, Set<TeamStage>)>[
+  ('arastirmaci', {TeamStage.research}),
+  ('sef', {TeamStage.scope}),
+  ('mimar', {TeamStage.plan, TeamStage.spec}),
+  ('gelistirici', {TeamStage.develop}),
+  ('inceleyici', {TeamStage.review}),
 ];
 
-/// Takım kartı: dört rol, sabit sıra. Durum, rolün aşamasındaki son işten;
-/// son etkinlik, o işte rolün son `tool` olayından türetilir. Sıradaki
-/// iş henüz başlamadığı için `queued` sayılır.
+/// Takım kartı (D3, D12): beş rol, sabit sıra. Durum, rolün aşamalarındaki
+/// son işten türetilir. Sıradaki iş henüz başlamadığı için `queued` sayılır;
+/// işi hiç olmayan rol de (K4 projesinde mimar) `queued`.
 List<TeamMember> teamBoard(TeamProject project, List<TeamEvent> events) {
   return [
-    for (final (agent, stage) in _roles) _member(agent, stage, project, events),
+    for (final (agent, stages) in _roles) _member(agent, stages, project),
   ];
 }
 
-TeamMember _member(
-  String agent,
-  TeamStage stage,
-  TeamProject project,
-  List<TeamEvent> events,
-) {
-  final job = lastJobOfStage(project, stage);
+TeamMember _member(String agent, Set<TeamStage> stages, TeamProject project) {
+  TeamJob? job;
+  for (final j in project.jobs.reversed) {
+    if (stages.contains(j.stage)) {
+      job = j;
+      break;
+    }
+  }
   if (job == null) return TeamMember(agent: agent, state: MemberState.queued);
   return TeamMember(agent: agent, state: _state(job.status));
 }

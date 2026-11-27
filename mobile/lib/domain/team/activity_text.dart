@@ -40,16 +40,23 @@ enum ActivityKind {
   analyzePassed,
   analyzeFailed,
 
-  /// arg: aşama adı (`research`, `scope`, `develop`, `review`).
+  /// arg: aşama adı (`research`, `scope`, `plan`, `develop`, `review`).
   stageFinished,
 
-  /// arg: kapı (`kapsam`, `birlestirme`).
+  /// Mimarın `spec` sonucu; arg: maddenin adı, bilinmiyorsa null.
+  specWritten,
+
+  /// Köprünün kendiliğinden birleştirmesi (K5); arg: maddenin adı (köprünün
+  /// metninden).
+  featureMerged,
+
+  /// arg: kapı (`kapsam`, `plan`, `birlestirme`).
   awaitingGate,
 
-  /// arg: kapı (`kapsam`, `birlestirme`).
+  /// arg: kapı (`kapsam`, `plan`, `birlestirme`).
   userApproved,
 
-  /// arg: kapı (`kapsam`, `birlestirme`).
+  /// arg: kapı (`kapsam`, `plan`, `birlestirme`).
   userRejected,
 
   /// Tanınmayan ya da olduğu gibi gösterilecek metin; arg: köprünün metni
@@ -94,13 +101,16 @@ const userAgent = 'kullanici';
 
 /// Köprü olayını [ActivityText]'e çevirir. Hiçbir girdide istisna atmaz;
 /// tanınmayan metin `raw` olarak (en çok 80 karakter, boş değil) döner.
+/// [featureTitles] (`featureTitles(project)`) `spec` sonucunda maddenin
+/// adını verir; verilmezse cümle adsız kurulur.
 ActivityText activityText(
   TeamEvent e, {
   ActivityTense tense = ActivityTense.past,
+  Map<int, String> featureTitles = const {},
 }) {
   final parsed = switch (e.type) {
     TeamEventType.tool => _tool(e.text),
-    TeamEventType.result => _result(e),
+    TeamEventType.result => _result(e, featureTitles),
     TeamEventType.gate => _gate(e.text),
     TeamEventType.status => _status(e),
     TeamEventType.message || TeamEventType.error => null,
@@ -204,25 +214,41 @@ _Parsed _command(String command) {
 const _finishedStages = {
   TeamStage.research,
   TeamStage.scope,
+  TeamStage.plan,
   TeamStage.develop,
   TeamStage.review,
 };
 
-_Parsed? _result(TeamEvent e) => _finishedStages.contains(e.stage)
-    ? _of(ActivityKind.stageFinished, e.stage.name)
-    : null;
-
-_Parsed? _gate(String text) {
-  final gate = text.trim();
-  return gate == 'kapsam' || gate == 'birlestirme'
-      ? _of(ActivityKind.awaitingGate, gate)
+_Parsed? _result(TeamEvent e, Map<int, String> titles) {
+  if (e.stage == TeamStage.spec) {
+    final seq = e.featureSeq;
+    final title = seq == null ? null : titles[seq]?.trim();
+    return _of(
+      ActivityKind.specWritten,
+      title == null || title.isEmpty ? null : title,
+    );
+  }
+  return _finishedStages.contains(e.stage)
+      ? _of(ActivityKind.stageFinished, e.stage.name)
       : null;
 }
 
+const _gates = {'kapsam', 'plan', 'birlestirme'};
+
+_Parsed? _gate(String text) {
+  final gate = text.trim();
+  return _gates.contains(gate) ? _of(ActivityKind.awaitingGate, gate) : null;
+}
+
+/// Köprünün K5 birleştirme metni: `"<Maddenin adı> ana dala birleştirildi."`.
+const _mergedSuffix = ' ana dala birleştirildi.';
+
 _Parsed? _status(TeamEvent e) {
+  if (e.agent == bridgeAgent) return _merged(e);
   if (e.agent != userAgent) return null;
   final gate = switch (e.stage) {
     TeamStage.scope => 'kapsam',
+    TeamStage.plan => 'plan',
     TeamStage.review => 'birlestirme',
     _ => null,
   };
@@ -233,4 +259,14 @@ _Parsed? _status(TeamEvent e) {
     return _of(ActivityKind.userRejected, gate);
   }
   return null;
+}
+
+_Parsed? _merged(TeamEvent e) {
+  if (e.stage != TeamStage.merge) return null;
+  final text = e.text.trim();
+  if (!text.endsWith(_mergedSuffix)) return null;
+  final title = collapseSpaces(
+    text.substring(0, text.length - _mergedSuffix.length),
+  );
+  return title.isEmpty ? null : _of(ActivityKind.featureMerged, title);
 }

@@ -7,8 +7,9 @@ import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
 /// Rolün avatarı: yuvarlak, rolün rengi üstünde `assets/office/avatar_<rol>.png`.
-/// Köprü "K", kullanıcı baş harfleri, bilinmeyen ajan adının ilk harfi;
-/// görsel yüklenemezse de baş harfe düşer. Ekran okuyucuda rolün adı okunur.
+/// Mimar "M" (görseli yok), köprü "K", kullanıcı baş harfleri, bilinmeyen
+/// ajan adının ilk harfi; görsel yüklenemezse de baş harfe düşer. Ekran
+/// okuyucuda rolün adı okunur.
 class AgentAvatar extends StatelessWidget {
   const AgentAvatar({
     required this.agent,
@@ -31,13 +32,18 @@ class AgentAvatar extends StatelessWidget {
 
   static const _roles = {'arastirmaci', 'sef', 'gelistirici', 'inceleyici'};
 
+  /// Mimarın görseli yok: "M" harfi `statusResearchBg` üstünde.
+  static const _architect = 'mimar';
+
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
     final name = agentName(l, agent);
     final bg = _background(c);
-    final fg = agent == userAgent ? c.statusResearchFg : c.textSecondary;
+    final fg = agent == userAgent || agent == _architect
+        ? c.statusResearchFg
+        : c.textSecondary;
     final initials = _initials(name);
     final fallback = Center(
       child: Text(
@@ -88,7 +94,7 @@ class AgentAvatar extends StatelessWidget {
     'sef' => c.statusResearchBg,
     'gelistirici' => c.statusHoldBg,
     'inceleyici' => c.statusGoBg,
-    'kullanici' => c.statusResearchBg,
+    'kullanici' || _architect => c.statusResearchBg,
     _ => c.bgField,
   };
 

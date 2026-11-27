@@ -26,15 +26,64 @@ TeamEvent ev(
 
 void main() {
   group('teamBoard', () {
-    test('hiç iş yoksa dört rol sabit sırayla sırada (queued) olur', () {
+    test('hiç iş yoksa beş rol sabit sırayla sırada (queued) olur', () {
       final board = teamBoard(project([]), []);
       expect(board.map((m) => m.agent), [
         'arastirmaci',
         'sef',
+        'mimar',
         'gelistirici',
         'inceleyici',
       ]);
       expect(board.every((m) => m.state == MemberState.queued), isTrue);
+    });
+
+    test('mimar plan ve spec işlerinin sonuncusundan', () {
+      MemberState mimar(List<Map<String, Object?>> jobs) => teamBoard(
+        project(jobs),
+        [],
+      ).firstWhere((m) => m.agent == 'mimar').state;
+      expect(
+        mimar([jobJson(id: 'p', stage: 'plan', status: 'running')]),
+        MemberState.working,
+      );
+      expect(
+        mimar([jobJson(id: 'p', stage: 'plan', status: 'waitingGate')]),
+        MemberState.awaitingYou,
+      );
+      expect(
+        mimar([
+          jobJson(id: 'p', stage: 'plan', status: 'approved'),
+          jobJson(id: 's', stage: 'spec', status: 'running'),
+        ]),
+        MemberState.working,
+      );
+      expect(
+        mimar([
+          jobJson(id: 'p', stage: 'plan', status: 'approved'),
+          jobJson(id: 's', stage: 'spec', status: 'done'),
+          jobJson(id: 'd', stage: 'develop', status: 'running'),
+        ]),
+        MemberState.done,
+      );
+      expect(
+        mimar([jobJson(id: 's', stage: 'spec', status: 'failed')]),
+        MemberState.stuck,
+      );
+    });
+
+    test('K4 projesi (plan ve spec yok): mimar sırada', () {
+      final board = teamBoard(
+        project([
+          jobJson(id: 'j-research', stage: 'research', status: 'done'),
+          jobJson(id: 'j-scope', stage: 'scope', status: 'approved'),
+          jobJson(id: 'j-dev', stage: 'develop', status: 'running'),
+        ]),
+        [],
+      );
+      expect(board[2].agent, 'mimar');
+      expect(board[2].state, MemberState.queued);
+      expect(board[3].state, MemberState.working);
     });
 
     test('araştırma bitti, kapsam koşuyor', () {
@@ -56,6 +105,7 @@ void main() {
       expect(board[1].state, MemberState.working);
       expect(board[2].state, MemberState.queued);
       expect(board[3].state, MemberState.queued);
+      expect(board[4].state, MemberState.queued);
     });
 
     test('sıradaki (queued) iş sırada sayılır', () {
@@ -78,7 +128,7 @@ void main() {
         [],
       );
       expect(board[1].state, MemberState.done);
-      expect(board[3].state, MemberState.awaitingYou);
+      expect(board[4].state, MemberState.awaitingYou);
     });
 
     test(
@@ -110,8 +160,8 @@ void main() {
         ]),
         [],
       );
-      expect(board[2].agent, 'gelistirici');
-      expect(board[2].state, MemberState.stuck);
+      expect(board[3].agent, 'gelistirici');
+      expect(board[3].state, MemberState.stuck);
       expect(board[0].state, MemberState.done);
     });
 
@@ -126,7 +176,7 @@ void main() {
           ev(2, 'gelistirici', 'tool', 'yeni iş', jobId: 'j2'),
         ],
       );
-      expect(board[2].state, MemberState.working);
+      expect(board[3].state, MemberState.working);
     });
 
     test('bilinmeyen aşamadaki iş kartı etkilemez', () {

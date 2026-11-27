@@ -3,8 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/team/feature_progress.dart';
 import 'package:founder_os/domain/team/stage_progress.dart';
-import 'package:founder_os/domain/team/merge_gate.dart';
 import 'package:founder_os/domain/team/team_board.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_project.dart';
@@ -26,6 +26,7 @@ import 'package:founder_os/presentation/team/widgets/failure_card.dart';
 import 'package:founder_os/presentation/team/widgets/highlight_feed.dart';
 import 'package:founder_os/presentation/team/widgets/now_card.dart';
 import 'package:founder_os/presentation/team/widgets/phase_tag.dart';
+import 'package:founder_os/presentation/team/widgets/roadmap_card.dart';
 import 'package:founder_os/presentation/team/widgets/stage_segments.dart';
 import 'package:founder_os/presentation/team/widgets/team_strip.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
@@ -35,9 +36,10 @@ import 'package:go_router/go_router.dart';
 
 enum _MenuItem { cancelJob, archive }
 
-/// D3-D6 · Proje detayı: etiket, ad, fikir, aşama çubuğu; evreye göre
-/// "Şu an" ve takım (D3), karar kartı ve belgeler (D4, D5), takıldı kartı
-/// (D6); öne çıkan akış ve altta eylem çubuğu. Bütün akış D10'dadır.
+/// D3-D6, D12 · Proje detayı: etiket, ad, fikir, ilerleme çubuğu; evreye göre
+/// "Şu an", yapımda yol haritası (D12) ve takım (D3), karar kartı ve
+/// belgeler (D4, D5, plan kapısı), takıldı kartı (D6); öne çıkan akış ve
+/// altta eylem çubuğu. Bütün akış D10'dadır.
 class ProjectDetailScreen extends ConsumerStatefulWidget {
   const ProjectDetailScreen({required this.projectId, super.key});
 
@@ -70,6 +72,9 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
   }
 
   void _openSteps() => context.push('/proje/${widget.projectId}/adimlar');
+
+  void _openRoadmap() =>
+      context.push('/proje/${widget.projectId}/yol-haritasi');
 
   void _showFailure(TeamFailure failure) {
     final l = AppLocalizations.of(context);
@@ -266,7 +271,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     if (project.phase == TeamPhase.awaitingDecision) {
       final gate = gateJob(project);
       if (gate == null) return null;
-      final merge = isMergeGate(project.gate, gate.stage);
+      final merge = decisionKind(project, gate) == DecisionKind.merge;
       secondary = SecondaryButton(
         label: l.gateReject,
         onPressed: busy ? null : _reject,
@@ -310,7 +315,8 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     final failed = project.phase == TeamPhase.failed;
     // Fikir metni D5 ve D6'da gösterilmez.
     final showIdea =
-        !failed && !(gate != null && isMergeGate(project.gate, gate.stage));
+        !failed &&
+        !(gate != null && decisionKind(project, gate) == DecisionKind.merge);
     final sections = <Widget>[];
 
     if (gate != null) {
@@ -318,7 +324,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
         DecisionCard(
           project: project,
           job: gate,
-          onReadScope: () {
+          onReadDocument: () {
             final doc = documentForJob(
               AppLocalizations.of(context),
               project,
@@ -362,8 +368,13 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
               job: running,
               activity: currentActivity(project, s.events),
               now: ref.read(clockProvider).now(),
+              featureTitles: featureTitles(project),
             ),
           );
+        }
+        // D12: plan onaylıysa "Şu an" kartının altında yol haritası.
+        if (showsRoadmapCard(project)) {
+          sections.add(RoadmapCard(project: project, onOpen: _openRoadmap));
         }
         sections.add(TeamStrip(members: teamBoard(project, s.events)));
       }

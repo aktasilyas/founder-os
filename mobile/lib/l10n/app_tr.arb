@@ -1942,6 +1942,71 @@
       "title": {"type": "String"}
     }
   },
+  "roadmapAll": "Tümü ({count})",
+  "@roadmapAll": {
+    "description": "D12 \"Yol haritası\" başlığının sağında: D13'ü açar; sayı görünen madde sayısı.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "planQuestion": "Planı onaylıyor musun?",
+  "@planQuestion": {
+    "description": "Plan kapısı karar kartı başlığı (D11 yerine ara çözüm)."
+  },
+  "planArchitectLabel": "Mimarın planı",
+  "@planArchitectLabel": {
+    "description": "Plan kapısı karar kartında mimar satırı."
+  },
+  "planReadAll": "Mimari belgesinin tamamını oku",
+  "@planReadAll": {
+    "description": "Plan kapısı karar kartı: mimarın belgesini D7'de açar."
+  },
+  "documentTitlePlan": "Mimari",
+  "@documentTitlePlan": {
+    "description": "D7 başlığı: mimarın plan belgesi."
+  },
+  "teamPhaseGatePlan": "Plan kararı",
+  "@teamPhaseGatePlan": {
+    "description": "Listede (D1, D2) plan kapısındaki projenin etiketi (hold)."
+  },
+  "mergeQualityIssues": "Eşiği geçemeyen",
+  "@mergeQualityIssues": {
+    "description": "D5 birleştirme kartı: köprünün kalite eşiği maddeleri kutusunun başlığı."
+  },
+  "activityPlanFinished": "Planı yazdı",
+  "@activityPlanFinished": {
+    "description": "Akış: mimarın plan sonucu."
+  },
+  "activitySpecWritten": "Görev tanımını yazdı: {feature}",
+  "@activitySpecWritten": {
+    "description": "Akış: mimarın görev tanımı sonucu; maddenin adıyla.",
+    "placeholders": {
+      "feature": {"type": "String"}
+    }
+  },
+  "activitySpecWrittenBare": "Görev tanımını yazdı",
+  "@activitySpecWrittenBare": {
+    "description": "Akış: mimarın görev tanımı sonucu; maddenin adı bilinmiyorsa."
+  },
+  "activityFeatureMerged": "{feature} birleştirildi",
+  "@activityFeatureMerged": {
+    "description": "Akış: köprü maddeyi kendiliğinden ana dala birleştirdi.",
+    "placeholders": {
+      "feature": {"type": "String"}
+    }
+  },
+  "activityAwaitingPlan": "Kararını bekliyor: plan",
+  "@activityAwaitingPlan": {
+    "description": "Akış: plan kapısı açıldı."
+  },
+  "activityApprovedPlan": "Planı onayladın",
+  "@activityApprovedPlan": {
+    "description": "Akış: kullanıcı planı onayladı."
+  },
+  "activityRejectedPlan": "Planı reddettin",
+  "@activityRejectedPlan": {
+    "description": "Akış: kullanıcı planı reddetti."
+  },
   "allStepsTitle": "Tüm adımlar",
   "@allStepsTitle": {
     "description": "D10 üst çubuk başlığı."

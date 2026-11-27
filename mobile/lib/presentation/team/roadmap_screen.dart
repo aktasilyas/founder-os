@@ -11,38 +11,12 @@ import 'package:founder_os/presentation/common/screen_header.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
 import 'package:founder_os/presentation/team/project_detail_notifier.dart';
 import 'package:founder_os/presentation/team/project_detail_screen.dart';
-import 'package:founder_os/presentation/team/team_text.dart';
 import 'package:founder_os/presentation/team/widgets/confirm_sheet.dart';
 import 'package:founder_os/presentation/team/widgets/detail_card.dart';
+import 'package:founder_os/presentation/team/widgets/feature_parts.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
-
-/// Satırın etiketi: metin ve ton. Süren maddede aşamanın adı; maddenin işi
-/// yoksa projenin aşaması.
-(String, StatusTone) featureStatusTag(
-  AppLocalizations l,
-  FeatureProgress row,
-  TeamStage projectStage,
-) => switch (row.status) {
-  FeatureStatus.merged => (l.roadmapStatusMerged, StatusTone.go),
-  FeatureStatus.waitingDecision => (l.roadmapStatusWaiting, StatusTone.hold),
-  FeatureStatus.stuck => (l.roadmapStatusStuck, StatusTone.noGo),
-  FeatureStatus.working => (
-    stageName(l, row.stage ?? projectStage),
-    StatusTone.research,
-  ),
-  FeatureStatus.pending => (l.roadmapStatusPending, StatusTone.neutral),
-  FeatureStatus.unknown => (l.teamUnknown, StatusTone.neutral),
-};
-
-/// "İstek" ya da "Düzeltme" etiketi; sıradan maddede null.
-String? featureKindTag(AppLocalizations l, TeamFeatureKind kind) =>
-    switch (kind) {
-      TeamFeatureKind.request => l.roadmapKindRequest,
-      TeamFeatureKind.fix => l.roadmapKindFix,
-      TeamFeatureKind.feature || TeamFeatureKind.unknown => null,
-    };
 
 /// D13 · Yol haritası: projenin görünen maddeleri sırayla; bekleyen madde
 /// onayla çıkarılır. Proje ekranıyla aynı durumu izler, geri dönünce o ekran
@@ -226,7 +200,7 @@ class _FeatureRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SeqBadge(seq: f.seq, status: row.status),
+        FeatureSeqBadge(seq: f.seq, status: row.status),
         const SizedBox(width: AppSpacing.inner),
         Expanded(
           child: Column(
@@ -246,7 +220,6 @@ class _FeatureRow extends StatelessWidget {
                           style: AppTextStyles.bodySmall.copyWith(
                             color: c.textPrimary,
                             fontWeight: FontWeight.w600,
-                            height: 18 / 13,
                           ),
                         ),
                       ),
@@ -282,7 +255,6 @@ class _FeatureRow extends StatelessWidget {
                   style: AppTextStyles.chip.copyWith(
                     color: c.textMuted,
                     fontWeight: FontWeight.w400,
-                    height: 14 / 11,
                   ),
                 ),
               if (row.status == FeatureStatus.pending)
@@ -314,33 +286,3 @@ class _FeatureRow extends StatelessWidget {
 
 /// Etiketlerin satırda alabileceği en çok pay.
 const _tagShare = 0.55;
-
-/// Sıra rozeti: yuvarlak, durumun renginde.
-class _SeqBadge extends StatelessWidget {
-  const _SeqBadge({required this.seq, required this.status});
-
-  final int seq;
-  final FeatureStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    final (bg, fg) = switch (status) {
-      FeatureStatus.merged => (c.statusGoBg, c.statusGoFg),
-      FeatureStatus.working ||
-      FeatureStatus.waitingDecision ||
-      FeatureStatus.stuck => (c.statusResearchBg, c.statusResearchFg),
-      FeatureStatus.pending ||
-      FeatureStatus.unknown => (c.bgField, c.textSecondary),
-    };
-    return ExcludeSemantics(
-      child: Container(
-        width: AppAvatar.feed,
-        height: AppAvatar.feed,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-        child: Text('$seq', style: AppTextStyles.label.copyWith(color: fg)),
-      ),
-    );
-  }
-}

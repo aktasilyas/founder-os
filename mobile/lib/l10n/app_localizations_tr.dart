@@ -1374,6 +1374,54 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String roadmapAll(int count) {
+    return 'Tümü ($count)';
+  }
+
+  @override
+  String get planQuestion => 'Planı onaylıyor musun?';
+
+  @override
+  String get planArchitectLabel => 'Mimarın planı';
+
+  @override
+  String get planReadAll => 'Mimari belgesinin tamamını oku';
+
+  @override
+  String get documentTitlePlan => 'Mimari';
+
+  @override
+  String get teamPhaseGatePlan => 'Plan kararı';
+
+  @override
+  String get mergeQualityIssues => 'Eşiği geçemeyen';
+
+  @override
+  String get activityPlanFinished => 'Planı yazdı';
+
+  @override
+  String activitySpecWritten(String feature) {
+    return 'Görev tanımını yazdı: $feature';
+  }
+
+  @override
+  String get activitySpecWrittenBare => 'Görev tanımını yazdı';
+
+  @override
+  String activityFeatureMerged(String feature) {
+    return '$feature birleştirildi';
+  }
+
+  @override
+  String get activityAwaitingPlan => 'Kararını bekliyor: plan';
+
+  @override
+  String get activityApprovedPlan => 'Planı onayladın';
+
+  @override
+  String get activityRejectedPlan => 'Planı reddettin';
+
+  @override
   String get allStepsTitle => 'Tüm adımlar';
 
   @override

@@ -160,6 +160,33 @@ void main() {
       'Birleştirmeyi reddettin',
       'Birleştirmeyi reddettin',
     ),
+    (ActivityKind.stageFinished, 'plan', 'Planı yazdı', 'Planı yazdı'),
+    (
+      ActivityKind.specWritten,
+      'Ödendi işaretleme',
+      'Görev tanımını yazdı: Ödendi işaretleme',
+      'Görev tanımını yazdı: Ödendi işaretleme',
+    ),
+    (
+      ActivityKind.specWritten,
+      null,
+      'Görev tanımını yazdı',
+      'Görev tanımını yazdı',
+    ),
+    (
+      ActivityKind.featureMerged,
+      'Fatura ekleme',
+      'Fatura ekleme birleştirildi',
+      'Fatura ekleme birleştirildi',
+    ),
+    (
+      ActivityKind.awaitingGate,
+      'plan',
+      'Kararını bekliyor: plan',
+      'Kararını bekliyor: plan',
+    ),
+    (ActivityKind.userApproved, 'plan', 'Planı onayladın', 'Planı onayladın'),
+    (ActivityKind.userRejected, 'plan', 'Planı reddettin', 'Planı reddettin'),
     (ActivityKind.raw, 'İlk ekran hazır', 'İlk ekran hazır', 'İlk ekran hazır'),
   ];
 
@@ -197,6 +224,25 @@ void main() {
       expect(
         withRole(past(ActivityKind.raw, 'Isınma turu bitti')),
         'Geliştirici ısınma turu bitti',
+      );
+    });
+
+    test('maddenin adıyla başlayan birleştirme cümlesi ada dokunmaz', () {
+      expect(
+        activitySentence(
+          l,
+          past(ActivityKind.featureMerged, 'Ödendi işaretleme'),
+          role: 'Köprü',
+        ),
+        'Köprü Ödendi işaretleme birleştirildi',
+      );
+      expect(
+        activitySentence(
+          l,
+          past(ActivityKind.specWritten, 'Ödendi işaretleme'),
+          role: 'Mimar',
+        ),
+        'Mimar görev tanımını yazdı: Ödendi işaretleme',
       );
     });
 

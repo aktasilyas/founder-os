@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:founder_os/domain/team/activity_text.dart';
+import 'package:founder_os/domain/team/feature_progress.dart';
 import 'package:founder_os/domain/team/feed_highlights.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_project.dart';
@@ -24,28 +25,55 @@ class FeedHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
+    return SectionHeading(
+      title: l.feedTitle,
+      action: l.feedAllSteps(count),
+      onAction: onAll,
+    );
+  }
+}
+
+/// D ekranlarında bölüm başlığı (15/21 SemiBold) ve sağında metin eylemi
+/// ("Tüm adımlar (N)", "Tümü (n)").
+class SectionHeading extends StatelessWidget {
+  const SectionHeading({
+    required this.title,
+    required this.action,
+    required this.onAction,
+    this.actionKey,
+    super.key,
+  });
+
+  final String title;
+  final String action;
+  final VoidCallback onAction;
+  final Key? actionKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     return Row(
       children: [
         Expanded(
           child: Semantics(
             header: true,
             child: Text(
-              l.feedTitle,
+              title,
               style: AppTextStyles.cardTitle.copyWith(color: c.textPrimary),
             ),
           ),
         ),
         TextButton(
-          onPressed: onAll,
+          key: actionKey,
+          onPressed: onAction,
           style: TextButton.styleFrom(
             minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch),
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
             foregroundColor: c.accentStrong,
             textStyle: AppTextStyles.label,
           ),
-          child: Text(l.feedAllSteps(count)),
+          child: Text(action),
         ),
       ],
     );
@@ -73,6 +101,7 @@ class HighlightFeed extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final rows = feedHighlights(project, events, max: AppTeam.highlights);
     final current = currentActivity(project, events);
+    final titles = featureTitles(project);
     return DetailCard(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.listCardPadding,
@@ -93,6 +122,7 @@ class HighlightFeed extends StatelessWidget {
                   HighlightRow(
                     event: e,
                     now: e.globalId == current?.globalId,
+                    featureTitles: titles,
                     onTap: switch (documentForEvent(l, project, e)) {
                       final doc? => () => onOpen(doc),
                       null => null,
@@ -111,6 +141,7 @@ class HighlightRow extends StatelessWidget {
     required this.event,
     required this.now,
     this.onTap,
+    this.featureTitles = const {},
     super.key,
   });
 
@@ -120,6 +151,9 @@ class HighlightRow extends StatelessWidget {
   final bool now;
   final VoidCallback? onTap;
 
+  /// Yol haritası maddelerinin adları (`featureTitles(project)`).
+  final Map<int, String> featureTitles;
+
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
@@ -128,6 +162,7 @@ class HighlightRow extends StatelessWidget {
     final a = activityText(
       e,
       tense: now ? ActivityTense.present : ActivityTense.past,
+      featureTitles: featureTitles,
     );
     final color = switch (e.type) {
       TeamEventType.error => c.statusNoGoFg,

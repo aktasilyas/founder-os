@@ -70,6 +70,7 @@ String agentName(AppLocalizations l, String agent) => switch (agent) {
     TeamPhase.awaitingDecision => (
       switch (project.gate) {
         'kapsam' => l.teamPhaseGateScope,
+        'plan' => l.teamPhaseGatePlan,
         'birlestirme' => l.teamPhaseGateMerge,
         _ => l.teamPhaseAwaitingDecision,
       },
@@ -128,6 +129,11 @@ String stageAgent(TeamStage stage) => switch (stage) {
   TeamStage.review => 'inceleyici',
   TeamStage.verify || TeamStage.merge || TeamStage.unknown => bridgeAgent,
 };
+
+/// D7 başlığı: mimarın planı "Mimari", diğerleri aşamanın adı ("Görev
+/// tanımı", "Kapsam" …).
+String documentTitle(AppLocalizations l, TeamStage stage) =>
+    stage == TeamStage.plan ? l.documentTitlePlan : stageName(l, stage);
 
 /// Belgeler kartındaki adı ("Kapsam belgesi"); belgesi listelenmeyen aşamada
 /// null.

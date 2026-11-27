@@ -36,6 +36,26 @@ void main() {
       expect(isMergeGate('x', TeamStage.review), isTrue);
       expect(isMergeGate(null, TeamStage.scope), isFalse);
     });
+    test('plan kapısı birleştirme sayılmaz', () {
+      expect(isMergeGate('plan', TeamStage.plan), isFalse);
+    });
+  });
+
+  group('isPlanGate', () {
+    test('kapı adı plan ise plandır', () {
+      expect(isPlanGate('plan', TeamStage.plan), isTrue);
+      expect(isPlanGate('plan', TeamStage.develop), isTrue);
+    });
+    test('kapsam ve birleştirme kapısı plan değildir', () {
+      expect(isPlanGate('kapsam', TeamStage.plan), isFalse);
+      expect(isPlanGate('birlestirme', TeamStage.plan), isFalse);
+    });
+    test('kapı adı bilinmiyorsa aşama plan plandır', () {
+      expect(isPlanGate(null, TeamStage.plan), isTrue);
+      expect(isPlanGate('x', TeamStage.plan), isTrue);
+      expect(isPlanGate(null, TeamStage.scope), isFalse);
+      expect(isPlanGate('x', TeamStage.review), isFalse);
+    });
   });
 
   group('latestToolEvent', () {

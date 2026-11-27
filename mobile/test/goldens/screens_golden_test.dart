@@ -1202,6 +1202,202 @@ void main() {
     await h.dispose(tester);
   });
 
+  // D12: an yerel 15:50. Beş işten ilki 15:42'de birleşti; ikincisinin görev
+  // tanımı 15:44'te yazıldı, geliştirme 15:46'dan beri sürüyor.
+  _golden('D12 · Proje, yapım', (tester) async {
+    TeamJob featureJob(
+      String id,
+      TeamStage stage,
+      TeamJobStatus status,
+      int seq,
+      DateTime at,
+    ) => job(id, stage, status, featureSeq: seq, at: at);
+    final p = project(
+      id: 'fatura-takibi',
+      name: 'Fatura Takibi',
+      idea: faturaIdea,
+      roadmap: const TeamRoadmap(
+        total: 5,
+        merged: 1,
+        current: TeamRoadmapCurrent(
+          seq: 2,
+          title: 'Ödendi işaretleme',
+          kind: TeamFeatureKind.feature,
+        ),
+      ),
+      features: [
+        for (final (seq, title, state) in [
+          (1, 'Fatura ekleme ve listeleme', TeamFeatureState.merged),
+          (2, 'Ödendi işaretleme', TeamFeatureState.active),
+          (3, 'Vade hatırlatması', TeamFeatureState.pending),
+          (4, 'Aylık tahsilat özeti', TeamFeatureState.pending),
+          (5, 'CSV dışa aktarma', TeamFeatureState.pending),
+        ])
+          TeamFeature(
+            seq: seq,
+            kind: TeamFeatureKind.feature,
+            title: title,
+            state: state,
+          ),
+      ],
+      jobs: [
+        job(
+          'j-research',
+          TeamStage.research,
+          TeamJobStatus.done,
+          result: researchDoc,
+          at: local(15, 0),
+        ),
+        job(
+          'j-scope',
+          TeamStage.scope,
+          TeamJobStatus.approved,
+          result: scopeDoc,
+          at: local(15, 2),
+        ),
+        job(
+          'j-plan',
+          TeamStage.plan,
+          TeamJobStatus.approved,
+          result: planDoc,
+          at: local(15, 10),
+        ),
+        featureJob(
+          'j-spec-1',
+          TeamStage.spec,
+          TeamJobStatus.done,
+          1,
+          local(15, 12),
+        ),
+        featureJob(
+          'j-develop-1',
+          TeamStage.develop,
+          TeamJobStatus.done,
+          1,
+          local(15, 30),
+        ),
+        featureJob(
+          'j-verify-1',
+          TeamStage.verify,
+          TeamJobStatus.done,
+          1,
+          local(15, 35),
+        ),
+        featureJob(
+          'j-merge-1',
+          TeamStage.merge,
+          TeamJobStatus.done,
+          1,
+          local(15, 42),
+        ),
+        featureJob(
+          'j-spec-2',
+          TeamStage.spec,
+          TeamJobStatus.done,
+          2,
+          local(15, 44),
+        ),
+        featureJob(
+          'j-develop-2',
+          TeamStage.develop,
+          TeamJobStatus.running,
+          2,
+          local(15, 46),
+        ),
+      ],
+    );
+    TeamEvent step(
+      int id,
+      int minute,
+      String agent,
+      TeamStage stage,
+      String text, {
+      required String jobId,
+      TeamEventType type = TeamEventType.tool,
+    }) => event(
+      id,
+      agent: agent,
+      stage: stage,
+      text: text,
+      jobId: jobId,
+      type: type,
+      ts: local(15, minute),
+      featureSeq: 2,
+    );
+    final history = [
+      step(
+        1,
+        42,
+        'mimar',
+        TeamStage.spec,
+        'Read: cikti/mimari.md',
+        jobId: 'j-spec-2',
+      ),
+      step(
+        2,
+        43,
+        'mimar',
+        TeamStage.spec,
+        'Read: lib/main.dart',
+        jobId: 'j-spec-2',
+      ),
+      step(
+        3,
+        44,
+        'mimar',
+        TeamStage.spec,
+        '# Görev tanımı',
+        jobId: 'j-spec-2',
+        type: TeamEventType.result,
+      ),
+      step(
+        4,
+        46,
+        'gelistirici',
+        TeamStage.develop,
+        'Read: cikti/gorev-2.md',
+        jobId: 'j-develop-2',
+      ),
+      step(
+        5,
+        47,
+        'gelistirici',
+        TeamStage.develop,
+        'Edit: lib/invoice_list.dart',
+        jobId: 'j-develop-2',
+      ),
+      step(
+        6,
+        48,
+        'gelistirici',
+        TeamStage.develop,
+        'Bash: flutter test',
+        jobId: 'j-develop-2',
+      ),
+      step(
+        7,
+        49,
+        'gelistirici',
+        TeamStage.develop,
+        'Write: test/odendi_test.dart',
+        jobId: 'j-develop-2',
+      ),
+    ];
+    final h = AppHarness(local(15, 50));
+    h.team
+      ..projects = [summary(p.id, name: p.name)]
+      ..details[p.id] = p
+      ..history.addAll(history);
+    await h.pump(tester, topInset: _statusBar);
+    await tester.tap(find.text(l.navProjects));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(p.name));
+    await tester.pumpAndSettle();
+    await _decodeImages(tester);
+    await shoot(tester, 'D12.png');
+    await h.dispose(tester);
+  });
+
   // D1: an yerel 15:10; Not Defteri'nde geliştirici testleri çalıştırıyor,
   // Fatura Takibi'nde şefin kapsamı 3 dakikadır kararını bekliyor.
   TeamProject faturaGate() => project(

@@ -2380,6 +2380,90 @@ abstract class AppLocalizations {
   /// **'{title} yol haritasından çıkarılacak. Bu iş yapılmayacak.'**
   String roadmapDropBody(String title);
 
+  /// D12 "Yol haritası" başlığının sağında: D13'ü açar; sayı görünen madde sayısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tümü ({count})'**
+  String roadmapAll(int count);
+
+  /// Plan kapısı karar kartı başlığı (D11 yerine ara çözüm).
+  ///
+  /// In tr, this message translates to:
+  /// **'Planı onaylıyor musun?'**
+  String get planQuestion;
+
+  /// Plan kapısı karar kartında mimar satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mimarın planı'**
+  String get planArchitectLabel;
+
+  /// Plan kapısı karar kartı: mimarın belgesini D7'de açar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mimari belgesinin tamamını oku'**
+  String get planReadAll;
+
+  /// D7 başlığı: mimarın plan belgesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mimari'**
+  String get documentTitlePlan;
+
+  /// Listede (D1, D2) plan kapısındaki projenin etiketi (hold).
+  ///
+  /// In tr, this message translates to:
+  /// **'Plan kararı'**
+  String get teamPhaseGatePlan;
+
+  /// D5 birleştirme kartı: köprünün kalite eşiği maddeleri kutusunun başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşiği geçemeyen'**
+  String get mergeQualityIssues;
+
+  /// Akış: mimarın plan sonucu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Planı yazdı'**
+  String get activityPlanFinished;
+
+  /// Akış: mimarın görev tanımı sonucu; maddenin adıyla.
+  ///
+  /// In tr, this message translates to:
+  /// **'Görev tanımını yazdı: {feature}'**
+  String activitySpecWritten(String feature);
+
+  /// Akış: mimarın görev tanımı sonucu; maddenin adı bilinmiyorsa.
+  ///
+  /// In tr, this message translates to:
+  /// **'Görev tanımını yazdı'**
+  String get activitySpecWrittenBare;
+
+  /// Akış: köprü maddeyi kendiliğinden ana dala birleştirdi.
+  ///
+  /// In tr, this message translates to:
+  /// **'{feature} birleştirildi'**
+  String activityFeatureMerged(String feature);
+
+  /// Akış: plan kapısı açıldı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kararını bekliyor: plan'**
+  String get activityAwaitingPlan;
+
+  /// Akış: kullanıcı planı onayladı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Planı onayladın'**
+  String get activityApprovedPlan;
+
+  /// Akış: kullanıcı planı reddetti.
+  ///
+  /// In tr, this message translates to:
+  /// **'Planı reddettin'**
+  String get activityRejectedPlan;
+
   /// D10 üst çubuk başlığı.
   ///
   /// In tr, this message translates to:

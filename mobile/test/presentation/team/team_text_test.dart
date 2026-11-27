@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/team/team_job.dart';
+import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/status_tag.dart';
 import 'package:founder_os/presentation/team/team_text.dart';
 
 void main() {
@@ -21,5 +24,40 @@ void main() {
       '4 gün önce',
     );
     expect(agoText(l, now, now), l.teamAgoNow);
+  });
+
+  test('listede kapı etiketi: kapsam, plan, birleştirme', () {
+    TeamProjectSummary at(String gate, TeamStage stage) => TeamProjectSummary(
+      id: 'p',
+      name: 'P',
+      idea: 'i',
+      createdAt: now,
+      phase: TeamPhase.awaitingDecision,
+      stage: stage,
+      gate: gate,
+    );
+    expect(phaseTagFor(l, at('kapsam', TeamStage.scope), detailed: false), (
+      l.teamPhaseGateScope,
+      StatusTone.hold,
+    ));
+    expect(phaseTagFor(l, at('plan', TeamStage.plan), detailed: false), (
+      l.teamPhaseGatePlan,
+      StatusTone.hold,
+    ));
+    expect(l.teamPhaseGatePlan, 'Plan kararı');
+    expect(
+      phaseTagFor(l, at('birlestirme', TeamStage.review), detailed: false),
+      (l.teamPhaseGateMerge, StatusTone.hold),
+    );
+    expect(phaseTagFor(l, at('plan', TeamStage.plan), detailed: true), (
+      l.teamPhaseAwaitingDecision,
+      StatusTone.hold,
+    ));
+  });
+
+  test('D7 başlığı: plan "Mimari", görev tanımı, diğerleri aşamanın adı', () {
+    expect(documentTitle(l, TeamStage.plan), l.documentTitlePlan);
+    expect(documentTitle(l, TeamStage.spec), l.teamStageSpec);
+    expect(documentTitle(l, TeamStage.scope), l.teamStageScope);
   });
 }
