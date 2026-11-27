@@ -18,6 +18,7 @@ class NowCard extends StatelessWidget {
     required this.job,
     required this.activity,
     required this.now,
+    this.featureTitles = const {},
     super.key,
   });
 
@@ -26,6 +27,9 @@ class NowCard extends StatelessWidget {
   /// Koşan işin son etkinliği; yoksa yalnız süre yazılır.
   final TeamEvent? activity;
   final DateTime now;
+
+  /// Yol haritası maddelerinin adları (`featureTitles(project)`).
+  final Map<int, String> featureTitles;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +47,11 @@ class NowCard extends StatelessWidget {
         : l.teamDotPair(
             activitySentence(
               l,
-              activityText(event, tense: ActivityTense.present),
+              activityText(
+                event,
+                tense: ActivityTense.present,
+                featureTitles: featureTitles,
+              ),
             ),
             duration,
           );

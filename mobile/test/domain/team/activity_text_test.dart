@@ -162,6 +162,134 @@ void main() {
     });
   });
 
+  group('K5: plan, görev tanımı ve kendiliğinden birleştirme', () {
+    TeamEvent k5(
+      String type,
+      String text, {
+      String agent = 'mimar',
+      String stage = 'spec',
+      int? featureSeq,
+    }) => decodeEvent({
+      ...eventJson(type: type, text: text, agent: agent, stage: stage),
+      'featureSeq': featureSeq,
+    });
+
+    const titles = {1: 'Fatura ekleme', 2: 'Ödendi işaretleme'};
+
+    test('spec sonucu: maddenin adıyla "görev tanımını yazdı"', () {
+      final a = activityText(
+        k5('result', '# Görev tanımı', featureSeq: 2),
+        featureTitles: titles,
+      );
+      expect(a.kind, ActivityKind.specWritten);
+      expect(a.arg, 'Ödendi işaretleme');
+    });
+
+    test('spec sonucu: ad bilinmiyorsa argümansız', () {
+      expect(
+        activityText(k5('result', '# G', featureSeq: 9), featureTitles: titles),
+        const ActivityText(ActivityKind.specWritten),
+      );
+      expect(
+        activityText(k5('result', '# G', featureSeq: 2)),
+        const ActivityText(ActivityKind.specWritten),
+      );
+      expect(
+        activityText(k5('result', '# G'), featureTitles: titles),
+        const ActivityText(ActivityKind.specWritten),
+      );
+    });
+
+    test('plan sonucu: aşama bitti (plan)', () {
+      final a = activityText(k5('result', '# Mimari', stage: 'plan'));
+      expect(a.kind, ActivityKind.stageFinished);
+      expect(a.arg, 'plan');
+    });
+
+    test('köprünün birleştirme durumu: maddenin adı köprünün metninden', () {
+      final a = activityText(
+        k5(
+          'status',
+          'Fatura ekleme ana dala birleştirildi.',
+          agent: 'kopru',
+          stage: 'merge',
+          featureSeq: 1,
+        ),
+      );
+      expect(a.kind, ActivityKind.featureMerged);
+      expect(a.arg, 'Fatura ekleme');
+    });
+
+    test('K4 birleştirme metni ve başka köprü durumları ham kalır', () {
+      for (final text in [
+        'Ana dala birleştirildi.',
+        'Birleştirme başladı.',
+        ' ana dala birleştirildi.',
+      ]) {
+        final a = activityText(
+          k5('status', text, agent: 'kopru', stage: 'merge'),
+        );
+        expect(a.kind, ActivityKind.raw, reason: text);
+      }
+    });
+
+    test('birleştirme metni başka aşamada ya da başka ajandan tanınmaz', () {
+      expect(
+        activityText(
+          k5(
+            'status',
+            'X ana dala birleştirildi.',
+            agent: 'kopru',
+            stage: 'review',
+          ),
+        ).kind,
+        ActivityKind.raw,
+      );
+      expect(
+        activityText(
+          k5(
+            'status',
+            'X ana dala birleştirildi.',
+            agent: 'mimar',
+            stage: 'merge',
+          ),
+        ).kind,
+        ActivityKind.raw,
+      );
+    });
+
+    test('plan kapısı', () {
+      final a = activityText(k5('gate', 'plan', agent: 'kopru', stage: 'plan'));
+      expect(a.kind, ActivityKind.awaitingGate);
+      expect(a.arg, 'plan');
+    });
+
+    test('kullanıcının plan kararı', () {
+      final ok = activityText(
+        k5('status', 'Onaylandı.', agent: 'kullanici', stage: 'plan'),
+      );
+      expect(ok.kind, ActivityKind.userApproved);
+      expect(ok.arg, 'plan');
+      final no = activityText(
+        k5('status', 'Reddedildi: eksik', agent: 'kullanici', stage: 'plan'),
+      );
+      expect(no.kind, ActivityKind.userRejected);
+      expect(no.arg, 'plan');
+    });
+
+    test('"Düzeltme istendi" henüz tanınmaz (S2): ham', () {
+      final a = activityText(
+        k5(
+          'status',
+          'Düzeltme istendi: daha az iş',
+          agent: 'kullanici',
+          stage: 'plan',
+        ),
+      );
+      expect(a.kind, ActivityKind.raw);
+    });
+  });
+
   test('şimdiki zaman bayrağı taşınır, tür aynı kalır', () {
     final past = activityText(ev('tool', 'Bash: flutter test'));
     final present = activityText(

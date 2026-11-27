@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/domain/team/team_board.dart';
 import 'package:founder_os/domain/team/team_decoding.dart';
-import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 
 import '../../support/team_fixture.dart';
+import '../../support/team_k5_fixture.dart';
 
 TeamProject project(List<Map<String, Object?>> jobs, {Object? gate}) =>
     decodeProject(
@@ -14,27 +14,97 @@ TeamProject project(List<Map<String, Object?>> jobs, {Object? gate}) =>
       ),
     );
 
-TeamEvent ev(
-  int id,
-  String agent,
-  String type,
-  String text, {
-  String jobId = 'j-research',
-}) => decodeEvent(
-  eventJson(globalId: id, agent: agent, type: type, text: text, jobId: jobId),
-);
+/// Yol haritalı K5 projesi: [stage] aşamasında, [features] maddeleriyle.
+TeamProject k5(
+  List<Map<String, Object?>> jobs, {
+  required List<Map<String, Object?>> features,
+  String stage = 'develop',
+  String phase = 'working',
+}) => decodeProject({
+  ...projectDetailJson(
+    summary: projectSummaryJson(phase: phase, stage: stage, gate: null),
+    jobs: jobs,
+  ),
+  'features': features,
+});
+
+/// Maddenin bir işi (kimlik aşama ve sıradan).
+Map<String, Object?> fj(String stage, String status, int seq) =>
+    k5JobJson(id: '$stage-$seq', stage: stage, status: status, featureSeq: seq);
+
+/// Plan onaylı; 1. madde tam zinciriyle birleşmiş.
+final _planned = [
+  jobJson(id: 'j-research', stage: 'research', status: 'done'),
+  jobJson(id: 'j-scope', stage: 'scope', status: 'approved'),
+  k5JobJson(id: 'j-plan', stage: 'plan', status: 'approved', featureSeq: null),
+  fj('spec', 'done', 1),
+  fj('develop', 'done', 1),
+  fj('verify', 'done', 1),
+  fj('review', 'done', 1),
+  fj('merge', 'done', 1),
+];
+
+Map<String, MemberState> states(TeamProject p) => {
+  for (final m in teamBoard(p)) m.agent: m.state,
+};
 
 void main() {
   group('teamBoard', () {
-    test('hiç iş yoksa dört rol sabit sırayla sırada (queued) olur', () {
-      final board = teamBoard(project([]), []);
+    test('hiç iş yoksa beş rol sabit sırayla sırada (queued) olur', () {
+      final board = teamBoard(project([]));
       expect(board.map((m) => m.agent), [
         'arastirmaci',
         'sef',
+        'mimar',
         'gelistirici',
         'inceleyici',
       ]);
       expect(board.every((m) => m.state == MemberState.queued), isTrue);
+    });
+
+    test('mimar plan ve spec işlerinin sonuncusundan', () {
+      MemberState mimar(List<Map<String, Object?>> jobs) =>
+          states(project(jobs))['mimar']!;
+      expect(
+        mimar([jobJson(id: 'p', stage: 'plan', status: 'running')]),
+        MemberState.working,
+      );
+      expect(
+        mimar([jobJson(id: 'p', stage: 'plan', status: 'waitingGate')]),
+        MemberState.awaitingYou,
+      );
+      expect(
+        mimar([
+          jobJson(id: 'p', stage: 'plan', status: 'approved'),
+          jobJson(id: 's', stage: 'spec', status: 'running'),
+        ]),
+        MemberState.working,
+      );
+      expect(
+        mimar([
+          jobJson(id: 'p', stage: 'plan', status: 'approved'),
+          jobJson(id: 's', stage: 'spec', status: 'done'),
+          jobJson(id: 'd', stage: 'develop', status: 'running'),
+        ]),
+        MemberState.done,
+      );
+      expect(
+        mimar([jobJson(id: 's', stage: 'spec', status: 'failed')]),
+        MemberState.stuck,
+      );
+    });
+
+    test('K4 projesi (plan ve spec yok): mimar sırada', () {
+      final board = teamBoard(
+        project([
+          jobJson(id: 'j-research', stage: 'research', status: 'done'),
+          jobJson(id: 'j-scope', stage: 'scope', status: 'approved'),
+          jobJson(id: 'j-dev', stage: 'develop', status: 'running'),
+        ]),
+      );
+      expect(board[2].agent, 'mimar');
+      expect(board[2].state, MemberState.queued);
+      expect(board[3].state, MemberState.working);
     });
 
     test('araştırma bitti, kapsam koşuyor', () {
@@ -43,12 +113,6 @@ void main() {
           jobJson(id: 'j-research', stage: 'research', status: 'done'),
           jobJson(id: 'j-scope', stage: 'scope', status: 'running'),
         ]),
-        [
-          ev(1, 'arastirmaci', 'tool', 'WebSearch: x'),
-          ev(2, 'sef', 'tool', 'Read: cikti/arastirma.md', jobId: 'j-scope'),
-          ev(3, 'sef', 'message', 'düşünüyorum', jobId: 'j-scope'),
-          ev(4, 'sef', 'tool', 'Grep: lib', jobId: 'j-scope'),
-        ],
       );
       expect(board[0].agent, 'arastirmaci');
       expect(board[0].state, MemberState.done);
@@ -56,6 +120,7 @@ void main() {
       expect(board[1].state, MemberState.working);
       expect(board[2].state, MemberState.queued);
       expect(board[3].state, MemberState.queued);
+      expect(board[4].state, MemberState.queued);
     });
 
     test('sıradaki (queued) iş sırada sayılır', () {
@@ -64,7 +129,6 @@ void main() {
           jobJson(id: 'j-research', stage: 'research', status: 'done'),
           jobJson(id: 'j-scope', stage: 'scope', status: 'queued'),
         ]),
-        [],
       );
       expect(board[1].state, MemberState.queued);
     });
@@ -75,10 +139,9 @@ void main() {
           jobJson(id: 'j-scope', stage: 'scope', status: 'approved'),
           jobJson(id: 'j-review', stage: 'review', status: 'waitingGate'),
         ]),
-        [],
       );
       expect(board[1].state, MemberState.done);
-      expect(board[3].state, MemberState.awaitingYou);
+      expect(board[4].state, MemberState.awaitingYou);
     });
 
     test(
@@ -89,7 +152,6 @@ void main() {
             jobJson(id: 'j-research', stage: 'research', status: 'done'),
             jobJson(id: 'j-scope', stage: 'scope', status: 'rejected'),
           ]),
-          [],
         );
         expect(board[1].state, MemberState.done);
         expect(board[0].state, MemberState.done);
@@ -108,10 +170,9 @@ void main() {
             error: 'Zaman aşımı',
           ),
         ]),
-        [],
       );
-      expect(board[2].agent, 'gelistirici');
-      expect(board[2].state, MemberState.stuck);
+      expect(board[3].agent, 'gelistirici');
+      expect(board[3].state, MemberState.stuck);
       expect(board[0].state, MemberState.done);
     });
 
@@ -121,20 +182,149 @@ void main() {
           jobJson(id: 'j1', stage: 'develop', status: 'failed'),
           jobJson(id: 'j2', stage: 'develop', status: 'running'),
         ]),
-        [
-          ev(1, 'gelistirici', 'tool', 'eski iş', jobId: 'j1'),
-          ev(2, 'gelistirici', 'tool', 'yeni iş', jobId: 'j2'),
-        ],
       );
-      expect(board[2].state, MemberState.working);
+      expect(board[3].state, MemberState.working);
     });
 
     test('bilinmeyen aşamadaki iş kartı etkilemez', () {
       final board = teamBoard(
         project([jobJson(stage: 'deploy', status: 'running')]),
-        [],
       );
       expect(board.every((m) => m.state == MemberState.queued), isTrue);
+    });
+  });
+
+  group('teamBoard: süren madde (D12)', () {
+    final features = [
+      featureJson(seq: 1, state: 'merged'),
+      featureJson(seq: 2, state: 'active'),
+      featureJson(seq: 3, state: 'pending'),
+    ];
+
+    // Projenin aşaması, 2. maddenin işleri ve beklenen mimar, geliştirici,
+    // inceleyici durumu. 1. madde her satırda tam zinciriyle birleşmiş.
+    final table =
+        <
+          (
+            String,
+            List<Map<String, Object?>>,
+            MemberState,
+            MemberState,
+            MemberState,
+          )
+        >[
+          (
+            'spec',
+            [fj('spec', 'running', 2)],
+            MemberState.working,
+            MemberState.queued,
+            MemberState.queued,
+          ),
+          (
+            'develop',
+            [fj('spec', 'done', 2), fj('develop', 'running', 2)],
+            MemberState.done,
+            MemberState.working,
+            MemberState.queued,
+          ),
+          (
+            'verify',
+            [
+              fj('spec', 'done', 2),
+              fj('develop', 'done', 2),
+              fj('verify', 'failed', 2),
+            ],
+            MemberState.done,
+            MemberState.done,
+            MemberState.queued,
+          ),
+          (
+            'review',
+            [
+              fj('spec', 'done', 2),
+              fj('develop', 'done', 2),
+              fj('verify', 'done', 2),
+              fj('review', 'waitingGate', 2),
+            ],
+            MemberState.done,
+            MemberState.done,
+            MemberState.awaitingYou,
+          ),
+          (
+            'develop',
+            [
+              fj('spec', 'done', 2),
+              fj('develop', 'done', 2),
+              fj('verify', 'done', 2),
+              fj('review', 'done', 2),
+              fj('develop', 'running', 2),
+            ],
+            MemberState.done,
+            MemberState.working,
+            MemberState.done,
+          ),
+        ];
+    for (final (stage, jobs, mimar, dev, review) in table) {
+      test('2. madde $stage aşamasında, ${jobs.length} işle', () {
+        final s = states(
+          k5([..._planned, ...jobs], features: features, stage: stage),
+        );
+        expect(s['arastirmaci'], MemberState.done);
+        expect(s['sef'], MemberState.done);
+        expect(s['mimar'], mimar, reason: 'mimar');
+        expect(s['gelistirici'], dev, reason: 'gelistirici');
+        expect(s['inceleyici'], review, reason: 'inceleyici');
+      });
+    }
+
+    test('1. madde birleşti, 2. madde gelişiyor: inceleyici sırada', () {
+      final s = states(
+        k5([
+          ..._planned,
+          fj('spec', 'done', 2),
+          fj('develop', 'running', 2),
+        ], features: features),
+      );
+      expect(s['mimar'], MemberState.done);
+      expect(s['gelistirici'], MemberState.working);
+      expect(s['inceleyici'], MemberState.queued);
+    });
+
+    test('süren madde yoksa (iki madde arası) son iş kuralı', () {
+      final s = states(
+        k5(
+          _planned,
+          features: [
+            featureJson(seq: 1, state: 'merged'),
+            featureJson(seq: 2, state: 'pending'),
+          ],
+          stage: 'merge',
+        ),
+      );
+      expect(s['mimar'], MemberState.done);
+      expect(s['gelistirici'], MemberState.done);
+      expect(s['inceleyici'], MemberState.done);
+    });
+
+    test('plan aşamasında madde kuralı uygulanmaz', () {
+      final s = states(
+        k5(
+          [
+            jobJson(id: 'j-research', stage: 'research', status: 'done'),
+            jobJson(id: 'j-scope', stage: 'scope', status: 'approved'),
+            k5JobJson(
+              id: 'j-plan',
+              stage: 'plan',
+              status: 'waitingGate',
+              featureSeq: null,
+            ),
+          ],
+          features: [featureJson(seq: 1, state: 'active')],
+          stage: 'plan',
+          phase: 'awaitingDecision',
+        ),
+      );
+      expect(s['mimar'], MemberState.awaitingYou);
     });
   });
 

@@ -1,10 +1,9 @@
 import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/team/feature_progress.dart';
 import 'package:founder_os/domain/team/stage_progress.dart';
-import 'package:founder_os/domain/team/merge_gate.dart';
 import 'package:founder_os/domain/team/team_board.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_project.dart';
@@ -16,6 +15,7 @@ import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/rule_sheet.dart';
 import 'package:founder_os/presentation/common/screen_header.dart';
 import 'package:founder_os/presentation/team/document_screen.dart';
+import 'package:founder_os/presentation/team/failure_text.dart';
 import 'package:founder_os/presentation/team/project_detail_notifier.dart';
 import 'package:founder_os/presentation/team/team_providers.dart';
 import 'package:founder_os/presentation/team/team_text.dart';
@@ -26,6 +26,7 @@ import 'package:founder_os/presentation/team/widgets/failure_card.dart';
 import 'package:founder_os/presentation/team/widgets/highlight_feed.dart';
 import 'package:founder_os/presentation/team/widgets/now_card.dart';
 import 'package:founder_os/presentation/team/widgets/phase_tag.dart';
+import 'package:founder_os/presentation/team/widgets/roadmap_card.dart';
 import 'package:founder_os/presentation/team/widgets/stage_segments.dart';
 import 'package:founder_os/presentation/team/widgets/team_strip.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
@@ -35,9 +36,10 @@ import 'package:go_router/go_router.dart';
 
 enum _MenuItem { cancelJob, archive }
 
-/// D3-D6 · Proje detayı: etiket, ad, fikir, aşama çubuğu; evreye göre
-/// "Şu an" ve takım (D3), karar kartı ve belgeler (D4, D5), takıldı kartı
-/// (D6); öne çıkan akış ve altta eylem çubuğu. Bütün akış D10'dadır.
+/// D3-D6, D12 · Proje detayı: etiket, ad, fikir, ilerleme çubuğu; evreye göre
+/// "Şu an", yapımda yol haritası (D12) ve takım (D3), karar kartı ve
+/// belgeler (D4, D5, plan kapısı), takıldı kartı (D6); öne çıkan akış ve
+/// altta eylem çubuğu. Bütün akış D10'dadır.
 class ProjectDetailScreen extends ConsumerStatefulWidget {
   const ProjectDetailScreen({required this.projectId, super.key});
 
@@ -71,19 +73,16 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
 
   void _openSteps() => context.push('/proje/${widget.projectId}/adimlar');
 
+  void _openRoadmap() =>
+      context.push('/proje/${widget.projectId}/yol-haritasi');
+
   void _showFailure(TeamFailure failure) {
-    final l = AppLocalizations.of(context);
-    final text = switch (failure) {
-      Unreachable() => l.bridgeUnreachableHint,
-      Rejected(:final message) => message,
-      Unexpected(:final code) => l.unexpectedError(code),
-      Unauthorized() || NotConfigured() => null,
-    };
-    if (failure is Unexpected && kDebugMode) {
-      debugPrint('project action: ${failure.code}');
-    }
-    if (text == null) return;
-    _snack(text);
+    final text = actionFailureText(
+      AppLocalizations.of(context),
+      failure,
+      'project action',
+    );
+    if (text != null) _snack(text);
   }
 
   void _snack(String text) {
@@ -266,7 +265,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     if (project.phase == TeamPhase.awaitingDecision) {
       final gate = gateJob(project);
       if (gate == null) return null;
-      final merge = isMergeGate(project.gate, gate.stage);
+      final merge = decisionKind(project, gate) == DecisionKind.merge;
       secondary = SecondaryButton(
         label: l.gateReject,
         onPressed: busy ? null : _reject,
@@ -308,9 +307,16 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
         ? gateJob(project)
         : null;
     final failed = project.phase == TeamPhase.failed;
-    // Fikir metni D5 ve D6'da gösterilmez.
+    final finished =
+        project.phase == TeamPhase.stopped || project.phase == TeamPhase.merged;
+    // D12: "çalışıyor" dalında, plan onaylıysa yol haritası kartı.
+    final roadmap =
+        gate == null && !failed && !finished && showsRoadmapCard(project);
+    // Fikir metni D5, D6 ve D12'de gösterilmez.
     final showIdea =
-        !failed && !(gate != null && isMergeGate(project.gate, gate.stage));
+        !failed &&
+        !roadmap &&
+        !(gate != null && decisionKind(project, gate) == DecisionKind.merge);
     final sections = <Widget>[];
 
     if (gate != null) {
@@ -318,7 +324,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
         DecisionCard(
           project: project,
           job: gate,
-          onReadScope: () {
+          onReadDocument: () {
             final doc = documentForJob(
               AppLocalizations.of(context),
               project,
@@ -349,8 +355,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
             ),
           ),
         );
-      } else if (project.phase == TeamPhase.stopped ||
-          project.phase == TeamPhase.merged) {
+      } else if (finished) {
         if (documentJobs(project).isNotEmpty) {
           sections.add(DocumentsCard(project: project, onOpen: _openDocument));
         }
@@ -362,10 +367,15 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
               job: running,
               activity: currentActivity(project, s.events),
               now: ref.read(clockProvider).now(),
+              featureTitles: featureTitles(project),
             ),
           );
         }
-        sections.add(TeamStrip(members: teamBoard(project, s.events)));
+        // D12: "Şu an" kartının altında yol haritası.
+        if (roadmap) {
+          sections.add(RoadmapCard(project: project, onOpen: _openRoadmap));
+        }
+        sections.add(TeamStrip(members: teamBoard(project)));
       }
       sections.add(
         Column(
@@ -405,7 +415,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
         ),
       ],
       const SizedBox(height: AppSpacing.inner),
-      StageSegments(progress: stageProgress(project)),
+      StageSegments(progress: stageProgress(project), showSteps: true),
       for (final section in sections) ...[
         const SizedBox(height: AppSpacing.group),
         section,

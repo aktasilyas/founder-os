@@ -55,16 +55,29 @@ String _sentence(AppLocalizations l, ActivityText a) {
     ActivityKind.stageFinished => switch (arg) {
       'research' => l.activityResearchFinished,
       'scope' => l.activityScopeFinished,
+      'plan' => l.activityPlanFinished,
       'develop' => l.activityDevelopFinished,
       'review' => l.activityReviewFinished,
       _ => arg,
     },
-    ActivityKind.awaitingGate =>
-      arg == 'birlestirme' ? l.activityAwaitingMerge : l.activityAwaitingScope,
-    ActivityKind.userApproved =>
-      arg == 'birlestirme' ? l.activityApprovedMerge : l.activityApprovedScope,
-    ActivityKind.userRejected =>
-      arg == 'birlestirme' ? l.activityRejectedMerge : l.activityRejectedScope,
+    ActivityKind.specWritten =>
+      arg.isEmpty ? l.activitySpecWrittenBare : l.activitySpecWritten(arg),
+    ActivityKind.featureMerged => l.activityFeatureMerged(arg),
+    ActivityKind.awaitingGate => switch (arg) {
+      'birlestirme' => l.activityAwaitingMerge,
+      'plan' => l.activityAwaitingPlan,
+      _ => l.activityAwaitingScope,
+    },
+    ActivityKind.userApproved => switch (arg) {
+      'birlestirme' => l.activityApprovedMerge,
+      'plan' => l.activityApprovedPlan,
+      _ => l.activityApprovedScope,
+    },
+    ActivityKind.userRejected => switch (arg) {
+      'birlestirme' => l.activityRejectedMerge,
+      'plan' => l.activityRejectedPlan,
+      _ => l.activityRejectedScope,
+    },
     ActivityKind.raw => arg,
   };
 }
@@ -76,15 +89,16 @@ String _command(AppLocalizations l, String arg, bool now) {
   return now ? l.activityCommandRunNow(shown) : l.activityCommandRun(shown);
 }
 
-/// Cümleyi rolün arkasına katarken ilk harfi küçültür. Cümle dosya adıyla
-/// başlıyorsa dokunulmaz; ham metinde ikinci harf de büyükse (kısaltma:
-/// "API ...") dokunulmaz.
+/// Cümleyi rolün arkasına katarken ilk harfi küçültür. Cümle dosya ya da
+/// madde adıyla başlıyorsa dokunulmaz; ham metinde ikinci harf de büyükse
+/// (kısaltma: "API ...") dokunulmaz.
 String _lowerFirst(ActivityText a, String s) {
   if (s.isEmpty) return s;
   const startsWithArg = {
     ActivityKind.fileRead,
     ActivityKind.fileWrite,
     ActivityKind.fileEdit,
+    ActivityKind.featureMerged,
   };
   if (startsWithArg.contains(a.kind)) return s;
   final runes = s.runes.toList();

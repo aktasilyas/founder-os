@@ -4,8 +4,9 @@ import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 
 /// D3 akış kartının satırları: koşan işin son etkinliği, her `result`, her
-/// kullanıcı kararı, her `error` ve köprünün doğrulama satırları. Ara `tool`
-/// ve `message` olayları girmez. Yeni → eski, en çok [max] satır.
+/// kullanıcı kararı, her `error`, köprünün doğrulama satırları ve maddenin
+/// kendiliğinden birleştirilmesi (D12). Ara `tool` ve `message` olayları ile
+/// köprünün diğer durum satırları girmez. Yeni → eski, en çok [max] satır.
 List<TeamEvent> feedHighlights(
   TeamProject p,
   List<TeamEvent> events, {
@@ -32,7 +33,10 @@ List<TeamEvent> feedHighlights(
 
 bool _isHighlight(TeamEvent e) => switch (e.type) {
   TeamEventType.result || TeamEventType.error => true,
-  TeamEventType.status => e.agent == userAgent,
+  TeamEventType.status =>
+    e.agent == userAgent ||
+        (e.agent == bridgeAgent &&
+            activityText(e).kind == ActivityKind.featureMerged),
   TeamEventType.tool => e.agent == bridgeAgent,
   _ => false,
 };

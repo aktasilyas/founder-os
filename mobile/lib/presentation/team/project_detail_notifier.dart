@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/team/activity_text.dart' show bridgeAgent;
 import 'package:founder_os/domain/team/team_board.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
@@ -15,7 +16,7 @@ import 'package:founder_os/presentation/team/team_providers.dart';
 enum FeedConnection { live, reconnecting }
 
 /// Kullanıcı dokunuşuyla giden eylemler.
-enum DetailAction { approve, reject, retry, cancel, archive }
+enum DetailAction { approve, reject, retry, cancel, archive, drop }
 
 /// Bir eylemin sonucu.
 sealed class ActionOutcome {
@@ -139,7 +140,14 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
     state = state.copyWith(events: next, connection: FeedConnection.live);
     final stageChanged = _lastStage != null && event.stage != _lastStage;
     _lastStage = event.stage;
+    // Son maddenin otomatik birleştirmesi aynı aşamada tek bir köprü durum
+    // olayıyla biter; ardından olay gelmez.
+    final merged =
+        event.type == TeamEventType.status &&
+        event.agent == bridgeAgent &&
+        event.stage == TeamStage.merge;
     if (stageChanged ||
+        merged ||
         event.type == TeamEventType.gate ||
         event.type == TeamEventType.result ||
         event.type == TeamEventType.error) {
@@ -242,6 +250,11 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
     DetailAction.archive,
     (g, p) => activeJob(p) != null ? null : g.archiveProject(p.id),
   );
+
+  /// Bekleyen yol haritası maddesini çıkarır. Köprü reddederse (`409`, `404`)
+  /// metni ekrana döner ve liste yeniden okunur.
+  Future<ActionOutcome> dropFeature(int seq) =>
+      _run(DetailAction.drop, (g, p) => g.dropFeature(p.id, seq));
 
   Future<ActionOutcome> _run(
     DetailAction action,

@@ -82,7 +82,7 @@ ProjectDocument? documentForEvent(
       final result = job?.result?.trim();
       final agent = stageAgent(stage);
       return ProjectDocument(
-        title: stageName(l, stage),
+        title: documentTitle(l, stage),
         body: result == null || result.isEmpty ? e.text : result,
         agent: agent == bridgeAgent ? e.agent : agent,
         stage: stage,
@@ -106,7 +106,7 @@ ProjectDocument? documentForJob(
   final result = job.result?.trim();
   if (result == null || result.isEmpty) return null;
   return ProjectDocument(
-    title: stageName(l, job.stage),
+    title: documentTitle(l, job.stage),
     body: job.result!,
     agent: stageAgent(job.stage),
     stage: job.stage,

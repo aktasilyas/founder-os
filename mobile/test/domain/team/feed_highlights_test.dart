@@ -127,4 +127,33 @@ void main() {
   test('olay yok', () {
     expect(feedHighlights(running, const []), isEmpty);
   });
+
+  test(
+    'kendiliğinden birleştirme öne çıkar; köprünün diğer durumları çıkmaz',
+    () {
+      final idle = project([
+        jobJson(id: 'j-merge', stage: 'merge', status: 'done'),
+      ]);
+      final events = [
+        ev(1, 'status', 'Sıraya alındı', agent: 'kopru', stage: 'merge'),
+        ev(2, 'status', 'Birleştirme başladı.', agent: 'kopru', stage: 'merge'),
+        ev(
+          3,
+          'status',
+          'Fatura ekleme ana dala birleştirildi.',
+          agent: 'kopru',
+          stage: 'merge',
+        ),
+        ev(4, 'status', 'Doğrulama başladı.', agent: 'kopru', stage: 'verify'),
+        ev(
+          5,
+          'status',
+          'Ana dala birleştirildi.',
+          agent: 'kopru',
+          stage: 'merge',
+        ),
+      ];
+      expect(feedHighlights(idle, events).map((e) => e.globalId), [3]);
+    },
+  );
 }

@@ -1181,6 +1181,8 @@
   },
   "teamStageResearch": "Araştırma",
   "teamStageScope": "Kapsam",
+  "teamStagePlan": "Plan",
+  "teamStageSpec": "Görev tanımı",
   "teamStageDevelop": "Geliştirme",
   "teamStageVerify": "Doğrulama",
   "teamStageReview": "İnceleme",
@@ -1191,6 +1193,7 @@
   },
   "teamAgentResearcher": "Araştırmacı",
   "teamAgentChief": "Şef",
+  "teamAgentArchitect": "Mimar",
   "teamAgentDeveloper": "Geliştirici",
   "teamAgentReviewer": "İnceleyici",
   "teamAgentBridge": "Köprü",
@@ -1600,6 +1603,99 @@
       }
     }
   },
+  "teamStageCaptionPre": "{n}/3 · {stage}",
+  "@teamStageCaptionPre": {
+    "description": "Plan onayından önceki üç parçalı çubuğun yazısı.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "teamStageSemanticsPre": "Aşama {n}/3: {stage}",
+  "@teamStageSemanticsPre": {
+    "description": "Üç parçalı çubuk ekran okuyucu etiketi.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "teamRoadmapCaption": "İş {n}/{total} · {title}",
+  "@teamRoadmapCaption": {
+    "description": "Yol haritası çubuğunun yazısı.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "teamRoadmapCaptionNoTitle": "İş {n}/{total}",
+  "@teamRoadmapCaptionNoTitle": {
+    "description": "Yol haritası çubuğunun yazısı; işin adı bilinmiyorsa.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "teamRoadmapCaptionMerged": "İş {total}/{total} · Birleşti",
+  "@teamRoadmapCaptionMerged": {
+    "description": "Bütün işler birleşince çubuğun yazısı.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "teamRoadmapSemantics": "İş {n}/{total}: {title}, adım {step}",
+  "@teamRoadmapSemantics": {
+    "description": "Yol haritası çubuğu ekran okuyucu etiketi.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      },
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "teamRoadmapSemanticsNoStep": "İş {n}/{total}: {title}",
+  "@teamRoadmapSemanticsNoStep": {
+    "description": "Yol haritası çubuğu ekran okuyucu etiketi; adım yoksa.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "teamStageSemantics": "Aşama {n}/6: {stage}",
   "@teamStageSemantics": {
     "description": "Aşama çubuğu ekran okuyucu etiketi.",
@@ -1758,6 +1854,10 @@
   "@documentScope": {
     "description": "Belgeler kartı satırı."
   },
+  "documentPlan": "Mimari belgesi",
+  "@documentPlan": {
+    "description": "Belgeler kartı satırı."
+  },
   "documentDevelop": "Geliştirme özeti",
   "@documentDevelop": {
     "description": "Belgeler kartı satırı."
@@ -1777,6 +1877,135 @@
   "projectStop": "Projeyi durdur",
   "@projectStop": {
     "description": "D6 eylem çubuğu: \"Projeyi kaldır\" ile aynı eylem."
+  },
+  "roadmapTitle": "Yol haritası",
+  "@roadmapTitle": {
+    "description": "D13 üst çubuk başlığı."
+  },
+  "roadmapCounts": "{total} iş · {merged} birleşti, {active} sürüyor, {pending} sırada",
+  "@roadmapCounts": {
+    "description": "D13 proje adının altındaki sayı satırı.",
+    "placeholders": {
+      "total": {"type": "int"},
+      "merged": {"type": "int"},
+      "active": {"type": "int"},
+      "pending": {"type": "int"}
+    }
+  },
+  "roadmapEmpty": "Yol haritası henüz yok.",
+  "@roadmapEmpty": {
+    "description": "D13: görünen madde yokken kartın yerindeki cümle."
+  },
+  "roadmapStatusMerged": "Birleşti",
+  "@roadmapStatusMerged": {
+    "description": "D13 satır etiketi (go)."
+  },
+  "roadmapStatusPending": "Sırada",
+  "@roadmapStatusPending": {
+    "description": "D13 satır etiketi (neutral)."
+  },
+  "roadmapStatusWaiting": "Kararını bekliyor",
+  "@roadmapStatusWaiting": {
+    "description": "D13 satır etiketi: süren işin kapısı açık (hold)."
+  },
+  "roadmapStatusStuck": "Takıldı",
+  "@roadmapStatusStuck": {
+    "description": "D13 satır etiketi: süren iş düştü ya da iptal edildi (noGo)."
+  },
+  "roadmapKindRequest": "İstek",
+  "@roadmapKindRequest": {
+    "description": "D13: İlyas'ın eklediği madde etiketi (pool)."
+  },
+  "roadmapKindFix": "Düzeltme",
+  "@roadmapKindFix": {
+    "description": "D13: düzeltme maddesi etiketi (pool)."
+  },
+  "roadmapDrop": "Çıkar",
+  "@roadmapDrop": {
+    "description": "D13: bekleyen maddeyi yol haritasından çıkarma eylemi."
+  },
+  "roadmapDropSemantics": "{title} işini çıkar",
+  "@roadmapDropSemantics": {
+    "description": "D13 \"Çıkar\" eyleminin ekran okuyucu etiketi.",
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "roadmapDropTitle": "İşi çıkar",
+  "@roadmapDropTitle": {
+    "description": "D13 onay sayfası başlığı."
+  },
+  "roadmapDropBody": "{title} yol haritasından çıkarılacak. Bu iş yapılmayacak.",
+  "@roadmapDropBody": {
+    "description": "D13 onay sayfası gövdesi.",
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "roadmapAll": "Tümü ({count})",
+  "@roadmapAll": {
+    "description": "D12 \"Yol haritası\" başlığının sağında: D13'ü açar; sayı görünen madde sayısı.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "planQuestion": "Planı onaylıyor musun?",
+  "@planQuestion": {
+    "description": "Plan kapısı karar kartı başlığı (D11 yerine ara çözüm)."
+  },
+  "planArchitectLabel": "Mimarın planı",
+  "@planArchitectLabel": {
+    "description": "Plan kapısı karar kartında mimar satırı."
+  },
+  "planReadAll": "Mimari belgesinin tamamını oku",
+  "@planReadAll": {
+    "description": "Plan kapısı karar kartı: mimarın belgesini D7'de açar."
+  },
+  "documentTitlePlan": "Mimari",
+  "@documentTitlePlan": {
+    "description": "D7 başlığı: mimarın plan belgesi."
+  },
+  "teamPhaseGatePlan": "Plan kararı",
+  "@teamPhaseGatePlan": {
+    "description": "Listede (D1, D2) plan kapısındaki projenin etiketi (hold)."
+  },
+  "mergeQualityIssues": "Eşiği geçemeyen",
+  "@mergeQualityIssues": {
+    "description": "D5 birleştirme kartı: köprünün kalite eşiği maddeleri kutusunun başlığı."
+  },
+  "activityPlanFinished": "Planı yazdı",
+  "@activityPlanFinished": {
+    "description": "Akış: mimarın plan sonucu."
+  },
+  "activitySpecWritten": "Görev tanımını yazdı: {feature}",
+  "@activitySpecWritten": {
+    "description": "Akış: mimarın görev tanımı sonucu; maddenin adıyla.",
+    "placeholders": {
+      "feature": {"type": "String"}
+    }
+  },
+  "activitySpecWrittenBare": "Görev tanımını yazdı",
+  "@activitySpecWrittenBare": {
+    "description": "Akış: mimarın görev tanımı sonucu; maddenin adı bilinmiyorsa."
+  },
+  "activityFeatureMerged": "{feature} birleştirildi",
+  "@activityFeatureMerged": {
+    "description": "Akış: köprü maddeyi kendiliğinden ana dala birleştirdi.",
+    "placeholders": {
+      "feature": {"type": "String"}
+    }
+  },
+  "activityAwaitingPlan": "Kararını bekliyor: plan",
+  "@activityAwaitingPlan": {
+    "description": "Akış: plan kapısı açıldı."
+  },
+  "activityApprovedPlan": "Planı onayladın",
+  "@activityApprovedPlan": {
+    "description": "Akış: kullanıcı planı onayladı."
+  },
+  "activityRejectedPlan": "Planı reddettin",
+  "@activityRejectedPlan": {
+    "description": "Akış: kullanıcı planı reddetti."
   },
   "allStepsTitle": "Tüm adımlar",
   "@allStepsTitle": {

@@ -319,4 +319,30 @@ void main() {
     expect(t.takeException(), isNull);
     await h.dispose(t);
   });
+
+  testWidgets(
+    'görev tanımı satırı maddenin adıyla; D7 başlığı "Görev tanımı"',
+    (t) async {
+      final spec = event(
+        1,
+        jobId: 'j-spec-2',
+        agent: 'mimar',
+        stage: TeamStage.spec,
+        type: TeamEventType.result,
+        text: '# Görev tanımı\n\nÖdendi düğmesi.',
+        featureSeq: 2,
+      );
+      final h = await open(t, buildingProject(), [spec]);
+      final text = l.activitySpecWritten('Ödendi işaretleme');
+      expect(find.text(text), findsOneWidget);
+      await t.tap(find.text(text));
+      await t.pumpAndSettle();
+      final doc = t
+          .widget<DocumentScreen>(find.byType(DocumentScreen))
+          .document;
+      expect(doc?.title, l.teamStageSpec);
+      expect(doc?.agent, 'mimar');
+      await h.dispose(t);
+    },
+  );
 }

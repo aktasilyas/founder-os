@@ -1,5 +1,7 @@
+import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_job.dart';
+import 'package:founder_os/domain/team/usage.dart';
 
 /// Proje evresi (köprüde son işten türetilir).
 enum TeamPhase { working, awaitingDecision, stopped, failed, merged, unknown }
@@ -34,6 +36,7 @@ class TeamProjectSummary {
     this.lastEventAt,
     this.archivedAt,
     this.lastActivity,
+    this.roadmap,
   });
 
   final String id;
@@ -43,7 +46,7 @@ class TeamProjectSummary {
   final TeamPhase phase;
   final TeamStage stage;
 
-  /// Karar bekleniyorsa kapının adı (`kapsam`, `birlestirme`).
+  /// Karar bekleniyorsa kapının adı (`kapsam`, `plan`, `birlestirme`).
   final String? gate;
   final String? branch;
 
@@ -53,6 +56,19 @@ class TeamProjectSummary {
 
   /// Köprü göndermediyse ya da hiç etkinlik yoksa null.
   final TeamLastActivity? lastActivity;
+
+  /// Yol haritası sayıları; K4 köprüsü göndermezse null.
+  final TeamRoadmap? roadmap;
+
+  /// Kapı metninin türü; kapı yoksa null, tanınmayan metin `unknown`.
+  TeamGate? get gateKind {
+    final g = gate;
+    if (g == null) return null;
+    for (final v in TeamGate.values) {
+      if (v != TeamGate.unknown && v.name == g) return v;
+    }
+    return TeamGate.unknown;
+  }
 }
 
 class TeamProject extends TeamProjectSummary {
@@ -68,11 +84,20 @@ class TeamProject extends TeamProjectSummary {
     super.lastEventAt,
     super.archivedAt,
     super.lastActivity,
+    super.roadmap,
     this.jobs = const [],
+    this.features = const [],
+    this.usage,
   });
 
   /// Eski → yeni.
   final List<TeamJob> jobs;
+
+  /// Yol haritası maddeleri, `seq` artan; K4 köprüsünde boş.
+  final List<TeamFeature> features;
+
+  /// Kullanım raporu; K4 köprüsünde null.
+  final TeamUsageReport? usage;
 }
 
 /// Köprü sınırı bildirmezse (eski köprü) varsayılan aktif proje sınırı.

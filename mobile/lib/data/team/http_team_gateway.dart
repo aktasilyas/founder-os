@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:founder_os/data/team/sse_parser.dart';
 import 'package:founder_os/domain/team/bridge_settings.dart';
+import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_decoding.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
@@ -81,6 +82,38 @@ class HttpTeamGateway implements TeamGateway {
         '/api/jobs/${Uri.encodeComponent(jobId)}/decision',
         body: {'approve': approve, 'note': ?note},
       );
+
+  @override
+  Future<void> revise(String jobId, {required String note}) => _call(
+    'POST',
+    '/api/jobs/${Uri.encodeComponent(jobId)}/decision',
+    body: {'action': 'revise', 'note': note},
+  );
+
+  @override
+  Future<void> dropFeature(String projectId, int seq) => _call(
+    'DELETE',
+    '/api/projects/${Uri.encodeComponent(projectId)}/features/$seq',
+  );
+
+  @override
+  Future<TeamFeature> addRequest(
+    String projectId,
+    String text, {
+    int? refSeq,
+    String? overrideReason,
+  }) async {
+    final body = await _call(
+      'POST',
+      '/api/projects/${Uri.encodeComponent(projectId)}/requests',
+      body: {
+        'text': text,
+        'refSeq': ?refSeq,
+        'overrideReason': ?overrideReason,
+      },
+    );
+    return _decode(() => decodeFeature(_object(body)));
+  }
 
   @override
   Future<void> retry(String jobId) =>

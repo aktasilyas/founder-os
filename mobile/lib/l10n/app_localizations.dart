@@ -1486,6 +1486,18 @@ abstract class AppLocalizations {
   /// **'Kapsam'**
   String get teamStageScope;
 
+  /// No description provided for @teamStagePlan.
+  ///
+  /// In tr, this message translates to:
+  /// **'Plan'**
+  String get teamStagePlan;
+
+  /// No description provided for @teamStageSpec.
+  ///
+  /// In tr, this message translates to:
+  /// **'Görev tanımı'**
+  String get teamStageSpec;
+
   /// No description provided for @teamStageDevelop.
   ///
   /// In tr, this message translates to:
@@ -1527,6 +1539,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Şef'**
   String get teamAgentChief;
+
+  /// No description provided for @teamAgentArchitect.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mimar'**
+  String get teamAgentArchitect;
 
   /// No description provided for @teamAgentDeveloper.
   ///
@@ -2038,6 +2056,48 @@ abstract class AppLocalizations {
   /// **'{n}/6 · {stage}'**
   String teamStageCaption(int n, String stage);
 
+  /// Plan onayından önceki üç parçalı çubuğun yazısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'{n}/3 · {stage}'**
+  String teamStageCaptionPre(int n, String stage);
+
+  /// Üç parçalı çubuk ekran okuyucu etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aşama {n}/3: {stage}'**
+  String teamStageSemanticsPre(int n, String stage);
+
+  /// Yol haritası çubuğunun yazısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'İş {n}/{total} · {title}'**
+  String teamRoadmapCaption(int n, int total, String title);
+
+  /// Yol haritası çubuğunun yazısı; işin adı bilinmiyorsa.
+  ///
+  /// In tr, this message translates to:
+  /// **'İş {n}/{total}'**
+  String teamRoadmapCaptionNoTitle(int n, int total);
+
+  /// Bütün işler birleşince çubuğun yazısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'İş {total}/{total} · Birleşti'**
+  String teamRoadmapCaptionMerged(int total);
+
+  /// Yol haritası çubuğu ekran okuyucu etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'İş {n}/{total}: {title}, adım {step}'**
+  String teamRoadmapSemantics(int n, int total, String title, String step);
+
+  /// Yol haritası çubuğu ekran okuyucu etiketi; adım yoksa.
+  ///
+  /// In tr, this message translates to:
+  /// **'İş {n}/{total}: {title}'**
+  String teamRoadmapSemanticsNoStep(int n, int total, String title);
+
   /// Aşama çubuğu ekran okuyucu etiketi.
   ///
   /// In tr, this message translates to:
@@ -2209,6 +2269,12 @@ abstract class AppLocalizations {
   /// Belgeler kartı satırı.
   ///
   /// In tr, this message translates to:
+  /// **'Mimari belgesi'**
+  String get documentPlan;
+
+  /// Belgeler kartı satırı.
+  ///
+  /// In tr, this message translates to:
   /// **'Geliştirme özeti'**
   String get documentDevelop;
 
@@ -2235,6 +2301,168 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Projeyi durdur'**
   String get projectStop;
+
+  /// D13 üst çubuk başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yol haritası'**
+  String get roadmapTitle;
+
+  /// D13 proje adının altındaki sayı satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'{total} iş · {merged} birleşti, {active} sürüyor, {pending} sırada'**
+  String roadmapCounts(int total, int merged, int active, int pending);
+
+  /// D13: görünen madde yokken kartın yerindeki cümle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yol haritası henüz yok.'**
+  String get roadmapEmpty;
+
+  /// D13 satır etiketi (go).
+  ///
+  /// In tr, this message translates to:
+  /// **'Birleşti'**
+  String get roadmapStatusMerged;
+
+  /// D13 satır etiketi (neutral).
+  ///
+  /// In tr, this message translates to:
+  /// **'Sırada'**
+  String get roadmapStatusPending;
+
+  /// D13 satır etiketi: süren işin kapısı açık (hold).
+  ///
+  /// In tr, this message translates to:
+  /// **'Kararını bekliyor'**
+  String get roadmapStatusWaiting;
+
+  /// D13 satır etiketi: süren iş düştü ya da iptal edildi (noGo).
+  ///
+  /// In tr, this message translates to:
+  /// **'Takıldı'**
+  String get roadmapStatusStuck;
+
+  /// D13: İlyas'ın eklediği madde etiketi (pool).
+  ///
+  /// In tr, this message translates to:
+  /// **'İstek'**
+  String get roadmapKindRequest;
+
+  /// D13: düzeltme maddesi etiketi (pool).
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzeltme'**
+  String get roadmapKindFix;
+
+  /// D13: bekleyen maddeyi yol haritasından çıkarma eylemi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çıkar'**
+  String get roadmapDrop;
+
+  /// D13 "Çıkar" eyleminin ekran okuyucu etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'{title} işini çıkar'**
+  String roadmapDropSemantics(String title);
+
+  /// D13 onay sayfası başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'İşi çıkar'**
+  String get roadmapDropTitle;
+
+  /// D13 onay sayfası gövdesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'{title} yol haritasından çıkarılacak. Bu iş yapılmayacak.'**
+  String roadmapDropBody(String title);
+
+  /// D12 "Yol haritası" başlığının sağında: D13'ü açar; sayı görünen madde sayısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tümü ({count})'**
+  String roadmapAll(int count);
+
+  /// Plan kapısı karar kartı başlığı (D11 yerine ara çözüm).
+  ///
+  /// In tr, this message translates to:
+  /// **'Planı onaylıyor musun?'**
+  String get planQuestion;
+
+  /// Plan kapısı karar kartında mimar satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mimarın planı'**
+  String get planArchitectLabel;
+
+  /// Plan kapısı karar kartı: mimarın belgesini D7'de açar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mimari belgesinin tamamını oku'**
+  String get planReadAll;
+
+  /// D7 başlığı: mimarın plan belgesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mimari'**
+  String get documentTitlePlan;
+
+  /// Listede (D1, D2) plan kapısındaki projenin etiketi (hold).
+  ///
+  /// In tr, this message translates to:
+  /// **'Plan kararı'**
+  String get teamPhaseGatePlan;
+
+  /// D5 birleştirme kartı: köprünün kalite eşiği maddeleri kutusunun başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eşiği geçemeyen'**
+  String get mergeQualityIssues;
+
+  /// Akış: mimarın plan sonucu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Planı yazdı'**
+  String get activityPlanFinished;
+
+  /// Akış: mimarın görev tanımı sonucu; maddenin adıyla.
+  ///
+  /// In tr, this message translates to:
+  /// **'Görev tanımını yazdı: {feature}'**
+  String activitySpecWritten(String feature);
+
+  /// Akış: mimarın görev tanımı sonucu; maddenin adı bilinmiyorsa.
+  ///
+  /// In tr, this message translates to:
+  /// **'Görev tanımını yazdı'**
+  String get activitySpecWrittenBare;
+
+  /// Akış: köprü maddeyi kendiliğinden ana dala birleştirdi.
+  ///
+  /// In tr, this message translates to:
+  /// **'{feature} birleştirildi'**
+  String activityFeatureMerged(String feature);
+
+  /// Akış: plan kapısı açıldı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kararını bekliyor: plan'**
+  String get activityAwaitingPlan;
+
+  /// Akış: kullanıcı planı onayladı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Planı onayladın'**
+  String get activityApprovedPlan;
+
+  /// Akış: kullanıcı planı reddetti.
+  ///
+  /// In tr, this message translates to:
+  /// **'Planı reddettin'**
+  String get activityRejectedPlan;
 
   /// D10 üst çubuk başlığı.
   ///
