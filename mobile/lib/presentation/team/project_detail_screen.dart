@@ -313,9 +313,15 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
         ? gateJob(project)
         : null;
     final failed = project.phase == TeamPhase.failed;
-    // Fikir metni D5 ve D6'da gösterilmez.
+    final finished =
+        project.phase == TeamPhase.stopped || project.phase == TeamPhase.merged;
+    // D12: "çalışıyor" dalında, plan onaylıysa yol haritası kartı.
+    final roadmap =
+        gate == null && !failed && !finished && showsRoadmapCard(project);
+    // Fikir metni D5, D6 ve D12'de gösterilmez.
     final showIdea =
         !failed &&
+        !roadmap &&
         !(gate != null && decisionKind(project, gate) == DecisionKind.merge);
     final sections = <Widget>[];
 
@@ -355,8 +361,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
             ),
           ),
         );
-      } else if (project.phase == TeamPhase.stopped ||
-          project.phase == TeamPhase.merged) {
+      } else if (finished) {
         if (documentJobs(project).isNotEmpty) {
           sections.add(DocumentsCard(project: project, onOpen: _openDocument));
         }
@@ -372,11 +377,11 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
             ),
           );
         }
-        // D12: plan onaylıysa "Şu an" kartının altında yol haritası.
-        if (showsRoadmapCard(project)) {
+        // D12: "Şu an" kartının altında yol haritası.
+        if (roadmap) {
           sections.add(RoadmapCard(project: project, onOpen: _openRoadmap));
         }
-        sections.add(TeamStrip(members: teamBoard(project, s.events)));
+        sections.add(TeamStrip(members: teamBoard(project)));
       }
       sections.add(
         Column(

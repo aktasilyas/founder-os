@@ -1,4 +1,4 @@
-import 'package:founder_os/domain/team/team_event.dart';
+import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 
@@ -13,29 +13,65 @@ class TeamMember {
   final MemberState state;
 }
 
-/// Kartta yer alan roller ve aşamaları, sabit sırayla. Mimar `plan` ve
-/// `spec` işlerini yapar. `verify` ve `merge` Köprü işidir; kartta görünmez.
-const _roles = <(String, Set<TeamStage>)>[
-  ('arastirmaci', {TeamStage.research}),
-  ('sef', {TeamStage.scope}),
-  ('mimar', {TeamStage.plan, TeamStage.spec}),
-  ('gelistirici', {TeamStage.develop}),
-  ('inceleyici', {TeamStage.review}),
+/// Kartta yer alan roller, proje düzeyindeki aşamaları ve süren maddenin
+/// içindeki aşaması (yalnız maddeye bağlı roller), sabit sırayla. Mimar
+/// `plan` ve `spec` işlerini yapar. `verify` ve `merge` Köprü işidir; kartta
+/// görünmez.
+const _roles = <(String, Set<TeamStage>, TeamStage?)>[
+  ('arastirmaci', {TeamStage.research}, null),
+  ('sef', {TeamStage.scope}, null),
+  ('mimar', {TeamStage.plan, TeamStage.spec}, TeamStage.spec),
+  ('gelistirici', {TeamStage.develop}, TeamStage.develop),
+  ('inceleyici', {TeamStage.review}, TeamStage.review),
 ];
 
+/// Maddenin içindeki aşamalar (yol haritası çubuğunun adımları).
+const _featureStages = {
+  TeamStage.spec,
+  TeamStage.develop,
+  TeamStage.verify,
+  TeamStage.review,
+  TeamStage.merge,
+};
+
 /// Takım kartı (D3, D12): beş rol, sabit sıra. Durum, rolün aşamalarındaki
-/// son işten türetilir. Sıradaki iş henüz başlamadığı için `queued` sayılır;
-/// işi hiç olmayan rol de (K4 projesinde mimar) `queued`.
-List<TeamMember> teamBoard(TeamProject project, List<TeamEvent> events) {
+/// son işten türetilir. Süren bir madde varken (proje maddenin bir adımında)
+/// mimar, geliştirici ve inceleyici yalnız o maddenin işlerine bakar; o
+/// maddede işi olmayan rol `queued`. Araştırmacı ve şef proje düzeyindedir.
+/// Sıradaki iş henüz başlamadığı için `queued` sayılır; işi hiç olmayan rol
+/// de (K4 projesinde mimar) `queued`.
+List<TeamMember> teamBoard(TeamProject project) {
+  final seq = _runningFeatureSeq(project);
   return [
-    for (final (agent, stages) in _roles) _member(agent, stages, project),
+    for (final (agent, stages, featureStage) in _roles)
+      _member(
+        agent,
+        project,
+        seq != null && featureStage != null
+            ? (j) => j.featureSeq == seq && j.stage == featureStage
+            : (j) => stages.contains(j.stage),
+      ),
   ];
 }
 
-TeamMember _member(String agent, Set<TeamStage> stages, TeamProject project) {
+/// Süren maddenin sırası: proje maddenin bir adımındaysa ve `active` bir
+/// madde varsa; yoksa null (K4 projesi, iki madde arası, birleşmiş proje).
+int? _runningFeatureSeq(TeamProject project) {
+  if (!_featureStages.contains(project.stage)) return null;
+  for (final f in project.features) {
+    if (f.state == TeamFeatureState.active) return f.seq;
+  }
+  return null;
+}
+
+TeamMember _member(
+  String agent,
+  TeamProject project,
+  bool Function(TeamJob job) belongs,
+) {
   TeamJob? job;
   for (final j in project.jobs.reversed) {
-    if (stages.contains(j.stage)) {
+    if (belongs(j)) {
       job = j;
       break;
     }

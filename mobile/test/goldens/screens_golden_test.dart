@@ -1202,8 +1202,10 @@ void main() {
     await h.dispose(tester);
   });
 
-  // D12: an yerel 15:50. Beş işten ilki 15:42'de birleşti; ikincisinin görev
-  // tanımı 15:44'te yazıldı, geliştirme 15:46'dan beri sürüyor.
+  // D12: an yerel 15:50. Beş işten ilki tam zinciriyle (görev tanımı,
+  // geliştirme, doğrulama, inceleme) 15:42'de birleşti; ikincisinin görev
+  // tanımı 15:44'te yazıldı, geliştirme 15:46'dan beri sürüyor. Şerit süren
+  // maddeye bakar: inceleyici "Sırada".
   _golden('D12 · Proje, yapım', (tester) async {
     TeamJob featureJob(
       String id,
@@ -1282,6 +1284,13 @@ void main() {
           TeamJobStatus.done,
           1,
           local(15, 35),
+        ),
+        featureJob(
+          'j-review-1',
+          TeamStage.review,
+          TeamJobStatus.done,
+          1,
+          local(15, 40),
         ),
         featureJob(
           'j-merge-1',

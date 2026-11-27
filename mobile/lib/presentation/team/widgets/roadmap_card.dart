@@ -6,7 +6,7 @@ import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/team/widgets/detail_card.dart';
 import 'package:founder_os/presentation/team/widgets/feature_parts.dart';
-import 'package:founder_os/presentation/team/widgets/highlight_feed.dart';
+import 'package:founder_os/presentation/team/widgets/section_heading.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';

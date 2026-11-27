@@ -13,6 +13,7 @@ import 'package:founder_os/presentation/common/format.dart';
 import 'package:founder_os/presentation/team/document_screen.dart';
 import 'package:founder_os/presentation/team/widgets/highlight_feed.dart';
 import 'package:founder_os/presentation/team/widgets/team_strip.dart';
+import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../support/app_harness.dart';
@@ -628,6 +629,8 @@ void main() {
       ]);
       expect(members[2].state, MemberState.done);
       expect(members[3].state, MemberState.working);
+      // 1. maddenin incelemesi bitti; şerit süren 2. maddeye bakar.
+      expect(members[4].state, MemberState.queued);
       await h.dispose(t);
     });
 
@@ -676,21 +679,51 @@ void main() {
       expect(find.text(l.roadmapTitle), findsNothing);
       expect(find.byKey(const ValueKey('roadmap-all')), findsNothing);
       expect(find.text('3/6 · Geliştirme'), findsOneWidget);
+      // D3: fikir metni görünür.
+      expect(find.text(workingProject().idea), findsOneWidget);
       await h.dispose(t);
     });
 
-    testWidgets('plan aşamasında kart çizilmez', (t) async {
-      final h = await open(t, buildingProject(stage: TeamStage.plan));
+    testWidgets('yol haritası kartı varken fikir metni gizli', (t) async {
+      final h = await open(t, buildingProject());
+      expect(find.text(l.roadmapTitle), findsOneWidget);
+      expect(find.text(buildingProject().idea), findsNothing);
+      await h.dispose(t);
+    });
+
+    testWidgets('plan aşamasında kart çizilmez, fikir görünür', (t) async {
+      final p = buildingProject(stage: TeamStage.plan);
+      final h = await open(t, p);
       expect(find.text(l.roadmapTitle), findsNothing);
+      expect(find.text(p.idea), findsOneWidget);
       await h.dispose(t);
     });
 
-    testWidgets('320 dp: beş üyeli şerit ve kart taşmaz', (t) async {
+    testWidgets('320 dp: beş üyeli şerit ve kart taşmaz, adlar sütuna sığar', (
+      t,
+    ) async {
       final h = await open(t, buildingProject());
       t.view.physicalSize = const Size(640, 1688);
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
-      expect(t.getSize(find.byType(TeamStrip)).width, lessThanOrEqualTo(320));
+      final strip = t.getSize(find.byType(TeamStrip)).width;
+      // 320 dp ekran, iki yanda ekran boşluğu.
+      expect(strip, 320 - 2 * AppSpacing.screen);
+      final column = (strip - 2 * AppSpacing.s) / 5;
+      for (final name in [
+        l.teamAgentResearcher,
+        l.teamAgentChief,
+        l.teamAgentArchitect,
+        l.teamAgentDeveloper,
+        l.teamAgentReviewer,
+      ]) {
+        final text = find.descendant(
+          of: find.byType(TeamStrip),
+          matching: find.text(name),
+        );
+        expect(t.widget<Text>(text).maxLines, 1, reason: name);
+        expect(t.getSize(text).width, lessThanOrEqualTo(column), reason: name);
+      }
       await h.dispose(t);
     });
   });

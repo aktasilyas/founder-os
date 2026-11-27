@@ -73,7 +73,8 @@ const planDoc = '''# Mimari
 
 /// Plan onaylı, [count] maddeli, [active]. madde geliştirmede süren K5 projesi
 /// (önceki maddeler birleşmiş, sonrakiler sırada). [active] 0 ise süren madde
-/// yok. Her birleşen madde: görev tanımı, geliştirme, birleştirme ([at]).
+/// yok. Her birleşen maddenin tam zinciri: görev tanımı, geliştirme,
+/// doğrulama, inceleme, birleştirme ([at]).
 TeamProject buildingProject({
   int active = 2,
   int count = 5,
@@ -119,6 +120,18 @@ TeamProject buildingProject({
         job(
           'j-develop-$seq',
           TeamStage.develop,
+          TeamJobStatus.done,
+          featureSeq: seq,
+        ),
+        job(
+          'j-verify-$seq',
+          TeamStage.verify,
+          TeamJobStatus.done,
+          featureSeq: seq,
+        ),
+        job(
+          'j-review-$seq',
+          TeamStage.review,
           TeamJobStatus.done,
           featureSeq: seq,
         ),
