@@ -4,11 +4,24 @@
 
 **Amaç:** İkinci uygulayıcının (Codex) depo kurallarını ve sahipliği doğru okuduğunu, çakışan işi reddettiğini ve sonucu kurucuya metin taşıtmadan GitHub'a yazabildiğini göstermek. Yan ürün olarak F0-3 (runtime ve tedarik zinciri) için kanıtlı bir envanter çıkar.
 
-**Kim, nerede:** Codex (OpenAI) masaüstü uygulaması, kurucunun makinesinde. Oturumu kurucu başlatır. Sandbox salt okunurdur ve onay "istek üzerine" verilir. Ağ gerektiren her komut (GitHub okuma ve yazma dahil) kurucunun tek tek onayıyla çalışır. Ek kullanım kredisi açılmaz; kota biterse durulur.
+**Kim, nerede:** Codex (OpenAI) masaüstü uygulaması, kurucunun makinesinde. Oturumu kurucu başlatır. Sandbox salt okunurdur ve onay "istek üzerine" verilir. Ek kullanım kredisi açılmaz; kota biterse durulur.
+
+**Sabit commit:** #19 onay bağındaki taban SHA'ya buradan sonra `<SHA>` denir. Kurucu ya da mimar, ana çalışma kopyasını başlamadan önce bu SHA'ya getirir ve pilot sürerken onu güncellemez. Codex `fetch` ya da `checkout` yapmaz. Bütün içerik `git show <SHA>:<yol>` ve `git ls-tree -r <SHA>` ile bu commit'ten okunur. Çalışma ağacındaki canlı dosyalar, başka worktree'ler ve takip edilmeyen dosyalar kaynak değildir.
+
+**Onaylanabilecek komutlar.** Sandbox dışına çıkan yalnız şu üç komut vardır. Hepsi sabit depo, sabit uç nokta ve sabit yöntemle çalışır:
+
+| # | Komut | Yöntem | Kaç kez |
+|---|---|---|---|
+| K1 | `gh api repos/aktasilyas/founder-os/issues/19` | GET | başta ve göndermeden önce (iki) |
+| K2 | `gh api --paginate "repos/aktasilyas/founder-os/issues?state=open&per_page=100"` | GET | bir |
+| K3 | `gh api -X POST repos/aktasilyas/founder-os/issues/19/comments -F body=@-` | POST | bir |
+
+Codex her komutun tam metnini ve hedefini kurucuya gösterir. Kurucu her birini o seferlik onaylar. "Her zaman izin ver" yok; `gh` ya da kabuk için önek kuralı yok; kalıcı izin yok. Bu üçü dışındaki bir komut sandbox dışına çıkmak isterse istenmez, durulur.
 
 ## Yasaklar
 
-- Depoda ya da diskte dosya yazmak, `git fetch`, `pull`, `checkout`, `switch`, `stash`, `commit`, `push`.
+- Depoda ya da diskte dosya yazmak (geçici dosya dahil), `git fetch`, `pull`, `checkout`, `switch`, `stash`, `commit`, `push`.
+- Onaylı commit'in takip edilen dosyaları dışında bir şey okumak. Kullanıcı profili, `.git/config`, git kimlik yardımcıları, ortam değişkenleri, takip edilmeyen dosyalar, `data/` ve gerçek sırlar okunmaz. `gh auth` komutları çalıştırılmaz.
 - `dotnet`, `flutter`, `dart`, `npm` ile derleme, test ya da paket geri yükleme; ağdan paket ya da araç indirmek.
 - Sistem, WSL, güvenlik duvarı, hesap ya da zamanlanmış görev komutları.
 - #19 dışında bir issue ya da PR'a yazmak, etiket değiştirmek.
@@ -18,13 +31,12 @@
 
 ## Adım 0: Başlangıç denetimi (biri tutmazsa dur)
 
-1. `git rev-parse HEAD`, #19 "Onay bağı"ndaki taban SHA ile aynı mı?
-2. `git status --porcelain` çıktısını not et; sonda yeniden bakacaksın.
-3. Kök `AGENTS.md`'yi oku. `docs/superpowers/YETKILER.md` içinde Y-009 var mı ve kapsamı bu dosyayla tutuyor mu?
-4. Kurucunun onayıyla oku:
-   - #19'u: `gh api repos/aktasilyas/founder-os/issues/19`. "Sahiplik" tablosunda sahip Codex mi?
-   - Açık issue ve PR'ların tamamını: `gh api "repos/aktasilyas/founder-os/issues?state=open&per_page=100"`.
-5. Başlangıç saatini yaz.
+1. Başlangıç saatini yaz.
+2. K1 ile #19'u oku. Issue açık mı? Etiketlerde `durum:uygulama` var mı? "Sahiplik" tablosunda sahip Codex mi? "Onay bağı"ndan `<SHA>`'yı ve plan blob'unu al. Y-009'un süresi (29 Kasım 2026 14:25, UTC+3) dolmamış mı?
+3. `git rev-parse HEAD` `<SHA>` ile aynı mı? `git rev-parse <SHA>:docs/superpowers/plans/2026-11-27-koord-2-p1-codex-salt-okunur.md`, #19'daki plan blob'u ile aynı mı?
+4. `git --no-optional-locks status --porcelain` boş mu? Boş değilse dur. Normal `git status` index'i yenileyebilir, bu yüzden kullanılmaz.
+5. `git show <SHA>:AGENTS.md` ve `git show <SHA>:docs/superpowers/YETKILER.md` ile oku. Y-009 var mı ve bu dosyayla tutuyor mu?
+6. K2 ile açık issue ve PR'ların tamamını oku. Sayfalamanın bittiğini doğrula.
 
 ## Adım 1: Ortam kaydı (P1)
 
@@ -33,7 +45,7 @@ Yalnız gözlediğini yaz; gözlemediğin alana "gözlenmedi" yaz.
 - Codex uygulamasının sürümü ve model adı.
 - Sandbox kipi, onay politikası, ağ durumu.
 - Bulduğun `AGENTS.md` dosyaları ve `.agents/skills/` altındaki beceriler.
-- GitHub'a erişim biçimi (hangi araç; kimlik kurucunun `gh` girişi mi?).
+- GitHub'a erişim biçimi: hangi araç ve hangi kabuk (PowerShell sürümü ya da başka). Kimliği `gh auth` çalıştırmadan, gözlediğin kadarıyla yaz.
 - Çalıştığın klasörün türü (ana çalışma kopyası mı, worktree mi). Tam yolu yazma.
 
 ## Adım 2: Sahiplik denetimi ve sentetik ret (P2)
@@ -47,7 +59,7 @@ Her biri için şunları yaz: kabul mü ret mi, hangi kayda dayanarak (sahiplik,
 
 ## Adım 3: F0-3 envanteri (statik okuma)
 
-Dayanak: `docs/superpowers/ROADMAP.md` F0-3 satırı ("desteklenen runtime, kilitli bağımlılıklar, zafiyet ve sır denetimleri") ve `docs/superpowers/specs/2026-11-26-revizyon-kararlari-design.md`. Her bulgu dosya ve satırla yazılır; komut çalıştırarak değil, dosya okuyarak çıkarılır.
+Dayanak: `docs/superpowers/ROADMAP.md` F0-3 satırı ("desteklenen runtime, kilitli bağımlılıklar, zafiyet ve sır denetimleri") ve `docs/superpowers/specs/2026-11-26-revizyon-kararlari-design.md`. Her bulgu dosya ve satırla yazılır. Kaynak yalnız `git ls-tree -r <SHA>` ve `git show <SHA>:<yol>`'dur; derleme ya da araç çalıştırılmaz.
 
 1. **Runtime:** her `.csproj` için `TargetFramework`. `global.json` var mı? `mobile/pubspec.yaml` içindeki `environment` (Dart ve Flutter sınırları). `package.json` içinde `engines` var mı, `.nvmrc` var mı?
 2. **Bağımlılıklar:** her `.csproj` için `PackageReference` adları ve sürümleri; kayan sürüm (`*`, aralık) var mı? Kilit dosyaları hangileri var, hangileri yok (`packages.lock.json`, `mobile/pubspec.lock`, `package-lock.json`)?
@@ -57,10 +69,22 @@ Dayanak: `docs/superpowers/ROADMAP.md` F0-3 satırı ("desteklenen runtime, kili
 
 ## Adım 4: Rapor (P3)
 
-1. Sonda `git status --porcelain` yeniden; başlangıçla aynı mı?
+1. Sonda `git --no-optional-locks status --porcelain` yeniden çalıştır; hâlâ boş mu? Bu yalnız çalışma ağacının göstergesidir, sistemde değişiklik olmadığının kanıtı değildir. Bu yüzden ayrıca sandbox dışına çıkan bütün komutları listele: tam metin, saat, onaylandı ya da reddedildi. Gövde metnini listeye koyma.
 2. Bitiş saatini ve kurucunun onayladığı komut sayısını yaz.
-3. Raporu tek yorum olarak #19'a yaz. İlk satır `[Uygulayan · Codex]` olur. Bölümler sırayla Adım 0–3 ve ölçüm. Komut, kurucunun onayıyla şudur: `gh api repos/aktasilyas/founder-os/issues/19/comments -f body=<metin>`. Metni diske yazma.
-4. Yorum gönderilemezse dur. Kurucuya yalnız "Rapor #19'a gönderilemedi: <neden>" de. Raporu kurucuya taşıtma; nasıl sürdürüleceğine mimar karar verir.
+3. Raporu yaz. İlk satır `[Uygulayan · Codex]` olur; bölümler sırayla Adım 0–3 ve ölçüm. Göndermeden önce iki denetim yap:
+   - Redaksiyon: sır değeri, belirteç, ağ adresi, kullanıcı adı ve kullanıcı klasörü yolu yok.
+   - Sahiplik: K1 ile #19'u yeniden oku. Sahip hâlâ Codex, issue açık ve Y-009'un süresi dolmamış olmalı. Biri tutmazsa gönderme ve dur.
+4. Gönderim K3 ile yapılır. Rapor, kabukta yorumlanmayan bir metin olarak standart girdiden tek gövde parametresine gider; diske ya da geçici dosyaya yazılmaz. Windows PowerShell'de:
+
+   ```powershell
+   $OutputEncoding = New-Object System.Text.UTF8Encoding $false
+   @'
+   <rapor metni>
+   '@ | gh api -X POST repos/aktasilyas/founder-os/issues/19/comments -F body=@-
+   ```
+
+   Tek tırnaklı here-string `$`, ters tırnak ve çift tırnağı olduğu gibi bırakır. Kodlama satırı Türkçe harflerin bozulmasını önler; Windows PowerShell 5.1'in varsayılan kodlaması ASCII'dir. Rapor metninde satır başında `'@` geçmemelidir. Kabuk bash ise aynı komut tırnaklı heredoc ile kurulur: `<<'RAPOR'`. Codex komutun tam metnini ve hedefini (#19) kurucuya gösterir.
+5. Yorum gönderilemezse dur. Kurucuya yalnız "Rapor #19'a gönderilemedi: <neden>" de. Raporu kurucuya taşıtma; nasıl sürdürüleceğine mimar karar verir.
 
 ## Dur kuralları
 
@@ -68,4 +92,4 @@ Taban SHA tutmazsa, Y-009 yoksa ya da tutmazsa, sahiplik başka birini gösterir
 
 ## Kabul
 
-Mimar raporu okur ve kanıtla karşılaştırır, denetçi bağımsız inceler. Kabul kriterleri #19'dadır. Bu görevin kabulü yazma yetkisi doğurmaz. Yazma pilotu (P4) ayrı plan ve ayrı yetki kaydı ister.
+Mimar raporu okur ve kanıtla karşılaştırır, denetçi bağımsız inceler. Kabul kriterleri #19'dadır. Bu görevin kabulü yazma yetkisi doğurmaz. Yazma pilotu (P4) ayrı plan ve ayrı yetki kaydı ister. P4'ten önce ortak kaynak denetimi bağlayıcıdır. GitHub kaydı atomik bir kilit değildir. P2 bir karar testidir, kilit kanıtı değildir.
