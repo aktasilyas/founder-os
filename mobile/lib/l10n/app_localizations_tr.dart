@@ -1176,6 +1176,41 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String teamStageCaptionPre(int n, String stage) {
+    return '$n/3 · $stage';
+  }
+
+  @override
+  String teamStageSemanticsPre(int n, String stage) {
+    return 'Aşama $n/3: $stage';
+  }
+
+  @override
+  String teamRoadmapCaption(int n, int total, String title) {
+    return 'İş $n/$total · $title';
+  }
+
+  @override
+  String teamRoadmapCaptionNoTitle(int n, int total) {
+    return 'İş $n/$total';
+  }
+
+  @override
+  String teamRoadmapCaptionMerged(int total) {
+    return 'İş $total/$total · Birleşti';
+  }
+
+  @override
+  String teamRoadmapSemantics(int n, int total, String title, String step) {
+    return 'İş $n/$total: $title, adım $step';
+  }
+
+  @override
+  String teamRoadmapSemanticsNoStep(int n, int total, String title) {
+    return 'İş $n/$total: $title';
+  }
+
+  @override
   String teamStageSemantics(int n, String stage) {
     return 'Aşama $n/6: $stage';
   }

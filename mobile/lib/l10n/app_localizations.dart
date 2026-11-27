@@ -2056,6 +2056,48 @@ abstract class AppLocalizations {
   /// **'{n}/6 · {stage}'**
   String teamStageCaption(int n, String stage);
 
+  /// Plan onayından önceki üç parçalı çubuğun yazısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'{n}/3 · {stage}'**
+  String teamStageCaptionPre(int n, String stage);
+
+  /// Üç parçalı çubuk ekran okuyucu etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aşama {n}/3: {stage}'**
+  String teamStageSemanticsPre(int n, String stage);
+
+  /// Yol haritası çubuğunun yazısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'İş {n}/{total} · {title}'**
+  String teamRoadmapCaption(int n, int total, String title);
+
+  /// Yol haritası çubuğunun yazısı; işin adı bilinmiyorsa.
+  ///
+  /// In tr, this message translates to:
+  /// **'İş {n}/{total}'**
+  String teamRoadmapCaptionNoTitle(int n, int total);
+
+  /// Bütün işler birleşince çubuğun yazısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'İş {total}/{total} · Birleşti'**
+  String teamRoadmapCaptionMerged(int total);
+
+  /// Yol haritası çubuğu ekran okuyucu etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'İş {n}/{total}: {title}, adım {step}'**
+  String teamRoadmapSemantics(int n, int total, String title, String step);
+
+  /// Yol haritası çubuğu ekran okuyucu etiketi; adım yoksa.
+  ///
+  /// In tr, this message translates to:
+  /// **'İş {n}/{total}: {title}'**
+  String teamRoadmapSemanticsNoStep(int n, int total, String title);
+
   /// Aşama çubuğu ekran okuyucu etiketi.
   ///
   /// In tr, this message translates to:

@@ -6,8 +6,8 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 **Sürüyor.** Kapılar tuttu; görevler alt ajanlarla, her görevden sonra bağımsız inceleme ile uygulanıyor.
 
 ## Kaldığı yer
-- Son biten görev: Görev 2 (geçit).
-- Sıradaki görev: Görev 3 (ilerleme çubuğu).
+- Son biten görev: Görev 3 (ilerleme çubuğu).
+- Sıradaki görev: Görev 5 (D13 yol haritası ekranı; sıra 5 → 4).
 - Yarım iş: yok.
 
 ## Görevler
@@ -15,8 +15,8 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 | Görev | Durum | Commit | Test |
 |---|---|---|---|
 | 1 Alan modeli ve çözümleme | bitti | `9c16d74` | 892 test yeşil (15 yeni: `team_k5_decoding_test.dart`) |
-| 2 Geçit | bitti | | 899 test yeşil (7 yeni: `http_team_gateway_test.dart` yol haritası uçları) |
-| 3 İlerleme çubuğu | sırada | | |
+| 2 Geçit | bitti | `6193ecf` | 899 test yeşil (7 yeni: `http_team_gateway_test.dart` yol haritası uçları) |
+| 3 İlerleme çubuğu | bitti | | 914 test yeşil (yeni: 8 alan, 7 bileşen testi) |
 | 5 D13 yol haritası ekranı | sırada | | |
 | 4 D12 proje ekranı, yapım | sırada | | |
 | 6 Teslim | sırada | | |
@@ -40,8 +40,13 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 
 - Görev 2: mevcut hiçbir test ya da golden değişmedi; `FakeTeamGateway` yeni metotları kaydeder (`dropCalls`, `dropFailure`, `addRequestCalls`, `reviseCalls`).
 
+- Görev 3: `test/presentation/team/projects_screen_test.dart` (aşama çubuğu ve alt satır): kapsam ve araştırma projeleri artık üç parçalı; beklenen parça sayısı 12 → 6, alt yazılar `2/6 · Kapsam` → `2/3 · Kapsam`, `1/6 · Araştırma` → `1/3 · Araştırma`.
+- Görev 3 goldenlar (`mobile/test/goldens/`): `D1.png` (karta alt yazı eklendi), `D1-320dp.png`, `D1-takildi.png`, `D2.png` (kapsam kartı 3 parça), `D3-durduruldu.png`, `D4.png`, `D4-ozetsiz.png`, `D8.png`, `D8-sinir.png`, `D-parcalar.png`. Değişiklik yalnız çubuk parça sayısı ve alt yazı.
+
 ## Sorunlar
 - Yok.
+
+- Görev 3: `StageProgress` yeni alanlarla genişledi (`total`, `kind`, `item`, `itemTitle`, `step`, `allMerged`); eski kurucu aynı kaldı. Yol haritasız `merged` proje (aşaması ne olursa olsun) eski altı parçalı çubuğu korur. Adım noktaları 6 dp çaplıdır (`AppStageBar.height`; tema dosyası kapalı). D1 kartı eski projelerde de alt yazı gösterir.
 
 ## Ertelenen bulgular
 - D1 (Bugün) karar kartı ve durum satırı `plan` kapısını kapsam kapısı gibi adlandırıyor (`pending_decision_card.dart`, `office_status_row.dart`; `isMergeGate` yalnız birleştirmeyi ayırıyor). `today/**` bu pakette kapalı; S4'e.

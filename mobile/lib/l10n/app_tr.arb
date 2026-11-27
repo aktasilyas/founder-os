@@ -1603,6 +1603,99 @@
       }
     }
   },
+  "teamStageCaptionPre": "{n}/3 · {stage}",
+  "@teamStageCaptionPre": {
+    "description": "Plan onayından önceki üç parçalı çubuğun yazısı.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "teamStageSemanticsPre": "Aşama {n}/3: {stage}",
+  "@teamStageSemanticsPre": {
+    "description": "Üç parçalı çubuk ekran okuyucu etiketi.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "teamRoadmapCaption": "İş {n}/{total} · {title}",
+  "@teamRoadmapCaption": {
+    "description": "Yol haritası çubuğunun yazısı.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "teamRoadmapCaptionNoTitle": "İş {n}/{total}",
+  "@teamRoadmapCaptionNoTitle": {
+    "description": "Yol haritası çubuğunun yazısı; işin adı bilinmiyorsa.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "teamRoadmapCaptionMerged": "İş {total}/{total} · Birleşti",
+  "@teamRoadmapCaptionMerged": {
+    "description": "Bütün işler birleşince çubuğun yazısı.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "teamRoadmapSemantics": "İş {n}/{total}: {title}, adım {step}",
+  "@teamRoadmapSemantics": {
+    "description": "Yol haritası çubuğu ekran okuyucu etiketi.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      },
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "teamRoadmapSemanticsNoStep": "İş {n}/{total}: {title}",
+  "@teamRoadmapSemanticsNoStep": {
+    "description": "Yol haritası çubuğu ekran okuyucu etiketi; adım yoksa.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "teamStageSemantics": "Aşama {n}/6: {stage}",
   "@teamStageSemantics": {
     "description": "Aşama çubuğu ekran okuyucu etiketi.",

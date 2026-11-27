@@ -405,7 +405,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
         ),
       ],
       const SizedBox(height: AppSpacing.inner),
-      StageSegments(progress: stageProgress(project)),
+      StageSegments(progress: stageProgress(project), showSteps: true),
       for (final section in sections) ...[
         const SizedBox(height: AppSpacing.group),
         section,

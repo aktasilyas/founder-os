@@ -56,10 +56,7 @@ class ActiveProjectCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.inner),
-                StageSegments(
-                  progress: stageProgress(project),
-                  showCaption: false,
-                ),
+                StageSegments(progress: stageProgress(project)),
               ],
             ),
           ),
