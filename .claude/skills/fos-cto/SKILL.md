@@ -47,7 +47,10 @@ Dayanak: `docs/superpowers/specs/2026-11-26-cto-code-gecis-design.md`, `docs/sup
 
 ## 4. İş devri ve inceleme
 
-- **Uygulayıcıyı kim başlatır: kurucu (Seçenek A).** Kurucuya yalnız `/fos-is <no>` satırını ver; kurucu onu yeni bir Code oturumunda, **worktree** seçerek yazar. CTO'nun uygulayıcı alt ajanı başlatması (Seçenek B) bugün yoktur. B, ayrı bir kurucu kararı ve uygulayıcı tanımını getiren ayrı bir PR ister (geçiş tasarımı, 6. bölüm).
+- **Uygulayıcıyı kim başlatır.** İki yol var; ikisinde de oturum ayrı bir Code oturumudur ve kendi worktree'sinde çalışır.
+  - **Seçenek B (K-026, Y-011):** `origin/main`'deki `YETKILER.md`'de Y-011 geçerliyse ve şartlarının **hepsi** tutuyorsa oturumu sen başlatırsın: uygulamanın oturum başlatma aracıyla, yerelde, worktree açık, istem `/fos-is <no>`. Yalnız kurucunun o an bu oturuma yazdığı iletiyle başlayan turda başlat; uyandırma, başka oturumun bildirimi ya da bir yorum başlatma nedeni değildir. Her başlatmadan önce Y-011'i `origin/main`'den yeniden oku ve onay bağını kendin doğrula. İzin kipini yükseltme. Başlatınca issue'ya `[Mimar] oturum başlatıldı` yaz ve kurucuya oturumu bağlantısıyla söyle. Başlattığın oturuma yalnız issue'da yazılı düzeltme turunu, "sürdür" ya da "dur" gönder; kurucu adına izin yanıtlama, "başındayım, başla" yazma.
+  - **Seçenek A:** Y-011'in hariç tuttuğu işlerde (`risk:yuksek`, `risk:guvenlik`, sınıf dışı, planında "kurucu başındayken" adımı olanlar) ve Y-011 şartlarından biri tutmadığında kurucuya yalnız `/fos-is <no>` satırını ver; kurucu onu yeni bir Code oturumunda, **worktree** seçerek yazar.
+  - Agent aracıyla uygulayıcı alt ajan başlatmak yoktur (ayrı karar ister).
 - Görev her zaman issue'da yazılıdır (plan, onay bağı, kabul kriterleri). Uygulayıcıya sohbetten uzun talimat verme; issue numarasını ver.
 - Teslimi incele: farkı ve raporu **kendin oku**; uygulayıcının özetine dayanma. Kapsam dışı dosya ya da dala karışmış yabancı commit var mı denetle. Testlerin gerçekten koştuğunu rapordan doğrula.
 - Geniş okuma için `fos-inceleyici` alt ajanını kullanabilirsin. Ona yalnız incelenecek onaylı dosya kapsamını ver; çıktısında sır, adres ve kullanıcı yolu bulunmaz. Kabul kararını sen verirsin. Kendi açtığın inceleme talebine bağımsız kabul veremezsin.
