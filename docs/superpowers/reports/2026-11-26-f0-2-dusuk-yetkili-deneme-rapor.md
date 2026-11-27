@@ -12,7 +12,12 @@ Plan: `docs/superpowers/plans/2026-11-26-f0-2-dusuk-yetkili-deneme.md` (r2). Iss
 - Son denetim (27 Kasım, `bridge/`, kapanış commit'inden önce): `dotnet format --verify-no-changes` temiz, `dotnet build -warnaserror` 0 uyarı 0 hata, `dotnet test` **822/822** (1 dk 54 sn). Dalın kendi farkında (`origin/main...HEAD`, 9 dosya) gizli değer taraması temiz: SID, kullanıcı klasörü yolu, hesap adı, tailnet ve WSL ağ geçidi adresi, belirteç kalıpları; yalnız genel `100.64.0.0/10` aralığı ve belge örneği `100.64.0.1`.
 - Kod: ürün kodu yalnız Görev 2'de değişti (`GitCliClient.cs` ve testleri). Deneme kodu: `F0Probe` `health` ve `jobrun` kipleri. Sistem paketi: `Invoke-Yerel` ve CR düzeltmesi (ACCEPT `e5838e8`).
 
-## Kaldığı yer (27 Kasım 2026, ikinci uygulayıcı oturumu)
+## Kaldığı yer (27 Kasım 2026, ikinci oturumun devri)
+- Plan bitti (`939ba49`). Mimarın incelemesi (issue #7, yorum 7219492069): kod ve betikler ACCEPT; belgeler için düzeltme turu **R1** istendi (yalnız `bridge/spike/F0-2.md` ve bu rapor).
+- Kurucu bu oturumda "R1 turunu uygula" dedi; oturumda otomatik özetleme olduğu için tur **başlamadı** (çalışma protokolü). Yarım iş yok, yerel `wip:` yok, çalışma ağacı temiz. Son testler 822/822.
+- Yeni oturumun ilk işi: `/fos-is 7` ile birlikte kurucu turu açıkça isterse R1'i yorum 7219492069'daki sırayla, madde madde ve ayrı commit'lerle uygulamak; bitince uç SHA'yı issue #7'ye yazmak.
+
+## Kaldığı yer (27 Kasım 2026, ikinci uygulayıcı oturumu; tarihçe)
 - Biten: Görev 5 Step 1 (`54425ac`, defter düzeltmesiyle). Görev 4 başladı (kurucu "başındayım, başla"): Step 1 öncesi kaydı; Step 2'de S5a yapıldı, **S5b betik hatasıyla ön denetimde durdu** (değişiklik yok). Düzeltme commit'i `fix(bridge): f0-2 spike native stderr under stop`; SHA issue #7'de.
 - Yeniden ACCEPT (`3e8fd6d`) geldi; S5b ikinci koşuda dağıtım içindeki işi bitirdi ama sondaki `\r` satırında 127 ile düştü: kayıtta S5b `niyet`, dağıtımın durumu doğru (doğrulandı). İkinci düzeltme ve Z6 tek farkta: commit `fix(bridge): f0-2 spike trailing cr and z6`.
 - Mimar: karar (a), ACCEPT `e5838e8` (yorum 7216351325; Z6 kapandı). Step 2 denemeleri bitti (commit `docs(bridge): f0-2 spike wsl step 2`): `/mnt/c` bağlı değil, `cmd.exe` yok, root olunamıyor, `wsl.conf` yazılamıyor. Interop binfmt kaydı etkin ama sahte PE vsock zaman aşımıyla düşüyor; `/mnt/wsl` herkese yazılabilir ve paylaşımlı.
