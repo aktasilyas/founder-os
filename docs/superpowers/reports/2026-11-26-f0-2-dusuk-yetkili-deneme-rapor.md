@@ -3,7 +3,7 @@
 Plan: `docs/superpowers/plans/2026-11-26-f0-2-dusuk-yetkili-deneme.md` (r2). Issue #7. Dal: `is/7-f0-2-deneme`. Bulgular: `bridge/spike/F0-2.md`.
 
 ## Durum
-**Takıldı** — Görev 1–4 bitti; Görev 5 Step 1–2 yapıldı. Step 3 (yeniden başlatma) öncesinde: `fos-ajan`'ın toplu oturum açma hakkı (`SeBatchLogonRight`) yok, S6'nın görevi elle başlatıldığında da çalışmadı. Hakkı vermek defterde yok; mimarın kararı bekleniyor (issue #7 CHALLENGE). Sistemde: S1, S2, S3, S4c, S5a, S5b (dağıtım içi), S6, S7, S8, S9.
+Sürüyor — Görev 1–5 bitti (Görev 5 Step 3 "ölçülemedi", mimar kararı (c), yorum 7218787297). Sırada Görev 6. Sistemde: S1, S2, S3, S5a, S5b (dağıtım içi), S8, S9.
 
 ## Kaldığı yer (27 Kasım 2026, ikinci uygulayıcı oturumu)
 - Biten: Görev 5 Step 1 (`54425ac`, defter düzeltmesiyle). Görev 4 başladı (kurucu "başındayım, başla"): Step 1 öncesi kaydı; Step 2'de S5a yapıldı, **S5b betik hatasıyla ön denetimde durdu** (değişiklik yok). Düzeltme commit'i `fix(bridge): f0-2 spike native stderr under stop`; SHA issue #7'de.
@@ -11,7 +11,8 @@ Plan: `docs/superpowers/plans/2026-11-26-f0-2-dusuk-yetkili-deneme.md` (r2). Iss
 - Mimar: karar (a), ACCEPT `e5838e8` (yorum 7216351325; Z6 kapandı). Step 2 denemeleri bitti (commit `docs(bridge): f0-2 spike wsl step 2`): `/mnt/c` bağlı değil, `cmd.exe` yok, root olunamıyor, `wsl.conf` yazılamıyor. Interop binfmt kaydı etkin ama sahte PE vsock zaman aşımıyla düşüyor; `/mnt/wsl` herkese yazılabilir ve paylaşımlı.
 - **Görev 4 bitti** (commit `docs(bridge): f0-2 spike wsl`; SHA issue #7'de). Step 3: `claude -p` 3,7 sn; `pub get` soğuk 13,3, ılık 0,7, `analyze` 9,8, `test` 17,9 sn (96/96). Step 4: job öldürme çalışıyor; B7 (oturumdan kopan süreç). Step 5: B8 (tailnet üzerinden SMB/RPC), S4d altında kapandı; dış TCP, IPv6, dış DNS ve ICMP kapalı; sistem çözümleyicisi açık. Tünelli (b)–(d) ve `addr` eşlemesi denenmedi (mimar kararı (B)).
 - Görev 5 Step 2: `F0Probe` `arac\`'a yeniden yayımlandı; kurucu S4c (port 5092), S6 ve S7'yi kurdu. `health` tailnet adresinde 200/404 verdi ve kendiliğinden kapandı. S6 uyarısı: toplu oturum açma hakkı yok; `schtasks /run` sonrası görev hiç çalışmadı (`0x41303`).
-- **Takıldığı yer:** Görev 5 Step 3 (yeniden başlatma) öncesi. Yarım iş yok; arkada süreç yok; görev `Ready`, çalışmıyor. Mimarın kararı bekleniyor.
+- CHALLENGE (yorum 7218763424) → mimar (c): Step 3 ölçülemedi; B9 F0-2b'ye. Step 4: kurucu S6, S4c ve S7'yi geri aldı (S7 kurucunun kararıyla önceki değer, kapalı). **Görev 5 bitti** (commit `docs(bridge): f0-2 spike unattended start`).
+- Sıradaki: Görev 6 (karşılaştırma tablosu; defterin son durumu: S1, S2, S3, S5a/S5b, S8, S9 için kurucunun kararları; `geri-al` iki geçiş, S5b ikinci geçişte kapanır).
 - Gerçek `AppData\Local\FounderOS` kanaryası: kurucu uygulama dışından denetledi, sayı 0 (silinmiş; `F0-2.md` Görev 4 Step 1).
 - Sistemde duranlar: S1, S2, S3, S5a, S5b (dağıtım içi, kayıtta `niyet`), S8, S9. `FOS-F02` durmuş; kural yok.
 - Plandan sapma: Görev 4 Step 3'te dağıtıma kurucu root ile `unzip` ve `zip` kurdu (Flutter gerektiriyor; plan dağıtım içi paket kurulumunu yazmıyordu; değişiklik S5a'nın geri almasıyla gider). Step 4 için F0Probe'a `jobrun` kipi eklendi (planın "job kipinin bir türü").
@@ -132,7 +133,7 @@ Açık:
 
 (7 ve 8 yanıtlandı, yorum 7216351325: karar (a), ACCEPT `e5838e8`. Z7 (`$OutputEncoding`/BOM ve `set -e`) F0-2b'ye taşındı.)
 9. (Yanıtlandı, yorum 7217509161: tünel (B).)
-10. **Görev 5: `fos-ajan`'ın toplu oturum açma hakkı.** Seçenekler: (a) deftere yeni satır: kayıttaki SID'e `SeBatchLogonRight` (paket bölümü, ön denetim, kayıt, `LsaRemoveAccountRights` ile geri alma; yeni kod ve inceleme); (b) Step 3, yeniden başlatma ve oturum açmadan Tailscale erişimiyle yapılır; görevin başlamadığı ve hakkın eksik olduğu bulgu olarak yazılır; (c) Step 3 ve 4 "ölçülemedi" yazılır, S6 ve S4c geri alınır. Karar sizin.
+10. (Yanıtlandı, yorum 7218787297: (c).) **Görev 5: `fos-ajan`'ın toplu oturum açma hakkı.** Seçenekler: (a) deftere yeni satır: kayıttaki SID'e `SeBatchLogonRight` (paket bölümü, ön denetim, kayıt, `LsaRemoveAccountRights` ile geri alma; yeni kod ve inceleme); (b) Step 3, yeniden başlatma ve oturum açmadan Tailscale erişimiyle yapılır; görevin başlamadığı ve hakkın eksik olduğu bulgu olarak yazılır; (c) Step 3 ve 4 "ölçülemedi" yazılır, S6 ve S4c geri alınır. Karar sizin.
 
 Tarihçe:
 4. **`.ssh\id_ed25519` kalıtım almıyor (Görev 3 dur kuralı, harfiyen).** ACL: SYSTEM ve Administrators FullControl, kurucu Modify; hepsi açık, kalıtım kesik. Klasördeki kanaryanın girdileri (SYSTEM, Administrators, kurucu FullControl, kalıtımla) bunun üst kümesi; `fos-ajan`'ı ya da üyesi olduğu bir grubu kapsayan girdi yok. Kanarya `ret` aldı. Kural "kalıtım almadığı durumda da geçerlidir" dediği için durdum. Öneri: erişim girdilerinin kanaryanınkinin alt kümesi olması eşdeğerlik kanıtı sayılsın ve Step 3 sürsün; ya da satır `belirsiz` kalsın ve Görev 3 burada bitsin. Karar sizin.
