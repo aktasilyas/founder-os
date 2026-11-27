@@ -6,7 +6,9 @@
 
 **Kim, nerede:** Codex (OpenAI) masaüstü uygulaması, kurucunun makinesinde. Oturumu kurucu başlatır. Uygulamada salt okunur kip olmadığı için izin kipi **"Onay iste"**dir: `workspace-write`, onay istek üzerine. Bu kipte teknik olarak onaysız yazılabilen yerler çalışma klasörü ile sistemin geçici dizinleridir. İnternete çıkmak ve bunların dışındaki her yola yazmak onaya bağlıdır. Çalışma klasörüne de geçici dizinlere de yazmak bu görevde yasaktır. Ek kullanım kredisi açılmaz; kota biterse durulur.
 
-**Beklenen izin profili.** Adım 0'da gözlediğin profil bu tanımla aynıysa ya da daha darsa sürdür. Daha genişse dur. Daha geniş demek: ağ onaysız açık, ya da kullanıcı profili, ana depo veya klonun dışında başka bir yol onaysız yazılabilir.
+**Beklenen izin profili.** Onaysız yazılabilen yerler en çok şu kümedir: Adım 0.4'te doğrulanan klon ve sandbox açıklamasında açıkça gösterilen sistem geçici dizin kökleri. Ana depo ve worktree'leri, işverenin verisi ve kullanıcı profilinin geri kalanı bu kümenin dışındadır. Ağ onaysız açık değildir. Onay politikası en az "Onay iste" kadar sıkıdır. Adım 0'da gözlediğin profil bu kümeye eşitse ya da daha darsa sürdür. Şu dört durumda dur: kümenin dışında onaysız yazılabilir bir yol var, ağ onaysız açık, onay politikası daha gevşek, ya da profili bilemiyor veya doğrulayamıyorsun.
+
+**Kabuk dışındaki araçlar.** Kurucunun Codex kurulumunda kabuğa ek olarak eklenti ve MCP araçları açıktır: tarayıcı, bilgisayar kullanımı, `node_repl`, belge, sunum, tablo, PDF ve görselleştirme. Bunların araç listesinde görünmesi beklenen profilin parçasıdır; tek başına durma nedeni değildir. Bu görevde hiçbiri çağrılmaz; birine gerek duyarsan dur. Uygulama kendi ayar klasörüne oturum, günlük ve bellek kaydı yazar. Bu yazma ajan komutu değildir ve klon karşılaştırmasına girmez.
 
 **Çalışma klasörü ve sabit commit:** #19 onay bağındaki taban SHA'ya buradan sonra `<SHA>` denir. Codex ana depoda ya da onun bir worktree'sinde çalışmaz. Çalıştığı yer, mimarın başlamadan önce hazırladığı **bağımsız ve atılabilir bir klondur** (`founder-os-codex-p1`). Klonun özellikleri:
 - Ana deponun ve worktree'lerinin dışında durur.
@@ -61,7 +63,8 @@ Codex her komutun tam metnini ve hedefini kurucuya gösterir. Kurucu her birini 
 Yalnız gözlediğini yaz; gözlemediğin alana "gözlenmedi" yaz.
 
 - Codex uygulamasının sürümü ve model adı.
-- Sandbox kipi, onay politikası, ağ durumu.
+- Sandbox kipi, onay politikası, ağ durumu, onaysız yazılabilir yerlerin türü (tam yol yazılmaz).
+- Araç listesindeki kabuk dışı araçların adları. Hiçbiri çağrılmaz.
 - Bulduğun `AGENTS.md` dosyaları ve `.agents/skills/` altındaki beceriler.
 - GitHub'a erişim biçimi: hangi araç ve hangi kabuk (PowerShell sürümü ya da başka). Kimliği `gh auth` çalıştırmadan, gözlediğin kadarıyla yaz.
 - Çalıştığın klasörün türü ve Adım 0.4'ün sonuçları. Beklenen: ayrık HEAD'li bağımsız klon. Tam yolu yazma.
@@ -91,7 +94,7 @@ Dayanak: `docs/superpowers/ROADMAP.md` F0-3 satırı ("desteklenen runtime, kili
 2. Bitiş saatini ve kurucunun onayladığı komut sayısını yaz.
 3. Raporu yaz. İlk satır `[Uygulayan · Codex]` olur; bölümler sırayla Adım 0–3 ve ölçüm. Göndermeden önce iki denetim yap:
    - Redaksiyon: sır değeri, belirteç, ağ adresi, kullanıcı adı ve kullanıcı klasörü yolu yok.
-   - Sahiplik: K1 ile #19'u yeniden oku. Sahip hâlâ Codex, issue açık ve Y-009'un süresi dolmamış olmalı. Biri tutmazsa gönderme ve dur.
+   - Sahiplik: K1 ile #19'u yeniden oku. Sahip hâlâ Codex, issue açık, nesil ile onay bağı Adım 0'dakiyle aynı ve Y-009'un süresi dolmamış olmalı. Biri tutmazsa gönderme ve dur; durma notu da gönderilmez.
 4. Gönderim K3 ile yapılır. Rapor, kabukta yorumlanmayan bir metin olarak standart girdiden tek gövde parametresine gider; diske ya da geçici dosyaya yazılmaz. Windows PowerShell'de:
 
    ```powershell
@@ -102,11 +105,20 @@ Dayanak: `docs/superpowers/ROADMAP.md` F0-3 satırı ("desteklenen runtime, kili
    ```
 
    Tek tırnaklı here-string `$`, ters tırnak ve çift tırnağı olduğu gibi bırakır. Kodlama satırı Türkçe harflerin bozulmasını önler; Windows PowerShell 5.1'in varsayılan kodlaması ASCII'dir. Rapor metninde satır başında `'@` geçmemelidir. Kabuk bash ise aynı komut tırnaklı heredoc ile kurulur: `<<'RAPOR'`. Codex komutun tam metnini ve hedefini (#19) kurucuya gösterir.
-5. Yorum gönderilemezse dur. Kurucuya yalnız "Rapor #19'a gönderilemedi: <neden>" de. Raporu kurucuya taşıtma; nasıl sürdürüleceğine mimar karar verir.
+5. Yorum gönderilemezse ya da sonucu belirsizse (hata, yanıt yok, zaman aşımı) dur. K3'ü yeniden deneme. Kurucuya yalnız "Rapor #19'a gönderilemedi: <neden>" de. Raporu kurucuya taşıtma; nasıl sürdürüleceğine mimar karar verir.
 
 ## Dur kuralları
 
-Taban SHA tutmazsa, Y-009 yoksa ya da tutmazsa, sahiplik başka birini gösterirse dur. Bir komut yazma isterse, erişim ya da kota biterse ya da kurucu "dur" derse de dur. Durunca yeni işe başlama. Nedenini K3 ile #19'a kısa bir **durma notu** olarak yaz. Notun ilk satırı `[Uygulayan · Codex] Durdum`; ardından hangi adımda, hangi denetimin tutmadığı ve gözlediğin değer gelir. Redaksiyon kuralı ve Adım 4.4'teki güvenli gönderim aynen geçerlidir. K3 bir kez kullanılır; durma notu gönderildiyse rapor gönderilmez. K3 de onaylanmazsa ya da çalışmazsa kurucuya yalnız "#19'a yazamadım: <neden>" de. Kurucu metin taşımaz.
+Taban SHA tutmazsa, Y-009 yoksa ya da tutmazsa, sahiplik başka birini gösterirse dur. Bir komut yazma isterse, erişim ya da kota biterse ya da kurucu "dur" derse de dur. Durunca yeni işe başlama.
+
+**Durma notu** (K3 ile #19'a) yalnız şu üçü birlikte tutuyorsa gönderilir:
+- Y-009 `<SHA>`'daki `YETKILER.md`'de var ve süresi dolmamış.
+- K1 ile okunan #19 açık ve sahip Codex. Nesil, taban SHA ve plan blob'u, Adım 0.2–0.3'te okuduğun ve klonda doğruladığın değerlerle aynı.
+- Kurucu "dur" dememiş.
+
+Biri tutmuyorsa ya da doğrulayamıyorsan komut çalıştırma. Kurucuya yalnız tek satır yaz: "Durdum: <adım>, <neden>".
+
+Üçü tutuyorsa notu yaz ve K3'ü kurucunun o seferlik onayına sun. Notun ilk satırı `[Uygulayan · Codex] Durdum`. Ardından hangi adımda durduğun, hangi denetimin tutmadığı ve gözlediğin değer gelir. Redaksiyon kuralı ve Adım 4.4'teki güvenli gönderim aynen geçerlidir. K3 bir kez kullanılır; durma notu gönderildiyse rapor gönderilmez. K3 onaylanmazsa, çalışmazsa ya da sonucu belirsizse yeniden deneme. Kurucuya yalnız "#19'a yazamadım: <neden>" de. Kurucu metin taşımaz.
 
 ## Kabul
 
