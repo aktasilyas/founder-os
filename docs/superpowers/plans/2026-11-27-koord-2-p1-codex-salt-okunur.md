@@ -4,9 +4,9 @@
 
 **Amaç:** İkinci uygulayıcının (Codex) depo kurallarını ve sahipliği doğru okuduğunu, çakışan işi reddettiğini ve sonucu kurucuya metin taşıtmadan GitHub'a yazabildiğini göstermek. Yan ürün olarak F0-3 (runtime ve tedarik zinciri) için kanıtlı bir envanter çıkar.
 
-**Kim, nerede:** Codex (OpenAI) masaüstü uygulaması, kurucunun makinesinde. Oturumu kurucu başlatır. Sandbox salt okunurdur ve onay "istek üzerine" verilir. Ek kullanım kredisi açılmaz; kota biterse durulur.
+**Kim, nerede:** Codex (OpenAI) masaüstü uygulaması, kurucunun makinesinde. Oturumu kurucu başlatır. Uygulamada salt okunur kip olmadığı için izin kipi **"Onay iste"**dir: `workspace-write`, onay istek üzerine. Klasör dışına yazmak ve internete çıkmak onaya bağlıdır; klasörün içine yazmak teknik olarak engelli değildir, ama bu görevde yasaktır. Ek kullanım kredisi açılmaz; kota biterse durulur.
 
-**Sabit commit:** #19 onay bağındaki taban SHA'ya buradan sonra `<SHA>` denir. Kurucu ya da mimar, ana çalışma kopyasını başlamadan önce bu SHA'ya getirir ve pilot sürerken onu güncellemez. Codex `fetch` ya da `checkout` yapmaz. Bütün içerik `git show <SHA>:<yol>` ve `git ls-tree -r <SHA>` ile bu commit'ten okunur. Çalışma ağacındaki canlı dosyalar, başka worktree'ler ve takip edilmeyen dosyalar kaynak değildir.
+**Çalışma klasörü ve sabit commit:** #19 onay bağındaki taban SHA'ya buradan sonra `<SHA>` denir. Codex ana çalışma kopyasında değil, mimarın başlamadan önce hazırladığı ayrı bir worktree'de çalışır: `.claude/worktrees/codex-p1`, `<SHA>`'da, ayrık HEAD. Böylece olası bir yazma ana kopyaya ulaşmaz. Worktree'nin git dizini çalışma klasörünün dışındadır, yani o da onaya bağlıdır. Mimar worktree'yi pilot sürerken güncellemez. Codex `fetch` ya da `checkout` yapmaz. Bütün içerik `git show <SHA>:<yol>` ve `git ls-tree -r <SHA>` ile bu commit'ten okunur. Çalışma ağacındaki canlı dosyalar, başka worktree'ler ve takip edilmeyen dosyalar kaynak değildir.
 
 **Onaylanabilecek komutlar.** Sandbox dışına çıkan yalnız şu üç komut vardır. Hepsi sabit depo, sabit uç nokta ve sabit yöntemle çalışır:
 
@@ -46,7 +46,7 @@ Yalnız gözlediğini yaz; gözlemediğin alana "gözlenmedi" yaz.
 - Sandbox kipi, onay politikası, ağ durumu.
 - Bulduğun `AGENTS.md` dosyaları ve `.agents/skills/` altındaki beceriler.
 - GitHub'a erişim biçimi: hangi araç ve hangi kabuk (PowerShell sürümü ya da başka). Kimliği `gh auth` çalıştırmadan, gözlediğin kadarıyla yaz.
-- Çalıştığın klasörün türü (ana çalışma kopyası mı, worktree mi). Tam yolu yazma.
+- Çalıştığın klasörün türü. Beklenen: ayrık HEAD'li bir worktree. Ana çalışma kopyasındaysan ya da klasör bir git çalışma kopyası değilse dur. Tam yolu yazma.
 
 ## Adım 2: Sahiplik denetimi ve sentetik ret (P2)
 
