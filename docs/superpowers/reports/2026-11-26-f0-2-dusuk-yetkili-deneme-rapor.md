@@ -3,7 +3,14 @@
 Plan: `docs/superpowers/plans/2026-11-26-f0-2-dusuk-yetkili-deneme.md` (r2). Issue #7. Dal: `is/7-f0-2-deneme`. Bulgular: `bridge/spike/F0-2.md`.
 
 ## Durum
-Sürüyor — Görev 1–5 bitti (Görev 5 Step 3 "ölçülemedi", mimar kararı (c), yorum 7218787297). Sırada Görev 6. Sistemde: S1, S2, S3, S5a, S5b (dağıtım içi), S8, S9.
+**Bitti — İlyas'ın kabulünü bekliyor.** Görev 1–6 bitti. Görev 5 Step 3 "ölçülemedi" (mimar kararı (c), yorum 7218787297); Görev 4 Step 5'in tünelli denemeleri ve `addr` eşlemesi denenmedi (mimar kararı (B), yorum 7217509161). Defterdeki bütün nesneler geri alındı; kurucunun kararıyla üç klasör (`deneme-f02`, `C:\FOS-F02`, `fos-ajan` profili) silindi. Sistemde deneme nesnesi ve arkada süreç yok. PR #15 taslak kalır.
+
+## Sonuç özeti (Görev 6)
+- Karşılaştırma tablosu: `bridge/spike/F0-2.md` Görev 6 Step 1 (A ayrı Windows kullanıcısı ve B WSL2 gözlenen değerlerle; C ve D `[V]`).
+- Değişiklik defteri: her satır "geri alındı" (S4e "yapılmadı", gerekçeli); denetim komutları ve çıktıları Görev 6 Step 2'de.
+- F0-2b girdileri (mimarın taşıdıkları ve bu oturumun yenileri): B1–B6 (Görev 3), **B7** oturumdan kopan Linux süreci job dışında, **B8** WSL'den tailnet adresi üzerinden ana makine hizmetleri (S4d ile kapandı; P1), **B9** düşük yetkili hesabın oturum açılmadan çalışması için oturum açma hakkı (P1), Z7 (`$OutputEncoding`/BOM ve `set -e`), **Z8** (`geri-al -Dene` önizlemesi sonuç satırlarını iş yapılmış gibi basıyor; bloklamaz). DNS (sistem çözümleyicisi) A ve B'de açık.
+- Son denetim (27 Kasım, `bridge/`, kapanış commit'inden önce): `dotnet format --verify-no-changes` temiz, `dotnet build -warnaserror` 0 uyarı 0 hata, `dotnet test` **822/822** (1 dk 54 sn). Dalın kendi farkında (`origin/main...HEAD`, 9 dosya) gizli değer taraması temiz: SID, kullanıcı klasörü yolu, hesap adı, tailnet ve WSL ağ geçidi adresi, belirteç kalıpları; yalnız genel `100.64.0.0/10` aralığı ve belge örneği `100.64.0.1`.
+- Kod: ürün kodu yalnız Görev 2'de değişti (`GitCliClient.cs` ve testleri). Deneme kodu: `F0Probe` `health` ve `jobrun` kipleri. Sistem paketi: `Invoke-Yerel` ve CR düzeltmesi (ACCEPT `e5838e8`).
 
 ## Kaldığı yer (27 Kasım 2026, ikinci uygulayıcı oturumu)
 - Biten: Görev 5 Step 1 (`54425ac`, defter düzeltmesiyle). Görev 4 başladı (kurucu "başındayım, başla"): Step 1 öncesi kaydı; Step 2'de S5a yapıldı, **S5b betik hatasıyla ön denetimde durdu** (değişiklik yok). Düzeltme commit'i `fix(bridge): f0-2 spike native stderr under stop`; SHA issue #7'de.
@@ -12,9 +19,9 @@ Sürüyor — Görev 1–5 bitti (Görev 5 Step 3 "ölçülemedi", mimar kararı
 - **Görev 4 bitti** (commit `docs(bridge): f0-2 spike wsl`; SHA issue #7'de). Step 3: `claude -p` 3,7 sn; `pub get` soğuk 13,3, ılık 0,7, `analyze` 9,8, `test` 17,9 sn (96/96). Step 4: job öldürme çalışıyor; B7 (oturumdan kopan süreç). Step 5: B8 (tailnet üzerinden SMB/RPC), S4d altında kapandı; dış TCP, IPv6, dış DNS ve ICMP kapalı; sistem çözümleyicisi açık. Tünelli (b)–(d) ve `addr` eşlemesi denenmedi (mimar kararı (B)).
 - Görev 5 Step 2: `F0Probe` `arac\`'a yeniden yayımlandı; kurucu S4c (port 5092), S6 ve S7'yi kurdu. `health` tailnet adresinde 200/404 verdi ve kendiliğinden kapandı. S6 uyarısı: toplu oturum açma hakkı yok; `schtasks /run` sonrası görev hiç çalışmadı (`0x41303`).
 - CHALLENGE (yorum 7218763424) → mimar (c): Step 3 ölçülemedi; B9 F0-2b'ye. Step 4: kurucu S6, S4c ve S7'yi geri aldı (S7 kurucunun kararıyla önceki değer, kapalı). **Görev 5 bitti** (commit `docs(bridge): f0-2 spike unattended start`).
-- Sıradaki: Görev 6 (karşılaştırma tablosu; defterin son durumu: S1, S2, S3, S5a/S5b, S8, S9 için kurucunun kararları; `geri-al` iki geçiş, S5b ikinci geçişte kapanır).
+- **Görev 6 bitti** (commit `docs(bridge): f0-2 spike results`; SHA issue #7'deki "plan tamam" yorumunda). Step 1 karşılaştırma tablosu; Step 2 kurucu S5a, S5b (yönetici olmayan), sonra tam geçiş (yönetici) ile geri aldı; S5b tek geçişte kapandı (S5a'dan sonra ayrı çalıştırıldığı için); üç klasör kurucunun kararıyla silindi.
 - Gerçek `AppData\Local\FounderOS` kanaryası: kurucu uygulama dışından denetledi, sayı 0 (silinmiş; `F0-2.md` Görev 4 Step 1).
-- Sistemde duranlar: S1, S2, S3, S5a, S5b (dağıtım içi, kayıtta `niyet`), S8, S9. `FOS-F02` durmuş; kural yok.
+- Sistemde duranlar: yok.
 - Plandan sapma: Görev 4 Step 3'te dağıtıma kurucu root ile `unzip` ve `zip` kurdu (Flutter gerektiriyor; plan dağıtım içi paket kurulumunu yazmıyordu; değişiklik S5a'nın geri almasıyla gider). Step 4 için F0Probe'a `jobrun` kipi eklendi (planın "job kipinin bir türü").
 
 ## Kaldığı yer (26 Kasım, ilk oturumun devri; tarihçe)
@@ -107,16 +114,19 @@ Mimarın yorumu 7193678411 (`d20535d` incelendi): tünel ACCEPT; sistem paketi i
 - Çözülen: `proxy` ilk sürümünde ad çözülen her istekte bağlantı yanıtsız kapanıyordu (yukarıda).
 - Açık: yok.
 
-- Çözülen (mimarın ACCEPT'i bekleniyor): S5b ön denetimi `wsl.exe : id: 'ajan': no such user` + `NativeCommandError` (`f02-sistem.ps1` satır 490) ile sonlandı. Neden: Windows PowerShell 5.1'de `Stop` altında `2>$null` ile yönlendirilen stderr sonlandırıcı hata olur. Aynı türden iki satır daha: S6'daki `tailscale ip -4` ve `geri-al`'daki `schtasks /end`. Üçü `Invoke-Yerel` ile sarıldı; deneme betiğiyle hata yeniden üretildi ve düzeltme gösterildi (`F0-2.md` Görev 4 Step 2). Görev 1'deki ayrıştırıcı denetimi bunu yakalayamazdı; yalnız çalışma anında görülür.
+- Çözülen (ACCEPT `3e8fd6d`; sondaki CR için ikinci düzeltme `e5838e8`): S5b ön denetimi `wsl.exe : id: 'ajan': no such user` + `NativeCommandError` (`f02-sistem.ps1` satır 490) ile sonlandı. Neden: Windows PowerShell 5.1'de `Stop` altında `2>$null` ile yönlendirilen stderr sonlandırıcı hata olur. Aynı türden iki satır daha: S6'daki `tailscale ip -4` ve `geri-al`'daki `schtasks /end`. Üçü `Invoke-Yerel` ile sarıldı; deneme betiğiyle hata yeniden üretildi ve düzeltme gösterildi (`F0-2.md` Görev 4 Step 2). Görev 1'deki ayrıştırıcı denetimi bunu yakalayamazdı; yalnız çalışma anında görülür.
+
 
 ## Ertelenen bulgular
+- B7, B8, B9 (mimar #16'ya taşıdı); Z7 (mimar #16'ya taşıdı); Z8 (`geri-al -Dene` iletileri; bu raporda, F0-2b'ye).
+- WSL'de `/mnt/wsl` herkese yazılabilir ve dağıtımlarca paylaşılır `[V]`; `WSLInterop` binfmt kaydı interop kapalıyken de etkin (sahte PE vsock zaman aşımıyla düşüyor). S5b imajın `systemd=true` satırını sildi.
 - `fsmonitor` yerleşik daemon'u (`core.fsmonitor=true`) arkada süreç bırakıyor; Görev 2'nin `core.fsmonitor=false`'u bunu da kapatıyor. Proje depolarında daha önce başlamış bir daemon varsa durdurulması F0-2b'ye not.
 - Telemetri ana makinesi (`http-intake.logs.us5.datadoghq.com`) izin listesinde olmadan da koşu çalışıyor; izin listesine alınıp alınmayacağı F0-2b'nin kararı.
 
 ## İlyas'tan beklenen
-- Görev 4 ve 5 için oturum ve "başındayım, başla" (Görev 3 bitti).
-- (Yapıldı, 27 Kasım) Gerçek `AppData\Local\FounderOS` kanaryası denetimi: 0.
-- Görev 4'ün indirmeleri için onay: Microsoft'un `Ubuntu-24.04` dağıtımı, Linux `claude` (resmi yükleyici), Linux Flutter SDK (~1 GB, flutter.dev).
+- PR #15'in kabulü (mimarın incelemesi ve denetçinin bağımsız ACCEPT'inden sonra; birleştirme kurucunun).
+- İsteğe bağlı: `fos-ajan` ve `FOS-F02` içinde açılan iki `claude` girişinin Claude hesabı tarafında kapatılması.
+- (Yapıldı, 27 Kasım) Görev 4–6 oturumu, indirme onayları, kanarya denetimi (0), geri almalar ve silme kararları.
 
 ## Mimara sorular
 Yanıtlananlar (yorum 7193678411):
