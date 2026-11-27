@@ -39,7 +39,7 @@ Tek kullanıcılı, yerel çalışan bir odak aracı: her fikir aynı kapıdan g
 - Arayüz Türkçedir; bütün metinler `src/ui/messages.tr.ts` içindedir.
 - Her durum değişikliği ile olay kaydı aynı transaction'dadır; `events` güncellenemez ve silinemez.
 - Veritabanı dosyası `data/` altındadır ve repoya girmez.
-- Her görev `npm run typecheck && npm test` yeşilken commit ile biter.
+- Web uygulamasında (`src/`, donduruldu) her görev `npm run typecheck && npm test` yeşilken commit ile biter. Köprü (`bridge/`) ve mobil (`mobile/`) işlerinde görev denetimleri planın Global Constraints satırındadır; belge işinde npm denetimi yoktur.
 - Ajan yalnızca öneri ve kanıt yazar; karar vermez, adım kapatmaz, kural aşmaz (K7).
 
 ## Arayüz işleri
