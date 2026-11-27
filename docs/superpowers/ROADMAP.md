@@ -1,6 +1,6 @@
 # Founder OS — Stratejik ilerleme haritası
 
-> Kurucu görünümü · Son güncelleme: 26 Kasım 2026, 23:50 (UTC+3) · Dayanak main: `843cd67` · Bakım: mimar (CTO)
+> Kurucu görünümü · Son güncelleme: 27 Kasım 2026, 18:55 (UTC+3) · Dayanak main: `26f6f16` · Bakım: mimar (CTO)
 >
 > Hedef: güvenli, düşük maliyetli, sürdürülebilir gelir üreten yarı otonom AI Venture Studio. Kurucu operasyonu değil önemli kararları yönetir.
 
@@ -41,7 +41,9 @@ Faz sırası onaylı [revizyon kararları §7](specs/2026-11-26-revizyon-kararla
 | Vizyon ve ekip koordinasyon protokolü | ✅ | [PR #1](https://github.com/aktasilyas/founder-os/pull/1), [PR #3](https://github.com/aktasilyas/founder-os/pull/3) birleştirildi; otomatik yerel iş devri henüz doğrulanmadı |
 | K5 mevcut köprü | 🔵 | Görev 1–8 bitti ([rapor](reports/2026-11-26-k5-sirket-sureci-kopru-rapor.md), `4024ebe`); kurucunun telefon kabulü ve A44 kararı bekliyor |
 | F0-1 r3 | ✅ | [PR #4](https://github.com/aktasilyas/founder-os/pull/4) `main`'e squash ile birleşti (`9c1ec11`, 26 Kasım 2026). Altı görev, gerçek koşu, düzeltme turu R1, telefondan ret regresyonu; 818/818 test. Mimar ACCEPT, [denetçi ACCEPT](https://github.com/aktasilyas/founder-os/pull/4#issuecomment-7190733060) (SHA `344dfba`). N1 bu dilimle kapanmadı |
-| F0-2 deneme | 🟡 | Uygulamada ([PR #15](https://github.com/aktasilyas/founder-os/pull/15), taslak, `2bd3d7a`). Görev 1–3 bitti: ayrı hesabın ölçülen kurucu yollarına doğrudan erişimi, deneme için eklenen Deny (S8) altında reddedildi; köprü üzerinden dolaylı erişim (B4) ve varsayılan klasör izinleri (B2) açık, yani kurucu varlıkları henüz korunmuş sayılmaz. Claude ve Flutter o hesapta çalıştı; 822/822. Görev 4 (WSL) ve 5 (yeniden başlatma) 27 Kasım'da, kurucu başında. Bulgular [F0-2b, issue #16](https://github.com/aktasilyas/founder-os/issues/16)'ya taşındı (P0: B4, B2) |
+| F0-2 deneme | ✅ | [PR #15](https://github.com/aktasilyas/founder-os/pull/15) `main`'e merge commit ile birleşti (`26f6f16`, 27 Kasım 2026). Görev 1–6: ayrı hesap, kurucu yollarına doğrudan erişim reddi (S8 altında), WSL dağıtımı, git sertleştirmesi (fsmonitor, maintenance, textconv), bütün nesnelerin geri alınması; 822/822. Mimar ACCEPT, [denetçi ACCEPT](https://github.com/aktasilyas/founder-os/pull/15#issuecomment-7222418657) (`209ec49`), kurucu kabulü. Bu bir deneme teslimidir, kalıcı izolasyon kabulü değildir: B4 ve B2 açık, yeniden başlatma ve tünel ölçülmedi |
+| F0-2b | ⚪ | Ortam seçimi ve uygulama ([issue #16](https://github.com/aktasilyas/founder-os/issues/16)). P0: B4 (köprü üzerinden dolaylı erişim), B2 (varsayılan klasör izinleri). Plan kurucunun ortam kararından sonra |
+| Codex ikinci uygulayıcı (KOORD-2) | 🟡 | P1 salt okunur görev kabul edildi ([#19](https://github.com/aktasilyas/founder-os/issues/19), altıncı koşuda; rapor kurucu taşımadan GitHub'a geldi; mimar ve denetçi ACCEPT). Sıradaki P4: ilk yazma görevi; ayrı plan, ayrı yetki ve önce izin envanteri ister ([#18](https://github.com/aktasilyas/founder-os/issues/18)) |
 | Gözetimsiz çalışma | ⛔ | F0-1…F0-6 bütün P0 testleri geçmeden açılmaz |
 
 ## F0 — Güvenlik alt haritası
@@ -73,7 +75,7 @@ flowchart TD
 | Dilim | Durum | Çıkış kanıtı (özet) |
 |---|---|---|
 | F0-1 | ✅ | Ortam izolasyonu, fail-closed süreç, otomatik silmenin kaldırılması, korumalı yol kontrolü, gerçek koşu ve telefon regresyonu |
-| F0-2 | 🟡 | Ayrı düşük yetkili yürütme, kurucu varlıklarına erişim reddi, ağ sınırı, yeniden başlatma. Deneme Görev 1–3 bitti; F0-2b (ortam seçimi ve uygulama) ayrı karar |
+| F0-2 | 🟡 | Ayrı düşük yetkili yürütme, kurucu varlıklarına erişim reddi, ağ sınırı, yeniden başlatma. Deneme bitti ve kabul edildi (PR #15, `26f6f16`); F0-2b (ortam seçimi ve uygulama, #16) açık |
 | F0-3 | ⚪ | Desteklenen runtime, kilitli bağımlılıklar, zafiyet ve sır denetimleri |
 | F0-4 | ⚪ | Cihaz bazlı kimlik, iptal, işlem imzası, replay reddi, kurtarma |
 | F0-5 | ⚪ | Atlanamaz kalite kapıları, sentetik ihlal testleri |
