@@ -3,7 +3,7 @@
 Plan: `docs/superpowers/plans/2026-11-26-f0-2-dusuk-yetkili-deneme.md` (r2). Issue #7. Dal: `is/7-f0-2-deneme`. Bulgular: `bridge/spike/F0-2.md`.
 
 ## Durum
-**Bitti — İlyas'ın kabulünü bekliyor.** Görev 1–6 bitti. Görev 5 Step 3 "ölçülemedi" (mimar kararı (c), yorum 7218787297); Görev 4 Step 5'in tünelli denemeleri ve `addr` eşlemesi denenmedi (mimar kararı (B), yorum 7217509161). Defterdeki bütün nesneler geri alındı; kurucunun kararıyla üç klasör (`deneme-f02`, `C:\FOS-F02`, `fos-ajan` profili) silindi. Sistemde deneme nesnesi ve arkada süreç yok. PR #15 taslak kalır.
+**Bitti — İlyas'ın kabulünü bekliyor.** Görev 1–6 bitti. Görev 5 Step 3 "ölçülemedi" (mimar kararı (c), yorum 7218787297); Görev 4 Step 5'in tünelli denemeleri denenmedi (mimar kararı (B), yorum 7217509161). `addr` eşlemesi de denenmedi, ama başka bir nedenle: defterde olmayan bir gelen kural gerekirdi (`F0-2.md` Görev 4 Step 5). Defterdeki bütün nesneler geri alındı; kurucunun kararıyla üç klasör (`deneme-f02`, `C:\FOS-F02`, `fos-ajan` profili) silindi. Sistemde deneme nesnesi ve arkada süreç yok. Tek istisna: iki `claude` girişi (`fos-ajan` ve `FOS-F02`) Claude hesabı tarafında açık; kapatmak kurucuya kalıyor. PR #15 taslak kalır.
 
 ## Sonuç özeti (Görev 6)
 - Karşılaştırma tablosu: `bridge/spike/F0-2.md` Görev 6 Step 1 (A ayrı Windows kullanıcısı ve B WSL2 gözlenen değerlerle; C ve D `[V]`).
@@ -21,12 +21,12 @@ Plan: `docs/superpowers/plans/2026-11-26-f0-2-dusuk-yetkili-deneme.md` (r2). Iss
 - Biten: Görev 5 Step 1 (`54425ac`, defter düzeltmesiyle). Görev 4 başladı (kurucu "başındayım, başla"): Step 1 öncesi kaydı; Step 2'de S5a yapıldı, **S5b betik hatasıyla ön denetimde durdu** (değişiklik yok). Düzeltme commit'i `fix(bridge): f0-2 spike native stderr under stop`; SHA issue #7'de.
 - Yeniden ACCEPT (`3e8fd6d`) geldi; S5b ikinci koşuda dağıtım içindeki işi bitirdi ama sondaki `\r` satırında 127 ile düştü: kayıtta S5b `niyet`, dağıtımın durumu doğru (doğrulandı). İkinci düzeltme ve Z6 tek farkta: commit `fix(bridge): f0-2 spike trailing cr and z6`.
 - Mimar: karar (a), ACCEPT `e5838e8` (yorum 7216351325; Z6 kapandı). Step 2 denemeleri bitti (commit `docs(bridge): f0-2 spike wsl step 2`): `/mnt/c` bağlı değil, `cmd.exe` yok, root olunamıyor, `wsl.conf` yazılamıyor. Interop binfmt kaydı etkin ama sahte PE vsock zaman aşımıyla düşüyor; `/mnt/wsl` herkese yazılabilir ve paylaşımlı.
-- **Görev 4 bitti** (commit `docs(bridge): f0-2 spike wsl`; SHA issue #7'de). Step 3: `claude -p` 3,7 sn; `pub get` soğuk 13,3, ılık 0,7, `analyze` 9,8, `test` 17,9 sn (96/96). Step 4: job öldürme çalışıyor; B7 (oturumdan kopan süreç). Step 5: B8 (tailnet üzerinden SMB/RPC), S4d altında kapandı; dış TCP, IPv6, dış DNS ve ICMP kapalı; sistem çözümleyicisi açık. Tünelli (b)–(d) ve `addr` eşlemesi denenmedi (mimar kararı (B)).
+- **Görev 4 bitti** (commit `docs(bridge): f0-2 spike wsl`; SHA issue #7'de). Step 3: `claude -p` 3,7 sn; `pub get` soğuk 13,3, ılık 0,7, `analyze` 9,8, `test` 17,9 sn (96/96). Step 4: job öldürme çalışıyor; B7 (oturumdan kopan süreç). Step 5: B8 (tailnet üzerinden SMB/RPC), S4d altında kapandı; dış TCP, IPv6, dış DNS ve ICMP kapalı; sistem çözümleyicisi açık. Tünelli (b)–(d) denenmedi (mimar kararı (B)). `addr` eşlemesi defterde olmayan bir gelen kural gerektirdiği için denenmedi.
 - Görev 5 Step 2: `F0Probe` `arac\`'a yeniden yayımlandı; kurucu S4c (port 5092), S6 ve S7'yi kurdu. `health` tailnet adresinde 200/404 verdi ve kendiliğinden kapandı. S6 uyarısı: toplu oturum açma hakkı yok; `schtasks /run` sonrası görev hiç çalışmadı (`0x41303`).
 - CHALLENGE (yorum 7218763424) → mimar (c): Step 3 ölçülemedi; B9 F0-2b'ye. Step 4: kurucu S6, S4c ve S7'yi geri aldı (S7 kurucunun kararıyla önceki değer, kapalı). **Görev 5 bitti** (commit `docs(bridge): f0-2 spike unattended start`).
 - **Görev 6 bitti** (commit `docs(bridge): f0-2 spike results`; SHA issue #7'deki "plan tamam" yorumunda). Step 1 karşılaştırma tablosu; Step 2 kurucu S5a, S5b (yönetici olmayan), sonra tam geçiş (yönetici) ile geri aldı; S5b tek geçişte kapandı (S5a'dan sonra ayrı çalıştırıldığı için); üç klasör kurucunun kararıyla silindi.
 - Gerçek `AppData\Local\FounderOS` kanaryası: kurucu uygulama dışından denetledi, sayı 0 (silinmiş; `F0-2.md` Görev 4 Step 1).
-- Sistemde duranlar: yok.
+- Sistemde duranlar: yok. İstisna: iki `claude` girişi Claude hesabı tarafında açık; kapatmak kurucuya kalıyor.
 - Plandan sapma: Görev 4 Step 3'te dağıtıma kurucu root ile `unzip` ve `zip` kurdu (Flutter gerektiriyor; plan dağıtım içi paket kurulumunu yazmıyordu; değişiklik S5a'nın geri almasıyla gider). Step 4 için F0Probe'a `jobrun` kipi eklendi (planın "job kipinin bir türü").
 
 ## Kaldığı yer (26 Kasım, ilk oturumun devri; tarihçe)
@@ -105,12 +105,20 @@ Mimarın yorumu 7193678411 (`d20535d` incelendi): tünel ACCEPT; sistem paketi i
 
 ### Görev 5 Step 1 (27 Kasım)
 - `F0Probe health` yazıldı (`F0Probe/Program.cs`; ayrıntı ve deneme tablosu `F0-2.md` Görev 5 Step 1). Step 1 kurucu işareti taşımıyor ve sistem değişikliği yapmıyor; bu yüzden "başındayım" beklenmeden yazıldı. Gerçek tailnet adresinde dinleme denenmedi (güvenlik duvarı istemi defterde olmayan kural doğurur); o, S4c ve S6 ile Step 3'te kurucu başındayken olur.
-- Biçim temiz, derleme 0 uyarı. Ürün kodu değişmedi (Görev 2'den beri `dotnet test` 822/822, `456f7df`). Betikler değişmedi; ACCEPT (`dd5723f`) geçerli.
+- Biçim temiz, derleme 0 uyarı. Ürün kodu değişmedi (Görev 2'den beri `dotnet test` 822/822, `456f7df`). Betikler bu adımda değişmedi; o an geçerli ACCEPT `dd5723f` idi. Görev 4 Step 2'deki iki betik düzeltmesinden sonra geçerli ACCEPT `e5838e8`'dir (yorum 7216351325).
 
 ## Plandan sapmalar
 1. **`gc.auto=0` Görev 2'ye girmeyecek.** Plan "yalnız Görev 1 Step 3'te etkisi gösterilenler eklenir; gösterilmeyen eklenmez ve rapora yazılır" diyor. Ayrı denemede `-c gc.auto=0` arka plan paketlemesini durdurmadı (gevşek 1500 → 0, 2 pack), `-c maintenance.auto=false` durdurdu (gevşek 1503, pack 0). Bu yüzden Görev 2 Step 1 test b'nin beklediği çıktı `false`, `0`, `false` değil, yalnız `core.fsmonitor` ve `maintenance.auto` için `false`, `false` olacak.
 2. **S3 iki bölüme ayrıldı (`S3a`, `S3b`).** Kayıt dosyası S3'ün klasöründe (`arac\f02-kayit.json`) duruyor; S1'in niyet satırının yazılabilmesi için klasörün S1'den önce var olması gerekiyor, ama `fos-ajan`'ın haklarını vermek için hesabın var olması gerekiyor. `S3a` klasörü yalnız kurucu, `SYSTEM` ve `Administrators` haklarıyla `fos-ajan`'dan önce kurar; `S3b` hesaptan sonra `calisma\` ve `arac\` haklarını verir. Defter satırı (S3) aynı; yalnız iki adımda yapılıyor.
 3. **`gitdirs\` klasörü S3a'da oluşturuluyor.** Görev 3 Step 6'nın gitdir yeri (`deneme-f02\gitdirs\`) S3'ün klasörü içinde; `fos-ajan`'a hak verilmez.
+4. **Dağıtıma `unzip` ve `zip` kuruldu (Görev 4 Step 3).** Flutter, motor dosyalarını açmak için bunlara gerek duyuyor; Ubuntu imajında yoklar. Plan dağıtım içi paket kurulumunu yazmıyordu. Kurulumu kurucu, onayıyla ve root olarak yaptı (`ajan`'ın `sudo`'su yok). Değişiklik dağıtımın içindeydi; S5a'nın geri alınmasıyla gitti.
+5. **Görev 4 Step 5'te tünelli denemeler (b)–(d) yapılmadı; S4e kurulmadı** (mimar kararı (B), yorum 7217509161). F0Probe `proxy` yalnız `127.0.0.1` üzerinde dinler (Global Constraints). NAT kipinde WSL, Windows'un loopback'ine ulaşamaz. S4e yalnız bu tünel içindi.
+6. **Görev 5 Step 3 ölçülemedi** (mimar kararı (c), yorum 7218787297). `fos-ajan`'da `SeBatchLogonRight` yok; S6'nın görevi hiç başlamadı (`0x41303`). Yeniden başlatma yapılmadı. S6, S4c ve S7 Step 4'te geri alındı. Bulgu B9 F0-2b'ye gitti.
+7. **Sistem paketi Görev 4'te iki kez değişti.** Plan, betiklerin Görev 1 Step 5'te yazılıp Görev 3'ten önce incelenmesini öngörüyordu. Çalışma anında iki hata çıktı, ikisi de düzeltildi:
+   - Windows PowerShell 5.1'de `Stop` altında yerel komutun stderr'i sonlandırıcı hataya dönüşüyordu. Düzeltme `Invoke-Yerel` (ACCEPT `3e8fd6d`).
+   - Dağıtıma borudan verilen metnin sonuna PowerShell `\r\n` ekliyordu; ayrı bir `\r` satırı 127 ile düşüyordu. Düzeltme: metin `# son` yorumuyla biter. Aynı farkta Z6 da yapıldı (ACCEPT `e5838e8`).
+
+   Her değişiklikten sonra betikler yalnız mimarın yeniden ACCEPT'iyle çalıştırıldı. Ayrıntı `F0-2.md` Görev 4 Step 2'de.
 
 ## Sorunlar
 - Çözülen (dur kuralı): `.ssh\id_ed25519` ACL kalıtımı. Mimar "sürdür" dedi (yorum 7194657190); denetçi `F0-2/DUR-1` ACCEPT, yalnız doğrudan dosya erişiminin ACL çözümlemesi için (yorum 7201331786).
@@ -123,6 +131,7 @@ Mimarın yorumu 7193678411 (`d20535d` incelendi): tünel ACCEPT; sistem paketi i
 
 
 ## Ertelenen bulgular
+- B1–B6 (Görev 3) issue #16'da. P0 olanlar: B2 (`ProjectsRoot` ve `C:\FounderOS` ACL'si, `Authenticated Users: Modify`) ve B4 (dizin bağlantısıyla vekil okuma ve silme). B1, B3, B5 ve B6 P1.
 - B7, B8, B9 (mimar #16'ya taşıdı); Z7 (mimar #16'ya taşıdı); Z8 (`geri-al -Dene` iletileri; bu raporda, F0-2b'ye).
 - WSL'de `/mnt/wsl` herkese yazılabilir ve dağıtımlarca paylaşılır `[V]`; `WSLInterop` binfmt kaydı interop kapalıyken de etkin (sahte PE vsock zaman aşımıyla düşüyor). S5b imajın `systemd=true` satırını sildi.
 - `fsmonitor` yerleşik daemon'u (`core.fsmonitor=true`) arkada süreç bırakıyor; Görev 2'nin `core.fsmonitor=false`'u bunu da kapatıyor. Proje depolarında daha önce başlamış bir daemon varsa durdurulması F0-2b'ye not.
@@ -141,7 +150,7 @@ Yanıtlananlar (yorum 7193678411):
 
 Yanıtlananlar (yorum 7194657190 ve 7196700171): 4 "sürdür" (ACL çözümlemesi, denetçi DUR-1 ACCEPT); 5 F0-2b girdisi, `ACIK-KONULAR.md`'ye mimar taşıyor.
 
-Açık:
+Sonraki turlarda sorulanlar (hepsi yanıtlandı; açık soru yok):
 6. (Yanıtlandı, yorum 7216208385: ACCEPT `3e8fd6d`.)
 7. **S5b `niyet` girdisi.** Dağıtım içi değişiklikler tam ve doğru, ama betik son adımda düştüğü için kayıt `niyet` diyor. Öneri (a): girdi `niyet` kalır, gerçek durum `F0-2.md`'de doğrulanmış olarak yazılı; geri alma bu türü zaten S5a'nın `--unregister`'ıyla kapatıyor; Step 2 sürer. (b): S5b'ye kanıtla tamamlama yolu eklenir (yeni kod, yeni inceleme). (c): S5a ve S5b geri alınıp yeniden kurulur (indirme yeniden, `--unregister` yolu). Karar sizin.
 8. İkinci düzeltme ve Z6 farkı için yeniden ACCEPT.
