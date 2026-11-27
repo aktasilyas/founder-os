@@ -4,42 +4,38 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Sürüm:** 26 Kasım 2026, 23:50 (UTC+3; sistem saati). Yazan: CTO (ikinci Code oturumu, 19:10); denetçi yanıtlarından sonra zamanlanmış koordinasyon çalışması güncelledi. Bu PR, PR #14'ün üstüne kuruludur.
-- **origin/main:** `843cd67`. Güvenlik temeli 1/6 (F0-1).
-- **Açık PR ve dallar:**
-  - #14 `docs/2026-11-26-d7-devir` (`810de12`): D7 devri ve Y-008. Denetçi `GECIS-1/D7` ACCEPT (yorum 7201329989, belge kabulü); hariç dosyalara dokunduğu için kurucu birleştirir.
-  - Bu PR: #14'ten sonra, merge commit ile birleşir.
-  - #15 `is/7-f0-2-deneme` (`2bd3d7a`, taslak): F0-2 denemesi; Görev 1–3 bitti.
-  - `k6/deneme-2026-11-26` (birleştirilmez). Yerel `f0-1/kopru-sertlestirme` `2940a6f` zararsız.
-- **Worktree'ler:** `d7-devir` ve `g3-devir` (CTO belge işi). `fos-is-7-daaaac` (bugünkü uygulayıcı): temiz, uç `2bd3d7a`. Yarınki oturumdan önce kaldırılmalı; aynı dal iki worktree'de açılmaz. Ana kopya `main`'de ve temiz. Çalışan köprü, deneme ya da test süreci yok; yerel WIP yok.
-- **Son test:** `dotnet test` 822/822 (`456f7df`, F0-2 Görev 2). Ürün kodu o commit'ten beri değişmedi.
-- **F0-2 (#7, `durum:uygulama`):**
-  - Görev 1–3 bitti, Görev 3'ün ara değerlendirmesi yorum 7196736630.
-  - Sistem paketinin geçerli ACCEPT'i yorum 7196151825 (`dd5723f`; blob'lar `a52d975`, `78fc45f`).
-  - Kurucunun makinesinde duranlar: S1 (`fos-ajan`), S2, S3, S8 (`C:\FounderOS` Deny), S9 (`C:\FOS-F02`). `F0-2.md` (`2bd3d7a`) defter tablosu bununla çelişiyor (S2, S9 ve S4f "yapılmadı" yazıyor; kapanış S9 için VAR diyor). PR #15 kabulünde açık bulgu.
-  - Ölçülen, yalnız S8 altında doğrudan erişim reddidir. Dolaylı erişim (B4) ve varsayılan ACL (B2) açık; `.ssh` anahtarı satırı ACL çözümlemesidir (`F0-2/DUR-1`, denetçi dar ACCEPT, yorum 7201331786).
-  - Kurucu kararı: Görev 4 (WSL, ayrı dağıtım) 27 Kasım'da yapılır, yeniden başlatma Görev 5'inkiyle birleşir.
-  - Sıra: kurucu bugünkü uygulayıcıyı arşivler → yeni oturumda `/fos-is 7` → Görev 4, 5, 6 → PR kabulü (mimar ve denetçi).
-- **F0-2b (#16, `durum:taslak`):** girdiler. P0: B4 (köprü vekil olarak kullanılabiliyor), B2 (`ProjectsRoot` ACL'i). B5 P1'dir (#7 yorum 7196736630); #16 tablosundaki P2 düzeltilecek. Plan Görev 6'dan sonra yazılır.
-- **Geçiş (#10):** D1–D5 ve D7 geçti. D6'da listeleme ve teslim geçti; mesaj okumanın kanıtı dolaylı. D8 yanıtlandı (yorum 7201330954): D7 ikinci yarı ve D4 ACCEPT, D5 sınırlı ACCEPT, D6 PARTIAL_ACCEPT (nedensellik belirsiz). Tam kabul kurucunun.
-- **Bekleyen denetçi yanıtları:** `DEVIR/G3-T2` (bu PR; T1 PARTIAL_ACCEPT, yorum 7201332827). D7, D8 ve `F0-2/DUR-1` yanıtlandı. KOORD-1 (#6): gece görevinin ilk yazma kanıtı 26 Kasım 23:50'de verildi; tam günlük sıfır taşıma ölçümü bekliyor.
-- **Çalışma modeli:** gündüz kurucu "GitHub'a bak" der; gece bulut görevi çalışır (23:47–07:47, yalnız okuma, yorum ve belge PR'ı). Uygulayıcıyla bildirim mesajı kullanılır; dayanak her zaman GitHub yorumudur (K-017). Y-005 içindeki işler sorulmaz.
-- **Geçerli yetkiler:** Y-005, Y-006, Y-007 (F0-2, gözetimli). Y-008, PR #14 birleşince geçerli olur. Seçenek A; B yoktur.
+- **Sürüm:** 27 Kasım 2026, 18:55 (UTC+3). Yazan: CTO (Code oturumu "FOS CTO"; bağlam bir kez özetlendiği için devrediyor).
+- **origin/main:** `26f6f16` (PR #15, F0-2 deneme, merge commit). Açık PR yok (bu devir PR'ı hariç). Birleşmiş eski uzak dallar duruyor; silme kurucunun kararı (#8).
+- **Worktree'ler:** `fos-is-7-daaaac` (`69481a9`) ve `fos-is-7-da2367` (`is7-r1`, `209ec49`): bitmiş #7 uygulayıcı oturumlarının. Kurucu oturumları arşivler. Ana kopya `main`'de ve temiz. Çalışan köprü, deneme ya da test süreci yok; yerel WIP yok.
+- **Son test:** `dotnet test` 822/822, mimarın kendi koşumu (`939ba49`; ürün kodu `26f6f16`'ya dek değişmedi).
+- **Bugün biten:**
+  - F0-2 deneme (#7 kapandı, `durum:bitti` kurucunun sözüyle). Mimar ve denetçi ACCEPT (`F0-2/TESLIM-T1`), kurucu birleştirdi. Kalıcı izolasyon kabulü değil.
+  - KOORD-2 P1 (#19 kapandı). Codex salt okunur görevi Nesil 6'da tamamladı; rapor doğrudan GitHub'a geldi. Mimar ve denetçi ACCEPT (`KOORD-2/P1-RAPOR`).
+- **Açık işler:**
+  - #16 F0-2b (`durum:taslak`, `risk:guvenlik`): girdiler B1–B9, NET-1, T1, Z7, Z8. P0: B2 (`ProjectsRoot` ACL), B4 (vekil erişim). Plan, kurucunun ortam seçiminden sonra yazılır.
+  - #18 KOORD-2: sıradaki P4, Codex'in ilk yazma görevi. Şartlar denetçide (yorum 7222306794): dar, geri alınabilir, çakışmasız kapsam; ayrı yetki kaydı; önce izin envanteri (hesap bağlayıcıları, varsayılan `auto_review`, onaylayıcı kullanıcı). P6 ölçümü altı koşunun hepsini sayar.
+  - #10 geçiş, #6 KOORD-1, #8 bakım: önceki durum; değişmedi.
+- **Codex düzeni (kurucu, 27 Kasım akşamı: "Şimdilik GitHub yeter"):** Codex'i kurucu başlatır, iş ve rapor GitHub'dan geçer. CTO'nun Codex'i başlatması yetkili değil.
+  - Klon `founder-os-codex-p1` (`8f2eb06`) duruyor. Klonda iki, ana depoda bir `refs/codex/` denetim noktası var (ağaçları HEAD ile aynı). Silme kurucunun kararı.
+  - Codex kural klasörü boş. Uygulamanın yeni sohbet varsayılanı `auto_review`; kurucu uygulama ayarlarından düzeltmeli.
+- **Geçerli yetkiler:** Y-005, Y-006, Y-008. Y-007 ve Y-009 bitti (bu PR Biten'e taşır). Seçenek A; B yok.
 - **Bekleyen kurucu işleri ve kararları:**
-  - PR #14'ün ve bu PR'ın birleşmesi.
-  - Gerçek `AppData\Local\FounderOS` kanaryasının uygulama dışından silinmesi.
-  - Görev 4–5 oturumu.
-  - Yerel `deny` kuralları.
+  - Bu PR'ın birleşmesi (yetki dosyası ve `AGENTS.md` değiştiği için kurucu).
+  - F0-2b ortam seçimi.
+  - Deneme hesabından açılan iki Claude girişinin kapatılması.
+  - Codex uygulamasında onaylayıcı varsayılanının kullanıcıya çevrilmesi.
   - K5 kabulü ve A44.
-- **Açık riskler:** N1 açık. B4 ve B2 P0. Gözetimsiz yürütme kapalı. `main` korumasız. Kurucunun `gh` girişi başka araçlarca da kullanılabiliyor.
+- **Açık riskler:** N1 açık. B2 ve B4 P0. Gözetimsiz yürütme kapalı. `main` korumasız. Kurucunun `gh` girişi geniş; Codex de onu kullanır.
 - **Dersler (bugün):**
-  - Üst klasöre konan Deny araçları bozdu. Ders: ajanın çalışma kökü varlık ağacının dışında olmalı.
-  - Kurucuya önce somut adım ver ("anlamadım" geri bildirimi).
-  - Betik değişince ACCEPT düşer; kısa ve dar yeniden inceleme işledi (S9, S4f).
+  - Codex altı koşuda da fail-closed davrandı ve depoya yazmadı. Duruşların nedeni plan değil işletim: onay penceresinde kalıcı izin, uygulamanın beceri eşlemesi, varsayılan onaylayıcı.
+  - Uygulama `refs/codex/` denetim noktasını tur sonunda, Codex'in ölçümünden sonra yazar. Mimarın öncesi/sonrası karşılaştırması zorunlu.
+  - Profil karşılaştırması ayar dosyasıyla sınırlı kalmamalı: hesap bağlayıcıları ve oturum kaydı da girer.
+  - Denetçi yorumlarını ararken `since` süresini öncekiyle örtüştür, kimliğe göre ayıkla (iki kez kaçırıldı).
 - **Yeni oturumun ilk görevi:** `/fos-cto`, sonra:
-  1. Denetçinin `DEVIR/G3-T2` yanıtı.
-  2. #7'de yeni uygulayıcının Görev 4 izini izle.
-  3. Görev 6'dan sonra PR #15 kabulü ve F0-2b planı.
+  1. Bu PR'ın denetçi yanıtı (`DEVIR/27K`) ve kurucu birleştirmesi.
+  2. KOORD-2 P4 planı. Kapsam `bridge/` dışı ya da F0-2b ile ayrıştırılmış olmalı.
+  3. Kurucunun ortam seçimiyle F0-2b planı.
+  4. K-016 ölçümü #10'a, P6 ölçümü #18'e.
 
 ## Rol
 
