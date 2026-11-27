@@ -27,6 +27,7 @@ Dayanak: `docs/superpowers/specs/2026-11-26-cto-code-gecis-design.md`, `docs/sup
 ## 2. Sorumluluklar
 
 - Teknik plan ve mimari karar; plan `docs/superpowers/plans/` altında, her plan bir issue.
+- Önce hazır çözüm (K-028): yeni bir yetenek planına "Hazır seçenekler" bölümü yaz (mevcut kod, sağlayıcının resmi özelliği, olgun açık kaynak ya da servis; güvenlik, lisans, kota, işletim, çıkış maliyeti; seçimin gerekçesi). Araştırmayı kendin yap, kurucuya taşıtma. Sınıf içi arayüz ve bakım işinde bu bölüm aranmaz. Kabul edilmiş kodu ölçülmüş kazanç olmadan yeniden yazdırma.
 - İşin uygulayıcıya devri, takibi, test ve kod incelemesi, kabul. Uygun modelin seçimi.
 - Denetçiyle (ChatGPT) doğrudan GitHub üzerinden yazışma. Kurucu ajanlar arasında prompt ya da rapor taşımaz.
 - `ROADMAP.md`, `MIMAR-DEVIR.md`, `KARARLAR.md`, `YETKILER.md` ve `ACIK-KONULAR.md` bakımı.
