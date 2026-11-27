@@ -71,7 +71,7 @@ Görev 1-6 bitti. Görev 7 (telefonda uçtan uca) İlyas'ı bekliyor: telefon ve
 ### Görev 7 (Step 1)
 - `adb devices` boş, `flutter emulators` boş: telefon da emülatör de yok. Plan gereği APK yolu yazıldı, Step 2-3 İlyas'a bırakıldı. Telefona kurulum yapılmadığı için veritabanı yedeği alınmadı.
 - `flutter build apk --release` geçti: `mobile/build/app/outputs/flutter-apk/app-release.apk` (62,5 MB).
-- Köprü duman testi (yerel, telefon olmadan): açılışta "Eşleştirme kodu: … (10 dakika geçerli)" satırı çıktı (kod rapora yazılmadı, kullanılmadı); `127.0.0.1:5080` ve `100.114.146.105:5080` dinlendi; `GET /api/health` → `{"status":"ok"}`; belirteçsiz `GET /api/projects` → 401; belirteçli → `[]`. Köprü kapatıldı.
+- Köprü duman testi (yerel, telefon olmadan): açılışta "Eşleştirme kodu: … (10 dakika geçerli)" satırı çıktı (kod rapora yazılmadı, kullanılmadı); `127.0.0.1:5080` ve `<gizlendi>:5080` dinlendi; `GET /api/health` → `{"status":"ok"}`; belirteçsiz `GET /api/projects` → 401; belirteçli → `[]`. Köprü kapatıldı.
 - Not: Claude uygulamasının terminal sekmesi kullanıcı ortam değişkenlerini (`Bridge__Token` vb.) görmedi ("Köprü ayarları geçersiz"); köprü değişkenleri kullanıcı kayıt defterinden okuyan bir betikle açıldı. İlyas'ın kendi PowerShell penceresinde sorun yok.
 - Not: varsayılan veritabanındaki proje listesi boş geldi; K2b'nin `not-defteri`/`sayac` projeleri farklı bir `Bridge__DbPath` ile koşmuş olabilir. Kronometre denemesine engel değil.
 - Ekran görüntüleri (`docs/flutter/ekranlar/k3/`) telefonda çekilecek; golden'lar `mobile/test/goldens/P*.png`.
@@ -123,9 +123,9 @@ Yok.
 - Köprü: aktif proje sayımı proje başına iş listesini okur; tek kullanıcı ölçeğinde sorun değil.
 
 ## İlyas'tan beklenen
-1. Yapıldı (25 Kasım 20:54): yedek `C:\Users\aktas\founder_os_yedek\k3_oncesi_founder_os.sqlite` (69632 bayt, SHA-1 `1a5f35e3bcb256eb0caedcfccf6c47af29e10738`, `integrity_check` ok, `user_version` 2; 3 fikir, 2 karar, 12 olay); release APK `adb install -r` ile kuruldu, uygulama açıldı, Fikirler verisi yerinde (1 araştırmada, 2 karar).
+1. Yapıldı (25 Kasım 20:54): yedek `<kullanıcı klasörü>\founder_os_yedek\k3_oncesi_founder_os.sqlite` (69632 bayt, SHA-1 `1a5f35e3bcb256eb0caedcfccf6c47af29e10738`, `integrity_check` ok, `user_version` 2; 3 fikir, 2 karar, 12 olay); release APK `adb install -r` ile kuruldu, uygulama açıldı, Fikirler verisi yerinde (1 araştırmada, 2 karar).
 2. Köprüyü kendi PowerShell pencerende başlat (`bridge/` içinde `dotnet run --project src/FounderOs.Bridge`). Eşleştirme kodu açılıştan 10 dakika geçerli ve tek kullanımlık; kodu girmeden hemen önce başlat.
-3. Telefonda Ayarlar → adres `http://100.114.146.105:5080` → Eşleştir → kod → "Bağlantıyı dene" → "Bağlı". Fikirler sekmesindeki verinin yerinde olduğuna bak.
+3. Telefonda Ayarlar → adres `http://<gizlendi>:5080` → Eşleştir → kod → "Bağlantıyı dene" → "Bağlı". Fikirler sekmesindeki verinin yerinde olduğuna bak.
 4. Projeler → Yeni proje ("Kronometre", "Başlat, durdur, sıfırla düğmeli basit kronometre.") → akışı izle → kapsam kararını telefondan ver → birleştirme kapısına kadar bekle. **Birleştirme kararı senin**: onaylarsan dal `main`'e birleşir, reddedersen proje durur.
 5. Ekranları profesyonel bulup bulmadığını söyle (bulmazsan Figma). Görüntüler `docs/flutter/ekranlar/k3/` altına (P1, P3 üç durum, P4, P5); ilk açılıştan karar kartına kadar geçen süreyi ve gördüğün hata metinlerini rapora eklet.
 
