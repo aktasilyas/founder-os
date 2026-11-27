@@ -2691,6 +2691,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'düzeltme'**
   String get verdictWordNeedsFix;
+
+  /// D14-D15 not sayfası: karakter sayacı.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count}/{max}'**
+  String noteCounter(int count, int max);
 }
 
 class _AppLocalizationsDelegate

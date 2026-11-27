@@ -2196,5 +2196,17 @@
   "verdictWordNeedsFix": "düzeltme",
   "@verdictWordNeedsFix": {
     "description": "D1 karar cümlesinde hüküm: düzeltme gerekli (yeni metin)."
+  },
+  "noteCounter": "{count}/{max}",
+  "@noteCounter": {
+    "description": "D14-D15 not sayfası: karakter sayacı.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
   }
 }

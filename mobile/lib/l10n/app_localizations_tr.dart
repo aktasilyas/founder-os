@@ -1550,4 +1550,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get verdictWordNeedsFix => 'düzeltme';
+
+  @override
+  String noteCounter(int count, int max) {
+    return '$count/$max';
+  }
 }
