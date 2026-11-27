@@ -8,9 +8,9 @@ Sürüyor.
 
 ## Kaldığı yer
 
-- Son biten görev: Görev 3 (kapılarda "Düzelt").
-- Sıradaki görev: Görev 4 (D13'te "Düzeltme iste" ve "İstek ekle").
-- Yarım kalan iş: yok.
+- Son biten görev: Görev 4 (D13'te "Düzeltme iste" ve "İstek ekle").
+- Sıradaki görev: Görev 5 (D17 harcama). Ardından Görev 6 (A38) ve Görev 7 (teslim).
+- Yarım kalan iş: yok. Oturum kullanım sınırına ulaştığı için Görev 4'ten sonra durdu; yeni oturum `/fos-is 37` ile Görev 5'ten sürer.
 
 ## Görevler
 
@@ -18,7 +18,8 @@ Sürüyor.
 |---|---|---|---|
 | 1. Not sayfası (D14–D15) | bitti | `53d847b` | biçim, analiz temiz; `note_sheet_test.dart` 9/9; tam koşu tabanda 1041/1041 |
 | 2. Eylemler ve hata eşlemesi | bitti | `787366c` | biçim, analiz temiz; `flutter test` 1060/1060 |
-| 3. Kapılarda "Düzelt" | bitti | (bu commit) | biçim, analiz temiz; `flutter test` 1070/1070 |
+| 3. Kapılarda "Düzelt" | bitti | `33dbe7b` | biçim, analiz temiz; `flutter test` 1070/1070 |
+| 4. D13 "Düzeltme iste" ve "İstek ekle" | bitti | (bu commit) | biçim, analiz temiz; `flutter test` 1080/1080 |
 
 ### Görev 1
 
@@ -51,6 +52,16 @@ Sürüyor.
 - Golden: `D4.png` ve `D4-ozetsiz.png` yeniden üretildi (çubuk "Düzelt" / "Onayla" + "Reddet ve durdur"); yeni `D14.png` (plan kapısı üstünde açık "Planı düzelt" sayfası, D14 görüntüsündeki örnek notla). `D5.png` K4 (maddesiz) birleştirme kapısıdır, değişmedi. Bugün ayrı bir plan kapısı golden'ı yok; yeni golden açılmadı, D14 bunu kapsıyor. `D1*.png` değişmedi.
 - Sözleşmesi değişen mevcut testler: `project_detail_screen_test.dart` kapsam ve plan kapısındaki "Reddet" testleri metin düğmesine ("Reddet ve durdur", "Projeyi durdur") taşındı; plan kapısında sayfa başlığı da "Projeyi durdur" olduğu için sayfanın açıldığı gövde metniyle denetleniyor. `activity_text_test.dart` "'Düzeltme istendi' henüz tanınmaz (S2): ham" → "… userRevised (S2)"; kullanıcıdan gelmeyen satır için ham kalma testi eklendi. `activity_l10n_test.dart` tablosuna iki `userRevised` satırı.
 - Yeni testler: dört kapı satırı; "Düzelt" → sayfa → `revise` doğru işe ve notla, başarıda kapı kartı ve çubuk kalkar; kapsam ve birleştirme başlık/ipucu; `409` metni sayfada, not korunur; akış metni; 320 dp + metin ölçeği 2.0.
+
+### Görev 4
+
+- `roadmap_screen.dart`: birleşmiş satırda "Düzeltme iste" (`accent`, 48 dp) → D15 not sayfası (başlık, açıklama `"“<ad>” birleşti…"`, "Ne düzeltilsin?", "Koşan iş bitince sıra buna gelir", "Düzeltme işi ekle"; `refSeq` = satırın sırası). Altta sabit birincil "İstek ekle" → not sayfası, `refSeq`'siz, "İsteği ekle".
+- İkisi de yalnız `canRequest`: `roadmap` var, proje `stopped` değil, arşivli değil. Birleşmiş projede görünür.
+- `409 activeProjects`: kural sayfası (K2, köprünün metni ve aktif proje adları) açılır; gerekçe verilirse aynı istek `overrideReason` ile bir kez gider; vazgeçilirse ikinci istek yok, not sayfası sınır metniyle açık kalır.
+- Hata metinleri (`Rejected`) sayfada aynen; başarıda liste yeniden okunur, yeni madde etiketiyle görünür. Eylem sürerken ve yeniden okuma bitene dek düğmeler kapalı (Görev 2).
+- "İstek ekle" sayfasının açıklama, alan etiketi ve ipucu metni D-EKRANLAR'da yazılı değildi; yeni metinler: "Notun yol haritasına yeni iş olarak girer; sırası gelince mimar görev tanımını yazar.", "Ne eklensin?", "Sıradaki işler bitince sıra buna gelir" (ARB'de "yeni metin" notuyla).
+- Golden: `D13.png` yeniden üretildi ("Düzeltme iste" satırı ve alttaki "İstek ekle"); yeni `D15.png`. D13 kurulumu D15 ile ortak `faturaRoadmap` işlevine alındı. `D1*.png` değişmedi.
+- Yeni testler (`roadmap_screen_test.dart`): "Düzeltme iste" yalnız birleşmiş satırda ve 48 dp; `refSeq` doğru; "İstek ekle" `refSeq`'siz ve başarıda yeni satır; birleşmiş projede görünür; plan onaysız ve durdurulmuş projede yok; köprünün üç hata metni aynen; sınır aşımı gerekçe sorar, bir kez yeniden gönderir; vazgeçince ikinci istek yok; metin ölçeği 2.0.
 
 ## Plandan sapmalar
 

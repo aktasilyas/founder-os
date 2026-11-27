@@ -1142,7 +1142,8 @@ void main() {
     await h.dispose(tester);
   });
 
-  _golden('D13 · Yol haritası', (tester) async {
+  /// D13 ve D15 örnek verisi: Fatura Takibi yol haritası açık.
+  Future<AppHarness> faturaRoadmap(WidgetTester tester) async {
     TeamFeature f(
       int seq,
       String title,
@@ -1233,7 +1234,28 @@ void main() {
     );
     await tester.pumpAndSettle();
     await _decodeImages(tester);
+    return h;
+  }
+
+  _golden('D13 · Yol haritası', (tester) async {
+    final h = await faturaRoadmap(tester);
     await shoot(tester, 'D13.png');
+    await h.dispose(tester);
+  });
+
+  _golden('D15 · Düzeltme iste', (tester) async {
+    final h = await faturaRoadmap(tester);
+    await tester.tap(find.byKey(const ValueKey('roadmap-fix-1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('note-sheet-field')),
+      'Tutar alanı virgüllü sayıyı kabul etmiyor. 1.250,50 yazılabilmeli.',
+    );
+    await tester.pumpAndSettle();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await _decodeImages(tester);
+    await shoot(tester, 'D15.png');
     await h.dispose(tester);
   });
 

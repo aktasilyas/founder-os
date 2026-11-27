@@ -246,4 +246,217 @@ void main() {
     expect(t.takeException(), isNull);
     await h.dispose(t);
   });
+
+  group('S2 düzeltme ve istek', () {
+    final field = find.byKey(const ValueKey('note-sheet-field'));
+    final submit = find.byKey(const ValueKey('note-sheet-submit'));
+    final add = find.byKey(const ValueKey('roadmap-add-request'));
+
+    TeamProject approved({TeamPhase phase = TeamPhase.working}) => TeamProject(
+      id: 'not-defteri',
+      name: 'Not Defteri',
+      idea: 'Basit bir not defteri.',
+      createdAt: _now,
+      phase: phase,
+      stage: TeamStage.develop,
+      roadmap: _road(features),
+      features: features,
+      jobs: jobs,
+    );
+
+    Future<void> write(WidgetTester t, String text) async {
+      await t.enterText(field, text);
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('"Düzeltme iste" yalnız birleşmiş satırda', (t) async {
+      final h = await open(t, approved());
+      expect(find.text(l.roadmapRequestFix), findsOneWidget);
+      expect(find.byKey(const ValueKey('roadmap-fix-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('roadmap-fix-2')), findsNothing);
+      expect(find.byKey(const ValueKey('roadmap-fix-3')), findsNothing);
+      expect(
+        t.getSize(find.byKey(const ValueKey('roadmap-fix-1'))).height,
+        greaterThanOrEqualTo(48),
+      );
+      expect(add, findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('"Düzeltme iste": D15 sayfası, refSeq satırın sırası', (
+      t,
+    ) async {
+      final h = await open(t, approved());
+      await t.tap(find.byKey(const ValueKey('roadmap-fix-1')));
+      await t.pumpAndSettle();
+      expect(find.text(l.roadmapFixTitle), findsWidgets);
+      expect(find.text(l.roadmapFixBody('Not ekleme')), findsOneWidget);
+      expect(find.text(l.roadmapFixLabel), findsOneWidget);
+      expect(find.text(l.roadmapFixHint), findsOneWidget);
+      await write(t, 'Boş not kaydedilmesin');
+      await t.tap(submit);
+      await t.pumpAndSettle();
+      expect(h.team.addRequestCalls, [
+        ('not-defteri', 'Boş not kaydedilmesin', 1, null),
+      ]);
+      expect(field, findsNothing);
+      await h.dispose(t);
+    });
+
+    testWidgets('"İstek ekle" refSeq\'siz; başarıda yeni satır görünür', (
+      t,
+    ) async {
+      final p = approved();
+      final h = await open(t, p);
+      h.team.details[p.id] = TeamProject(
+        id: p.id,
+        name: p.name,
+        idea: p.idea,
+        createdAt: p.createdAt,
+        phase: p.phase,
+        stage: p.stage,
+        roadmap: _road([
+          ...features,
+          _f(7, 'Karanlık tema', TeamFeatureState.pending),
+        ]),
+        features: [
+          ...features,
+          _f(
+            7,
+            'Karanlık tema',
+            TeamFeatureState.pending,
+            kind: TeamFeatureKind.request,
+          ),
+        ],
+        jobs: jobs,
+      );
+      await t.tap(add);
+      await t.pumpAndSettle();
+      expect(find.text(l.roadmapRequestTitle), findsWidgets);
+      expect(
+        find.widgetWithText(FilledButton, l.roadmapRequestSubmit),
+        findsOneWidget,
+      );
+      await write(t, 'Karanlık tema olsun');
+      await t.tap(submit);
+      await t.pumpAndSettle();
+      expect(h.team.addRequestCalls, [
+        ('not-defteri', 'Karanlık tema olsun', null, null),
+      ]);
+      await t.scrollUntilVisible(find.text('Karanlık tema'), 100);
+      expect(find.text('Karanlık tema'), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('birleşmiş projede de görünür', (t) async {
+      final h = await open(t, approved(phase: TeamPhase.merged));
+      expect(add, findsOneWidget);
+      expect(find.byKey(const ValueKey('roadmap-fix-1')), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('plan onaysız ya da durdurulmuş projede ikisi de yok', (
+      t,
+    ) async {
+      for (final p in [
+        _project(features: features, jobs: jobs),
+        approved(phase: TeamPhase.stopped),
+      ]) {
+        final h = await open(t, p);
+        expect(add, findsNothing);
+        expect(find.text(l.roadmapRequestFix), findsNothing);
+        await h.dispose(t);
+      }
+    });
+
+    testWidgets('köprünün üç hata metni sayfada aynen', (t) async {
+      final h = await open(t, approved());
+      const texts = [
+        'Bu proje durduruldu.',
+        'Yol haritası henüz onaylanmadı.',
+        'Düzeltme yalnız birleşmiş bir iş için istenebilir.',
+      ];
+      await t.tap(add);
+      await t.pumpAndSettle();
+      await write(t, 'x');
+      for (final text in texts) {
+        h.team.actionFailures.add(Rejected(text));
+        await t.tap(submit);
+        await t.pumpAndSettle();
+        expect(find.text(text), findsOneWidget);
+        expect(field, findsOneWidget);
+      }
+      expect(h.team.addRequestCalls, hasLength(3));
+      await h.dispose(t);
+    });
+
+    testWidgets('sınır aşımı gerekçe sorar, bir kez yeniden gönderir', (
+      t,
+    ) async {
+      final h = await open(t, approved(phase: TeamPhase.merged));
+      h.team.actionFailures.add(
+        const Rejected(
+          'En çok 2 aktif proje olabilir.',
+          rule: 'activeProjects',
+          activeNames: ['Sayaç', 'Fatura Takibi'],
+        ),
+      );
+      await t.tap(find.byKey(const ValueKey('roadmap-fix-1')));
+      await t.pumpAndSettle();
+      await write(t, 'Boş not');
+      await t.tap(submit);
+      await t.pumpAndSettle();
+      expect(find.text('En çok 2 aktif proje olabilir.'), findsOneWidget);
+      expect(find.text('Sayaç'), findsOneWidget);
+      expect(h.team.addRequestCalls, hasLength(1));
+      // Gerekçe boşken aşılmaz.
+      final override = find.widgetWithText(FilledButton, l.ruleOverride);
+      await t.tap(override);
+      await t.pumpAndSettle();
+      expect(h.team.addRequestCalls, hasLength(1));
+      await t.enterText(find.byType(TextField).last, 'Müşteri bekliyor');
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FilledButton, l.ruleOverride).last);
+      await t.pumpAndSettle();
+      expect(h.team.addRequestCalls, [
+        ('not-defteri', 'Boş not', 1, null),
+        ('not-defteri', 'Boş not', 1, 'Müşteri bekliyor'),
+      ]);
+      expect(field, findsNothing);
+      await h.dispose(t);
+    });
+
+    testWidgets('sınır sayfasından vazgeçilirse ikinci istek yok', (t) async {
+      final h = await open(t, approved(phase: TeamPhase.merged));
+      h.team.actionFailures.add(
+        const Rejected(
+          'En çok 2 aktif proje olabilir.',
+          rule: 'activeProjects',
+          activeNames: ['A', 'B'],
+        ),
+      );
+      await t.tap(add);
+      await t.pumpAndSettle();
+      await write(t, 'x');
+      await t.tap(submit);
+      await t.pumpAndSettle();
+      await t.tap(find.text(l.cancel).last);
+      await t.pumpAndSettle();
+      expect(h.team.addRequestCalls, hasLength(1));
+      expect(field, findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('metin ölçeği 2.0: düğmeler taşmaz', (t) async {
+      t.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      final h = await open(t, approved());
+      expect(t.takeException(), isNull);
+      expect(add.hitTestable(), findsOneWidget);
+      await t.tap(add);
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      await h.dispose(t);
+    });
+  });
 }

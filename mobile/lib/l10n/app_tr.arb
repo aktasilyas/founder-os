@@ -2273,5 +2273,67 @@
         "type": "String"
       }
     }
+  },
+  "roadmapRequestFix": "Düzeltme iste",
+  "@roadmapRequestFix": {
+    "description": "D13 birleşmiş satırın eylemi (D15 sayfasını açar)."
+  },
+  "roadmapRequestFixSemantics": "{title} için düzeltme iste",
+  "@roadmapRequestFixSemantics": {
+    "description": "D13 \"Düzeltme iste\" ekran okuyucu etiketi.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "roadmapFixTitle": "Düzeltme iste",
+  "@roadmapFixTitle": {
+    "description": "D15 not sayfası başlığı."
+  },
+  "roadmapFixBody": "“{title}” birleşti. Notun yol haritasının başına düzeltme işi olarak girer; birleştirme geri alınmaz.",
+  "@roadmapFixBody": {
+    "description": "D15 açıklama.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "roadmapFixLabel": "Ne düzeltilsin?",
+  "@roadmapFixLabel": {
+    "description": "D15 not alanının etiketi."
+  },
+  "roadmapFixHint": "Koşan iş bitince sıra buna gelir",
+  "@roadmapFixHint": {
+    "description": "D15 ipucu satırı."
+  },
+  "roadmapFixSubmit": "Düzeltme işi ekle",
+  "@roadmapFixSubmit": {
+    "description": "D15 gönder düğmesi."
+  },
+  "roadmapAddRequest": "İstek ekle",
+  "@roadmapAddRequest": {
+    "description": "D13 alttaki birincil düğme."
+  },
+  "roadmapRequestTitle": "İstek ekle",
+  "@roadmapRequestTitle": {
+    "description": "İstek ekle not sayfası başlığı."
+  },
+  "roadmapRequestBody": "Notun yol haritasına yeni iş olarak girer; sırası gelince mimar görev tanımını yazar.",
+  "@roadmapRequestBody": {
+    "description": "İstek ekle not sayfası açıklaması (yeni metin)."
+  },
+  "roadmapRequestLabel": "Ne eklensin?",
+  "@roadmapRequestLabel": {
+    "description": "İstek ekle not alanının etiketi (yeni metin)."
+  },
+  "roadmapRequestHint": "Sıradaki işler bitince sıra buna gelir",
+  "@roadmapRequestHint": {
+    "description": "İstek ekle ipucu satırı (yeni metin)."
+  },
+  "roadmapRequestSubmit": "İsteği ekle",
+  "@roadmapRequestSubmit": {
+    "description": "İstek ekle gönder düğmesi."
   }
 }

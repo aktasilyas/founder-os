@@ -1605,4 +1605,48 @@ class AppLocalizationsTr extends AppLocalizations {
   String activityRevisedNote(String note) {
     return 'Düzeltme istedin · $note';
   }
+
+  @override
+  String get roadmapRequestFix => 'Düzeltme iste';
+
+  @override
+  String roadmapRequestFixSemantics(String title) {
+    return '$title için düzeltme iste';
+  }
+
+  @override
+  String get roadmapFixTitle => 'Düzeltme iste';
+
+  @override
+  String roadmapFixBody(String title) {
+    return '“$title” birleşti. Notun yol haritasının başına düzeltme işi olarak girer; birleştirme geri alınmaz.';
+  }
+
+  @override
+  String get roadmapFixLabel => 'Ne düzeltilsin?';
+
+  @override
+  String get roadmapFixHint => 'Koşan iş bitince sıra buna gelir';
+
+  @override
+  String get roadmapFixSubmit => 'Düzeltme işi ekle';
+
+  @override
+  String get roadmapAddRequest => 'İstek ekle';
+
+  @override
+  String get roadmapRequestTitle => 'İstek ekle';
+
+  @override
+  String get roadmapRequestBody =>
+      'Notun yol haritasına yeni iş olarak girer; sırası gelince mimar görev tanımını yazar.';
+
+  @override
+  String get roadmapRequestLabel => 'Ne eklensin?';
+
+  @override
+  String get roadmapRequestHint => 'Sıradaki işler bitince sıra buna gelir';
+
+  @override
+  String get roadmapRequestSubmit => 'İsteği ekle';
 }

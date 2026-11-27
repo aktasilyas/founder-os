@@ -2787,6 +2787,84 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Düzeltme istedin · {note}'**
   String activityRevisedNote(String note);
+
+  /// D13 birleşmiş satırın eylemi (D15 sayfasını açar).
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzeltme iste'**
+  String get roadmapRequestFix;
+
+  /// D13 "Düzeltme iste" ekran okuyucu etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'{title} için düzeltme iste'**
+  String roadmapRequestFixSemantics(String title);
+
+  /// D15 not sayfası başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzeltme iste'**
+  String get roadmapFixTitle;
+
+  /// D15 açıklama.
+  ///
+  /// In tr, this message translates to:
+  /// **'“{title}” birleşti. Notun yol haritasının başına düzeltme işi olarak girer; birleştirme geri alınmaz.'**
+  String roadmapFixBody(String title);
+
+  /// D15 not alanının etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ne düzeltilsin?'**
+  String get roadmapFixLabel;
+
+  /// D15 ipucu satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Koşan iş bitince sıra buna gelir'**
+  String get roadmapFixHint;
+
+  /// D15 gönder düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzeltme işi ekle'**
+  String get roadmapFixSubmit;
+
+  /// D13 alttaki birincil düğme.
+  ///
+  /// In tr, this message translates to:
+  /// **'İstek ekle'**
+  String get roadmapAddRequest;
+
+  /// İstek ekle not sayfası başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'İstek ekle'**
+  String get roadmapRequestTitle;
+
+  /// İstek ekle not sayfası açıklaması (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'Notun yol haritasına yeni iş olarak girer; sırası gelince mimar görev tanımını yazar.'**
+  String get roadmapRequestBody;
+
+  /// İstek ekle not alanının etiketi (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'Ne eklensin?'**
+  String get roadmapRequestLabel;
+
+  /// İstek ekle ipucu satırı (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'Sıradaki işler bitince sıra buna gelir'**
+  String get roadmapRequestHint;
+
+  /// İstek ekle gönder düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'İsteği ekle'**
+  String get roadmapRequestSubmit;
 }
 
 class _AppLocalizationsDelegate
