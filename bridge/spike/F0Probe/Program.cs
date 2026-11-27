@@ -12,6 +12,10 @@
 //       içerik yazılmaz. Bkz. Proxy.cs.
 //   access <hedefler> <sonuç>, logon <hesap>                                (F0-2 Görev 3; bkz. Hesap.cs)
 //   addr: yerel istemcide bağlantının hesap sınıfını da basar (kurucu, fos-ajan, SYSTEM, bilinmiyor).
+//   health <tailnet IPv4> <port> [--sure <dk>]                                (F0-2 Görev 5)
+//       Yalnız o adreste ve portta dinler; "GET /health" isteğine "200 ok", başka her isteğe 404 döner, başka bir şey
+//       yapmaz. Adres 100.64.0.0/10 içinde olmalı. Adres henüz yoksa (açılışta Tailscale bağlanmadıysa) 2 dakika
+//       boyunca yeniden dener, sonra çıkar. Süre dolunca (varsayılan 30 dk) kendiliğinden kapanır. Adres basılmaz.
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Net;
@@ -62,6 +66,8 @@ switch (args[0])
         return Hesap.Access(args[1], args[2]);
     case "logon":
         return Hesap.Logon(args[1]);
+    case "health":
+        return await Health(args[1..]);
     default:
         Console.Error.WriteLine("bilinmeyen kip");
         return 2;
@@ -169,6 +175,110 @@ async Task<int> Addr(int port)
             // İstemci yanıtı beklemeden kapandı (kısa ömürlü istemci); dinleyici sürer.
             Console.WriteLine($"{DateTime.Now:HH:mm:ss} bağlantı yanıtsız kapandı");
         }
+    }
+}
+
+async Task<int> Health(string[] a)
+{
+    const string usage = "kullanım: health <tailnet IPv4> <port> [--sure <dk>]";
+    if (a.Length < 2 || !IPAddress.TryParse(a[0], out var address) || address.AddressFamily != AddressFamily.InterNetwork
+        || !int.TryParse(a[1], out var port) || port is < 1 or > 65535)
+    {
+        Console.Error.WriteLine(usage);
+        return 2;
+    }
+    var bytes = address.GetAddressBytes();
+    if (bytes[0] != 100 || (bytes[1] & 0xC0) != 64)
+    {
+        Console.Error.WriteLine("adres 100.64.0.0/10 içinde değil");
+        return 2;
+    }
+    var minutes = 30;
+    var at = Array.IndexOf(a, "--sure");
+    if (at >= 0 && (at + 1 >= a.Length || !int.TryParse(a[at + 1], out minutes) || minutes < 1))
+    {
+        Console.Error.WriteLine(usage);
+        return 2;
+    }
+
+    using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(minutes));
+    // Açılışta Tailscale adresi henüz bağlanmamış olabilir: 2 dakika boyunca yeniden denenir.
+    var bindDeadline = DateTime.UtcNow.AddMinutes(2);
+    TcpListener listener;
+    while (true)
+    {
+        listener = new TcpListener(address, port);
+        try
+        {
+            listener.Start();
+            break;
+        }
+        catch (SocketException e) when (e.SocketErrorCode == SocketError.AddressNotAvailable)
+        {
+            if (DateTime.UtcNow >= bindDeadline)
+            {
+                Console.WriteLine($"{DateTime.Now:HH:mm:ss} adres 2 dakikada gelmedi; çıkıyorum");
+                return 1;
+            }
+            Console.WriteLine($"{DateTime.Now:HH:mm:ss} adres henüz yok; 5 sn sonra yeniden");
+            await Task.Delay(TimeSpan.FromSeconds(5));
+        }
+    }
+
+    Console.WriteLine($"{DateTime.Now:HH:mm:ss} dinliyorum: port {port}, süre {minutes} dk");
+    try
+    {
+        while (!stop.IsCancellationRequested)
+        {
+            using var client = await listener.AcceptTcpClientAsync(stop.Token);
+            await AnswerHealth(client, stop.Token);
+        }
+    }
+    catch (OperationCanceledException)
+    {
+        // Süre doldu.
+    }
+    finally
+    {
+        listener.Stop();
+    }
+    Console.WriteLine($"{DateTime.Now:HH:mm:ss} süre doldu; kapandım");
+    return 0;
+}
+
+async Task AnswerHealth(TcpClient client, CancellationToken stop)
+{
+    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
+    timeout.CancelAfter(TimeSpan.FromSeconds(5));
+    try
+    {
+        var stream = client.GetStream();
+        var buf = new byte[1024];
+        var n = 0;
+        while (n < buf.Length)
+        {
+            var read = await stream.ReadAsync(buf.AsMemory(n), timeout.Token);
+            if (read == 0)
+            {
+                break;
+            }
+            n += read;
+            if (Array.IndexOf(buf, (byte)'\n', 0, n) >= 0)
+            {
+                break;
+            }
+        }
+        var line = Encoding.ASCII.GetString(buf, 0, n).Split('\n')[0].TrimEnd('\r');
+        var ok = line is "GET /health HTTP/1.1" or "GET /health HTTP/1.0";
+        var body = ok ? "ok\n" : "not found\n";
+        var status = ok ? "200 OK" : "404 Not Found";
+        var response = $"HTTP/1.1 {status}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n{body}";
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(response), timeout.Token);
+        Console.WriteLine($"{DateTime.Now:HH:mm:ss} istek: {(ok ? "200" : "404")}");
+    }
+    catch (Exception e) when (e is IOException or OperationCanceledException)
+    {
+        Console.WriteLine($"{DateTime.Now:HH:mm:ss} istek yanıtsız kapandı");
     }
 }
 

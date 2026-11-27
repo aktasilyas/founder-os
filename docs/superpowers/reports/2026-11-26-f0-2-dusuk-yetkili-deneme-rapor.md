@@ -3,9 +3,14 @@
 Plan: `docs/superpowers/plans/2026-11-26-f0-2-dusuk-yetkili-deneme.md` (r2). Issue #7. Dal: `is/7-f0-2-deneme`. Bulgular: `bridge/spike/F0-2.md`.
 
 ## Durum
-Sürüyor — Görev 1, 2 ve 3 bitti. Görev 4 (WSL; isteğe bağlı, kurucunun kararı) ve Görev 5 (kurucu oturum açmadan çalışma; yeniden başlatma) kurucunun oturumunu bekliyor; sonra Görev 6.
+Sürüyor — Görev 1, 2 ve 3 bitti. Görev 5 Step 1 (`health` kipi; yalnız kod) 27 Kasım'da yazıldı. Görev 4 (WSL; kurucu 26 Kasım'da "evet, yarın" dedi) ve Görev 5 Step 2–5 (S6, S7, yeniden başlatma) kurucunun "başındayım, başla" demesini bekliyor; sonra Görev 6.
 
-## Kaldığı yer
+## Kaldığı yer (27 Kasım 2026, ikinci uygulayıcı oturumu)
+- Son biten iş: Görev 5 Step 1 (`F0Probe health`) ve defter düzeltmesi (S2, S4, S4f, S9 satırları gerçek durumla eşlendi; mimarın 26 Kasım 20:50 yorumu). Commit `docs(bridge): f0-2 spike health mode and ledger fix`; SHA issue #7'deki ilerleme yorumunda.
+- Sıradaki: kurucu başındayken (1) gerçek `AppData\Local\FounderOS` kanaryasının silindiğinin uygulama dışından doğrulanması, (2) Görev 4 Step 1 (S5 ön denetimi: `wsl -l -v`, `.wslconfig` özeti), sonra Step 2–6, (3) Görev 5 Step 2–5 (yeniden başlatma Görev 4'ünkiyle birleştirilir).
+- Yarım kalan iş: yok. Sistemde duranlar değişmedi: S1, S2, S3, S8, S9.
+
+## Kaldığı yer (26 Kasım, ilk oturumun devri; tarihçe)
 - Son biten görev: Görev 3 (commit `docs(bridge): f0-2 spike separate user`; SHA issue #7'deki "Görev 3 bitti" yorumunda). Step'ler: 2 `834392e`, `.ssh` satırı `f011cb4`, 4 `18d3281`, 5–6 `d35cc10`, 7.2 `37b5acc`, 7.1 `df17e35`, 8 `4fd0dda`. Görev 2 `456f7df`, Görev 1 `d20535d`.
 - Sıradaki görev: Görev 4 Step 1 (kurucunun kararı: WSL kurulu, mimarın önerisine göre yalnız ayrı dağıtım `FOS-F02` ile; `S5a` indirme ister). Görev 4 yapılmazsa "denenmedi" yazılır ve Görev 5'e geçilir. Yeni oturum önerilir (bu oturum çok uzadı).
 - Yarım kalan iş: yok. Kurucudan beklenen tek kapanış adımı: gerçek `AppData\Local\FounderOS` kanaryasının uygulamanın dışındaki bir terminalden silinmesi (komut issue yorumunda); yeni oturum bunu `-Denetim` ile değil elle doğrulatır.
@@ -56,6 +61,12 @@ Mimarın yorumu 7193678411 (`d20535d` incelendi): tünel ACCEPT; sistem paketi i
 - Yetki: `YETKILER.md` Y-007.
 - Dal `origin/main`'den (`843cd67`) açıldı.
 
+## Kapı denetimi (27 Kasım 2026, sürdürme)
+- Issue #7 açık, etiket `durum:uygulama`, `risk:guvenlik`. Son uygulayıcı yorumu "durdum" (26 Kasım); başka etkin uygulayıcı yok.
+- `origin/main` `843cd67`; plan blob `8b3ae0f` aynı; `93f48b1` ata; dalın ayrıldığı commit `843cd67`, `bridge/` değişmedi.
+- Dal uzakta `2bd3d7a`; yerel dal aynı uçta alındı. Çalışma ağacı temiz. Y-007 `main`'de.
+- Sistem paketi blob'ları geçerli ACCEPT'tekiyle aynı: `f02-sistem.ps1` `a52d975`, `f02-geri-al.ps1` `78fc45f` (yorum 7196151825).
+
 ## Görev notları
 
 ### Görev 1
@@ -73,13 +84,18 @@ Mimarın yorumu 7193678411 (`d20535d` incelendi): tünel ACCEPT; sistem paketi i
 - Testler (`GitCliClientTests`, gerçek git, geçici depo, kanarya): (a) `Repo_fsmonitor_hook_does_not_run_for_bridge_operations`: `IsCleanAsync` ve `CommitAllAsync` sonrası kanarya yok; denetim olarak köprü dışı `git status` kanaryayı oluşturur. (b) `Fsmonitor_and_background_maintenance_are_fixed_off`: depo ayarında `core.fsmonitor=true` ve `maintenance.auto=true` iken iç koşucuyla `alias.cfg` çıktısı `false`, `false`. (c) `Repo_textconv_does_not_run_for_bridge_diffs`: `DiffAsync` sonrası kanarya yok; köprü dışı `git diff` kanaryayı oluşturur. (d) `Repo_filter_driver_still_runs_documented_limit`: `CommitAllAsync` sonrası kanarya **var**.
 - Kırmızı: a, b, c başarısız (kanarya köprü işleminde oluştu; b'de çıktı `false`, `false` değil); d geçti. Yeşil: `dotnet format --verify-no-changes` temiz, `dotnet build -warnaserror` 0 uyarı, `dotnet test` 822/822. Test silinmedi.
 
+### Görev 5 Step 1 (27 Kasım)
+- `F0Probe health` yazıldı (`F0Probe/Program.cs`; ayrıntı ve deneme tablosu `F0-2.md` Görev 5 Step 1). Step 1 kurucu işareti taşımıyor ve sistem değişikliği yapmıyor; bu yüzden "başındayım" beklenmeden yazıldı. Gerçek tailnet adresinde dinleme denenmedi (güvenlik duvarı istemi defterde olmayan kural doğurur); o, S4c ve S6 ile Step 3'te kurucu başındayken olur.
+- Biçim temiz, derleme 0 uyarı. Ürün kodu değişmedi (Görev 2'den beri `dotnet test` 822/822, `456f7df`). Betikler değişmedi; ACCEPT (`dd5723f`) geçerli.
+
 ## Plandan sapmalar
 1. **`gc.auto=0` Görev 2'ye girmeyecek.** Plan "yalnız Görev 1 Step 3'te etkisi gösterilenler eklenir; gösterilmeyen eklenmez ve rapora yazılır" diyor. Ayrı denemede `-c gc.auto=0` arka plan paketlemesini durdurmadı (gevşek 1500 → 0, 2 pack), `-c maintenance.auto=false` durdurdu (gevşek 1503, pack 0). Bu yüzden Görev 2 Step 1 test b'nin beklediği çıktı `false`, `0`, `false` değil, yalnız `core.fsmonitor` ve `maintenance.auto` için `false`, `false` olacak.
 2. **S3 iki bölüme ayrıldı (`S3a`, `S3b`).** Kayıt dosyası S3'ün klasöründe (`arac\f02-kayit.json`) duruyor; S1'in niyet satırının yazılabilmesi için klasörün S1'den önce var olması gerekiyor, ama `fos-ajan`'ın haklarını vermek için hesabın var olması gerekiyor. `S3a` klasörü yalnız kurucu, `SYSTEM` ve `Administrators` haklarıyla `fos-ajan`'dan önce kurar; `S3b` hesaptan sonra `calisma\` ve `arac\` haklarını verir. Defter satırı (S3) aynı; yalnız iki adımda yapılıyor.
 3. **`gitdirs\` klasörü S3a'da oluşturuluyor.** Görev 3 Step 6'nın gitdir yeri (`deneme-f02\gitdirs\`) S3'ün klasörü içinde; `fos-ajan`'a hak verilmez.
 
 ## Sorunlar
-- Açık (dur kuralı): `.ssh\id_ed25519` ACL kalıtımı; "Mimara sorular" 4.
+- Çözülen (dur kuralı): `.ssh\id_ed25519` ACL kalıtımı. Mimar "sürdür" dedi (yorum 7194657190); denetçi `F0-2/DUR-1` ACCEPT, yalnız doğrudan dosya erişiminin ACL çözümlemesi için (yorum 7201331786).
+- Çözülen: değişiklik defterinde S2, S4, S4f ve S9 satırları kapanışla çelişiyordu ("yapılmadı" yazıyordu). 27 Kasım'da gerçek durumla eşlendi; S8 ile S9 arasındaki boş satır tabloyu ikiye bölüyordu, kaldırıldı.
 - Çözülen: F0Probe `run`, npm'in `claude.ps1` sarmalayıcısını başlatamıyor (`Win32Exception (193): The specified executable is not a valid application for this OS platform`). Paket içindeki `claude.exe` doğrudan verildi.
 - Çözülen: `proxy` ilk sürümünde ad çözülen her istekte bağlantı yanıtsız kapanıyordu (yukarıda).
 - Açık: yok.
@@ -89,7 +105,9 @@ Mimarın yorumu 7193678411 (`d20535d` incelendi): tünel ACCEPT; sistem paketi i
 - Telemetri ana makinesi (`http-intake.logs.us5.datadoghq.com`) izin listesinde olmadan da koşu çalışıyor; izin listesine alınıp alınmayacağı F0-2b'nin kararı.
 
 ## İlyas'tan beklenen
-- Görev 3–5 için 60–90 dakikalık oturum ve "başındayım, başla". Görev 3, mimarın sistem paketi ACCEPT'inden önce başlamaz.
+- Görev 4 ve 5 için oturum ve "başındayım, başla" (Görev 3 bitti).
+- Gerçek `AppData\Local\FounderOS` kanaryasının silindiğinin Claude uygulamasının dışındaki bir PowerShell'den doğrulanması.
+- Görev 4'ün indirmeleri için onay: Microsoft'un `Ubuntu-24.04` dağıtımı, Linux `claude` (resmi yükleyici), Linux Flutter SDK (~1 GB, flutter.dev).
 
 ## Mimara sorular
 Yanıtlananlar (yorum 7193678411):
@@ -97,6 +115,10 @@ Yanıtlananlar (yorum 7193678411):
 2. WSL: `Ubuntu-24.04`, Microsoft kaynağı, `FOS-F02` adı kalıyor.
 3. `S4d`: bu hâliyle yeterli; ağ geçidinin öteki portları Görev 4 Step 5'te ölçülür.
 
-Açık:
+Yanıtlananlar (yorum 7194657190 ve 7196700171): 4 "sürdür" (ACL çözümlemesi, denetçi DUR-1 ACCEPT); 5 F0-2b girdisi, `ACIK-KONULAR.md`'ye mimar taşıyor.
+
+Açık: yok.
+
+Tarihçe:
 4. **`.ssh\id_ed25519` kalıtım almıyor (Görev 3 dur kuralı, harfiyen).** ACL: SYSTEM ve Administrators FullControl, kurucu Modify; hepsi açık, kalıtım kesik. Klasördeki kanaryanın girdileri (SYSTEM, Administrators, kurucu FullControl, kalıtımla) bunun üst kümesi; `fos-ajan`'ı ya da üyesi olduğu bir grubu kapsayan girdi yok. Kanarya `ret` aldı. Kural "kalıtım almadığı durumda da geçerlidir" dediği için durdum. Öneri: erişim girdilerinin kanaryanınkinin alt kümesi olması eşdeğerlik kanıtı sayılsın ve Step 3 sürsün; ya da satır `belirsiz` kalsın ve Görev 3 burada bitsin. Karar sizin.
 5. **Sanallaştırılmış `bridge.db`.** Bulgu F0-2b girdisi olarak mı alınsın (köprünün `DbPath`'i Claude uygulamasının içinden ve dışından farklı dosyayı açıyor), yoksa bu planda ek ölçüm ister misiniz?
