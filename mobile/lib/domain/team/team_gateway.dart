@@ -1,3 +1,4 @@
+import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 
@@ -17,6 +18,21 @@ abstract interface class TeamGateway {
   });
 
   Future<void> decide(String jobId, {required bool approve, String? note});
+
+  /// "Düzelt": kapıdaki işi nottan yeni bir düzeltme turuna çevirir
+  /// (`action: "revise"`). [decide]'ın gövdesi değişmez.
+  Future<void> revise(String jobId, {required String note});
+
+  /// Başlamamış maddeyi yol haritasından çıkarır (`204`).
+  Future<void> dropFeature(String projectId, int seq);
+
+  /// Yol haritasına istek ekler; köprünün yarattığı maddeyi döner.
+  Future<TeamFeature> addRequest(
+    String projectId,
+    String text, {
+    int? refSeq,
+    String? overrideReason,
+  });
 
   Future<void> retry(String jobId);
 

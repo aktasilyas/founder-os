@@ -27,6 +27,17 @@ TeamProject decodeProject(Map<String, Object?> json) {
   );
 }
 
+/// Tek yol haritası maddesi (`POST /requests` yanıtı). Köprü maddeyi az önce
+/// yarattığı için `seq` ya da `title` yoksa `FormatException` atar.
+TeamFeature decodeFeature(Map<String, Object?> json) {
+  final seq = _lenientInt(json['seq']);
+  final title = _lenientString(json['title']);
+  if (seq == null || title == null) {
+    throw const FormatException('Madde eksik: seq ya da title.');
+  }
+  return _feature(json, seq, title);
+}
+
 List<TeamProjectSummary> decodeProjectList(Object? json) =>
     _list(json, _summary);
 
@@ -125,28 +136,29 @@ List<TeamFeature> _features(Object? raw) {
     final seq = _lenientInt(item['seq']);
     final title = _lenientString(item['title']);
     if (seq == null || title == null) continue;
-    items.add(
-      TeamFeature(
-        seq: seq,
-        kind: _byName(
-          TeamFeatureKind.values,
-          item['kind'],
-          TeamFeatureKind.unknown,
-        ),
-        title: title,
-        summary: _lenientString(item['summary']),
-        refSeq: _lenientInt(item['refSeq']),
-        state: _byName(
-          TeamFeatureState.values,
-          item['state'],
-          TeamFeatureState.unknown,
-        ),
-      ),
-    );
+    items.add(_feature(item, seq, title));
   }
   items.sort((a, b) => a.seq.compareTo(b.seq));
   return items;
 }
+
+TeamFeature _feature(Map<String, Object?> item, int seq, String title) =>
+    TeamFeature(
+      seq: seq,
+      kind: _byName(
+        TeamFeatureKind.values,
+        item['kind'],
+        TeamFeatureKind.unknown,
+      ),
+      title: title,
+      summary: _lenientString(item['summary']),
+      refSeq: _lenientInt(item['refSeq']),
+      state: _byName(
+        TeamFeatureState.values,
+        item['state'],
+        TeamFeatureState.unknown,
+      ),
+    );
 
 TeamUsageTotals _usageTotals(Map<String, Object?> raw) => TeamUsageTotals(
   inputTokens: _count(raw['inputTokens']),

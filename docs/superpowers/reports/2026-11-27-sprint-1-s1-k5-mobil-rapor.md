@@ -6,16 +6,16 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 **Sürüyor.** Kapılar tuttu; görevler alt ajanlarla, her görevden sonra bağımsız inceleme ile uygulanıyor.
 
 ## Kaldığı yer
-- Son biten görev: Görev 1 (alan modeli ve çözümleme).
-- Sıradaki görev: Görev 2 (geçit).
+- Son biten görev: Görev 2 (geçit).
+- Sıradaki görev: Görev 3 (ilerleme çubuğu).
 - Yarım iş: yok.
 
 ## Görevler
 
 | Görev | Durum | Commit | Test |
 |---|---|---|---|
-| 1 Alan modeli ve çözümleme | bitti | | 892 test yeşil (15 yeni: `team_k5_decoding_test.dart`) |
-| 2 Geçit | sırada | | |
+| 1 Alan modeli ve çözümleme | bitti | `9c16d74` | 892 test yeşil (15 yeni: `team_k5_decoding_test.dart`) |
+| 2 Geçit | bitti | | 899 test yeşil (7 yeni: `http_team_gateway_test.dart` yol haritası uçları) |
 | 3 İlerleme çubuğu | sırada | | |
 | 5 D13 yol haritası ekranı | sırada | | |
 | 4 D12 proje ekranı, yapım | sırada | | |
@@ -37,6 +37,8 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 
 ## Değişen sözleşme testleri ve goldenlar
 - Görev 1: mevcut hiçbir test ya da golden değişmedi; yeni dosya `test/domain/team/team_k5_decoding_test.dart`, fikstür `test/support/team_k5_fixture.dart`.
+
+- Görev 2: mevcut hiçbir test ya da golden değişmedi; `FakeTeamGateway` yeni metotları kaydeder (`dropCalls`, `dropFailure`, `addRequestCalls`, `reviseCalls`).
 
 ## Sorunlar
 - Yok.

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:founder_os/domain/team/bridge_settings.dart';
+import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_gateway.dart';
@@ -153,6 +154,53 @@ class FakeTeamGateway implements TeamGateway {
   @override
   Future<void> decide(String jobId, {required bool approve, String? note}) {
     decideCalls.add((jobId, approve, note));
+    return _action();
+  }
+
+  /// `dropFeature` çağrıları: (projectId, seq).
+  final List<(String, int)> dropCalls = [];
+
+  /// Doluysa `dropFeature` bununla başarısız olur (tek seferlik değil).
+  TeamException? dropFailure;
+
+  @override
+  Future<void> dropFeature(String projectId, int seq) {
+    dropCalls.add((projectId, seq));
+    if (dropFailure case final e?) return Future.error(e);
+    return _action();
+  }
+
+  /// `addRequest` çağrıları: (projectId, metin, refSeq, gerekçe).
+  final List<(String, String, int?, String?)> addRequestCalls = [];
+
+  /// `addRequest` yanıtı; null ise çağrıdan bir madde üretilir.
+  TeamFeature? addRequestResult;
+
+  @override
+  Future<TeamFeature> addRequest(
+    String projectId,
+    String text, {
+    int? refSeq,
+    String? overrideReason,
+  }) async {
+    addRequestCalls.add((projectId, text, refSeq, overrideReason));
+    await _action();
+    return addRequestResult ??
+        TeamFeature(
+          seq: 1,
+          kind: TeamFeatureKind.request,
+          title: text,
+          state: TeamFeatureState.pending,
+          refSeq: refSeq,
+        );
+  }
+
+  /// `revise` çağrıları: (jobId, not).
+  final List<(String, String)> reviseCalls = [];
+
+  @override
+  Future<void> revise(String jobId, {required String note}) {
+    reviseCalls.add((jobId, note));
     return _action();
   }
 
