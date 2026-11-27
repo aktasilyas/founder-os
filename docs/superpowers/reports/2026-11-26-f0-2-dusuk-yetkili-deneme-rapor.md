@@ -9,9 +9,11 @@ Sürüyor — Görev 1, 2 ve 3 bitti. Görev 5 Step 1 (`health` kipi; yalnız ko
 - Biten: Görev 5 Step 1 (`54425ac`, defter düzeltmesiyle). Görev 4 başladı (kurucu "başındayım, başla"): Step 1 öncesi kaydı; Step 2'de S5a yapıldı, **S5b betik hatasıyla ön denetimde durdu** (değişiklik yok). Düzeltme commit'i `fix(bridge): f0-2 spike native stderr under stop`; SHA issue #7'de.
 - Yeniden ACCEPT (`3e8fd6d`) geldi; S5b ikinci koşuda dağıtım içindeki işi bitirdi ama sondaki `\r` satırında 127 ile düştü: kayıtta S5b `niyet`, dağıtımın durumu doğru (doğrulandı). İkinci düzeltme ve Z6 tek farkta: commit `fix(bridge): f0-2 spike trailing cr and z6`.
 - Mimar: karar (a), ACCEPT `e5838e8` (yorum 7216351325; Z6 kapandı). Step 2 denemeleri bitti (commit `docs(bridge): f0-2 spike wsl step 2`): `/mnt/c` bağlı değil, `cmd.exe` yok, root olunamıyor, `wsl.conf` yazılamıyor. Interop binfmt kaydı etkin ama sahte PE vsock zaman aşımıyla düşüyor; `/mnt/wsl` herkese yazılabilir ve paylaşımlı.
-- Sıradaki: Step 3 (Linux `claude` ve Flutter SDK; indirme, kurucunun onayı; giriş kurucuda).
+- **Görev 4 bitti** (commit `docs(bridge): f0-2 spike wsl`; SHA issue #7'de). Step 3: `claude -p` 3,7 sn; `pub get` soğuk 13,3, ılık 0,7, `analyze` 9,8, `test` 17,9 sn (96/96). Step 4: job öldürme çalışıyor; B7 (oturumdan kopan süreç). Step 5: B8 (tailnet üzerinden SMB/RPC), S4d altında kapandı; dış TCP, IPv6, dış DNS ve ICMP kapalı; sistem çözümleyicisi açık. Tünelli (b)–(d) ve `addr` eşlemesi denenmedi (mimar kararı (B)).
+- Sıradaki: Görev 5 Step 2 (S4c, S6, S7; kurucu, yönetici terminali), Step 3 yeniden başlatma. Yeniden başlatmadan önce WSL ağ geçidi adresi değişebilir (Görev 5 bunu kullanmıyor).
 - Gerçek `AppData\Local\FounderOS` kanaryası: kurucu uygulama dışından denetledi, sayı 0 (silinmiş; `F0-2.md` Görev 4 Step 1).
-- Sistemde duranlar: S1, S2, S3, S5a, S8, S9. `FOS-F02` durmuş.
+- Sistemde duranlar: S1, S2, S3, S5a, S5b (dağıtım içi, kayıtta `niyet`), S8, S9. `FOS-F02` durmuş; kural yok.
+- Plandan sapma: Görev 4 Step 3'te dağıtıma kurucu root ile `unzip` ve `zip` kurdu (Flutter gerektiriyor; plan dağıtım içi paket kurulumunu yazmıyordu; değişiklik S5a'nın geri almasıyla gider). Step 4 için F0Probe'a `jobrun` kipi eklendi (planın "job kipinin bir türü").
 
 ## Kaldığı yer (26 Kasım, ilk oturumun devri; tarihçe)
 - Son biten görev: Görev 3 (commit `docs(bridge): f0-2 spike separate user`; SHA issue #7'deki "Görev 3 bitti" yorumunda). Step'ler: 2 `834392e`, `.ssh` satırı `f011cb4`, 4 `18d3281`, 5–6 `d35cc10`, 7.2 `37b5acc`, 7.1 `df17e35`, 8 `4fd0dda`. Görev 2 `456f7df`, Görev 1 `d20535d`.
