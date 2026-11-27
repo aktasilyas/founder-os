@@ -66,6 +66,14 @@ param(
 Set-StrictMode -Version 2
 $ErrorActionPreference = 'Stop'
 
+function Invoke-Yerel([scriptblock]$Komut) {
+    # Windows PowerShell 5.1'de 'Stop' altında, 2> ile yönlendirilen bir stderr satırı sonlandırıcı hataya dönüşür.
+    # Stderr yazması beklenen yerel komutlar (ör. "no such user") bununla çağrılır; sonucu $LASTEXITCODE belirler.
+    $eski = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & $Komut } finally { $ErrorActionPreference = $eski }
+}
+
 $Ad = 'fos-ajan'
 $Kok = 'C:\FounderOS\deneme-f02'
 $Arac = Join-Path $Kok 'arac'
@@ -487,7 +495,7 @@ switch ($Bolum) {
         $r = Read-Kayit
         $g = Get-Girdi $r 'S5a'
         if (-not $g -or (Get-DagitimGuid $DagitimAdi) -ne $g.dagitim_guid) { Dur "$DagitimAdi kayıttaki GUID ile tutmuyor." }
-        & wsl.exe -d $DagitimAdi -u root -- id -u ajan 2>$null | Out-Null
+        Invoke-Yerel { & wsl.exe -d $DagitimAdi -u root -- id -u ajan 2>$null | Out-Null }
         if ($LASTEXITCODE -eq 0) { Dur "$DagitimAdi içinde ajan kullanıcısı zaten var." }
         $no = Add-Niyet $r 'wsl-ic-ayar' "$DagitimAdi ajan ve wsl.conf" @{}
         $betik = @'
@@ -516,7 +524,7 @@ chown root:root /etc/wsl.conf
         $program = Join-Path $Arac 'F0Probe.exe'
         if (-not (Test-Path -LiteralPath $program)) { Dur 'arac\F0Probe.exe yok.' }
         if (Get-ScheduledTask -TaskName $GorevAdi -ErrorAction SilentlyContinue) { Dur "$GorevAdi adında bir görev zaten var." }
-        $adres = @(& tailscale.exe ip -4 2>$null) | Select-Object -First 1
+        $adres = @(Invoke-Yerel { & tailscale.exe ip -4 2>$null }) | Select-Object -First 1
         if (-not (Test-Ipv4 $adres) -or -not ($adres -like '100.*')) { Dur 'Tailscale IPv4 adresi bulunamadı.' }
         $no = Add-Niyet $r 'zamanlanmis-gorev' $GorevAdi @{ port = $Port }
         Write-Host 'Şimdi schtasks fos-ajan parolasını soracak (kendi parolanız değil).'

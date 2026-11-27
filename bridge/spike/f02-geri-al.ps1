@@ -34,9 +34,17 @@ param(
 Set-StrictMode -Version 2
 $ErrorActionPreference = 'Stop'
 
+function Invoke-Yerel([scriptblock]$Komut) {
+    # Windows PowerShell 5.1'de 'Stop' altında, 2> ile yönlendirilen bir stderr satırı sonlandırıcı hataya dönüşür.
+    # Stderr yazması beklenen yerel komutlar (ör. çalışmayan görev için schtasks /end) bununla çağrılır.
+    $eski = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & $Komut } finally { $ErrorActionPreference = $eski }
+}
+
 $Ad = 'fos-ajan'
 $Kok = 'C:\FounderOS\deneme-f02'
-$Kayit = Join-Path $Kok 'arac\f02-kayit.json'
+$Kayit =Join-Path $Kok 'arac\f02-kayit.json'
 $IsaretDosyasi = Join-Path $Kok '.fos-f02-kimlik'
 $DagitimAdi = 'FOS-F02'
 $GorevAdi = 'FOS-F02-health'
@@ -290,7 +298,7 @@ foreach ($g in $girdiler) {
                 Write-Host "  $($g.bolum): görevin hesabı, kayıt tarihi ya da eylemi kayıtla tutmuyor; DOKUNULMADI." -ForegroundColor Yellow; break
             }
             Invoke-Adim "schtasks /end ve /delete /tn $($g.ad)" {
-                & schtasks.exe /end /tn $g.ad 2>$null | Out-Null
+                Invoke-Yerel { & schtasks.exe /end /tn $g.ad 2>$null | Out-Null }
                 & schtasks.exe /delete /tn $g.ad /f
                 if ($LASTEXITCODE -ne 0) { throw "schtasks çıkış kodu $LASTEXITCODE" }
             } | Out-Null

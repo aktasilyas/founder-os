@@ -6,9 +6,10 @@ Plan: `docs/superpowers/plans/2026-11-26-f0-2-dusuk-yetkili-deneme.md` (r2). Iss
 Sürüyor — Görev 1, 2 ve 3 bitti. Görev 5 Step 1 (`health` kipi; yalnız kod) 27 Kasım'da yazıldı. Görev 4 (WSL; kurucu 26 Kasım'da "evet, yarın" dedi) ve Görev 5 Step 2–5 (S6, S7, yeniden başlatma) kurucunun "başındayım, başla" demesini bekliyor; sonra Görev 6.
 
 ## Kaldığı yer (27 Kasım 2026, ikinci uygulayıcı oturumu)
-- Son biten iş: Görev 5 Step 1 (`F0Probe health`) ve defter düzeltmesi (S2, S4, S4f, S9 satırları gerçek durumla eşlendi; mimarın 26 Kasım 20:50 yorumu). Commit `docs(bridge): f0-2 spike health mode and ledger fix`; SHA issue #7'deki ilerleme yorumunda.
-- Sıradaki: kurucu başındayken (1) gerçek `AppData\Local\FounderOS` kanaryasının silindiğinin uygulama dışından doğrulanması, (2) Görev 4 Step 1 (S5 ön denetimi: `wsl -l -v`, `.wslconfig` özeti), sonra Step 2–6, (3) Görev 5 Step 2–5 (yeniden başlatma Görev 4'ünkiyle birleştirilir).
-- Yarım kalan iş: yok. Sistemde duranlar değişmedi: S1, S2, S3, S8, S9.
+- Biten: Görev 5 Step 1 (`54425ac`, defter düzeltmesiyle). Görev 4 başladı (kurucu "başındayım, başla"): Step 1 öncesi kaydı; Step 2'de S5a yapıldı, **S5b betik hatasıyla ön denetimde durdu** (değişiklik yok). Düzeltme commit'i `fix(bridge): f0-2 spike native stderr under stop`; SHA issue #7'de.
+- Bekleyen: mimarın sistem paketine yeniden ACCEPT'i (yalnız `Invoke-Yerel` farkı). Ondan sonra kurucu S5b'yi çalıştırır, Step 2'nin denemeleri sürer.
+- Kurucudan ayrıca: gerçek `AppData\Local\FounderOS` kanaryasının uygulama dışından doğrulanması (sonuç henüz gelmedi).
+- Sistemde duranlar: S1, S2, S3, S5a, S8, S9. `FOS-F02` durmuş.
 
 ## Kaldığı yer (26 Kasım, ilk oturumun devri; tarihçe)
 - Son biten görev: Görev 3 (commit `docs(bridge): f0-2 spike separate user`; SHA issue #7'deki "Görev 3 bitti" yorumunda). Step'ler: 2 `834392e`, `.ssh` satırı `f011cb4`, 4 `18d3281`, 5–6 `d35cc10`, 7.2 `37b5acc`, 7.1 `df17e35`, 8 `4fd0dda`. Görev 2 `456f7df`, Görev 1 `d20535d`.
@@ -100,6 +101,8 @@ Mimarın yorumu 7193678411 (`d20535d` incelendi): tünel ACCEPT; sistem paketi i
 - Çözülen: `proxy` ilk sürümünde ad çözülen her istekte bağlantı yanıtsız kapanıyordu (yukarıda).
 - Açık: yok.
 
+- Çözülen (mimarın ACCEPT'i bekleniyor): S5b ön denetimi `wsl.exe : id: 'ajan': no such user` + `NativeCommandError` (`f02-sistem.ps1` satır 490) ile sonlandı. Neden: Windows PowerShell 5.1'de `Stop` altında `2>$null` ile yönlendirilen stderr sonlandırıcı hata olur. Aynı türden iki satır daha: S6'daki `tailscale ip -4` ve `geri-al`'daki `schtasks /end`. Üçü `Invoke-Yerel` ile sarıldı; deneme betiğiyle hata yeniden üretildi ve düzeltme gösterildi (`F0-2.md` Görev 4 Step 2). Görev 1'deki ayrıştırıcı denetimi bunu yakalayamazdı; yalnız çalışma anında görülür.
+
 ## Ertelenen bulgular
 - `fsmonitor` yerleşik daemon'u (`core.fsmonitor=true`) arkada süreç bırakıyor; Görev 2'nin `core.fsmonitor=false`'u bunu da kapatıyor. Proje depolarında daha önce başlamış bir daemon varsa durdurulması F0-2b'ye not.
 - Telemetri ana makinesi (`http-intake.logs.us5.datadoghq.com`) izin listesinde olmadan da koşu çalışıyor; izin listesine alınıp alınmayacağı F0-2b'nin kararı.
@@ -117,7 +120,8 @@ Yanıtlananlar (yorum 7193678411):
 
 Yanıtlananlar (yorum 7194657190 ve 7196700171): 4 "sürdür" (ACL çözümlemesi, denetçi DUR-1 ACCEPT); 5 F0-2b girdisi, `ACIK-KONULAR.md`'ye mimar taşıyor.
 
-Açık: yok.
+Açık:
+6. Sistem paketinin yeniden ACCEPT'i: yalnız `Invoke-Yerel` farkı (iki betik, üç çağrı). S5b bundan sonra çalıştırılır.
 
 Tarihçe:
 4. **`.ssh\id_ed25519` kalıtım almıyor (Görev 3 dur kuralı, harfiyen).** ACL: SYSTEM ve Administrators FullControl, kurucu Modify; hepsi açık, kalıtım kesik. Klasördeki kanaryanın girdileri (SYSTEM, Administrators, kurucu FullControl, kalıtımla) bunun üst kümesi; `fos-ajan`'ı ya da üyesi olduğu bir grubu kapsayan girdi yok. Kanarya `ret` aldı. Kural "kalıtım almadığı durumda da geçerlidir" dediği için durdum. Öneri: erişim girdilerinin kanaryanınkinin alt kümesi olması eşdeğerlik kanıtı sayılsın ve Step 3 sürsün; ya da satır `belirsiz` kalsın ve Görev 3 burada bitsin. Karar sizin.
