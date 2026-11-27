@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:founder_os/domain/team/roadmap.dart';
+import 'package:founder_os/domain/team/stage_progress.dart';
 import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 
@@ -78,7 +79,9 @@ FeatureProgress _progress(TeamProject project, TeamFeature f) {
     case TeamFeatureState.active:
       final status = switch (last?.status) {
         TeamJobStatus.waitingGate => FeatureStatus.waitingDecision,
-        TeamJobStatus.failed || TeamJobStatus.cancelled => FeatureStatus.stuck,
+        TeamJobStatus.failed ||
+        TeamJobStatus.cancelled ||
+        TeamJobStatus.rejected => FeatureStatus.stuck,
         _ => FeatureStatus.working,
       };
       return FeatureProgress(feature: f, status: status, stage: last?.stage);
@@ -127,3 +130,7 @@ List<FeatureProgress> roadmapWindow(
 Map<int, String> featureTitles(TeamProject project) => {
   for (final f in project.features) f.seq: f.title,
 };
+
+/// D12 kartı çizilecek mi: görünen madde var ve proje plan sonrasında.
+bool showsRoadmapCard(TeamProject project) =>
+    !isPrePlanStage(project.stage) && featureProgress(project).isNotEmpty;

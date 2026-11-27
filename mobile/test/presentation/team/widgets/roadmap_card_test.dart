@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/team/feature_progress.dart';
 import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';

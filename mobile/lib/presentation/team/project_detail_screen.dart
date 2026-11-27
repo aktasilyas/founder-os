@@ -1,5 +1,4 @@
 import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +15,7 @@ import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/rule_sheet.dart';
 import 'package:founder_os/presentation/common/screen_header.dart';
 import 'package:founder_os/presentation/team/document_screen.dart';
+import 'package:founder_os/presentation/team/failure_text.dart';
 import 'package:founder_os/presentation/team/project_detail_notifier.dart';
 import 'package:founder_os/presentation/team/team_providers.dart';
 import 'package:founder_os/presentation/team/team_text.dart';
@@ -77,18 +77,12 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
       context.push('/proje/${widget.projectId}/yol-haritasi');
 
   void _showFailure(TeamFailure failure) {
-    final l = AppLocalizations.of(context);
-    final text = switch (failure) {
-      Unreachable() => l.bridgeUnreachableHint,
-      Rejected(:final message) => message,
-      Unexpected(:final code) => l.unexpectedError(code),
-      Unauthorized() || NotConfigured() => null,
-    };
-    if (failure is Unexpected && kDebugMode) {
-      debugPrint('project action: ${failure.code}');
-    }
-    if (text == null) return;
-    _snack(text);
+    final text = actionFailureText(
+      AppLocalizations.of(context),
+      failure,
+      'project action',
+    );
+    if (text != null) _snack(text);
   }
 
   void _snack(String text) {

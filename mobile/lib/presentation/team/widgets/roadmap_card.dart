@@ -11,14 +11,6 @@ import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
-/// Yapım sırasında (plan onaylı) kart çizilir; plan öncesi aşamalarda yok.
-const _prePlanStages = {TeamStage.research, TeamStage.scope, TeamStage.plan};
-
-/// D12 kartı çizilecek mi: görünen madde var ve proje plan sonrasında.
-bool showsRoadmapCard(TeamProject project) =>
-    !_prePlanStages.contains(project.stage) &&
-    featureProgress(project).isNotEmpty;
-
 /// D12 "Yol haritası" bölümü: başlık, sağında "Tümü (n)" → D13; kartta süren
 /// iş ortada olmak üzere en çok 3 satır (`roadmapWindow`). Satır: sıra rozeti
 /// 28, ad ve durum satırı, ok; satıra dokunmak da D13'ü açar.

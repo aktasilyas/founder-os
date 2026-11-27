@@ -61,7 +61,8 @@ void main() {
       expect(develop.reason, TeamJobReason.verifyFix);
       expect(develop.note, 'Testler kırmızı.');
       expect(develop.branch, 'fos/not-defteri/2');
-      expect(develop.model, 'claude-opus-5-5');
+      expect(develop.model, 'claude-opus-5-5-high');
+      expect(develop.usage!.model, 'claude-opus-5-5');
       expect(develop.usage!.costUsd, 0.42);
       expect(develop.usage!.turns, 7);
       expect(develop.quality!.passed, isFalse);

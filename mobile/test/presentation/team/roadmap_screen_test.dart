@@ -238,4 +238,12 @@ void main() {
     expect(find.text(l.roadmapEmpty), findsOneWidget);
     await h.dispose(t);
   });
+
+  testWidgets('metin ölçeği 2.0 taşmaz', (t) async {
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    final h = await open(t, _project(features: features, jobs: jobs));
+    expect(t.takeException(), isNull);
+    await h.dispose(t);
+  });
 }

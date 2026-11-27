@@ -1,4 +1,5 @@
 import 'package:founder_os/domain/team/roadmap.dart';
+import 'package:founder_os/domain/team/stage_progress.dart';
 import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 
@@ -25,15 +26,6 @@ const _roles = <(String, Set<TeamStage>, TeamStage?)>[
   ('inceleyici', {TeamStage.review}, TeamStage.review),
 ];
 
-/// Maddenin içindeki aşamalar (yol haritası çubuğunun adımları).
-const _featureStages = {
-  TeamStage.spec,
-  TeamStage.develop,
-  TeamStage.verify,
-  TeamStage.review,
-  TeamStage.merge,
-};
-
 /// Takım kartı (D3, D12): beş rol, sabit sıra. Durum, rolün aşamalarındaki
 /// son işten türetilir. Süren bir madde varken (proje maddenin bir adımında)
 /// mimar, geliştirici ve inceleyici yalnız o maddenin işlerine bakar; o
@@ -57,7 +49,7 @@ List<TeamMember> teamBoard(TeamProject project) {
 /// Süren maddenin sırası: proje maddenin bir adımındaysa ve `active` bir
 /// madde varsa; yoksa null (K4 projesi, iki madde arası, birleşmiş proje).
 int? _runningFeatureSeq(TeamProject project) {
-  if (!_featureStages.contains(project.stage)) return null;
+  if (!featureStages.contains(project.stage)) return null;
   for (final f in project.features) {
     if (f.state == TeamFeatureState.active) return f.seq;
   }

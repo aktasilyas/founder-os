@@ -91,6 +91,7 @@ Map<String, Object?> k5JobJson({
   Object? reason = 'initial',
   Object? note,
   Object? branch = 'fos/not-defteri/2',
+  Object? model,
   Object? usage,
   Object? quality,
 }) => {
@@ -99,6 +100,7 @@ Map<String, Object?> k5JobJson({
   'reason': reason,
   'note': note,
   'branch': branch,
+  'model': model,
   'usage': usage,
   'quality': quality,
 };
@@ -130,6 +132,7 @@ Map<String, Object?> k5DetailJson() => {
       status: 'running',
       reason: 'verifyFix',
       note: 'Testler kırmızı.',
+      model: 'claude-opus-5-5-high',
       usage: runUsageJson(),
       quality: {
         'passed': false,

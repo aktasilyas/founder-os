@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/domain/team/feature_progress.dart';
@@ -9,6 +8,7 @@ import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/screen_header.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
+import 'package:founder_os/presentation/team/failure_text.dart';
 import 'package:founder_os/presentation/team/project_detail_notifier.dart';
 import 'package:founder_os/presentation/team/project_detail_screen.dart';
 import 'package:founder_os/presentation/team/widgets/confirm_sheet.dart';
@@ -59,16 +59,11 @@ class _RoadmapScreenState extends ConsumerState<RoadmapScreen> {
   }
 
   void _showFailure(TeamFailure failure) {
-    final l = AppLocalizations.of(context);
-    final text = switch (failure) {
-      Unreachable() => l.bridgeUnreachableHint,
-      Rejected(:final message) => message,
-      Unexpected(:final code) => l.unexpectedError(code),
-      Unauthorized() || NotConfigured() => null,
-    };
-    if (failure is Unexpected && kDebugMode) {
-      debugPrint('roadmap action: ${failure.code}');
-    }
+    final text = actionFailureText(
+      AppLocalizations.of(context),
+      failure,
+      'roadmap action',
+    );
     if (text == null) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -162,7 +157,10 @@ class _RoadmapScreenState extends ConsumerState<RoadmapScreen> {
             : Column(
                 children: [
                   for (var i = 0; i < rows.length; i++) ...[
-                    if (i > 0) const SizedBox(height: AppSpacing.inner),
+                    // "Çıkar" düğmesi 48 dp'lik dokunma alanı taşır; altındaki
+                    // boşluk satır aralığını zaten karşılar.
+                    if (i > 0 && rows[i - 1].status != FeatureStatus.pending)
+                      const SizedBox(height: AppSpacing.inner),
                     _FeatureRow(
                       key: ValueKey('roadmap-row-${rows[i].feature.seq}'),
                       row: rows[i],
@@ -270,7 +268,7 @@ class _FeatureRow extends StatelessWidget {
                       minimumSize: const Size(0, AppSpacing.minTouch),
                       padding: EdgeInsets.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      alignment: Alignment.centerLeft,
+                      alignment: Alignment.topLeft,
                       textStyle: AppTextStyles.label,
                     ),
                     child: Text(l.roadmapDrop),

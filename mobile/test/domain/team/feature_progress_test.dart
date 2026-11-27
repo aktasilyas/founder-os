@@ -84,7 +84,11 @@ void main() {
   });
 
   test('süren madde düşen ya da iptal edilen işte: takıldı', () {
-    for (final s in [TeamJobStatus.failed, TeamJobStatus.cancelled]) {
+    for (final s in [
+      TeamJobStatus.failed,
+      TeamJobStatus.cancelled,
+      TeamJobStatus.rejected,
+    ]) {
       final p = project(
         [feature(2, TeamFeatureState.active)],
         [job('a', TeamStage.verify, s, seq: 2)],

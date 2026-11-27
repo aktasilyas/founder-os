@@ -87,6 +87,7 @@ TeamJob _job(Map<String, Object?> json) => TeamJob(
       : _byName(TeamJobReason.values, json['reason'], TeamJobReason.unknown),
   note: _lenientString(json['note']),
   branch: _lenientString(json['branch']),
+  model: _lenientString(json['model']),
   usage: _runUsage(json['usage']),
   quality: _quality(json['quality']),
 );

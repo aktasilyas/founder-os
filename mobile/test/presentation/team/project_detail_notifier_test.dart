@@ -92,6 +92,33 @@ void main() {
     expect(team.getCalls.length, before + 1);
   });
 
+  test(
+    'aynı aşamada köprünün durum olayı (otomatik birleştirme) okutur',
+    () async {
+      team.history.add(
+        event(
+          1,
+          stage: TeamStage.merge,
+          agent: 'kopru',
+          type: TeamEventType.status,
+        ),
+      );
+      await open();
+      final before = team.getCalls.length;
+      team.emit(
+        event(
+          2,
+          stage: TeamStage.merge,
+          agent: 'kopru',
+          type: TeamEventType.status,
+          text: 'Not listeleme ana dala birleştirildi.',
+        ),
+      );
+      await settle();
+      expect(team.getCalls.length, greaterThan(before));
+    },
+  );
+
   test('Unreachable hatası şeridi açar, sonraki olay kapatır', () async {
     await open();
     team.emitError(const Unreachable());

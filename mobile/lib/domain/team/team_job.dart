@@ -48,6 +48,7 @@ class TeamJob {
     this.reason = TeamJobReason.initial,
     this.note,
     this.branch,
+    this.model,
     this.usage,
     this.quality,
   });
@@ -68,10 +69,11 @@ class TeamJob {
   final String? note;
   final String? branch;
 
+  /// İşe verilen model (geçersiz kılma ya da yükseltme); yoksa null. Çalışmanın
+  /// gerçekte kullandığı model `usage.model`'dir.
+  final String? model;
+
   /// Çalışma kullanımı (model dahil); yoksa null.
   final TeamRunUsage? usage;
   final TeamQuality? quality;
-
-  /// Çalıştıran modelin adı; kullanım yoksa null.
-  String? get model => usage?.model;
 }

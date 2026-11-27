@@ -18,7 +18,7 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 | 2 Geçit | bitti | `6193ecf` | 899 test yeşil (7 yeni: `http_team_gateway_test.dart` yol haritası uçları) |
 | 3 İlerleme çubuğu | bitti | `4e79b58` | 914 test yeşil (yeni: 8 alan, 7 bileşen testi) |
 | 5 D13 yol haritası ekranı | bitti | `2c68137` | 933 test yeşil (18 yeni: `feature_progress_test.dart` 9, `roadmap_screen_test.dart` 9; yeni golden `D13.png`) |
-| 4 D12 proje ekranı, yapım | bitti | | 990 test yeşil (57 yeni: alan 26, sunum 30, golden `D12.png` 1); düzeltme turu (R11, R12) sonrası 1004 (14 yeni: `team_board_test.dart` 8, `roadmap_card_test.dart` 5, `project_detail_screen_test.dart` 1) |
+| 4 D12 proje ekranı, yapım | bitti | `fbad6cf`, `04962b5` | 990 test yeşil (57 yeni: alan 26, sunum 30, golden `D12.png` 1); düzeltme turu (R11, R12) sonrası 1004 (14 yeni: `team_board_test.dart` 8, `roadmap_card_test.dart` 5, `project_detail_screen_test.dart` 1) |
 | 6 Teslim | sırada | | |
 
 ## Plandan sapmalar
@@ -65,8 +65,12 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 
 ## Ertelenen bulgular
 - D1 (Bugün) karar kartı ve durum satırı `plan` kapısını kapsam kapısı gibi adlandırıyor (`pending_decision_card.dart`, `office_status_row.dart`; `isMergeGate` yalnız birleştirmeyi ayırıyor). `today/**` bu pakette kapalı; S4'e.
+- `today_notifier.dart` olay dinleyicisinde de aynı boşluk var: son maddenin otomatik birleştirmesi aynı aşamada tek bir `kopru` durum olayıyla bittiği için Bugün ekranı yenilenmiyor (D12'de düzeltildi). `today/**` kapalı; S4'e.
 ## İlyas'tan beklenen
 - Telefonda kabul S5'te.
 
 ## Mimara sorular
-- Yok.
+- D1 "Senden beklenen" kartı plan kapısında artık "Plan kararı" etiketiyle ama "Şef kapsamı yazdı." cümlesiyle görünüyor (`pending_decision_card.dart`); durum satırı "Kapsam kararı" diyor (`office_status_row.dart`). `today/**` bu pakette kapalı; S5 telefon kabulünden önce S4'te düzeltilmeli.
+- Plan kapısındaki belge bağlantısı `cikti/mimari.md` değil plan işinin `result` metnini (mimarın bütün iletisi: Mimari, Yol haritası, Kararlar) açıyor; D11 gelene dek bilerek bırakıldı.
+
+- Son inceleme turu: `D13.png` yeniden üretildi ("Çıkar" satırına yaklaştı, bekleyen satırlar arası boşluk kısaldı). Sözleşmesi değişen test yok; `TeamJob.model` artık işin üst düzey `model` alanı (`usage.model` ayrı); `feature_progress_test.dart` "takıldı" satırına `rejected` eklendi; `roadmap_screen_test.dart` metin ölçeği 2.0 testi, `project_detail_notifier_test.dart` otomatik birleştirme testi yeni.

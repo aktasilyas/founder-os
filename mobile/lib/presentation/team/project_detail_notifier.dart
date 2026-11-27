@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/team/activity_text.dart' show bridgeAgent;
 import 'package:founder_os/domain/team/team_board.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
@@ -139,7 +140,14 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
     state = state.copyWith(events: next, connection: FeedConnection.live);
     final stageChanged = _lastStage != null && event.stage != _lastStage;
     _lastStage = event.stage;
+    // Son maddenin otomatik birleştirmesi aynı aşamada tek bir köprü durum
+    // olayıyla biter; ardından olay gelmez.
+    final merged =
+        event.type == TeamEventType.status &&
+        event.agent == bridgeAgent &&
+        event.stage == TeamStage.merge;
     if (stageChanged ||
+        merged ||
         event.type == TeamEventType.gate ||
         event.type == TeamEventType.result ||
         event.type == TeamEventType.error) {

@@ -69,8 +69,11 @@ const _prePlan = <TeamStage>[
   TeamStage.plan,
 ];
 
-/// İşin içindeki adımlar (nokta sırası).
-const _steps = <TeamStage>[
+/// Plan onayından önceki aşama mı (araştırma, kapsam, plan).
+bool isPrePlanStage(TeamStage stage) => _prePlan.contains(stage);
+
+/// İşin içindeki adımlar (nokta sırası); yol haritası maddesinin aşamaları.
+const featureStages = <TeamStage>[
   TeamStage.spec,
   TeamStage.develop,
   TeamStage.verify,
@@ -97,7 +100,7 @@ StageProgress stageProgress(TeamProjectSummary p) {
     );
   }
   final roadmap = p.roadmap;
-  final step = _steps.indexOf(p.stage);
+  final step = featureStages.indexOf(p.stage);
   if (roadmap != null &&
       roadmap.total > 0 &&
       (step >= 0 || p.phase == TeamPhase.merged)) {
