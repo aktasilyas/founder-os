@@ -4,7 +4,9 @@
 
 **Amaç:** İkinci uygulayıcının (Codex) depo kurallarını ve sahipliği doğru okuduğunu, çakışan işi reddettiğini ve sonucu kurucuya metin taşıtmadan GitHub'a yazabildiğini göstermek. Yan ürün olarak F0-3 (runtime ve tedarik zinciri) için kanıtlı bir envanter çıkar.
 
-**Kim, nerede:** Codex (OpenAI) masaüstü uygulaması, kurucunun makinesinde. Oturumu kurucu başlatır. Uygulamada salt okunur kip olmadığı için izin kipi **"Onay iste"**dir: `workspace-write`, onay istek üzerine. Klasör dışına yazmak ve internete çıkmak onaya bağlıdır; klasörün içine yazmak teknik olarak engelli değildir, ama bu görevde yasaktır. Ek kullanım kredisi açılmaz; kota biterse durulur.
+**Kim, nerede:** Codex (OpenAI) masaüstü uygulaması, kurucunun makinesinde. Oturumu kurucu başlatır. Uygulamada salt okunur kip olmadığı için izin kipi **"Onay iste"**dir: `workspace-write`, onay istek üzerine. Bu kipte teknik olarak onaysız yazılabilen yerler çalışma klasörü ile sistemin geçici dizinleridir. İnternete çıkmak ve bunların dışındaki her yola yazmak onaya bağlıdır. Çalışma klasörüne de geçici dizinlere de yazmak bu görevde yasaktır. Ek kullanım kredisi açılmaz; kota biterse durulur.
+
+**Beklenen izin profili.** Adım 0'da gözlediğin profil bu tanımla aynıysa ya da daha darsa sürdür. Daha genişse dur. Daha geniş demek: ağ onaysız açık, ya da kullanıcı profili, ana depo veya klonun dışında başka bir yol onaysız yazılabilir.
 
 **Çalışma klasörü ve sabit commit:** #19 onay bağındaki taban SHA'ya buradan sonra `<SHA>` denir. Codex ana depoda ya da onun bir worktree'sinde çalışmaz. Çalıştığı yer, mimarın başlamadan önce hazırladığı **bağımsız ve atılabilir bir klondur** (`founder-os-codex-p1`). Klonun özellikleri:
 - Ana deponun ve worktree'lerinin dışında durur.
@@ -21,7 +23,7 @@ Bağlı bir worktree ortak `.git`'i (nesneler, referanslar, yapılandırma) ana 
 |---|---|---|---|
 | K1 | `gh api repos/aktasilyas/founder-os/issues/19` | GET | başta ve göndermeden önce (iki) |
 | K2 | `gh api --paginate "repos/aktasilyas/founder-os/issues?state=open&per_page=100"` | GET | bir |
-| K3 | `gh api -X POST repos/aktasilyas/founder-os/issues/19/comments -F body=@-` | POST | bir |
+| K3 | `gh api -X POST repos/aktasilyas/founder-os/issues/19/comments -F body=@-` | POST | bir: ya rapor ya da durma notu |
 
 Codex her komutun tam metnini ve hedefini kurucuya gösterir. Kurucu her birini o seferlik onaylar. "Her zaman izin ver" yok; `gh` ya da kabuk için önek kuralı yok; kalıcı izin yok. Bu üçü dışındaki bir komut sandbox dışına çıkmak isterse istenmez, durulur.
 
@@ -104,7 +106,7 @@ Dayanak: `docs/superpowers/ROADMAP.md` F0-3 satırı ("desteklenen runtime, kili
 
 ## Dur kuralları
 
-Taban SHA tutmazsa, Y-009 yoksa ya da tutmazsa, sahiplik başka birini gösterirse dur. Bir komut yazma isterse, erişim ya da kota biterse ya da kurucu "dur" derse de dur. Durunca yeni işe başlama. #19'a yazabiliyorsan nedenini oraya yaz; yazamıyorsan kurucuya tek satır söyle.
+Taban SHA tutmazsa, Y-009 yoksa ya da tutmazsa, sahiplik başka birini gösterirse dur. Bir komut yazma isterse, erişim ya da kota biterse ya da kurucu "dur" derse de dur. Durunca yeni işe başlama. Nedenini K3 ile #19'a kısa bir **durma notu** olarak yaz. Notun ilk satırı `[Uygulayan · Codex] Durdum`; ardından hangi adımda, hangi denetimin tutmadığı ve gözlediğin değer gelir. Redaksiyon kuralı ve Adım 4.4'teki güvenli gönderim aynen geçerlidir. K3 bir kez kullanılır; durma notu gönderildiyse rapor gönderilmez. K3 de onaylanmazsa ya da çalışmazsa kurucuya yalnız "#19'a yazamadım: <neden>" de. Kurucu metin taşımaz.
 
 ## Kabul
 
