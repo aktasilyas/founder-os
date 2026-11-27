@@ -275,4 +275,92 @@ void main() {
       expect(sectionItems('## A\n- 1', 'A', max: 0), isEmpty);
     });
   });
+
+  // A38 madde 6: özet satırında satır içi Markdown işareti ham görünmez.
+  group('satır içi Markdown', () {
+    String item(String line) => sectionItems('## A\n- $line', 'A').single;
+
+    final stripped = <String, String>{
+      // Ters tırnak.
+      '`flutter test` geçti': 'flutter test geçti',
+      'Dosyalar: `lib/main.dart` ve `pubspec.yaml`':
+          'Dosyalar: lib/main.dart ve pubspec.yaml',
+      // Kalın.
+      '**Kalın** yazı': 'Kalın yazı',
+      '__Kalın__ yazı': 'Kalın yazı',
+      // Eğik.
+      '*Eğik* yazı': 'Eğik yazı',
+      '_Eğik_ yazı': 'Eğik yazı',
+      'Liste *çok önemli*, kalanı _sonra_.': 'Liste çok önemli, kalanı sonra.',
+      // Bağlantı.
+      '[Kılavuz](https://ornek.test/kilavuz) okundu': 'Kılavuz okundu',
+      'bkz. [not](docs/not.md).': 'bkz. not.',
+      // Karma, iç içe olmayan.
+      '**Liste** ekranı `lib/list.dart` içinde; bkz. [kılavuz](docs/k.md), '
+              '*taslak*':
+          'Liste ekranı lib/list.dart içinde; bkz. kılavuz, taslak',
+      // Bağlantı metni kod olabilir.
+      '[`README`](README.md) güncellendi': 'README güncellendi',
+      // Çift ters tırnak ve görsel.
+      '``a`b`` kaldı': 'a`b kaldı',
+      '![Ekran](ekran.png) eklendi': 'Ekran eklendi',
+    };
+    stripped.forEach((line, expected) {
+      test('temizlenir: $line', () => expect(item(line), expected));
+    });
+
+    final untouched = <String>[
+      'snake_case_ad değişmez',
+      '2*3 = 6',
+      '2 * 3 * 4',
+      'a_b ve c_d',
+      '_özel alan ve alan_adı',
+      'Fiyat 5* ve 6*',
+      'yalnız * işareti',
+      'köşeli [parantez] ve (ayraç)',
+    ];
+    for (final line in untouched) {
+      test('değişmez: $line', () => expect(item(line), line));
+    }
+
+    test('ters tırnak içindeki işaretler metindir', () {
+      expect(item('`__init__.py` ve `a*b*c`'), '__init__.py ve a*b*c');
+      expect(item('`snake_case_ad` eklendi'), 'snake_case_ad eklendi');
+    });
+
+    test('madde işaretsiz satırda da temizlenir', () {
+      expect(sectionItems('## A\n`kod` ve *eğik*', 'A'), ['kod ve eğik']);
+    });
+
+    test('D4 ve D5 özetleri: maddeler, ilk özellik ve bulgu', () {
+      final s = scopeSummary(
+        '## v1 kapsamı\n- `Not ekle`: *hızlı* kayıt\n\n'
+        '## İlk özellik\n**Liste** ekranı (`lib/list.dart`)',
+      );
+      expect(s.scope, ['Not ekle: hızlı kayıt']);
+      expect(s.firstFeature, 'Liste ekranı (lib/list.dart)');
+      final m = mergeSummary(
+        reviewMarkdown:
+            '## Bulgular\n- **Kritik:** `lib/a.dart` içinde [hata](x.md)',
+        developMarkdown: '## Yapılan\n- `pubspec.yaml` güncellendi',
+      );
+      expect(m.finding, 'Kritik: lib/a.dart içinde hata');
+      expect(m.built, ['pubspec.yaml güncellendi']);
+    });
+
+    test('kırpma temizlenmiş metne uygulanır (80 karakter)', () {
+      final s = scopeSummary('## İlk özellik\n`${'a' * 200}`');
+      expect(s.firstFeature, '${'a' * 79}…');
+    });
+
+    test('kod bloğu satırı mevcut kuralla kalır', () {
+      const doc = '## A\n```\nx = `a` + [b](c) * *d*\n```\n';
+      expect(sectionItems(doc, 'A'), ['x = `a` + [b](c) * *d*']);
+    });
+
+    test('tablo satırı mevcut kuralla kalır', () {
+      const doc = '## A\n| `a` | *b* | **c** |\n';
+      expect(sectionItems(doc, 'A'), ['| `a` | *b* | c |']);
+    });
+  });
 }

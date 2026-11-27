@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
@@ -16,20 +18,107 @@ import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 import 'package:go_router/go_router.dart';
 
+/// Projeler ekranı görünürken listenin yeniden okunma aralığı (D2).
+const projectsRefreshInterval = Duration(seconds: 15);
+
 /// D2 · Projeler: köprüdeki projeler dört grupta, aşağı çekince yenilenir.
-class ProjectsScreen extends ConsumerWidget {
+/// Yalnız görünürken (sekme seçili, üstünde sayfa yok, uygulama önde) liste
+/// 15 saniyede bir, ekrana dönüşte ise hemen yeniden okunur.
+class ProjectsScreen extends ConsumerStatefulWidget {
   const ProjectsScreen({super.key});
 
-  Future<void> _reload(WidgetRef ref) {
+  @override
+  ConsumerState<ProjectsScreen> createState() => _ProjectsScreenState();
+}
+
+class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
+  late final AppLifecycleListener _lifecycle;
+  bool _foreground = true;
+  bool _ticker = true;
+  bool _visible = false;
+  bool _shown = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _foreground = _isForeground(WidgetsBinding.instance.lifecycleState);
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (s) {
+        _foreground = _isForeground(s);
+        _sync();
+      },
+    );
+  }
+
+  static bool _isForeground(AppLifecycleState? s) =>
+      s == null ||
+      s == AppLifecycleState.resumed ||
+      s == AppLifecycleState.inactive;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Sekme seçili değilken ya da üstünde opak bir sayfa varken saat kapalı.
+    _ticker = TickerMode.valuesOf(context).enabled;
+    _sync();
+  }
+
+  /// Görünürken zamanlayıcı çalışır; gizlenince durur. İlk görünüşte listeyi
+  /// `build` okur, sonraki her görünüş (ekrana dönüş) hemen yeniden okur.
+  void _sync() {
+    final visible = _ticker && _foreground;
+    if (visible == _visible) return;
+    _visible = visible;
+    _timer?.cancel();
+    _timer = null;
+    if (!visible) return;
+    _timer = Timer.periodic(projectsRefreshInterval, (_) => _poll());
+    if (_shown) {
+      // Çizim sırasında sağlayıcı değişmesin.
+      Future.microtask(() {
+        if (mounted && _visible) _refreshList();
+      });
+    }
+    _shown = true;
+  }
+
+  /// Zamanlayıcı tiki. 401 ve ayarsız köprü kendiliğinden düzelmez: yoklama
+  /// istek atmaz; sekmeye dönüş, aşağı çekme ya da düğme yeniden dener.
+  void _poll() {
+    final error = ref.read(projectsProvider).error;
+    final failure = error is TeamException ? error.failure : null;
+    if (failure is Unauthorized || failure is NotConfigured) return;
+    _refreshList();
+  }
+
+  /// Kendiliğinden yenileme: yalnız liste. Uçuşta bir okuma varsa yenisi
+  /// başlamaz.
+  void _refreshList() {
+    if (ref.read(projectsProvider).isLoading) return;
+    ref.invalidate(projectsProvider);
+    unawaited(_listRead());
+  }
+
+  Future<void> _listRead() => ref
+      .read(projectsProvider.future)
+      .then<void>((_) {}, onError: (Object _) {});
+
+  Future<void> _reload() {
     ref.invalidate(projectsProvider);
     ref.invalidate(activeProjectLimitProvider);
-    return ref
-        .read(projectsProvider.future)
-        .then<void>((_) {}, onError: (Object _) {});
+    return _listRead();
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void dispose() {
+    _timer?.cancel();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
     final projects = ref.watch(projectsProvider);
@@ -48,7 +137,7 @@ class ProjectsScreen extends ConsumerWidget {
             )
           : _ProjectList(projects: list, now: now);
     } else if (projects.hasError) {
-      body = _failure(context, ref, projects.error!);
+      body = _failure(context, projects.error!);
     } else {
       body = const Padding(
         padding: EdgeInsets.only(top: AppSpacing.emptyTop),
@@ -56,7 +145,7 @@ class ProjectsScreen extends ConsumerWidget {
       );
     }
     return RefreshIndicator(
-      onRefresh: () => _reload(ref),
+      onRefresh: _reload,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
@@ -92,7 +181,7 @@ class ProjectsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _failure(BuildContext context, WidgetRef ref, Object error) {
+  Widget _failure(BuildContext context, Object error) {
     final l = AppLocalizations.of(context);
     final failure = error is TeamException ? error.failure : null;
     switch (failure) {
@@ -112,14 +201,10 @@ class ProjectsScreen extends ConsumerWidget {
         return _Message(
           text: l.bridgeUnreachableHint,
           action: l.retry,
-          onAction: () => _reload(ref),
+          onAction: _reload,
         );
       default:
-        return LoadFailure(
-          error: error,
-          code: 'projects',
-          onRefresh: () => _reload(ref),
-        );
+        return LoadFailure(error: error, code: 'projects', onRefresh: _reload);
     }
   }
 }

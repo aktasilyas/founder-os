@@ -131,9 +131,51 @@ String _headingKey(String title) =>
         .replaceAll(RegExp(r'\s*:\s*$'), '')
         .trim();
 
+final _strongMark = RegExp(r'\*\*|__');
+final _quoteMark = RegExp(r'^>\s*');
+
+/// Kod bloğu ve tablo satırlarının kuralı: kalın işaretleri ve baştaki alıntı
+/// işareti atılır, boşluklar toplanır.
 String _clean(String text) => collapseSpaces(
-  text.replaceAll(RegExp(r'\*\*|__'), '').replaceFirst(RegExp(r'^>\s*'), ''),
+  text.replaceAll(_strongMark, '').replaceFirst(_quoteMark, ''),
 );
+
+final _tableLine = RegExp(r'^\s*\|');
+
+/// Satır içi kod (`` `kod` ``; açan ve kapatan ters tırnak sayısı eşittir) ya
+/// da bağlantı (`[metin](adres)`, görselde baştaki `!` ile).
+final _codeOrLink = RegExp(
+  r'(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)|!?\[([^\]]+)\]\([^)]*\)',
+);
+
+/// Eğik yazı işaretleri yalnız kelime sınırında: `*eğik*`, `_eğik_`.
+/// `2*3`, `2 * 3` ve `snake_case_ad` eşleşmez.
+final _starEmphasis = RegExp(
+  r'(?<![\p{L}\p{N}_*])\*(?=\S)(.+?)(?<=\S)\*(?![\p{L}\p{N}_*])',
+  unicode: true,
+);
+final _underscoreEmphasis = RegExp(
+  r'(?<![\p{L}\p{N}_])_(?=\S)(.+?)(?<=\S)_(?![\p{L}\p{N}_])',
+  unicode: true,
+);
+
+String _plainEmphasis(String text) => text
+    .replaceAll(_strongMark, '')
+    .replaceAllMapped(_starEmphasis, (m) => m.group(1)!)
+    .replaceAllMapped(_underscoreEmphasis, (m) => m.group(1)!);
+
+/// Satır içi Markdown işaretlerini atar, metni bırakır: kodun içi olduğu gibi
+/// kalır, bağlantıdan yalnız metni kalır, kalın ve eğik işaretleri atılır.
+String _plainInline(String text) => text.splitMapJoin(
+  _codeOrLink,
+  onMatch: (m) => m.group(2) ?? _plainInline(m.group(3)!),
+  onNonMatch: _plainEmphasis,
+);
+
+/// Özet satırının kuralı: [_clean] ile aynı, ek olarak satır içi Markdown
+/// işaretleri ham görünmez.
+String _cleanInline(String text) =>
+    collapseSpaces(_plainInline(text).replaceFirst(_quoteMark, ''));
 
 List<_Line> _sectionLines(String markdown, String heading) {
   final wanted = _headingKey(heading);
@@ -163,7 +205,10 @@ List<_Line> _sectionLines(String markdown, String heading) {
     }
     if (row.trim().isEmpty) continue;
     final b = _bulletLine.firstMatch(row);
-    final text = _clean(b == null ? row : b.group(1)!);
+    final raw = b == null ? row : b.group(1)!;
+    final text = fenced[i] || _tableLine.hasMatch(row)
+        ? _clean(raw)
+        : _cleanInline(raw);
     if (text.isEmpty) continue;
     out.add(_Line(text, bullet: b != null));
   }
