@@ -110,6 +110,8 @@ Bugünkü kural (`YETKILER.md`, iş akışı §6): uygulayıcıyı her risk sın
 | Risk | Düşük; bugün çalışıyor | Alt ajan CTO oturumunun izin modunu devralır; gözetim CTO oturumunda kurucunun bulunmasına bağlıdır |
 | Koşul | — | Kurucu oturumda; `risk:guvenlik` ve gerçek koşu adımları yine A |
 
+**Güncelleme (27 Kasım 2026, K-026):** kurucu B'yi **ayrı oturum** biçimiyle açtı: CTO alt ajan değil, kendi worktree'sinde ayrı bir Code oturumu başlatır. Şartlar `YETKILER.md` Y-011'dedir; alt ajan biçimi kapalı kalır. Aşağıdaki metin geçiş anındaki durumdur.
+
 Mimarın önerisi: geçişte A. B bu PR'da yoktur; uygulayıcı alt ajan tanımı depodan çıkarıldı (denetçi T1 (b)). B ancak ayrı bir kurucu kararı ve tanımı getiren ayrı bir PR ile değerlendirilir. Koşulları:
 - açık bir iş ve onaylı plan SHA'sı;
 - alt ajanın devraldığı izin modunun doğrulanması;
