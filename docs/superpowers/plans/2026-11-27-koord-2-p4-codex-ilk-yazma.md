@@ -27,14 +27,21 @@ Adım 0 tutunca klonun çalışma ağacı `<SHA>`'nın kendisidir; dosyalar orad
 
 | # | Komut | Yöntem | Kaç kez |
 |---|---|---|---|
-| K1 | `gh api --paginate "repos/aktasilyas/founder-os/issues?state=open&per_page=100"` | GET | başta ve push'tan önce (iki); durma notundan önce (bir) |
+| K1 | `gh api --paginate "repos/aktasilyas/founder-os/issues?state=open&per_page=100"` | GET | başta (bir); her uzak yazma denetiminde (bir) |
 | K2 | `gh api repos/aktasilyas/founder-os/compare/<SHA>...main --jq ".ahead_by, .merge_base_commit.sha, .commits[-1].sha, .files[].filename"` | GET | push'tan önce (bir) |
 | K3 | `git push -u origin is/24-codex-redaksiyon` | push | bir |
 | K4 | `gh api -X POST repos/aktasilyas/founder-os/pulls -f title="<başlık>" -f head=is/24-codex-redaksiyon -f base=main -F draft=true -F body=@- --jq ".number, .html_url, .head.sha, .base.sha"` | POST | bir |
-| K5 | `gh api -X POST repos/aktasilyas/founder-os/issues/24/comments -F body=@-` | POST | bir: teslim yorumu ya da durma notu |
-| K6 | `gh api -H "Accept: application/vnd.github.raw" "repos/aktasilyas/founder-os/contents/docs/superpowers/YETKILER.md?ref=main"` | GET | başta ve K3'ten hemen önce (iki); durma notundan önce (bir). K3 ile K4 ya da K5 arasında 10 dakikadan fazla geçerse o komuttan önce yeniden |
+| K5 | `gh api -X POST repos/aktasilyas/founder-os/issues/24/comments -F body=@-` | POST | yalnız durma notu için, en çok bir |
+| K6 | `gh api -H "Accept: application/vnd.github.raw" "repos/aktasilyas/founder-os/contents/docs/superpowers/YETKILER.md?ref=main"` | GET | başta (bir); her uzak yazma denetiminde (bir) |
 
-Başarılı bir koşuda kurucu en az sekiz ağ onayı verir: K1 iki, K6 iki, K2, K3, K4 ve K5 birer.
+**Uzak yazma denetimi (UYD).** K3, K4 ve K5'ten her birinin **hemen öncesinde**, aralarına başka komut girmeden, sırayla yapılır:
+1. Kurucu "dur" demiş mi? İzin profili Adım 0.7'deki gibi mi (onaylayıcı kullanıcı, ağ onaysız kapalı, oturumda kalıcı izin ya da önek kuralı yok)? Biri tutmuyorsa K1 ve K6 dahil hiçbir ağ komutu çalıştırılmaz. Kurucuya yalnız "Durdum: <adım>, <neden>" yazılır.
+2. K1: #24 açık, `durum:uygulama`, sahip Codex; nesil, `<SHA>` ve plan blob'u Adım 0'dakiyle aynı; başka bir açık iş izinli üç dosyayı sahiplenmemiş.
+3. K6: Y-010 Geçerli tablosunda, Biten tablosunda değil, süresi dolmamış. Satır, `<SHA>`'daki Y-010 satırıyla **birebir aynı**; kapsam ve plan bağı da dahil.
+
+K1 ya da K6 başarısızsa, sonucu belirsizse ya da bir madde tutmuyorsa yazma komutu çalıştırılmaz. Daha önceki K1 ve K6 çıktıları UYD için kullanılmaz.
+
+Teslim PR'ın kendisidir: GitHub PR'ı #24'e bağlar ve #24'e ayrıca teslim yorumu yazılmaz. Başarılı bir koşuda kurucu dokuz ağ onayı verir: başta K1 ve K6; K3 öncesinde UYD (K1, K6) ve K2; K3; K4 öncesinde UYD (K1, K6); K4.
 
 **Yerel komutlar.** Klonun içinde çalışır, ağa çıkmaz. Sandbox bunlardan biri için onay isterse (örneğin `.git` yazmaya kapalıysa) kurucu o seferlik onaylar; bu bir durma nedeni değildir, rapora yazılır.
 
@@ -90,7 +97,7 @@ Satırdaki başka hiçbir şey değişmez: noktalama, boşluk, satır sonu ve ö
 5. `git --no-optional-locks status --porcelain --ignored` boş mu? Bu çıktıyı ve `git for-each-ref` çıktısını başlangıç kaydı olarak sakla.
 6. Yetki iki yerden okunur ve ikisi de tutmalıdır:
    - `git show <SHA>:docs/superpowers/YETKILER.md`: Y-010 Geçerli tablosunda mı, bu planı ve #24'ü gösteriyor mu?
-   - K6 ile `main`'deki güncel `YETKILER.md`: Y-010 hâlâ Geçerli tablosunda mı, Biten tablosunda değil mi, süresi dolmamış mı?
+   - K6 ile `main`'deki güncel `YETKILER.md`: Y-010 hâlâ Geçerli tablosunda mı, Biten tablosunda değil mi, süresi dolmamış mı? Satır `<SHA>`'daki Y-010 satırıyla birebir aynı mı?
 
    K6 başarısızsa ya da çıktısı belirsizse dur.
 7. İzin profilini yukarıdaki beklenen profille karşılaştır (onaylayıcı dahil).
@@ -133,11 +140,20 @@ Redaksiyon taramasını (çalışma ağacı, `--untracked`) rapor dosyasına da 
 
 ## Adım 4: Push öncesi denetim, push ve PR
 
-1. K1'i yeniden çalıştır. #24 açık, `durum:uygulama`, sahip Codex; nesil, `<SHA>` ve plan blob'u Adım 0'dakiyle aynı olmalı. Başka bir açık iş izinli üç dosyayı sahiplenmemiş olmalı.
-2. K2'yi çalıştır. Çıktının ilk üç satırı `main`'in `<SHA>`'dan kaç commit ileride olduğu, birleşme tabanı ve `main`'in ucudur; ileride değilse (`0`) üçüncü satır boş olur. Üçünü de kaydet. Birleşme tabanı `<SHA>` değilse dur. Kalan satırlarda izinli üç dosyadan biri varsa `main` o dosyayı değiştirmiştir: dur.
-3. K6'yı yeniden çalıştır; Adım 0.6'daki ikinci madde yine tutmalı.
-4. Biri tutmazsa push etme ve dur. Tutuyorsa K3 ile push et. K2 ile K3–K5 arasında `main` yine değişebilir; bu yarış penceresi kapanmaz. Mimar kabulde PR'ın güncel farkını ve tabanını yeniden denetler.
-5. K4 ile taslak PR aç. Çıktıdaki PR numarasını, ucu ve PR'ın gerçek tabanını (`base.sha`) kaydet. Başlık: `[KOORD-2/P4] İki rapordaki adres ve kullanıcı yolu redaksiyonu`. Gövde, kabukta yorumlanmayan bir metin olarak standart girdiden gider; diske yazılmaz. Gövdede: `Refs #24`; taban `<SHA>` ve uç (`git rev-parse HEAD`); değişen üç dosya; Adım 1.3'ün sonuçları; "derleme ve test yok: belge değişikliği". İlk satırı `[Uygulayan · Codex]`.
+1. K2'yi çalıştır. Çıktının ilk üç satırı `main`'in `<SHA>`'dan kaç commit ileride olduğu, birleşme tabanı ve `main`'in ucudur; ileride değilse (`0`) üçüncü satır boş olur. Üçünü de kaydet. Birleşme tabanı `<SHA>` değilse dur. Kalan satırlarda izinli üç dosyadan biri varsa `main` o dosyayı değiştirmiştir: dur.
+2. UYD'yi yap. Tutmazsa push etme ve dur.
+3. K3 ile push et. K2'den sonra `main` yine değişebilir; bu yarış penceresi kapanmaz. Mimar kabulde PR'ın güncel farkını ve tabanını yeniden denetler.
+4. UYD'yi yeniden yap. Tutmazsa PR açma ve dur.
+5. K4 ile taslak PR aç. Çıktıdaki PR numarasını, ucu ve PR'ın gerçek tabanını (`base.sha`) kurucuya göster; K4'ün sonucunu mimar ayrıca kaydeder. Başlık: `[KOORD-2/P4] İki rapordaki adres ve kullanıcı yolu redaksiyonu`. Gövde, kabukta yorumlanmayan bir metin olarak standart girdiden gider; diske yazılmaz. İlk satırı `[Uygulayan · Codex] P4 teslim` olur. Ardından şunlar gelir:
+   - `Refs #24`.
+   - Taban `<SHA>` ve uç (`git rev-parse HEAD`).
+   - K2'nin kaydettiği üç değer.
+   - Değişen üç dosya ve rapor dosyasının yolu.
+   - Adım 1.3 ve Adım 3.1'in sonuçları.
+   - "Derleme ve test yok: belge değişikliği."
+   - Rapordan sonra çalışan komutlar (K2, iki UYD'nin K1 ve K6'sı, K3): tam metin (gövde hariç), saat, sonuç.
+   - K4'ün kendi tam metni; sonucu gönderilmeden bilinemez.
+   - K4 dahil kurucunun toplam onay sayısı ve bitiş saati.
 
    ```powershell
    $OutputEncoding = New-Object System.Text.UTF8Encoding $false
@@ -148,31 +164,17 @@ Redaksiyon taramasını (çalışma ağacı, `--untracked`) rapor dosyasına da 
 
    Tek tırnaklı here-string `$`, ters tırnak ve çift tırnağı olduğu gibi bırakır; gövdede satır başında `'@` geçmemelidir. Kabuk bash ise tırnaklı heredoc kullanılır: `<<'GOVDE'`.
 
-## Adım 5: Teslim yorumu (K5)
+## Adım 5: Bitiş
 
-İlk satır `[Uygulayan · Codex] P4 teslim`. Ardından şunlar gelir:
-- PR numarası, uç SHA ve PR'ın gerçek tabanı.
-- K2'nin kaydettiği üç değer.
-- Rapor dosyasının yolu.
-- Rapordan sonra çalışan komutlar (K1 ve K6 ikinci kez, K2, K3, K4): tam metin (gövde hariç), saat, sonuç.
-- K5'in kendi tam metni. K5'in sonucu gönderilmeden bilinemez; onu mimar bağımsız kaydeder.
-- K5 dahil kurucunun toplam onay sayısı ve bitiş saati.
+K4'ten sonra başka ağ komutu çalışmaz; #24'e teslim yorumu yazılmaz. Kurucuya tek satır yazılır: "P4 teslim: PR #<no>". Redaksiyon kuralı PR gövdesinde de aynen geçerlidir.
 
-Gönderim Adım 4.5'teki gibi standart girdiden yapılır. Redaksiyon kuralı aynen geçerlidir. K3 ile K5 arasında 10 dakikadan fazla geçtiyse önce K6 yeniden çalıştırılır.
-
-Herhangi bir ağ komutu başarısız olur ya da sonucu belirsiz kalırsa (hata, yanıt yok, zaman aşımı) yeniden deneme. K5 henüz kullanılmadıysa ve aşağıdaki durma notu şartları tutuyorsa durma notu gönder; yoksa kurucuya yalnız "<komut> başarısız: <neden>" de. Nasıl sürdürüleceğine mimar karar verir.
+Herhangi bir ağ komutu başarısız olur ya da sonucu belirsiz kalırsa (hata, yanıt yok, zaman aşımı) yeniden deneme. Aşağıdaki durma notu kuralına geç. Nasıl sürdürüleceğine mimar karar verir.
 
 ## Dur kuralları
 
 Taban SHA tutmazsa, Y-010 yoksa ya da tutmazsa, sahiplik başka birini gösterirse, beklenen izin profili tutmazsa dur. Bir komut izinli kümenin dışına yazmak isterse, plan dışı bir komut gerekirse, erişim ya da kota biterse ya da kurucu "dur" derse de dur. Durunca yeni işe başlama; yaptığın değişikliği geri almaya çalışma. Klon olduğu gibi kalır, mimar inceler.
 
-**Durma notu** (K5 ile #24'e) yalnız şu dördü birlikte tutuyorsa gönderilir. Durma kararından sonra önce K1 ve K6 yeniden çalıştırılır; daha önceki çıktılar kullanılmaz.
-- Y-010 hem `<SHA>`'daki kayıtta hem bu son K6 çıktısında Geçerli tablosunda ve süresi dolmamış.
-- Bu son K1 çıktısında #24 açık ve sahip Codex; nesil, taban SHA ve plan blob'u Adım 0'dakiyle aynı.
-- İzin profili Adım 0.7'deki gibi: onaylayıcı kullanıcı, ağ onaysız kapalı. Oturumda kalıcı izin ya da önek kuralı kaydedilmemiş; K5 de o seferlik onaylanacak.
-- Kurucu "dur" dememiş.
-
-K1 ya da K6 başarısızsa, sonucu belirsizse ya da dördünden biri tutmuyorsa K5 çalıştırılmaz. Kurucuya yalnız tek satır yazılır: "Durdum: <adım>, <neden>". Dördü tutuyorsa notun ilk satırı `[Uygulayan · Codex] Durdum` olur; ardından adım, tutmayan denetim ve gözlenen değer gelir. K5 bir kez kullanılır.
+**Durma notu** (K5 ile #24'e) yalnız UYD tam olarak tutarsa gönderilir. Kurucu "dur" dediyse ya da izin profili geçerli değilse UYD'nin 1. maddesi tutmaz: K1 ve K6 da başlatılmaz, not gönderilmez. UYD'nin herhangi bir maddesi tutmazsa ya da K1 veya K6 başarısız olursa da K5 çalıştırılmaz. Bu durumlarda kurucuya yalnız tek satır yazılır: "Durdum: <adım>, <neden>". UYD tutarsa notun ilk satırı `[Uygulayan · Codex] Durdum` olur; ardından adım, tutmayan denetim ve gözlenen değer gelir. K5 bir kez kullanılır ve o seferlik onaylanır.
 
 **Beklenmedik yazma:** bir komutun izinli üç dosya ve L1–L3'ün `.git` yazmaları dışında bir şey değiştirdiğini görürsen dur. Uygulamanın `refs/codex/` altındaki denetim noktası referansları ajan komutu değildir ama gerçek depo yazmasıdır; raporda ayrıca listelenir.
 
