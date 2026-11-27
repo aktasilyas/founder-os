@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/team/activity_text.dart';
 import 'package:founder_os/domain/team/office_state.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_gateway.dart';
+import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/presentation/team/team_providers.dart';
 
@@ -232,7 +234,15 @@ class TodayNotifier extends Notifier<TodayState> {
       details: state.details,
       events: next,
     );
+    // Son maddenin otomatik birleştirmesi aynı aşamada tek bir köprü durum
+    // olayıyla biter; ardından olay gelmez (`ProjectDetailNotifier` ile aynı
+    // koşul).
+    final merged =
+        event.type == TeamEventType.status &&
+        event.agent == bridgeAgent &&
+        event.stage == TeamStage.merge;
     if (stageChanged ||
+        merged ||
         event.type == TeamEventType.gate ||
         event.type == TeamEventType.result ||
         event.type == TeamEventType.error) {
