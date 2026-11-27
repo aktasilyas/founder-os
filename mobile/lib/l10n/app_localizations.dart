@@ -2697,6 +2697,96 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'{count}/{max}'**
   String noteCounter(int count, int max);
+
+  /// Kapı eylem çubuğu: ikincil düğme (not sayfasını açar).
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzelt'**
+  String get gateRevise;
+
+  /// Kapsam kapısı: alt metin düğmesi (ret gerekçe sayfası).
+  ///
+  /// In tr, this message translates to:
+  /// **'Reddet ve durdur'**
+  String get gateRejectStop;
+
+  /// D14 not sayfası başlığı: kapsam kapısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapsamı düzelt'**
+  String get reviseTitleScope;
+
+  /// D14 not sayfası başlığı: plan kapısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Planı düzelt'**
+  String get reviseTitlePlan;
+
+  /// D14 not sayfası başlığı: birleştirme kapısı (maddeli iş).
+  ///
+  /// In tr, this message translates to:
+  /// **'İşi düzelt'**
+  String get reviseTitleMerge;
+
+  /// D14 açıklama: kapsam kapısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Notunu yaz, şef kapsamı bu notla yeniden yazsın. Proje durmaz; yeni kapsam yine sana gelir.'**
+  String get reviseBodyScope;
+
+  /// D14 açıklama: plan kapısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Notunu yaz, mimar planı bu notla yeniden yazsın. Proje durmaz; yeni plan yine sana gelir.'**
+  String get reviseBodyPlan;
+
+  /// D14 açıklama: birleştirme kapısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Notunu yaz, geliştirici aynı dalda bu notla yeniden çalışsın. Proje durmaz; iş yine sana gelir.'**
+  String get reviseBodyMerge;
+
+  /// D14 ipucu satırı: kapsam kapısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şef kapsamı yeniden yazacak'**
+  String get reviseHintScope;
+
+  /// D14 ipucu satırı: plan kapısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mimar planı yeniden yazacak'**
+  String get reviseHintPlan;
+
+  /// D14 ipucu satırı: birleştirme kapısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geliştirici aynı dalda yeniden çalışacak'**
+  String get reviseHintMerge;
+
+  /// D14 not alanının etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Not'**
+  String get noteLabel;
+
+  /// D14 gönder düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzeltmeye gönder'**
+  String get reviseSubmit;
+
+  /// Akış: kullanıcı kapıda düzeltme istedi (notsuz).
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzeltme istedin'**
+  String get activityRevised;
+
+  /// Akış: kullanıcı kapıda düzeltme istedi; notun ilk satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzeltme istedin · {note}'**
+  String activityRevisedNote(String note);
 }
 
 class _AppLocalizationsDelegate

@@ -265,10 +265,13 @@ void main() {
       await h.dispose(t);
     });
 
-    testWidgets('eylem çubuğu "Reddet" / "Onayla"; fikir görünür', (t) async {
+    testWidgets('eylem çubuğu "Düzelt" / "Onayla", altında "Reddet ve durdur"; '
+        'fikir görünür', (t) async {
       final h = await open(t, scopeGateProject());
-      expect(find.widgetWithText(FilledButton, l.gateReject), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, l.gateRevise), findsOneWidget);
       expect(find.widgetWithText(FilledButton, l.gateApprove), findsOneWidget);
+      expect(find.widgetWithText(TextButton, l.gateRejectStop), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, l.gateReject), findsNothing);
       expect(
         find.text('Tek ekranlı basit bir not defteri: not ekle, listele, sil.'),
         findsOneWidget,
@@ -293,12 +296,12 @@ void main() {
       await h.dispose(t);
     });
 
-    testWidgets('boş belge: "tamamını oku" yok, Reddet çalışır', (t) async {
+    testWidgets('boş belge: "tamamını oku" yok, ret çalışır', (t) async {
       final h = await open(t, scopeGateProject(doc: null));
       expect(t.takeException(), isNull);
       expect(find.text(l.scopeReadAll), findsNothing);
       expect(find.text(l.documentScope), findsNothing);
-      await tapText(t, l.gateReject);
+      await tapText(t, l.gateRejectStop);
       expect(find.text(l.gateRejectTitle), findsOneWidget);
       await h.dispose(t);
     });
@@ -332,11 +335,10 @@ void main() {
       await h.dispose(t);
     });
 
-    testWidgets('Reddet: gerekçe sayfası, boşken pasif, note gerekçe', (
-      t,
-    ) async {
+    testWidgets('Reddet ve durdur: gerekçe sayfası, boşken pasif, note '
+        'gerekçe', (t) async {
       final h = await open(t, scopeGateProject());
-      await tapText(t, l.gateReject);
+      await tapText(t, l.gateRejectStop);
       expect(find.text(l.gateRejectTitle), findsOneWidget);
       expect(find.text(l.gateRejectBody), findsOneWidget);
       expect(find.text(l.gateRejectReason), findsOneWidget);
@@ -351,9 +353,11 @@ void main() {
       await h.dispose(t);
     });
 
-    testWidgets('Reddet çift dokunuş: tek gerekçe sayfası', (t) async {
+    testWidgets('Reddet ve durdur çift dokunuş: tek gerekçe sayfası', (
+      t,
+    ) async {
       final h = await open(t, scopeGateProject());
-      final reject = find.widgetWithText(FilledButton, l.gateReject);
+      final reject = find.widgetWithText(TextButton, l.gateRejectStop);
       await t.tap(reject);
       await t.tap(reject, warnIfMissed: false);
       await t.pumpAndSettle();
@@ -748,16 +752,20 @@ void main() {
 
     testWidgets('Onayla plan işine onay gönderir', (t) async {
       final h = await open(t, planGateProject());
-      expect(find.widgetWithText(FilledButton, l.gateReject), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, l.gateRevise), findsOneWidget);
+      expect(find.widgetWithText(TextButton, l.projectStop), findsOneWidget);
       await tapText(t, l.gateApprove);
       expect(h.team.decideCalls, [('j-plan', true, null)]);
       await h.dispose(t);
     });
 
-    testWidgets('Reddet gerekçe sayfasıyla plan işini reddeder', (t) async {
+    testWidgets('Projeyi durdur gerekçe sayfasıyla plan işini reddeder', (
+      t,
+    ) async {
       final h = await open(t, planGateProject());
-      await tapText(t, l.gateReject);
-      expect(find.text(l.gateRejectTitle), findsOneWidget);
+      await tapText(t, l.projectStop);
+      // Sayfanın başlığı da "Projeyi durdur"; gövde sayfanın açıldığını söyler.
+      expect(find.text(l.gateRejectBody), findsOneWidget);
       await t.enterText(find.byType(TextField), 'Çok fazla iş');
       await t.pumpAndSettle();
       await t.tap(find.widgetWithText(FilledButton, l.gateReject).last);
@@ -1008,5 +1016,164 @@ void main() {
       expect(t.takeException(), isNull, reason: p.phase.name);
       await h.dispose(t);
     }
+  });
+
+  group('S2 kapılarda Düzelt', () {
+    /// Maddeli birleştirme kapısı (K5): inceleme işi 2. maddeye bağlı.
+    TeamProject featureMergeGate() => project(
+      phase: TeamPhase.awaitingDecision,
+      stage: TeamStage.review,
+      gate: 'birlestirme',
+      jobs: [
+        job('j-plan', TeamStage.plan, TeamJobStatus.approved),
+        job('j-develop', TeamStage.develop, TeamJobStatus.done, featureSeq: 2),
+        job(
+          'j-review',
+          TeamStage.review,
+          TeamJobStatus.waitingGate,
+          result: reviewDoc,
+          featureSeq: 2,
+        ),
+      ],
+    );
+
+    Finder filled(String text) => find.widgetWithText(FilledButton, text);
+    Finder textButton(String text) => find.widgetWithText(TextButton, text);
+    final field = find.byKey(const ValueKey('note-sheet-field'));
+    final submit = find.byKey(const ValueKey('note-sheet-submit'));
+
+    testWidgets('dört kapı satırı tabloya uyar', (t) async {
+      for (final (p, secondary, primary, link) in [
+        (scopeGateProject(), l.gateRevise, l.gateApprove, l.gateRejectStop),
+        (planGateProject(), l.gateRevise, l.gateApprove, l.projectStop),
+        (featureMergeGate(), l.gateRevise, l.mergeApprove, l.projectStop),
+        (mergeGateProject(), l.gateReject, l.mergeApprove, null),
+      ]) {
+        final h = await open(t, p);
+        expect(filled(secondary), findsOneWidget, reason: p.gate);
+        expect(filled(primary), findsOneWidget, reason: p.gate);
+        if (link == null) {
+          expect(textButton(l.projectStop), findsNothing);
+          expect(textButton(l.gateRejectStop), findsNothing);
+          expect(filled(l.gateRevise), findsNothing);
+        } else {
+          expect(textButton(link), findsOneWidget, reason: p.gate);
+        }
+        await h.dispose(t);
+      }
+    });
+
+    testWidgets('Düzelt: plan sayfası, revise plan işine notla gider; '
+        'başarıda kapı kartı ve çubuk kalkar', (t) async {
+      final h = await open(t, planGateProject());
+      await tapText(t, l.gateRevise);
+      expect(find.text(l.reviseTitlePlan), findsOneWidget);
+      expect(find.text(l.reviseBodyPlan), findsOneWidget);
+      expect(find.text(l.reviseHintPlan), findsOneWidget);
+      await t.enterText(field, 'CSV dışa aktarmayı çıkar.');
+      await t.pumpAndSettle();
+      h.team.details['not-defteri'] = project(
+        stage: TeamStage.plan,
+        jobs: [
+          ...planGateProject().jobs.take(2),
+          job('j-plan', TeamStage.plan, TeamJobStatus.revised),
+          job('j-plan-2', TeamStage.plan, TeamJobStatus.running),
+        ],
+      );
+      await t.tap(submit);
+      await t.pumpAndSettle();
+      expect(h.team.reviseCalls, [('j-plan', 'CSV dışa aktarmayı çıkar.')]);
+      expect(field, findsNothing);
+      expect(find.text(l.planQuestion), findsNothing);
+      expect(filled(l.gateRevise), findsNothing);
+      expect(filled(l.gateApprove), findsNothing);
+      await h.dispose(t);
+    });
+
+    testWidgets('Düzelt başlık ve ipucu kapıya göre', (t) async {
+      for (final (p, title, hint) in [
+        (scopeGateProject(), l.reviseTitleScope, l.reviseHintScope),
+        (featureMergeGate(), l.reviseTitleMerge, l.reviseHintMerge),
+      ]) {
+        final h = await open(t, p);
+        await tapText(t, l.gateRevise);
+        expect(find.text(title), findsOneWidget);
+        expect(find.text(hint), findsOneWidget);
+        expect(filled(l.reviseSubmit), findsOneWidget);
+        await t.enterText(field, 'x');
+        await t.pumpAndSettle();
+        await t.tap(submit);
+        await t.pumpAndSettle();
+        expect(h.team.reviseCalls.single.$1, p.jobs.last.id);
+        await h.dispose(t);
+      }
+    });
+
+    testWidgets('Düzelt 409: köprünün metni sayfada, not korunur', (t) async {
+      final h = await open(t, featureMergeGate());
+      h.team.actionFailures.add(
+        const Rejected('Bu kapıda düzeltme istenemez.'),
+      );
+      await tapText(t, l.gateRevise);
+      await t.enterText(field, 'Başlığı düzelt');
+      await t.pumpAndSettle();
+      await t.tap(submit);
+      await t.pumpAndSettle();
+      expect(find.text('Bu kapıda düzeltme istenemez.'), findsOneWidget);
+      expect(find.text('Başlığı düzelt'), findsOneWidget);
+      expect(h.team.reviseCalls, hasLength(1));
+      await h.dispose(t);
+    });
+
+    testWidgets('akışta "Düzeltme istedin · <not>"', (t) async {
+      final h = await open(
+        t,
+        project(
+          stage: TeamStage.plan,
+          jobs: [
+            ...planGateProject().jobs.take(2),
+            job('j-plan', TeamStage.plan, TeamJobStatus.revised),
+            job('j-plan-2', TeamStage.plan, TeamJobStatus.running),
+          ],
+        ),
+        history: [
+          event(
+            7,
+            jobId: 'j-plan',
+            agent: 'kullanici',
+            type: TeamEventType.status,
+            stage: TeamStage.plan,
+            text: 'Düzeltme istendi: CSV çıkar\nayrıntı',
+          ),
+        ],
+      );
+      expect(find.text('Düzeltme istedin · CSV çıkar'), findsOneWidget);
+      expect(find.textContaining('Düzeltme istendi'), findsNothing);
+      await h.dispose(t);
+    });
+
+    testWidgets('çubuk 320 dp ve metin ölçeği 2.0 iken taşmaz', (t) async {
+      final h = AppHarness(_now);
+      final p = planGateProject();
+      h.team
+        ..projects = [summary(p.id, name: p.name)]
+        ..details[p.id] = p;
+      await h.pump(t);
+      t.view.physicalSize = const Size(640, 1688);
+      t.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await t.pumpAndSettle();
+      await t.tap(find.text(l.navProjects));
+      await t.pumpAndSettle();
+      await t.tap(find.text(p.name));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(filled(l.gateRevise), findsOneWidget);
+      expect(
+        t.getSize(textButton(l.projectStop)).height,
+        greaterThanOrEqualTo(AppSpacing.minTouch),
+      );
+      await h.dispose(t);
+    });
   });
 }

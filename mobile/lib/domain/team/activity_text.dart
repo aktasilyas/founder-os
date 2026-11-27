@@ -59,6 +59,10 @@ enum ActivityKind {
   /// arg: kapı (`kapsam`, `plan`, `birlestirme`).
   userRejected,
 
+  /// Kullanıcı kapıda "Düzelt" dedi; arg: notun ilk satırı (en çok 80
+  /// karakter), not yoksa null.
+  userRevised,
+
   /// Tanınmayan ya da olduğu gibi gösterilecek metin; arg: köprünün metni
   /// (en çok 80 karakter, hiçbir zaman boş değil).
   raw,
@@ -258,8 +262,17 @@ _Parsed? _status(TeamEvent e) {
   if (text.startsWith('Reddedildi')) {
     return _of(ActivityKind.userRejected, gate);
   }
+  if (text.startsWith(_revisedPrefix)) {
+    final colon = text.indexOf(':');
+    final note = colon < 0 ? '' : text.substring(colon + 1);
+    final first = _raw(note, firstLine: true);
+    return _of(ActivityKind.userRevised, first == '…' ? null : first);
+  }
   return null;
 }
+
+/// Köprünün "Düzelt" satırı: `"Düzeltme istendi: <not>"`.
+const _revisedPrefix = 'Düzeltme istendi';
 
 _Parsed? _merged(TeamEvent e) {
   if (e.stage != TeamStage.merge) return null;

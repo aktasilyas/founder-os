@@ -1555,4 +1555,54 @@ class AppLocalizationsTr extends AppLocalizations {
   String noteCounter(int count, int max) {
     return '$count/$max';
   }
+
+  @override
+  String get gateRevise => 'Düzelt';
+
+  @override
+  String get gateRejectStop => 'Reddet ve durdur';
+
+  @override
+  String get reviseTitleScope => 'Kapsamı düzelt';
+
+  @override
+  String get reviseTitlePlan => 'Planı düzelt';
+
+  @override
+  String get reviseTitleMerge => 'İşi düzelt';
+
+  @override
+  String get reviseBodyScope =>
+      'Notunu yaz, şef kapsamı bu notla yeniden yazsın. Proje durmaz; yeni kapsam yine sana gelir.';
+
+  @override
+  String get reviseBodyPlan =>
+      'Notunu yaz, mimar planı bu notla yeniden yazsın. Proje durmaz; yeni plan yine sana gelir.';
+
+  @override
+  String get reviseBodyMerge =>
+      'Notunu yaz, geliştirici aynı dalda bu notla yeniden çalışsın. Proje durmaz; iş yine sana gelir.';
+
+  @override
+  String get reviseHintScope => 'Şef kapsamı yeniden yazacak';
+
+  @override
+  String get reviseHintPlan => 'Mimar planı yeniden yazacak';
+
+  @override
+  String get reviseHintMerge => 'Geliştirici aynı dalda yeniden çalışacak';
+
+  @override
+  String get noteLabel => 'Not';
+
+  @override
+  String get reviseSubmit => 'Düzeltmeye gönder';
+
+  @override
+  String get activityRevised => 'Düzeltme istedin';
+
+  @override
+  String activityRevisedNote(String note) {
+    return 'Düzeltme istedin · $note';
+  }
 }

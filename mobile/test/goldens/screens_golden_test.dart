@@ -1022,6 +1022,41 @@ void main() {
     await h.dispose(tester);
   });
 
+  _golden('D14 · Planı düzelt', (tester) async {
+    final gate = planGateProject();
+    final p = project(
+      id: 'fatura-takibi',
+      name: 'Fatura Takibi',
+      idea: faturaIdea,
+      phase: gate.phase,
+      stage: gate.stage,
+      gate: gate.gate,
+      features: [
+        for (final (i, title) in buildingTitles.take(4).indexed)
+          TeamFeature(
+            seq: i + 1,
+            kind: TeamFeatureKind.feature,
+            title: title,
+            state: TeamFeatureState.pending,
+          ),
+      ],
+      roadmap: const TeamRoadmap(total: 4, merged: 0),
+      jobs: gate.jobs,
+    );
+    final h = await detailOpen(tester, p, const []);
+    await _tapText(tester, l.gateRevise);
+    await tester.enterText(
+      find.byKey(const ValueKey('note-sheet-field')),
+      'CSV dışa aktarmayı çıkar. Vade hatırlatmasını ikinci sıraya al.',
+    );
+    await tester.pumpAndSettle();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await _decodeImages(tester);
+    await shoot(tester, 'D14.png');
+    await h.dispose(tester);
+  });
+
   _golden('D6 · Takıldı', (tester) async {
     final failed = project(
       id: 'fatura-takibi',

@@ -2208,5 +2208,70 @@
         "type": "int"
       }
     }
+  },
+  "gateRevise": "Düzelt",
+  "@gateRevise": {
+    "description": "Kapı eylem çubuğu: ikincil düğme (not sayfasını açar)."
+  },
+  "gateRejectStop": "Reddet ve durdur",
+  "@gateRejectStop": {
+    "description": "Kapsam kapısı: alt metin düğmesi (ret gerekçe sayfası)."
+  },
+  "reviseTitleScope": "Kapsamı düzelt",
+  "@reviseTitleScope": {
+    "description": "D14 not sayfası başlığı: kapsam kapısı."
+  },
+  "reviseTitlePlan": "Planı düzelt",
+  "@reviseTitlePlan": {
+    "description": "D14 not sayfası başlığı: plan kapısı."
+  },
+  "reviseTitleMerge": "İşi düzelt",
+  "@reviseTitleMerge": {
+    "description": "D14 not sayfası başlığı: birleştirme kapısı (maddeli iş)."
+  },
+  "reviseBodyScope": "Notunu yaz, şef kapsamı bu notla yeniden yazsın. Proje durmaz; yeni kapsam yine sana gelir.",
+  "@reviseBodyScope": {
+    "description": "D14 açıklama: kapsam kapısı."
+  },
+  "reviseBodyPlan": "Notunu yaz, mimar planı bu notla yeniden yazsın. Proje durmaz; yeni plan yine sana gelir.",
+  "@reviseBodyPlan": {
+    "description": "D14 açıklama: plan kapısı."
+  },
+  "reviseBodyMerge": "Notunu yaz, geliştirici aynı dalda bu notla yeniden çalışsın. Proje durmaz; iş yine sana gelir.",
+  "@reviseBodyMerge": {
+    "description": "D14 açıklama: birleştirme kapısı."
+  },
+  "reviseHintScope": "Şef kapsamı yeniden yazacak",
+  "@reviseHintScope": {
+    "description": "D14 ipucu satırı: kapsam kapısı."
+  },
+  "reviseHintPlan": "Mimar planı yeniden yazacak",
+  "@reviseHintPlan": {
+    "description": "D14 ipucu satırı: plan kapısı."
+  },
+  "reviseHintMerge": "Geliştirici aynı dalda yeniden çalışacak",
+  "@reviseHintMerge": {
+    "description": "D14 ipucu satırı: birleştirme kapısı."
+  },
+  "noteLabel": "Not",
+  "@noteLabel": {
+    "description": "D14 not alanının etiketi."
+  },
+  "reviseSubmit": "Düzeltmeye gönder",
+  "@reviseSubmit": {
+    "description": "D14 gönder düğmesi."
+  },
+  "activityRevised": "Düzeltme istedin",
+  "@activityRevised": {
+    "description": "Akış: kullanıcı kapıda düzeltme istedi (notsuz)."
+  },
+  "activityRevisedNote": "Düzeltme istedin · {note}",
+  "@activityRevisedNote": {
+    "description": "Akış: kullanıcı kapıda düzeltme istedi; notun ilk satırı.",
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
   }
 }

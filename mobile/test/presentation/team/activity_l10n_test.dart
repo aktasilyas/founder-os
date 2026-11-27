@@ -187,6 +187,13 @@ void main() {
     ),
     (ActivityKind.userApproved, 'plan', 'Planı onayladın', 'Planı onayladın'),
     (ActivityKind.userRejected, 'plan', 'Planı reddettin', 'Planı reddettin'),
+    (
+      ActivityKind.userRevised,
+      'CSV dışa aktarmayı çıkar.',
+      'Düzeltme istedin · CSV dışa aktarmayı çıkar.',
+      'Düzeltme istedin · CSV dışa aktarmayı çıkar.',
+    ),
+    (ActivityKind.userRevised, null, 'Düzeltme istedin', 'Düzeltme istedin'),
     (ActivityKind.raw, 'İlk ekran hazır', 'İlk ekran hazır', 'İlk ekran hazır'),
   ];
 

@@ -78,6 +78,8 @@ String _sentence(AppLocalizations l, ActivityText a) {
       'plan' => l.activityRejectedPlan,
       _ => l.activityRejectedScope,
     },
+    ActivityKind.userRevised =>
+      arg.isEmpty ? l.activityRevised : l.activityRevisedNote(arg),
     ActivityKind.raw => arg,
   };
 }
