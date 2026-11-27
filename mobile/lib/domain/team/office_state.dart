@@ -57,6 +57,7 @@ const _roles = <(String, TeamStage)>[
 ];
 
 String? _roleOf(TeamStage stage) {
+  if (stage == TeamStage.plan || stage == TeamStage.spec) return 'mimar';
   for (final (role, s) in _roles) {
     if (s == stage) return role;
   }

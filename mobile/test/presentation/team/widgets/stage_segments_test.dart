@@ -122,4 +122,160 @@ void main() {
     final gap = t.getTopLeft(items.at(1)).dx - t.getTopRight(items.first).dx;
     expect(gap, 4);
   });
+
+  group('K5 çubuğu', () {
+    StageProgress road({
+      required int total,
+      required int done,
+      int? current,
+      TeamPhase phase = TeamPhase.working,
+      String key = 'develop',
+      int item = 2,
+      String? title = 'Ödendi işaretleme',
+      int? step = 1,
+      bool allMerged = false,
+    }) => StageProgress(
+      done: done,
+      current: current ?? done,
+      phase: phase,
+      captionKey: key,
+      total: total,
+      kind: StageProgressKind.roadmap,
+      item: item,
+      itemTitle: title,
+      step: step,
+      allMerged: allMerged,
+    );
+
+    List<Color> dots(WidgetTester t) => find
+        .byKey(const ValueKey('step-dot'))
+        .evaluate()
+        .map(
+          (e) =>
+              ((e.widget as DecoratedBox).decoration as BoxDecoration).color!,
+        )
+        .toList();
+
+    testWidgets('plan öncesi: üç parça, "2/3 · Kapsam"', (t) async {
+      await pumpApp(
+        t,
+        StageSegments(
+          progress: const StageProgress(
+            done: 1,
+            current: 1,
+            phase: TeamPhase.awaitingDecision,
+            captionKey: 'scope',
+            total: 3,
+            kind: StageProgressKind.prePlan,
+          ),
+        ),
+      );
+      expect(_colors(t), [c.accent, seg(c.statusHoldFg), c.bgField]);
+      expect(find.text('2/3 · Kapsam'), findsOneWidget);
+      expect(find.bySemanticsLabel('Aşama 2/3: Kapsam'), findsOneWidget);
+    });
+
+    testWidgets('plan onaylı: renkler, alt yazı, adım noktaları', (t) async {
+      await pumpApp(
+        t,
+        StageSegments(progress: road(total: 5, done: 1), showSteps: true),
+      );
+      expect(_colors(t), [
+        c.accent,
+        seg(c.statusResearchFg),
+        c.bgField,
+        c.bgField,
+        c.bgField,
+      ]);
+      expect(find.text('İş 2/5 · Ödendi işaretleme'), findsOneWidget);
+      expect(find.text('Geliştirme'), findsOneWidget);
+      expect(dots(t), [
+        c.accent,
+        seg(c.statusResearchFg),
+        c.bgField,
+        c.bgField,
+        c.bgField,
+      ]);
+      expect(
+        find.bySemanticsLabel('İş 2/5: Ödendi işaretleme, adım Geliştirme'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('adım noktaları yalnız showSteps ile', (t) async {
+      await pumpApp(t, StageSegments(progress: road(total: 5, done: 1)));
+      expect(find.byKey(const ValueKey('step-dot')), findsNothing);
+      expect(find.text('İş 2/5 · Ödendi işaretleme'), findsOneWidget);
+    });
+
+    testWidgets('iş arası: geçerli parça yok, başlık son birleşen', (t) async {
+      await pumpApp(
+        t,
+        StageSegments(
+          progress: road(
+            total: 3,
+            done: 2,
+            current: -1,
+            key: 'merge',
+            title: 'B',
+            step: 4,
+          ),
+        ),
+      );
+      expect(_colors(t), [c.accent, c.accent, c.bgField]);
+      expect(find.text('İş 2/3 · B'), findsOneWidget);
+    });
+
+    testWidgets('başlık bilinmiyorsa yalnız "İş 2/3"', (t) async {
+      await pumpApp(
+        t,
+        StageSegments(
+          progress: road(total: 3, done: 2, current: -1, title: null),
+        ),
+      );
+      expect(find.text('İş 2/3'), findsOneWidget);
+    });
+
+    testWidgets('birleşti: hepsi dolu, adım yok', (t) async {
+      await pumpApp(
+        t,
+        StageSegments(
+          progress: road(
+            total: 4,
+            done: 4,
+            current: -1,
+            phase: TeamPhase.merged,
+            key: 'merge',
+            item: 4,
+            title: null,
+            step: null,
+            allMerged: true,
+          ),
+          showSteps: true,
+        ),
+      );
+      expect(_colors(t), List.filled(4, c.accent));
+      expect(find.text('İş 4/4 · Birleşti'), findsOneWidget);
+      expect(find.byKey(const ValueKey('step-dot')), findsNothing);
+    });
+
+    testWidgets('320 dp genişlikte 12 parça taşmaz', (t) async {
+      t.view.physicalSize = const Size(320, 640);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await pumpApp(
+        t,
+        StageSegments(
+          progress: road(
+            total: 12,
+            done: 5,
+            title: 'Çok uzun bir işin adı burada yazılıyor',
+          ),
+          showSteps: true,
+        ),
+      );
+      expect(find.byKey(const ValueKey('stage-segment')), findsNWidgets(12));
+      expect(t.takeException(), isNull);
+    });
+  });
 }

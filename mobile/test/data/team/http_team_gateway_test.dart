@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import '../../support/team_fixture.dart';
+import '../../support/team_k5_fixture.dart';
 
 class _MemoryStore implements BridgeSettingsStore {
   _MemoryStore([this.settings]);
@@ -150,6 +151,98 @@ void main() {
       await g.archiveProject('p1');
       expect(requests.single.method, 'DELETE');
       expect(requests.single.url.path, '/api/projects/p1');
+    });
+
+    group('yol haritası uçları', () {
+      test('dropFeature: DELETE /features/{seq}, 204, belirteç', () async {
+        final g = build((_) async => http.Response('', 204));
+        await g.dropFeature('p 1', 3);
+        expect(requests.single.method, 'DELETE');
+        expect(requests.single.url.path, '/api/projects/p%201/features/3');
+        expect(requests.single.headers['Authorization'], 'Bearer sir');
+        expect(bodies.single, isEmpty);
+      });
+
+      test('addRequest: POST gövdesi ve 201 madde', () async {
+        final g = build(
+          (_) async => json(
+            featureJson(seq: 5, kind: 'request', title: 'Karanlık tema'),
+            201,
+          ),
+        );
+        final f = await g.addRequest('p1', 'Karanlık tema olsun');
+        expect(requests.single.method, 'POST');
+        expect(requests.single.url.path, '/api/projects/p1/requests');
+        expect(requests.single.headers['Authorization'], 'Bearer sir');
+        expect(jsonDecode(bodies.single), {'text': 'Karanlık tema olsun'});
+        expect(f.seq, 5);
+        expect(f.title, 'Karanlık tema');
+      });
+
+      test('addRequest: refSeq ve overrideReason gider', () async {
+        final g = build((_) async => json(featureJson(seq: 6), 201));
+        await g.addRequest('p1', 'x', refSeq: 2, overrideReason: 'acil');
+        expect(jsonDecode(bodies.single), {
+          'text': 'x',
+          'refSeq': 2,
+          'overrideReason': 'acil',
+        });
+      });
+
+      test('addRequest: seq ya da başlık yoksa biçim hatası', () async {
+        final g = build((_) async => json({'kind': 'request'}, 201));
+        final f = await failureOf(() => g.addRequest('p1', 'x'));
+        expect(f, isA<Unexpected>());
+        expect((f as Unexpected).code, 'format');
+      });
+
+      test('revise: karar ucuna action ve not gider', () async {
+        final g = build((_) async => json({}));
+        await g.revise('j1', note: 'başlığı düzelt');
+        expect(requests.single.method, 'POST');
+        expect(requests.single.url.path, '/api/jobs/j1/decision');
+        expect(jsonDecode(bodies.single), {
+          'action': 'revise',
+          'note': 'başlığı düzelt',
+        });
+      });
+
+      test('404 ve 409 metinleri aynen taşınır', () async {
+        for (final (status, text) in [
+          (404, 'Madde bulunamadı.'),
+          (409, 'Yol haritası henüz onaylanmadı.'),
+          (409, 'Başlamış iş yol haritasından çıkarılamaz.'),
+        ]) {
+          final g = build((_) async => json({'error': text}, status));
+          final f = await failureOf(() => g.dropFeature('p1', 1));
+          expect(f, isA<Rejected>());
+          expect((f as Rejected).message, text);
+          final f2 = await failureOf(() => g.addRequest('p1', 'x'));
+          expect((f2 as Rejected).message, text);
+          final f3 = await failureOf(() => g.revise('j1', note: 'n'));
+          expect((f3 as Rejected).message, text);
+        }
+      });
+
+      test(
+        '409 activeProjects kuralı ve adlar taşınır; yeniden denenmez',
+        () async {
+          final g = build(
+            (_) async => json({
+              'error': 'Sınır doldu.',
+              'rule': 'activeProjects',
+              'active': [
+                {'name': 'A'},
+                {'name': 'B'},
+              ],
+            }, 409),
+          );
+          final f = await failureOf(() => g.addRequest('p1', 'x'));
+          expect((f as Rejected).rule, 'activeProjects');
+          expect(f.activeNames, ['A', 'B']);
+          expect(requests, hasLength(1));
+        },
+      );
     });
 
     test('health: belirteçsiz GET /api/health; ulaşılamazsa false', () async {

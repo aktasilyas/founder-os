@@ -13,11 +13,13 @@ import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
-/// Belgesi listelenen aşamalar, yeni → eski.
+/// Belgesi listelenen aşamalar, yeni → eski. Mimarın planı kapsamla
+/// geliştirme arasındadır; görev tanımları (`spec`) listelenmez.
 const _newestFirst = [
   TeamStage.review,
   TeamStage.verify,
   TeamStage.develop,
+  TeamStage.plan,
   TeamStage.scope,
   TeamStage.research,
 ];

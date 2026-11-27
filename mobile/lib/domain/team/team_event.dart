@@ -13,6 +13,7 @@ class TeamEvent {
     required this.type,
     required this.text,
     required this.stage,
+    this.featureSeq,
   });
 
   final String jobId;
@@ -23,4 +24,7 @@ class TeamEvent {
   final TeamEventType type;
   final String text;
   final TeamStage stage;
+
+  /// Olayın bağlı olduğu yol haritası maddesi; yoksa null.
+  final int? featureSeq;
 }

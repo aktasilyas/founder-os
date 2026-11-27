@@ -30,10 +30,7 @@ class ProjectCard extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final radius = BorderRadius.circular(AppRadius.infoBox);
     final progress = stageProgress(project);
-    final caption = l.teamStageCaption(
-      progress.current + 1,
-      stageName(l, stageFromKey(progress.captionKey)),
-    );
+    final caption = stageProgressCaption(l, progress);
     final ago = project.phase == TeamPhase.working
         ? l.teamNow
         : agoText(l, project.lastEventAt ?? project.createdAt, now);
@@ -81,7 +78,14 @@ class ProjectCard extends StatelessWidget {
                 const SizedBox(height: AppSpacing.s),
                 Row(
                   children: [
-                    Expanded(child: Text(caption, style: muted)),
+                    Expanded(
+                      child: Text(
+                        caption,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: muted,
+                      ),
+                    ),
                     const SizedBox(width: AppSpacing.s),
                     Text(ago, style: muted),
                   ],

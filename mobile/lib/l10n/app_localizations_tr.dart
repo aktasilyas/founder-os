@@ -852,6 +852,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get teamStageScope => 'Kapsam';
 
   @override
+  String get teamStagePlan => 'Plan';
+
+  @override
+  String get teamStageSpec => 'Görev tanımı';
+
+  @override
   String get teamStageDevelop => 'Geliştirme';
 
   @override
@@ -871,6 +877,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get teamAgentChief => 'Şef';
+
+  @override
+  String get teamAgentArchitect => 'Mimar';
 
   @override
   String get teamAgentDeveloper => 'Geliştirici';
@@ -1167,6 +1176,41 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String teamStageCaptionPre(int n, String stage) {
+    return '$n/3 · $stage';
+  }
+
+  @override
+  String teamStageSemanticsPre(int n, String stage) {
+    return 'Aşama $n/3: $stage';
+  }
+
+  @override
+  String teamRoadmapCaption(int n, int total, String title) {
+    return 'İş $n/$total · $title';
+  }
+
+  @override
+  String teamRoadmapCaptionNoTitle(int n, int total) {
+    return 'İş $n/$total';
+  }
+
+  @override
+  String teamRoadmapCaptionMerged(int total) {
+    return 'İş $total/$total · Birleşti';
+  }
+
+  @override
+  String teamRoadmapSemantics(int n, int total, String title, String step) {
+    return 'İş $n/$total: $title, adım $step';
+  }
+
+  @override
+  String teamRoadmapSemanticsNoStep(int n, int total, String title) {
+    return 'İş $n/$total: $title';
+  }
+
+  @override
   String teamStageSemantics(int n, String stage) {
     return 'Aşama $n/6: $stage';
   }
@@ -1267,6 +1311,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get documentScope => 'Kapsam belgesi';
 
   @override
+  String get documentPlan => 'Mimari belgesi';
+
+  @override
   String get documentDevelop => 'Geliştirme özeti';
 
   @override
@@ -1280,6 +1327,99 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get projectStop => 'Projeyi durdur';
+
+  @override
+  String get roadmapTitle => 'Yol haritası';
+
+  @override
+  String roadmapCounts(int total, int merged, int active, int pending) {
+    return '$total iş · $merged birleşti, $active sürüyor, $pending sırada';
+  }
+
+  @override
+  String get roadmapEmpty => 'Yol haritası henüz yok.';
+
+  @override
+  String get roadmapStatusMerged => 'Birleşti';
+
+  @override
+  String get roadmapStatusPending => 'Sırada';
+
+  @override
+  String get roadmapStatusWaiting => 'Kararını bekliyor';
+
+  @override
+  String get roadmapStatusStuck => 'Takıldı';
+
+  @override
+  String get roadmapKindRequest => 'İstek';
+
+  @override
+  String get roadmapKindFix => 'Düzeltme';
+
+  @override
+  String get roadmapDrop => 'Çıkar';
+
+  @override
+  String roadmapDropSemantics(String title) {
+    return '$title işini çıkar';
+  }
+
+  @override
+  String get roadmapDropTitle => 'İşi çıkar';
+
+  @override
+  String roadmapDropBody(String title) {
+    return '$title yol haritasından çıkarılacak. Bu iş yapılmayacak.';
+  }
+
+  @override
+  String roadmapAll(int count) {
+    return 'Tümü ($count)';
+  }
+
+  @override
+  String get planQuestion => 'Planı onaylıyor musun?';
+
+  @override
+  String get planArchitectLabel => 'Mimarın planı';
+
+  @override
+  String get planReadAll => 'Mimari belgesinin tamamını oku';
+
+  @override
+  String get documentTitlePlan => 'Mimari';
+
+  @override
+  String get teamPhaseGatePlan => 'Plan kararı';
+
+  @override
+  String get mergeQualityIssues => 'Eşiği geçemeyen';
+
+  @override
+  String get activityPlanFinished => 'Planı yazdı';
+
+  @override
+  String activitySpecWritten(String feature) {
+    return 'Görev tanımını yazdı: $feature';
+  }
+
+  @override
+  String get activitySpecWrittenBare => 'Görev tanımını yazdı';
+
+  @override
+  String activityFeatureMerged(String feature) {
+    return '$feature birleştirildi';
+  }
+
+  @override
+  String get activityAwaitingPlan => 'Kararını bekliyor: plan';
+
+  @override
+  String get activityApprovedPlan => 'Planı onayladın';
+
+  @override
+  String get activityRejectedPlan => 'Planı reddettin';
 
   @override
   String get allStepsTitle => 'Tüm adımlar';

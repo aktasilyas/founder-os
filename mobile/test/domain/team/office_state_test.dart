@@ -255,6 +255,22 @@ void main() {
       expect(s.focusProjectId, 'not-defteri');
     });
 
+    test('plan ya da spec koşarken mimar çalışıyor; masalar dört kalır', () {
+      for (final stage in ['plan', 'spec']) {
+        final s = officeState(
+          project([
+            jobJson(id: 'j1', stage: 'scope', status: 'approved'),
+            jobJson(id: 'j2', stage: stage, status: 'running'),
+          ], stage: stage),
+          const [],
+        );
+        expect(s.mood, OfficeMood.agentWorking, reason: stage);
+        expect(s.activeRole, 'mimar', reason: stage);
+        expect(s.desks, hasLength(4), reason: stage);
+        expect(s.desks.where((d) => d.pose == Pose.working), isEmpty);
+      }
+    });
+
     test('verify koşarken köprü çalışıyor, hiçbir masa working değil', () {
       final s = officeState(
         project([

@@ -62,6 +62,17 @@ void main() {
     expect(find.text('?'), findsOneWidget);
   });
 
+  testWidgets('mimar: "M" statusResearchBg üstünde statusResearchFg ile', (
+    t,
+  ) async {
+    await pumpApp(t, const AgentAvatar(agent: 'mimar', size: 40));
+    expect(find.byType(Image), findsNothing);
+    expect(find.text('M'), findsOneWidget);
+    expect(t.widget<Text>(find.text('M')).style?.color, c.statusResearchFg);
+    expect(_bg(t), c.statusResearchBg);
+    expect(find.bySemanticsLabel('Mimar'), findsOneWidget);
+  });
+
   testWidgets('kullanıcı: baş harfler statusResearchBg üstünde', (t) async {
     await pumpApp(
       t,

@@ -273,10 +273,10 @@ void main() {
     );
     expect(bar.progress.current, 1);
     expect(bar.showCaption, isFalse);
-    expect(find.byKey(const ValueKey('stage-segment')), findsNWidgets(12));
-    expect(find.text('2/6 · Kapsam'), findsOneWidget);
+    expect(find.byKey(const ValueKey('stage-segment')), findsNWidgets(6));
+    expect(find.text('2/3 · Kapsam'), findsOneWidget);
     expect(find.text('3\u00a0dk önce'), findsOneWidget);
-    expect(find.text('1/6 · Araştırma'), findsOneWidget);
+    expect(find.text('1/3 · Araştırma'), findsOneWidget);
     expect(find.text('3\u00a0sa önce'), findsOneWidget);
     await h.dispose(t);
   });

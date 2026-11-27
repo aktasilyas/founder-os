@@ -8,9 +8,10 @@ import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
-/// D3 takım şeridi: dört rol yan yana (sabit sıra, `teamBoard`); avatar 40,
-/// ad ve durum metni ("Bitti", "Çalışıyor", "Sırada", "Takıldı",
-/// "Seni bekliyor"). Sıradaki rolün avatarı soluk.
+/// D3 ve D12 takım şeridi: beş rol yan yana (sabit sıra, `teamBoard`; mimar
+/// şefle geliştirici arasında); avatar 40, ad ve durum metni ("Bitti",
+/// "Çalışıyor", "Sırada", "Takıldı", "Seni bekliyor"). Sıradaki rolün avatarı
+/// soluk. Dar ekranda (320 dp) uzun adlar tek satırda kısaltılır.
 class TeamStrip extends StatelessWidget {
   const TeamStrip({required this.members, super.key});
 
