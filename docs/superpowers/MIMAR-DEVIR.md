@@ -13,7 +13,7 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
   - Daralma: #8 madde 4 `GitCliClient.cs` ister, sınıf dışı; #8'de kalır (2 ve 5 ile). A38 madde 1–4 S4'e (S1 birleşince).
   - S2 (Claude Code): D14–D15 not sayfası, kapılarda "Düzelt", D17 harcama. S4 (Claude Code): A38 madde 1–4. İkisi de S1 birleşince yazılır; tek pakette birleştirmeyi düşün (kurucuya tek başlatma).
   - S5: kurucunun telefonda kabul koşusu (gün 7).
-- **Akış:** paket başına kurucudan tek satır (`/fos-is <no>`, yeni Code oturumu, worktree) ve tek birleştirme. Arası (inceleme, düzeltme turu, kabul) mimarda ve GitHub'da.
+- **Akış (K-026, Y-011; PR #35 birleşince geçerli):** uygulayıcı oturumunu CTO başlatır (ayrı Code oturumu, worktree, `/fos-is <no>`), yalnız kurucunun kendi iletisiyle başlayan turda ve Y-011 şartlarıyla. Kurucuya paket başına yalnız birleştirme kalır. İnceleme, düzeltme turu ve kabul mimarda ve GitHub'da. S1 oturumunu kurucu başlatmıştı (Seçenek A).
 - **Codex (KOORD-2):** SPRINT-1'de yazma işi almaz (mimarın ataması; bulgu #18 yorum 7227186140). Neden: izolasyon olmadığı için "Onay iste" kipine bağlı; o kipte kurucu komut başına onay verir ve her duruşta yeniden başlatır; kurucu 27 Kasım gecesi buna açıkça tepki gösterdi. Y-010 metni değişmedi. K-022 pilotunun sürmesi ya da bitmesi 4 Aralık'ta kurucuya gelir (F0-2b ile birlikte); mimarın önerisi: izole ortam kurulmadan Codex'e yazma işi verilmez.
 - **İnceleme:** sınıf içi PR'larda tek inceleme mimarındır; testleri kabulden önce mimar da koşar (CI yok). Golden çakışmasında ikinci birleşen dal `main`'i merge commit ile alır ve yeniden üretir.
 - **Denetçi:** `SPRINT-1/YETKI-T1` (PR #29 altında) yanıtsız; son tarih 28 Kasım 12:00. PR birleşti; düzeltme maddesi gelirse sprint içinde ayrı belge PR'ı.
@@ -21,10 +21,9 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 - **Köprü kuralı (K-024 şart 2):** yalnız kurucu başındayken, yalnız sentetik projelerle; araştırma gerçek fikirle koşulmaz. N1, B2, B4 açık.
 - **Worktree'ler:** `fos-is-7-da2367` (**S1 oturumu burada çalışıyor**, dal `is/30-s1-k5-mobil`; silinmez), `fos-is-7-daaaac` (bitmiş #7), `sprint1` (önceki CTO; işi PR #32'ye taşındı), `cto-agents-denetim` (PR #35). Ana kopya `main`'de ve temiz.
 - **Son test:** `dotnet test` 822/822 (`939ba49`; köprü kodu o günden beri değişmedi). Mobil: S1 uygulayanının koşusu 892/892 (`9c16d74`); mimar henüz kendisi koşmadı.
-- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-010. Seçenek A; B yok.
+- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-010, Y-011 (PR #35 ile). Seçenek B yalnız ayrı oturum biçimiyle; Agent aracıyla uygulayıcı alt ajan yok.
 - **Bekleyen kurucu işleri:**
-  - PR #35'in birleşmesi (`AGENTS.md` değiştiği için Y-008 dışı).
-  - `/fos-is 31` (S3; başındayken).
+  - PR #35'in birleşmesi (`KARARLAR.md`, `YETKILER.md`, `AGENTS.md` ve beceriler değiştiği için Y-008 dışı). Birleşince CTO, kurucunun iletisiyle S3'ü (#31) başlatır.
   - Telefonda K4 uygulamasının yeni köprüyle açıldığına bakmak (A43) ve A44 kararı.
   - `main` için dal koruması (plan izin veriyorsa).
   - Makinede işveren verisi olup olmadığının doğrulanması (K-024 şart 2).
@@ -34,7 +33,7 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
   - Birleştirmeden önce PR ucunu denetle; uç değiştiyse PR yorumu yetmez, kurucuya söyle.
   - Paralellik kurucunun dikkatiyle ödeniyorsa kazanç değildir. Bir uygulayıcıyı atamadan önce say: kurucu kaç kez dokunacak? Paket başına bir başlatma ve bir birleştirmeden fazlasıysa atama.
   - Kök `AGENTS.md` kuralları kapsamını söylemeli; harfiyen okuyan ajan belirsiz kuralda durur (PR #35).
-- **Yeni oturumun ilk görevi:** `/fos-cto`, sonra: #33 ve #34'teki teslimleri incele (farkı ve raporu kendin oku, testleri kendin koş); S1 kabul edilince S2 (ve S4) planını yaz; 28 Kasım K-016 ölçümü (#10, denetçinin `DEVIR/27K` notlarıyla).
+- **Yeni oturumun ilk görevi:** `/fos-cto`, sonra: S3 başlamadıysa Y-011 ile başlat; #33 ve #34'teki teslimleri incele (farkı ve raporu kendin oku, testleri kendin koş); S1 kabul edilince S2 (ve S4) planını yaz; 28 Kasım K-016 ölçümü (#10, denetçinin `DEVIR/27K` notlarıyla).
 
 ## Rol
 
