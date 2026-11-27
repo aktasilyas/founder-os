@@ -3,11 +3,11 @@
 Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee`). Issue #30. Dal: `is/30-s1-k5-mobil`, taban `4a755f8`. Uygulayan: Claude Code (Y-010).
 
 ## Durum
-**Sürüyor.** Kapılar tuttu; görevler alt ajanlarla, her görevden sonra bağımsız inceleme ile uygulanıyor.
+**Bitti — İlyas'ın kabulünü bekliyor.** Görev 1–6 bitti; her görev bağımsız incelemeden geçti, bütün dal için son inceleme ve tek düzeltme dalgası yapıldı. `origin/main` (`f645310`, S3 dahil) merge commit ile alındı; birleşik kodda üç denetim yeşil, debug APK derlendi. PR #33 taslak kalır; telefonda kabul S5'te.
 
 ## Kaldığı yer
-- Son biten görev: Görev 4 (D12 proje ekranı, yapım).
-- Sıradaki görev: Görev 6 (teslim).
+- Son biten görev: Görev 6 (teslim). Son kod commit'i merge `922e36b`; ardından bu raporun commit'i.
+- Sıradaki görev: yok. Mimarın incelemesi ve kurucunun kabulü bekleniyor.
 - Yarım iş: yok.
 
 ## Görevler
@@ -19,7 +19,8 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 | 3 İlerleme çubuğu | bitti | `4e79b58` | 914 test yeşil (yeni: 8 alan, 7 bileşen testi) |
 | 5 D13 yol haritası ekranı | bitti | `2c68137` | 933 test yeşil (18 yeni: `feature_progress_test.dart` 9, `roadmap_screen_test.dart` 9; yeni golden `D13.png`) |
 | 4 D12 proje ekranı, yapım | bitti | `fbad6cf`, `04962b5` | 990 test yeşil (57 yeni: alan 26, sunum 30, golden `D12.png` 1); düzeltme turu (R11, R12) sonrası 1004 (14 yeni: `team_board_test.dart` 8, `roadmap_card_test.dart` 5, `project_detail_screen_test.dart` 1) |
-| 6 Teslim | sırada | | |
+| Son inceleme düzeltmeleri | bitti | `5674910` | 1006 test yeşil (otomatik birleştirmede yenileme, işin üst düzey `model` alanı, D13 "Çıkar" hizası, `rejected` → takıldı, tekrar eden kodun birleştirilmesi, D13 metin ölçeği 2.0) |
+| 6 Teslim | bitti | `922e36b` (merge) | birleşik kodda 1041/1041 yeşil; format 0 değişiklik, analyze sıfır bulgu; `flutter build apk --debug` başarılı |
 
 ## Plandan sapmalar
 - **Görev sırası 5 → 4.** Görev 4'ün testi "Tümü (n)" düğmesinin D13'e gitmesini istiyor; D13 yolu (`/proje/:id/yol-haritasi`) Görev 5'te ekleniyor. Görev 5 önce uygulanır, Görev 4 var olan yola bağlanır. İçerik değişmez.
@@ -59,6 +60,16 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 - Görev 4 testleri (sözleşmesi değişen): `test/domain/team/team_board_test.dart` — "dört rol" → "beş rol" (sırada `mimar`), şef sonrası sıra kaydı (geliştirici `board[2]` → `board[3]`, inceleyici `board[3]` → `board[4]`); `test/presentation/team/project_detail_screen_test.dart` — "takım şeridi dört rolü" → "beş rolü" (mimar şefle geliştirici arasında, "Sırada" sayısı 1 → 2), metin ölçeği 2.0 testine D12 ve plan kapısı projeleri eklendi. `test/presentation/team/activity_l10n_test.dart` tablosu yeni türlerle genişledi (eski satırlar aynı). Fikstür `test/support/team_details.dart` genişledi (`job` `featureSeq`/`quality`, `project` `features`/`roadmap`, `event` `featureSeq`, `buildingProject`, `planGateProject`, `planDoc`).
 - Görev 4 goldenlar: yeni `D12.png`; yeniden üretilen `D3.png` (takım şeridi beş üye, mimar "Sırada") ve `D13.png` (satır başlığının yüksekliği 18 → 19). Başka golden değişmedi.
 - Görev 4 düzeltme turu (R11, R12): `team_board_test.dart` — `teamBoard` artık olay listesi almıyor (bütün çağrılar tek argümanlı; olay yardımcısı kaldırıldı), süren madde tablosu eklendi; `project_detail_screen_test.dart` — 320 dp testi şeridin genişliğini (280) ve her adın sütuna sığdığını denetler, K4 testi fikrin göründüğünü, plan aşaması testi kartsız fikri denetler; fikstürler (`buildingProject`, D12 golden) birleşen maddenin tam zincirini (inceleme dahil) taşır. Yeniden üretilen golden: `D12.png` (fikir yok, akışın iki satırı tam, inceleyici "Sırada").
+- Son inceleme turu: `D13.png` yeniden üretildi ("Çıkar" satırına yaklaştı, bekleyen satırlar arası boşluk kısaldı). Sözleşmesi değişen test yok; `TeamJob.model` artık işin üst düzey `model` alanı (`usage.model` ayrı); `feature_progress_test.dart` "takıldı" satırına `rejected` eklendi; `roadmap_screen_test.dart` metin ölçeği 2.0 testi, `project_detail_notifier_test.dart` otomatik birleştirme testi yeni.
+- Görev 6: `origin/main` birleştirmesi (S3: `doc_summary.dart`, `projects_screen.dart` ve testleri) çakışmasız; hiçbir golden yeniden üretilmedi, birleşik kodda bütün goldenlar tuttu.
+
+## Teslim (Görev 6)
+- `git fetch origin`; `origin/main` (`f645310`) merge commit ile alındı (`922e36b`), çakışma yok.
+- Birleşik kodda (`mobile/`): `dart format --set-exit-if-changed lib test` → 224 dosya, 0 değişiklik; `flutter analyze` → "No issues found!"; `flutter test` → **1041/1041** ("All tests passed!").
+- `flutter build apk --debug` → `app-debug.apk` derlendi (telefona kurulmadı; kurulum S5'te kurucunun).
+- Kapsam: fark yalnız izinli dosyalarda. `lib/data/db/**`, `pubspec.yaml`, `pubspec.lock`, `doc_summary.dart`, `projects_screen.dart`, `projects_screen_refresh_test.dart`, `presentation/theme/**` ve `presentation/today/**` (`active_project_card.dart` dışında) bu dalda değişmedi; `test/goldens/failures/**` commit edilmedi.
+- `git diff --stat origin/main...HEAD` (rapor commit'inden önce):
+
 
 ## Sorunlar
 - Yok.
@@ -66,11 +77,11 @@ Plan: `docs/superpowers/plans/2026-11-27-sprint-1-s1-k5-mobil.md` (blob `edbf0ee
 ## Ertelenen bulgular
 - D1 (Bugün) karar kartı ve durum satırı `plan` kapısını kapsam kapısı gibi adlandırıyor (`pending_decision_card.dart`, `office_status_row.dart`; `isMergeGate` yalnız birleştirmeyi ayırıyor). `today/**` bu pakette kapalı; S4'e.
 - `today_notifier.dart` olay dinleyicisinde de aynı boşluk var: son maddenin otomatik birleştirmesi aynı aşamada tek bir `kopru` durum olayıyla bittiği için Bugün ekranı yenilenmiyor (D12'de düzeltildi). `today/**` kapalı; S4'e.
+
 ## İlyas'tan beklenen
-- Telefonda kabul S5'te.
+- PR #33'ün birleştirilmesi (mimar incelemesinden sonra).
+- Telefonda kabul S5'te: K5 projesini plan onayına kadar götürmek, yapımı D12'de izlemek, D13'te bekleyen bir işi çıkarmak.
 
 ## Mimara sorular
 - D1 "Senden beklenen" kartı plan kapısında artık "Plan kararı" etiketiyle ama "Şef kapsamı yazdı." cümlesiyle görünüyor (`pending_decision_card.dart`); durum satırı "Kapsam kararı" diyor (`office_status_row.dart`). `today/**` bu pakette kapalı; S5 telefon kabulünden önce S4'te düzeltilmeli.
 - Plan kapısındaki belge bağlantısı `cikti/mimari.md` değil plan işinin `result` metnini (mimarın bütün iletisi: Mimari, Yol haritası, Kararlar) açıyor; D11 gelene dek bilerek bırakıldı.
-
-- Son inceleme turu: `D13.png` yeniden üretildi ("Çıkar" satırına yaklaştı, bekleyen satırlar arası boşluk kısaldı). Sözleşmesi değişen test yok; `TeamJob.model` artık işin üst düzey `model` alanı (`usage.model` ayrı); `feature_progress_test.dart` "takıldı" satırına `rejected` eklendi; `roadmap_screen_test.dart` metin ölçeği 2.0 testi, `project_detail_notifier_test.dart` otomatik birleştirme testi yeni.
