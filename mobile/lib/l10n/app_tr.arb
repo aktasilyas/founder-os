@@ -1878,6 +1878,70 @@
   "@projectStop": {
     "description": "D6 eylem çubuğu: \"Projeyi kaldır\" ile aynı eylem."
   },
+  "roadmapTitle": "Yol haritası",
+  "@roadmapTitle": {
+    "description": "D13 üst çubuk başlığı."
+  },
+  "roadmapCounts": "{total} iş · {merged} birleşti, {active} sürüyor, {pending} sırada",
+  "@roadmapCounts": {
+    "description": "D13 proje adının altındaki sayı satırı.",
+    "placeholders": {
+      "total": {"type": "int"},
+      "merged": {"type": "int"},
+      "active": {"type": "int"},
+      "pending": {"type": "int"}
+    }
+  },
+  "roadmapEmpty": "Yol haritası henüz yok.",
+  "@roadmapEmpty": {
+    "description": "D13: görünen madde yokken kartın yerindeki cümle."
+  },
+  "roadmapStatusMerged": "Birleşti",
+  "@roadmapStatusMerged": {
+    "description": "D13 satır etiketi (go)."
+  },
+  "roadmapStatusPending": "Sırada",
+  "@roadmapStatusPending": {
+    "description": "D13 satır etiketi (neutral)."
+  },
+  "roadmapStatusWaiting": "Kararını bekliyor",
+  "@roadmapStatusWaiting": {
+    "description": "D13 satır etiketi: süren işin kapısı açık (hold)."
+  },
+  "roadmapStatusStuck": "Takıldı",
+  "@roadmapStatusStuck": {
+    "description": "D13 satır etiketi: süren iş düştü ya da iptal edildi (noGo)."
+  },
+  "roadmapKindRequest": "İstek",
+  "@roadmapKindRequest": {
+    "description": "D13: İlyas'ın eklediği madde etiketi (pool)."
+  },
+  "roadmapKindFix": "Düzeltme",
+  "@roadmapKindFix": {
+    "description": "D13: düzeltme maddesi etiketi (pool)."
+  },
+  "roadmapDrop": "Çıkar",
+  "@roadmapDrop": {
+    "description": "D13: bekleyen maddeyi yol haritasından çıkarma eylemi."
+  },
+  "roadmapDropSemantics": "{title} işini çıkar",
+  "@roadmapDropSemantics": {
+    "description": "D13 \"Çıkar\" eyleminin ekran okuyucu etiketi.",
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "roadmapDropTitle": "İşi çıkar",
+  "@roadmapDropTitle": {
+    "description": "D13 onay sayfası başlığı."
+  },
+  "roadmapDropBody": "{title} yol haritasından çıkarılacak. Bu iş yapılmayacak.",
+  "@roadmapDropBody": {
+    "description": "D13 onay sayfası gövdesi.",
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
   "allStepsTitle": "Tüm adımlar",
   "@allStepsTitle": {
     "description": "D10 üst çubuk başlığı."

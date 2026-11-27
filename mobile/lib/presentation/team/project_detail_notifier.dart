@@ -15,7 +15,7 @@ import 'package:founder_os/presentation/team/team_providers.dart';
 enum FeedConnection { live, reconnecting }
 
 /// Kullanıcı dokunuşuyla giden eylemler.
-enum DetailAction { approve, reject, retry, cancel, archive }
+enum DetailAction { approve, reject, retry, cancel, archive, drop }
 
 /// Bir eylemin sonucu.
 sealed class ActionOutcome {
@@ -242,6 +242,11 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
     DetailAction.archive,
     (g, p) => activeJob(p) != null ? null : g.archiveProject(p.id),
   );
+
+  /// Bekleyen yol haritası maddesini çıkarır. Köprü reddederse (`409`, `404`)
+  /// metni ekrana döner ve liste yeniden okunur.
+  Future<ActionOutcome> dropFeature(int seq) =>
+      _run(DetailAction.drop, (g, p) => g.dropFeature(p.id, seq));
 
   Future<ActionOutcome> _run(
     DetailAction action,

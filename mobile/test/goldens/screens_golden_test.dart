@@ -1,9 +1,12 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/app/app.dart';
 import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/domain/ideas/violation.dart';
+import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_job.dart';
@@ -15,6 +18,7 @@ import 'package:founder_os/presentation/common/action_bar.dart';
 import 'package:founder_os/presentation/common/rule_sheet.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_theme.dart';
+import 'package:go_router/go_router.dart';
 
 import '../support/app_harness.dart';
 import '../support/brief_fixture.dart';
@@ -1100,6 +1104,101 @@ void main() {
     await _tapText(tester, l.feedAllSteps(history.length));
     await _decodeImages(tester);
     await shoot(tester, 'D10.png');
+    await h.dispose(tester);
+  });
+
+  _golden('D13 · Yol haritası', (tester) async {
+    TeamFeature f(
+      int seq,
+      String title,
+      String summary,
+      TeamFeatureState state, [
+      TeamFeatureKind kind = TeamFeatureKind.feature,
+    ]) => TeamFeature(
+      seq: seq,
+      kind: kind,
+      title: title,
+      summary: summary,
+      state: state,
+    );
+    TeamJob featureJob(String id, TeamStage stage, TeamJobStatus s, int seq) =>
+        TeamJob(
+          id: id,
+          projectId: 'fatura-takibi',
+          stage: stage,
+          status: s,
+          createdAt: detailBase,
+          updatedAt: detailBase,
+          featureSeq: seq,
+        );
+    final p = TeamProject(
+      id: 'fatura-takibi',
+      name: 'Fatura Takibi',
+      idea: faturaIdea,
+      createdAt: detailBase,
+      phase: TeamPhase.working,
+      stage: TeamStage.develop,
+      roadmap: const TeamRoadmap(total: 6, merged: 1),
+      features: [
+        f(
+          1,
+          'Fatura ekleme ve listeleme',
+          'Fatura eklenir, listede tutar ve vadeyle görünür.',
+          TeamFeatureState.merged,
+        ),
+        f(
+          2,
+          'Ödendi işaretleme',
+          'Fatura ödendi olarak işaretlenir ve ayrı listelenir.',
+          TeamFeatureState.active,
+        ),
+        f(
+          3,
+          'Vade hatırlatması',
+          'Vadesi geçen faturalar için bildirim.',
+          TeamFeatureState.pending,
+        ),
+        f(
+          4,
+          'Aylık tahsilat özeti',
+          'Ay bazında tahsil edilen ve bekleyen toplam.',
+          TeamFeatureState.pending,
+        ),
+        f(
+          5,
+          'CSV dışa aktarma',
+          'Fatura listesi dosya olarak paylaşılır.',
+          TeamFeatureState.pending,
+        ),
+        f(
+          6,
+          'Listeyi müşteriye göre süz',
+          'Müşteri adına göre filtre.',
+          TeamFeatureState.pending,
+          TeamFeatureKind.request,
+        ),
+      ],
+      jobs: [
+        featureJob('a', TeamStage.merge, TeamJobStatus.done, 1),
+        featureJob('b', TeamStage.develop, TeamJobStatus.running, 2),
+      ],
+    );
+    final h = AppHarness(detailNow);
+    h.team
+      ..projects = [summary(p.id, name: p.name)]
+      ..details[p.id] = p;
+    await h.pump(tester, topInset: _statusBar);
+    await tester.tap(find.text(l.navProjects));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(p.name));
+    await tester.pumpAndSettle();
+    unawaited(
+      GoRouter.of(tester.element(find.byType(Scaffold).first))
+          .push('/proje/${p.id}/yol-haritasi'),
+    );
+    await tester.pumpAndSettle();
+    await _decodeImages(tester);
+    await shoot(tester, 'D13.png');
     await h.dispose(tester);
   });
 

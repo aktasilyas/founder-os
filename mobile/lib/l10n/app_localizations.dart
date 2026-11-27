@@ -2302,6 +2302,84 @@ abstract class AppLocalizations {
   /// **'Projeyi durdur'**
   String get projectStop;
 
+  /// D13 üst çubuk başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yol haritası'**
+  String get roadmapTitle;
+
+  /// D13 proje adının altındaki sayı satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'{total} iş · {merged} birleşti, {active} sürüyor, {pending} sırada'**
+  String roadmapCounts(int total, int merged, int active, int pending);
+
+  /// D13: görünen madde yokken kartın yerindeki cümle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yol haritası henüz yok.'**
+  String get roadmapEmpty;
+
+  /// D13 satır etiketi (go).
+  ///
+  /// In tr, this message translates to:
+  /// **'Birleşti'**
+  String get roadmapStatusMerged;
+
+  /// D13 satır etiketi (neutral).
+  ///
+  /// In tr, this message translates to:
+  /// **'Sırada'**
+  String get roadmapStatusPending;
+
+  /// D13 satır etiketi: süren işin kapısı açık (hold).
+  ///
+  /// In tr, this message translates to:
+  /// **'Kararını bekliyor'**
+  String get roadmapStatusWaiting;
+
+  /// D13 satır etiketi: süren iş düştü ya da iptal edildi (noGo).
+  ///
+  /// In tr, this message translates to:
+  /// **'Takıldı'**
+  String get roadmapStatusStuck;
+
+  /// D13: İlyas'ın eklediği madde etiketi (pool).
+  ///
+  /// In tr, this message translates to:
+  /// **'İstek'**
+  String get roadmapKindRequest;
+
+  /// D13: düzeltme maddesi etiketi (pool).
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzeltme'**
+  String get roadmapKindFix;
+
+  /// D13: bekleyen maddeyi yol haritasından çıkarma eylemi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çıkar'**
+  String get roadmapDrop;
+
+  /// D13 "Çıkar" eyleminin ekran okuyucu etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'{title} işini çıkar'**
+  String roadmapDropSemantics(String title);
+
+  /// D13 onay sayfası başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'İşi çıkar'**
+  String get roadmapDropTitle;
+
+  /// D13 onay sayfası gövdesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'{title} yol haritasından çıkarılacak. Bu iş yapılmayacak.'**
+  String roadmapDropBody(String title);
+
   /// D10 üst çubuk başlığı.
   ///
   /// In tr, this message translates to:

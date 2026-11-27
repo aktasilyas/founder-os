@@ -1329,6 +1329,51 @@ class AppLocalizationsTr extends AppLocalizations {
   String get projectStop => 'Projeyi durdur';
 
   @override
+  String get roadmapTitle => 'Yol haritası';
+
+  @override
+  String roadmapCounts(int total, int merged, int active, int pending) {
+    return '$total iş · $merged birleşti, $active sürüyor, $pending sırada';
+  }
+
+  @override
+  String get roadmapEmpty => 'Yol haritası henüz yok.';
+
+  @override
+  String get roadmapStatusMerged => 'Birleşti';
+
+  @override
+  String get roadmapStatusPending => 'Sırada';
+
+  @override
+  String get roadmapStatusWaiting => 'Kararını bekliyor';
+
+  @override
+  String get roadmapStatusStuck => 'Takıldı';
+
+  @override
+  String get roadmapKindRequest => 'İstek';
+
+  @override
+  String get roadmapKindFix => 'Düzeltme';
+
+  @override
+  String get roadmapDrop => 'Çıkar';
+
+  @override
+  String roadmapDropSemantics(String title) {
+    return '$title işini çıkar';
+  }
+
+  @override
+  String get roadmapDropTitle => 'İşi çıkar';
+
+  @override
+  String roadmapDropBody(String title) {
+    return '$title yol haritasından çıkarılacak. Bu iş yapılmayacak.';
+  }
+
+  @override
   String get allStepsTitle => 'Tüm adımlar';
 
   @override
