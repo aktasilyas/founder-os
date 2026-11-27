@@ -114,6 +114,6 @@ Platform kapsamı: mobil, web, SaaS, Chrome eklentisi, API, otomasyon, geliştir
 
 - Bakım sorumlusu mimardır (kurucu kararı, 26 Kasım 2026 13:36; `KARARLAR.md` K-012). Her dilim kabulünde ve anlamlı durum değişikliğinde bu dosyayı bir belge PR'ında günceller; uygulayan kanıtı issue, PR ve rapora bırakır.
 - Denetçi durumları kanıtla karşılaştırır; plan onayı ile uygulama kabulünü ayırır.
-- ✅ yalnız geçerli kabul kriteri, kanıt ve gereken onay (güvenlik işinde denetçi ACCEPT ve kurucu merge) varsa konur; uygulama bitmiş ama kabul bekliyorsa 🔵.
+- ✅ yalnız geçerli kabul kriteri, kanıt ve gereken onay (güvenlik işinde denetçi ACCEPT ve birleşme: kurucu ya da Y-008) varsa konur; uygulama bitmiş ama kabul bekliyorsa 🔵.
 - Diyagram ve tablo aynı durumu taşır; güncelleme tarihi, kaynak commit ve bağlantılar değişir. Yüzde ilerleme uydurulmaz.
 - Bu dosya yeni yetki, yeni kapsam ya da güvenlik kapısını geçme onayı değildir. Kararlar için [KARARLAR.md](KARARLAR.md), yetkiler için [YETKILER.md](YETKILER.md), oturum devri için [MIMAR-DEVIR.md](MIMAR-DEVIR.md), operasyon için [Issues](https://github.com/aktasilyas/founder-os/issues) geçerlidir.

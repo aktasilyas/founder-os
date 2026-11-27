@@ -4,35 +4,46 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Sürüm:** 26 Kasım 2026, 15:46 (UTC+3; sistem saati). Yazan: CTO (ilk Code oturumu). Önceki sürümdeki "~15:50" tahmindi; o sürüm ~15:35'te yazılmıştı.
-- **origin/main:** `2b8a43c`. F0-1 birleşti (PR #4, squash `9c1ec11`). Güvenlik temeli 1/6.
+- **Sürüm:** 26 Kasım 2026, 16:00 (UTC+3; sistem saati). Yazan: CTO (ilk Code oturumu). Geçiş denemesinin D7 devri bu bloktur.
+- **origin/main:** `843cd67`. PR #11 (geçiş), #12 (F0-2 planı r2) ve #13 (K-020, Y-007) merge commit ile birleşti; #9, #11 ile birlikte kapandı. Güvenlik temeli 1/6.
 - **Açık PR ve dallar:**
-  - PR #11 (geçiş, r2). PR #9'un iki commit'ini de içerir; #11 merge commit ile birleşirse #9 kendiliğinden kapanır.
-  - F0-2 onay kaydı PR'ı `docs/2026-11-26-f0-2-onay` (K-020, Y-007; #11'in üstüne kurulu, ondan sonra birleşir).
-  - PR #12 `docs/2026-11-26-f0-2-deneme-plani` (F0-2 deneme planı, r2).
-  - `k6/deneme-2026-11-26` (K6 denemesi; birleştirilmez).
+  - Bu devir PR'ı (`docs/2026-11-26-d7-devir`).
+  - `k6/deneme-2026-11-26`: K6 denemesi; birleştirilmez.
   - Yerel ve push edilmemiş: eski `f0-1/kopru-sertlestirme` dalında `2940a6f` merge commit'i. Zararsız; dal zaten birleşti.
-- **Çalışma kopyası:** ana kopya `main`'de ve temiz. CTO belge işlerini `.claude/worktrees/` altındaki worktree'lerde yapar (`f0-2-plan`, `cto-gecis`, `f0-2-onay`). Çalışan köprü, deneme ya da test süreci yok. Yerel WIP yok.
-- **Geçiş (K-019, issue #10):** D1, D2, D3 (Opus) ve D6 (yalnız listeleme) kaydedildi. D4, D5, D7 ve D8 bu PR birleştikten sonra yeni oturumda yapılacak. Denetçinin T1'i PARTIAL_ACCEPT; düzeltmeler r2'de, T2 istendi.
-- **Etkin iş:** uygulama yok. F0-2 deneme planı r2 kabul edildi (denetçi `F0-2/T2` ACCEPT) ve kurucu onayladı (K-020, Y-007). Sıra: PR #11, #12 ve bu kayıt PR'ı birleşince issue #7 `durum:onayli` olur; kurucu yeni bir Code oturumunda (worktree seçili) `/fos-is 7` yazar. Görev 3–5 için kurucunun 60–90 dakikası gerekir.
+- **Çalışma kopyası:** ana kopya `main`'de ve temiz (bu PR'dan önce `843cd67`). Tek worktree `.claude/worktrees/d7-devir`; birleşmiş olanlar kaldırıldı. Çalışan köprü, deneme ya da test süreci yok; yerel WIP yok. Son test: bu oturumda kod değişmedi; son yeşil koşu 818/818 (F0-1, `344dfba`).
+- **Etkin iş:** F0-2 deneme, issue #7.
+  - Durum `durum:onayli`. Onay bağı dolu: blob `8b3ae0f`, onaylanan commit `93f48b1`, taban `843cd67`.
+  - Uygulayıcı henüz başlamadı. Kurucu yeni bir Code oturumunda (worktree seçili) `/fos-is 7` yazar.
+  - Görev 1–2 kurucusuz yürür; Görev 3–5 kurucu başında yapılır (60–90 dk).
+  - Görev 3'ten önce CTO, sistem paketini ve tünel kodunu issue #7'deki ek ölçütlerle inceler.
+- **Geçiş (K-019, issue #10):** D1, D2, D3 (Opus) ve D6 (yalnız listeleme) kaydedildi; D7 bu PR. Denetçinin T2'si tasarım için ACCEPT; operasyonel kabul D4–D8'den sonra. Yeni CTO oturumunda yapılacaklar:
+  - D4: `fos-inceleyici` ve olumsuz deneme.
+  - D5: `fos-worktree-deneme`.
+  - D6: mesaj teslimi.
+  - D7: devamlılık kanıtı.
+  - D8: gerçek inceleme talebi.
 - **Çalışma modeli (K-017, K-018):**
   - Gündüz kurucu "GitHub'a bak" der.
   - Gece bulut zamanlanmış görevi çalışır (23:47–07:47 UTC+3, saatte bir; yalnız okuma, yorum, `ROADMAP.md` ve bu blok için PR).
   - Sıradaki adıma geçerken sorulmaz. Kurucu 26 Kasım'da şunu ekledi: "her şeyi bana sorma". Y-005 içindeki işler sorulmadan yapılır; kurucuya yalnız K-013 konuları gider.
-- **Bekleyen inceleme:** yok (PR #11 ve #12 T2 ACCEPT). KOORD-1 (issue #6) için gece görevinin ilk yazma kanıtı ve 27 Kasım'ın sıfır taşıma ölçümü bekleniyor.
-- **Geçerli yetkiler:** `YETKILER.md` Y-005, Y-006 ve Y-007 (F0-2 uygulaması, gözetimli). Uygulayıcıyı kurucu başlatır (Seçenek A). B yoktur.
+- **Bekleyen inceleme:** bu PR (`GECIS-1/D7`). KOORD-1 (issue #6): gece görevinin ilk yazma kanıtı (bu gece 23:47'den sonra) ve 27 Kasım'ın sıfır taşıma ölçümü.
+- **Geçerli yetkiler:** `YETKILER.md` Y-005, Y-006, Y-007 (F0-2 uygulaması, gözetimli) ve Y-008 (denetçi, şartlı birleştirme; bu PR birleşince geçerli). Uygulayıcıyı kurucu başlatır (Seçenek A); B yoktur.
 - **Bekleyen kurucu kararları:**
-  - Merge sırası: PR #11 (merge commit; #9 kendiliğinden kapanır), sonra #12, sonra bu kayıt PR'ı.
+  - (Kapandı) Denetçinin birleştirme yetkisi: kurucu 15:59'da şartlı verdi ve #11–#13'ün birleştirilmesini teyit etti (K-021, Y-008).
   - Yerel `deny` kuralları.
   - K5 kabulü ve A44.
-- **Açık riskler:** N1 açık (F0-2 ve F0-4 kapatır). Gözetimsiz yürütme kapalı. `main` korumasız. Bir beceri `main`'de olmadan da okutulabilir; `fos-cto` artık bu durumda salt okunur kalır.
+- **Açık riskler:** N1 açık (F0-2 ve F0-4 kapatır). Gözetimsiz yürütme kapalı. `main` korumasız. Kurucunun `gh` girişi başka araçlarca da kullanılabiliyor; GitHub kaydı kimin işlem yaptığını ayırt etmiyor.
 - **Dersler:**
   - Aynı klasörde iki Code oturumu dalı karıştırdı. Çözüm: worktree kuralı.
   - Uygulayıcının "doğruladım" cümlesine dayanıp kodu okumadan kabul vermek hataydı.
   - Kontroller yalnız bilinen numaralara bakınca PR #5 2,5 saat görülmedi. Çözüm: her seferinde tam liste.
   - İlk Code CTO oturumu becerinin dal sürümüyle başladı. Çözüm: başlangıç `origin/main`'e bağlı.
   - Zaman damgası tahminle yazıldı; denetçi yakaladı. Çözüm: saat her seferinde sistemden alınır.
-- **Yeni oturumun ilk görevi:** `/fos-cto`; sonra denetçi yanıtları (PR #11, #12), ardından PR #11 birleştiyse D4, D5, D7 ve D8.
+- **Yeni oturumun ilk görevi:** `/fos-cto`, sonra sırasıyla:
+  1. Bu devirden, kurucudan açıklama almadan sürdür (D7 kanıtı) ve sonucu #10'a yaz.
+  2. D4, D5, D6 teslimi ve D8.
+  3. Issue #7'de uygulayıcının izini izle; sistem paketi ACCEPT incelemesini yap.
+  4. Y-008'in uygulanışını izle: birleşen her PR'da şartların tuttuğunu denetle (uç SHA, ACCEPT, hariç dosyalar).
 
 ## Rol
 
