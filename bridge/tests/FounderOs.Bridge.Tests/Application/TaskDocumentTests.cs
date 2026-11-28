@@ -92,6 +92,52 @@ public class TaskDocumentTests
         Assert.Equal(Doc + "\nUmarım yeterlidir.\n", TaskDocument.Extract(text));
     }
 
+    // R1: çit uzunluğu ve kapanış biçimi.
+    [Fact]
+    public void Shorter_fence_inside_a_longer_one_does_not_close_it()
+    {
+        Assert.Null(TaskDocument.Extract("Örnek:\n````\n```\n# Görev: Örnek\n\n## Amaç\nx\n````\n"));
+    }
+
+    [Fact]
+    public void Tilde_line_with_text_does_not_close_a_tilde_fence()
+    {
+        Assert.Null(TaskDocument.Extract("~~~\n~~~metin\n" + Doc + "~~~\n"));
+    }
+
+    [Fact]
+    public void Fence_closes_with_a_longer_run_and_trailing_spaces()
+    {
+        var doc = Doc + "\n```\nkod\n````  \n";
+        Assert.Equal(doc, TaskDocument.Extract("Giriş.\n" + doc));
+    }
+
+    [Fact]
+    public void Well_closed_fence_with_info_string_in_the_body_is_kept()
+    {
+        var doc = "# Görev: Not silme\n\n## Notlar\n```dart\nvoid main() {}\n```\n\n~~~\n# Görev: örnek\n~~~\n";
+        Assert.Equal(doc, TaskDocument.Extract("Gerekli dosyaları okudum; görev tanımı aşağıda.\n\n" + doc));
+    }
+
+    // R1: kapanmamış çit her yerde ret.
+    [Fact]
+    public void Unclosed_fence_after_the_heading_is_rejected()
+    {
+        Assert.Null(TaskDocument.Extract(Doc + "\n```dart\nvoid main() {}\n"));
+        Assert.Null(TaskDocument.Extract("Giriş.\n" + Doc + "````\nx\n```\n"));
+    }
+
+    // R1: boş gövde ret.
+    [Theory]
+    [InlineData("# Görev: Örnek")]
+    [InlineData("# Görev: Örnek\n")]
+    [InlineData("Giriş.\n# Görev: Örnek\n\n  \n\t\n")]
+    [InlineData("Giriş.\r\n# Görev: Örnek\r\n\r\n")]
+    public void Heading_without_a_body_is_rejected(string text)
+    {
+        Assert.Null(TaskDocument.Extract(text));
+    }
+
     [Fact]
     public void Windows_line_endings_are_handled()
     {

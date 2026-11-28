@@ -4,7 +4,7 @@ Plan: `docs/superpowers/plans/2026-11-28-sprint-1-s7-kapanis-duzeltmeleri.md` ·
 
 ## Durum
 
-Bitti — İlyas'ın kabulünü bekliyor. PR #52 taslak.
+Bitti — İlyas'ın kabulünü bekliyor. PR #52 birleşti (`fe43b79`); düzeltme turu R1 dal `is/50-s7-r1`, ayrı taslak PR (aşağıda "Düzeltme turu R1").
 
 ## Kaldığı yer
 
@@ -12,7 +12,8 @@ Bitti — İlyas'ın kabulünü bekliyor. PR #52 taslak.
 - Görev 1 (K4): `1433afd`.
 - Görev 2 (K5): `33e4206`.
 - Görev 3 (rol metni): `585b18a`.
-- Son biten görev: Görev 4 (teslim). Sıradaki: mimar incelemesi; Y-014 gereği denetçiye PR'da inceleme talebi; birleştirme kurucunun.
+- Görev 4 (teslim): `3275fae`; PR #52 birleşti (`fe43b79`).
+- Son biten iş: düzeltme turu R1 (dal `is/50-s7-r1`). Sıradaki: mimar incelemesi; birleştirme kurucunun.
 
 ## Görevler
 
@@ -69,3 +70,16 @@ Bitti — İlyas'ın kabulünü bekliyor. PR #52 taslak.
 ## Mimara sorular
 
 - (i) için yukarıdaki sapma: `## Kabul ölçütleri` denetimi ayrı turda istenir mi?
+
+## Düzeltme turu R1
+
+Kaynak: mimarın issue #50 yorumu 7238254194 (denetçinin `S7/T1` yanıtı üzerine). Yetki Y-010 (mimarın issue'da yazdığı düzeltme turu); istek CTO oturumundan geldi (Y-011). Dal `is/50-s7-r1`, `origin/main` `fe43b79` üzerinden. Değişen dosyalar yalnız `TaskDocument.cs`, `TaskDocumentTests.cs` ve bu rapor; `JobWorker.cs` ve `JobWorkerTests.cs` değişmedi.
+
+1. **Çit uzunluğu ve kapanış biçimi.** Açılış: satır başında (baştaki boşluklardan sonra) en az üç aynı karakter (`` ` `` ya da `~`); karakter ve uzunluk saklanır, ardındaki bilgi dizisi (ör. `dart`) serbest. Kapanış: kırpılmış satır yalnız aynı karakterden oluşur ve uzunluğu açılışınkinden kısa değildir. Daha kısa dizi ve `~~~metin` gibi satırlar çit içeriğidir.
+2. **Kapanmamış çit her yerde ret.** Metin çit açıkken biterse `null`; başlıktan sonra açılıp kapanmayan çit dahil.
+3. **Boş gövde ret.** Başlık satırından sonra boşluk dışında içerik yoksa `null`.
+
+- Yeni testler (`TaskDocumentTests.cs`): dört ters tırnaklı çit içinde üç ters tırnak ve `# Görev: Örnek` → ret; `~~~` çiti içinde `~~~metin` → ret; başlıktan sonra kapanmamış çit (iki biçim) → ret; boş gövde (dört biçim: tek satır, satır sonlu, boşluk ve sekme satırları, CRLF) → ret. Pozitifler: daha uzun diziyle ve ardında boşlukla kapanan çit; gövdesinde `` ```dart `` ile açılıp düzgün kapanan çit ve çit içinde ikinci bir başlık. Var olan pozitifler (giriş cümlesi, birkaç paragraf giriş, CRLF, BOM ve baştaki boşluk, kapanış cümlesi) değişmeden geçiyor.
+- Kırmızı: düzeltmeden önce 7 test düştü (boş gövde 4, çit uzunluğu 1, `~~~metin` 1, kapanmamış çit 1); 20 geçti.
+- Denetimler: `dotnet format --verify-no-changes` 0, `dotnet build -warnaserror` 0 uyarı 0 hata, `dotnet test` 856/856.
+- Kapsam dışı bırakıldı (mimarın yorumu gereği): `## Kabul ölçütleri` zorunluluğu, plan ve inceleme ayrıştırıcıları.
