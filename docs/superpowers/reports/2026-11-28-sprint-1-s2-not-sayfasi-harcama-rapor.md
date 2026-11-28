@@ -8,8 +8,8 @@ Sürüyor.
 
 ## Kaldığı yer
 
-- Son biten görev: Görev 5 (D17 harcama).
-- Sıradaki görev: Görev 6 (D3 kusurları, A38). Ardından Görev 7 (teslim).
+- Son biten görev: Görev 6 (D3 kusurları, A38).
+- Sıradaki görev: Görev 7 (teslim).
 - Yarım kalan iş: yok.
 
 ## Görevler
@@ -20,7 +20,8 @@ Sürüyor.
 | 2. Eylemler ve hata eşlemesi | bitti | `787366c` | biçim, analiz temiz; `flutter test` 1060/1060 |
 | 3. Kapılarda "Düzelt" | bitti | `33dbe7b` | biçim, analiz temiz; `flutter test` 1070/1070 |
 | 4. D13 "Düzeltme iste" ve "İstek ekle" | bitti | `def38bf` | biçim, analiz temiz; `flutter test` 1080/1080 |
-| 5. D17 harcama | bitti | (bu commit) | biçim, analiz temiz; `flutter test` 1107/1107 |
+| 5. D17 harcama | bitti | `4d0ffbb` | biçim, analiz temiz; `flutter test` 1107/1107 |
+| 6. D3 kusurları (A38) | bitti (madde 1 nedeni ertelendi) | (bu commit) | biçim, analiz temiz; `flutter test` 1115/1115 |
 
 ### Görev 1
 
@@ -74,6 +75,15 @@ Sürüyor.
 - Yeni testler: sayı biçimi tablosu (0, 999, 1.000, 80.400, 980.000, 999.499, 999.500, 1.049.999, 1.050.000, 1.800.000, 12.345.678); `modelFamily`; toplamlar; yol haritasız; ajan sırası, oran, model; işe göre gruplama, düzeltme turu, sürüyor, Kuruluş (`usage_summary_test.dart`). Ekran: menüde satır (koşarken de) ve gezinme; `usage` null iken menüde yok ve yol doğrudan açılınca boş durum; koşusuz boş durum; özet; tutar 0; role göre sıra, model, çubuk oranı; işe göre alt yazılar; metin ölçeği 2.0 + 320 dp; `tokenText`, `costText` (`usage_screen_test.dart`). Ortak örnek veri `test/support/team_usage.dart`.
 - Golden: yeni `D17.png`. Başka golden değişmedi.
 
+### Görev 6
+
+- **Madde 2 (kapandı):** "Şu an" kartında süre ayrı metin (`now-card-duration`); etkinlik iki satırda kesilse de süre görünür. `NowCard` artık `Clock` alır ve ekranda dururken dakikada bir (`nowCardTick`) yeniden çizilir; kart kalkınca zamanlayıcı iptal edilir. Saat `clockProvider`'dan.
+- **İstemci bağlanma durumu:** `ProjectDetailState.feedReady` akış bağlanınca (`onConnected`), ilk olay gelince ya da akış hata bildirince `true` olur. İlk okuma bitmiş, koşan iş var ve akış henüz hazır değilse akış kartı "Henüz olay yok" yerine "Akışa bağlanılıyor…" (yeni ARB metni) gösterir.
+- **Madde 1 (nedeni bulunamadı, dur kuralı):** Ertelenen bulgulara bakın; tahminle düzeltme yazılmadı.
+- Sözleşmesi değişen mevcut testler: `project_detail_screen_test.dart` "'Şu an' kartı rol, şimdiki etkinlik ve süre" etkinlik ve süreyi ayrı metin olarak, kartın içinde arıyor; "bağlantı koparsa şerit…" testinde etkinlik metni artık iki yerde (kart ve akış) bulunuyor (`findsNWidgets(2)`; eskiden kartta süreyle birleşik tek metindi).
+- Yeni testler: uzun etkinlikte süre görünür; saat ilerleyince olay gelmeden süre değişir; ekrandan çıkınca bekleyen zamanlayıcı kalmaz; bağlanma metni bağlantıdan önce görünür, sonra "Henüz olay yok"; koşan iş yokken bağlanma metni yok; bildirimcide `feedReady` üç yol.
+- Golden: `D3*.png` ve `D12.png` yeniden üretilmedi; tam koşuda değişmeden geçtiler (kısa etkinlikte süre aynı yere çiziliyor).
+
 ## Plandan sapmalar
 
 - Görev 1: bileşen testten önce yazıldı; testler ilk koşuda yeşil geçti, "kırmızı" adımı ayrıca görülmedi. Testler bileşenin davranışını tek tek denetliyor; sonraki görevlerde sıra plana uygun tutulacak.
@@ -86,7 +96,7 @@ Sürüyor.
 
 ## Ertelenen bulgular
 
-Yok.
+- **A38 madde 1 (D3 ilk açılışta ~20 sn "Henüz olay yok"):** neden kodla ve testle kanıtlanamadı; plandaki dur kuralı gereği düzeltme yazılmadı. İncelenenler: köprü `GET /api/projects/{id}/events` başlığı hemen boşaltıyor ve her olaydan sonra `FlushAsync` yapıyor (`bridge/src/FounderOs.Bridge/Api/ServerSentEvents.cs`); `EventHub.SubscribeProjectAsync` önce canlı kanala kaydolup sonra depodaki geçmişi veriyor (`bridge/src/FounderOs.Bridge/Application/EventHub.cs:53-92`); istemci ayrıştırıcısı (`sse_parser.dart`) parçaları satır sonunda hemen veriyor; bildirimci ilk okumayı ve aboneliği aynı mikro görevde başlatıyor. Bunların hiçbiri 20 sn'lik bekleme üretmiyor. Olası açıklama (kanıtsız): ilk akış isteğinin başlıkları 15 sn içinde gelmeyince `timeout` → `Unreachable` → 2 sn bekleme → ikinci bağlantıda geçmiş gelir (≈17–20 sn); bu durumda ekranda "Bağlantı koptu, yeniden deneniyor…" şeridi de görünmüş olmalıydı. S5 telefon koşusunda ilk açılışta şeridin görünüp görünmediği ve köprü günlüğündeki akış isteği zamanları bakılırsa neden ayrışır. İstemci artık bu arada "Akışa bağlanılıyor…" gösteriyor.
 
 ## İlyas'tan beklenen
 

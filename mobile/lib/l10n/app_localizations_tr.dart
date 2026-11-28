@@ -1720,4 +1720,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get usageEmpty => 'Bu projede henüz harcama yok.';
+
+  @override
+  String get feedConnecting => 'Akışa bağlanılıyor…';
+
+  @override
+  String get teamDotSeparator => ' · ';
 }

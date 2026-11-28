@@ -449,7 +449,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
             NowCard(
               job: running,
               activity: currentActivity(project, s.events),
-              now: ref.read(clockProvider).now(),
+              clock: ref.read(clockProvider),
               featureTitles: featureTitles(project),
             ),
           );
@@ -470,6 +470,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
               project: project,
               events: s.events,
               onOpen: _openDocument,
+              connecting: !s.feedReady && runningJob(project) != null,
             ),
           ],
         ),

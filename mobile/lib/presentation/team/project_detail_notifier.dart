@@ -60,6 +60,7 @@ class ProjectDetailState {
     this.events = const [],
     this.connection = FeedConnection.live,
     this.busyAction,
+    this.feedReady = false,
   });
 
   final TeamProject? project;
@@ -73,12 +74,17 @@ class ProjectDetailState {
   final FeedConnection connection;
   final DetailAction? busyAction;
 
+  /// Akış en az bir kez bağlandı, olay verdi ya da hata bildirdi. Öncesinde
+  /// ekran "Henüz olay yok" yerine bağlanma durumunu gösterir (A38).
+  final bool feedReady;
+
   ProjectDetailState copyWith({
     Object? project = _keep,
     Object? failure = _keep,
     List<TeamEvent>? events,
     FeedConnection? connection,
     Object? busyAction = _keep,
+    bool? feedReady,
   }) => ProjectDetailState(
     project: project == _keep ? this.project : project as TeamProject?,
     failure: failure == _keep ? this.failure : failure as TeamFailure?,
@@ -87,6 +93,7 @@ class ProjectDetailState {
     busyAction: busyAction == _keep
         ? this.busyAction
         : busyAction as DetailAction?,
+    feedReady: feedReady ?? this.feedReady,
   );
 }
 
@@ -129,8 +136,9 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
   }
 
   void _onConnected() {
-    if (!ref.mounted || state.connection == FeedConnection.live) return;
-    state = state.copyWith(connection: FeedConnection.live);
+    if (!ref.mounted) return;
+    if (state.connection == FeedConnection.live && state.feedReady) return;
+    state = state.copyWith(connection: FeedConnection.live, feedReady: true);
   }
 
   void _onEvent(TeamEvent event) {
@@ -139,14 +147,21 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
     final needsSort =
         events.isNotEmpty && event.globalId < events.last.globalId;
     if (events.any((e) => e.globalId == event.globalId)) {
-      if (state.connection != FeedConnection.live) {
-        state = state.copyWith(connection: FeedConnection.live);
+      if (state.connection != FeedConnection.live || !state.feedReady) {
+        state = state.copyWith(
+          connection: FeedConnection.live,
+          feedReady: true,
+        );
       }
       return;
     }
     final next = [...events, event];
     if (needsSort) next.sort((a, b) => a.globalId.compareTo(b.globalId));
-    state = state.copyWith(events: next, connection: FeedConnection.live);
+    state = state.copyWith(
+      events: next,
+      connection: FeedConnection.live,
+      feedReady: true,
+    );
     final stageChanged = _lastStage != null && event.stage != _lastStage;
     _lastStage = event.stage;
     // Son maddenin otomatik birleştirmesi aynı aşamada tek bir köprü durum
@@ -174,7 +189,10 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
         // Proje köprüde yok: akış kapandı.
         state = state.copyWith(failure: state.project == null ? failure : null);
       default:
-        state = state.copyWith(connection: FeedConnection.reconnecting);
+        state = state.copyWith(
+          connection: FeedConnection.reconnecting,
+          feedReady: true,
+        );
     }
   }
 

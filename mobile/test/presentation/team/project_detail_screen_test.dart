@@ -12,6 +12,7 @@ import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/format.dart';
 import 'package:founder_os/presentation/team/document_screen.dart';
 import 'package:founder_os/presentation/team/widgets/highlight_feed.dart';
+import 'package:founder_os/presentation/team/widgets/now_card.dart';
 import 'package:founder_os/presentation/team/widgets/team_strip.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:go_router/go_router.dart';
@@ -86,9 +87,17 @@ void main() {
         history: [developTool(3, 'Write: test/note_list_test.dart')],
       );
       expect(find.text('Geliştirici çalışıyor'), findsOneWidget);
-      // İş 14:58'de başladı, saat 15:06.
+      // İş 14:58'de başladı, saat 15:06. Süre ayrı metindir (A38).
+      final card = find.byType(NowCard);
       expect(
-        find.text('note_list_test.dart dosyasını yazıyor · 8 dk'),
+        find.descendant(
+          of: card,
+          matching: find.text('note_list_test.dart dosyasını yazıyor'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: card, matching: find.text('8 dk')),
         findsOneWidget,
       );
       await h.dispose(t);
@@ -848,7 +857,8 @@ void main() {
     h.team.emit(developTool(3, 'Edit: lib/main.dart'));
     await t.pumpAndSettle();
     expect(find.text(l.feedReconnecting), findsNothing);
-    expect(find.text(l.activityFileEditNow('main.dart')), findsOneWidget);
+    // "Şu an" kartında ve akışta (şimdiki zamanla) görünür.
+    expect(find.text(l.activityFileEditNow('main.dart')), findsNWidgets(2));
     await h.dispose(t);
   });
 
@@ -1173,6 +1183,67 @@ void main() {
         t.getSize(textButton(l.projectStop)).height,
         greaterThanOrEqualTo(AppSpacing.minTouch),
       );
+      await h.dispose(t);
+    });
+  });
+
+  group('S2 A38', () {
+    final duration = find.byKey(const ValueKey('now-card-duration'));
+
+    testWidgets('uzun etkinlikte süre metni görünür', (t) async {
+      final long = 'Bash: ${List.filled(30, 'uzun komut').join(' ')}';
+      final h = await open(
+        t,
+        workingProject(),
+        history: [developTool(3, long)],
+      );
+      expect(t.widget<Text>(duration).data, '8 dk');
+      final rect = t.getRect(duration);
+      expect(rect.width, greaterThan(0));
+      expect(t.takeException(), isNull);
+      await h.dispose(t);
+    });
+
+    testWidgets('saat ilerleyince olay gelmeden süre değişir', (t) async {
+      final h = await open(
+        t,
+        workingProject(),
+        history: [developTool(3, 'Write: test/note_list_test.dart')],
+      );
+      expect(t.widget<Text>(duration).data, '8 dk');
+      h.clock.advance(const Duration(minutes: 3));
+      await t.pump(const Duration(minutes: 1));
+      expect(t.widget<Text>(duration).data, '11 dk');
+      await h.dispose(t);
+    });
+
+    testWidgets('ekran kapanınca zamanlayıcı kalmaz', (t) async {
+      final h = await open(t, workingProject());
+      expect(duration, findsOneWidget);
+      await t.tap(find.byTooltip(l.back));
+      await t.pumpAndSettle();
+      expect(duration, findsNothing);
+      // Bekleyen zamanlayıcı kalsaydı test çerçevesi burada düşerdi.
+      await t.pump(const Duration(minutes: 2));
+      await h.dispose(t);
+    });
+
+    testWidgets('akış bağlanmadan "Henüz olay yok" yerine bağlanma metni', (
+      t,
+    ) async {
+      final h = await open(t, workingProject());
+      expect(find.text(l.feedConnecting), findsOneWidget);
+      expect(find.text(l.feedEmpty), findsNothing);
+      h.team.connect();
+      await t.pumpAndSettle();
+      expect(find.text(l.feedConnecting), findsNothing);
+      expect(find.text(l.feedEmpty), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('koşan iş yokken bağlanma metni çıkmaz', (t) async {
+      final h = await open(t, project(phase: TeamPhase.stopped));
+      expect(find.text(l.feedConnecting), findsNothing);
       await h.dispose(t);
     });
   });

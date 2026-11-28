@@ -2979,6 +2979,18 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Bu projede henüz harcama yok.'**
   String get usageEmpty;
+
+  /// D3 akış kartı: ilk okuma bitti, iş koşuyor, akış henüz bağlanmadı (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'Akışa bağlanılıyor…'**
+  String get feedConnecting;
+
+  /// D3 "Şu an" kartı: etkinlik ile süre arasındaki ayraç.
+  ///
+  /// In tr, this message translates to:
+  /// **' · '**
+  String get teamDotSeparator;
 }
 
 class _AppLocalizationsDelegate

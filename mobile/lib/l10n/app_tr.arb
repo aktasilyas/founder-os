@@ -2449,5 +2449,13 @@
   "usageEmpty": "Bu projede henüz harcama yok.",
   "@usageEmpty": {
     "description": "D17 boş durum (yeni metin)."
+  },
+  "feedConnecting": "Akışa bağlanılıyor…",
+  "@feedConnecting": {
+    "description": "D3 akış kartı: ilk okuma bitti, iş koşuyor, akış henüz bağlanmadı (yeni metin)."
+  },
+  "teamDotSeparator": " · ",
+  "@teamDotSeparator": {
+    "description": "D3 \"Şu an\" kartı: etkinlik ile süre arasındaki ayraç."
   }
 }

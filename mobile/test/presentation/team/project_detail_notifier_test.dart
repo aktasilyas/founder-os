@@ -130,6 +130,27 @@ void main() {
     expect(read().events.single.globalId, 5);
   });
 
+  test('feedReady: bağlantı ya da olay gelene dek false (A38)', () async {
+    await open();
+    expect(read().feedReady, isFalse);
+    team.connect();
+    await settle();
+    expect(read().feedReady, isTrue);
+  });
+
+  test('feedReady: geçmiş olay gelince true', () async {
+    team.history.add(event(1));
+    await open();
+    expect(read().feedReady, isTrue);
+  });
+
+  test('feedReady: akış hatasında true (şerit konuşur)', () async {
+    await open();
+    team.emitError(const Unreachable());
+    await settle();
+    expect(read().feedReady, isTrue);
+  });
+
   test('yeniden bağlanınca olay gelmese de şerit kalkar', () async {
     await open();
     team.emitError(const Unreachable());
