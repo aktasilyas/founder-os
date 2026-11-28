@@ -2865,6 +2865,120 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'İsteği ekle'**
   String get roadmapRequestSubmit;
+
+  /// Proje menüsü: D17 harcama ekranı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Harcama'**
+  String get projectUsage;
+
+  /// D17 üst çubuk başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Harcama'**
+  String get usageTitle;
+
+  /// D17 başlık altı; koşu = usage taşıyan iş sayısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Proje başından bugüne · {runs} koşu'**
+  String usageSubtitle(int runs);
+
+  /// Kısaltılmış token sayısı: bin.
+  ///
+  /// In tr, this message translates to:
+  /// **'{value} bin'**
+  String tokensThousand(String value);
+
+  /// Kısaltılmış token sayısı: milyon.
+  ///
+  /// In tr, this message translates to:
+  /// **'{value} Mn'**
+  String tokensMillion(String value);
+
+  /// D17 özet kutusu: toplam token.
+  ///
+  /// In tr, this message translates to:
+  /// **'token'**
+  String get usageTokenLabel;
+
+  /// D17 özet kutusu: ajan süresi.
+  ///
+  /// In tr, this message translates to:
+  /// **'ajan süresi'**
+  String get usageDurationLabel;
+
+  /// D17 özet kutusu: biten iş.
+  ///
+  /// In tr, this message translates to:
+  /// **'iş'**
+  String get usageJobsLabel;
+
+  /// D17 özet kutusu: birleşen/toplam iş.
+  ///
+  /// In tr, this message translates to:
+  /// **'{merged}/{total}'**
+  String usageJobsValue(int merged, int total);
+
+  /// D17 özet kartı alt metni.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aboneliğinle çalışıyor, ek ücret yok.'**
+  String get usageFree;
+
+  /// D17 özet kartı: API fiyatı karşılığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'API fiyatıyla karşılığı yaklaşık {amount} \$.'**
+  String usageApiCost(String amount);
+
+  /// D17 bölüm başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Role göre'**
+  String get usageByAgent;
+
+  /// D17 bölüm başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'İşe göre'**
+  String get usageByFeature;
+
+  /// D17 işe göre alt yazısında token.
+  ///
+  /// In tr, this message translates to:
+  /// **'{tokens} token'**
+  String usageTokens(String tokens);
+
+  /// D17 işe göre: düzeltme turu sayısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} düzeltme turu'**
+  String usageFixRounds(int count);
+
+  /// D17 işe göre: süren madde.
+  ///
+  /// In tr, this message translates to:
+  /// **'sürüyor'**
+  String get usageRunning;
+
+  /// D17 işe göre: yol haritası öncesi koşular.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kuruluş'**
+  String get usageSetup;
+
+  /// D17 Kuruluş satırının rozeti.
+  ///
+  /// In tr, this message translates to:
+  /// **'K'**
+  String get usageSetupBadge;
+
+  /// D17 boş durum (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu projede henüz harcama yok.'**
+  String get usageEmpty;
 }
 
 class _AppLocalizationsDelegate

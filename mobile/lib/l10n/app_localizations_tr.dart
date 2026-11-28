@@ -1649,4 +1649,75 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get roadmapRequestSubmit => 'İsteği ekle';
+
+  @override
+  String get projectUsage => 'Harcama';
+
+  @override
+  String get usageTitle => 'Harcama';
+
+  @override
+  String usageSubtitle(int runs) {
+    return 'Proje başından bugüne · $runs koşu';
+  }
+
+  @override
+  String tokensThousand(String value) {
+    return '$value bin';
+  }
+
+  @override
+  String tokensMillion(String value) {
+    return '$value Mn';
+  }
+
+  @override
+  String get usageTokenLabel => 'token';
+
+  @override
+  String get usageDurationLabel => 'ajan süresi';
+
+  @override
+  String get usageJobsLabel => 'iş';
+
+  @override
+  String usageJobsValue(int merged, int total) {
+    return '$merged/$total';
+  }
+
+  @override
+  String get usageFree => 'Aboneliğinle çalışıyor, ek ücret yok.';
+
+  @override
+  String usageApiCost(String amount) {
+    return 'API fiyatıyla karşılığı yaklaşık $amount \$.';
+  }
+
+  @override
+  String get usageByAgent => 'Role göre';
+
+  @override
+  String get usageByFeature => 'İşe göre';
+
+  @override
+  String usageTokens(String tokens) {
+    return '$tokens token';
+  }
+
+  @override
+  String usageFixRounds(int count) {
+    return '$count düzeltme turu';
+  }
+
+  @override
+  String get usageRunning => 'sürüyor';
+
+  @override
+  String get usageSetup => 'Kuruluş';
+
+  @override
+  String get usageSetupBadge => 'K';
+
+  @override
+  String get usageEmpty => 'Bu projede henüz harcama yok.';
 }

@@ -24,6 +24,7 @@ import '../support/app_harness.dart';
 import '../support/brief_fixture.dart';
 import '../support/team_details.dart';
 import '../support/team_projects.dart';
+import '../support/team_usage.dart';
 
 // Figma çerçevesindeki an: 24 Kasım, yerel 21:05 (A3'te havuza giriş 1 saat
 // önce, 20:05). Yerel duvar saatinden kurulur; çizilen saat ve günler makinenin
@@ -1054,6 +1055,27 @@ void main() {
     await tester.pumpAndSettle();
     await _decodeImages(tester);
     await shoot(tester, 'D14.png');
+    await h.dispose(tester);
+  });
+
+  _golden('D17 · Harcama', (tester) async {
+    final p = faturaUsageProject();
+    final h = AppHarness(detailNow);
+    h.team
+      ..projects = [summary(p.id, name: p.name)]
+      ..details[p.id] = p;
+    await h.pump(tester, topInset: _statusBar);
+    await tester.tap(find.text(l.navProjects));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(p.name));
+    await tester.pumpAndSettle();
+    unawaited(
+      GoRouter.of(tester.element(find.byType(Scaffold).first))
+          .push('/proje/${p.id}/harcama'),
+    );
+    await tester.pumpAndSettle();
+    await _decodeImages(tester);
+    await shoot(tester, 'D17.png');
     await h.dispose(tester);
   });
 

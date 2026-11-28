@@ -35,7 +35,7 @@ import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 import 'package:go_router/go_router.dart';
 
-enum _MenuItem { cancelJob, archive }
+enum _MenuItem { usage, cancelJob, archive }
 
 /// D3-D6, D12 · Proje detayı: etiket, ad, fikir, ilerleme çubuğu; evreye göre
 /// "Şu an", yapımda yol haritası (D12) ve takım (D3), karar kartı ve
@@ -197,6 +197,8 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
   Future<void> _onMenu(_MenuItem item) async {
     final l = AppLocalizations.of(context);
     switch (item) {
+      case _MenuItem.usage:
+        await context.push('/proje/${widget.projectId}/harcama');
       case _MenuItem.cancelJob:
         final ok = await _guardSheet(
           () => showConfirmSheet(
@@ -281,6 +283,15 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
       color: c.bgCard,
       onSelected: _onMenu,
       itemBuilder: (_) => [
+        // D17: K4 köprüsü `usage` göndermez; o zaman satır yok.
+        if (project.usage != null)
+          PopupMenuItem(
+            value: _MenuItem.usage,
+            child: Text(
+              l.projectUsage,
+              style: AppTextStyles.body.copyWith(color: c.textPrimary),
+            ),
+          ),
         if (running)
           PopupMenuItem(
             value: _MenuItem.cancelJob,

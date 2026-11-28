@@ -8,9 +8,9 @@ Sürüyor.
 
 ## Kaldığı yer
 
-- Son biten görev: Görev 4 (D13'te "Düzeltme iste" ve "İstek ekle").
-- Sıradaki görev: Görev 5 (D17 harcama). Ardından Görev 6 (A38) ve Görev 7 (teslim).
-- Yarım kalan iş: yok. Oturum kullanım sınırına ulaştığı için Görev 4'ten sonra durdu; yeni oturum `/fos-is 37` ile Görev 5'ten sürer.
+- Son biten görev: Görev 5 (D17 harcama).
+- Sıradaki görev: Görev 6 (D3 kusurları, A38). Ardından Görev 7 (teslim).
+- Yarım kalan iş: yok.
 
 ## Görevler
 
@@ -19,7 +19,8 @@ Sürüyor.
 | 1. Not sayfası (D14–D15) | bitti | `53d847b` | biçim, analiz temiz; `note_sheet_test.dart` 9/9; tam koşu tabanda 1041/1041 |
 | 2. Eylemler ve hata eşlemesi | bitti | `787366c` | biçim, analiz temiz; `flutter test` 1060/1060 |
 | 3. Kapılarda "Düzelt" | bitti | `33dbe7b` | biçim, analiz temiz; `flutter test` 1070/1070 |
-| 4. D13 "Düzeltme iste" ve "İstek ekle" | bitti | (bu commit) | biçim, analiz temiz; `flutter test` 1080/1080 |
+| 4. D13 "Düzeltme iste" ve "İstek ekle" | bitti | `def38bf` | biçim, analiz temiz; `flutter test` 1080/1080 |
+| 5. D17 harcama | bitti | (bu commit) | biçim, analiz temiz; `flutter test` 1107/1107 |
 
 ### Görev 1
 
@@ -63,11 +64,23 @@ Sürüyor.
 - Golden: `D13.png` yeniden üretildi ("Düzeltme iste" satırı ve alttaki "İstek ekle"); yeni `D15.png`. D13 kurulumu D15 ile ortak `faturaRoadmap` işlevine alındı. `D1*.png` değişmedi.
 - Yeni testler (`roadmap_screen_test.dart`): "Düzeltme iste" yalnız birleşmiş satırda ve 48 dp; `refSeq` doğru; "İstek ekle" `refSeq`'siz ve başarıda yeni satır; birleşmiş projede görünür; plan onaysız ve durdurulmuş projede yok; köprünün üç hata metni aynen; sınır aşımı gerekçe sorar, bir kez yeniden gönderir; vazgeçince ikinci istek yok; metin ölçeği 2.0.
 
+### Görev 5
+
+- Yeni saf `lib/domain/team/usage_summary.dart`: `compactTokens` (sayı ve birim; metni l10n kurar: "980 bin", "1,8 Mn"; binler tam sayıya yuvarlanır, bine yuvarlanınca 1.000 olacak sayı milyon yazılır, `,0` yazılmaz), `modelFamily` ("claude-sonnet-5-5" → "Sonnet"; tanınmayan olduğu gibi), `usageSummary(project)` (koşu = `usage` taşıyan iş; toplam token girdi + çıktı + önbellek okuma + yazma; süre ve tutar `usage.total`'dan; iş `roadmap.merged/total`, yol haritası yoksa yok; ajanlar tokene göre büyükten küçüğe, oran en büyüğe göre, model o ajanın `usage` taşıyan son işinden; işe göre `featureSeq` grupları yol haritası sırasıyla, düzeltme turu `verifyFix`/`reviewFix`/`userFix` nedenli koşmuş iş sayısı, süren madde `active`; `featureSeq`'siz işler "Kuruluş" satırı ve geçen aşamalar).
+- Yeni `lib/presentation/team/usage_screen.dart` (`/proje/:id/harcama`, `router.dart`): proje ekranının durumunu (`projectDetailProvider`) okur, ayrıca istek atmaz. `usage` null ya da koşu yoksa tek cümle. Tutar 0 ise ikinci cümle yazılmaz; tutar `NumberFormat('#,##0.00', 'tr')`.
+- Proje menüsünde "Harcama" yalnız `usage` varken; iş koşarken de ("İşi iptal et" ile birlikte) görünür.
+- Rolün çubuğu ekran okuyucudan gizli (ad ve token satırda okunuyor); `LinearProgressIndicator`'a sayı olmayan anlam değeri verilemiyor.
+- Sapma: "Kuruluş" alt yazısındaki aşama adları mevcut `stageName` metninden küçük harfle türetildi (yeni ARB anahtarı açılmadı). Golden örneğinde yol haritası `1/5` (görüntüde `2/5`; örnekte yalnız 1. madde birleşmiş olduğu için sayıyı tutarlı tuttum) ve koşu sayısı `10` (görüntüde 14).
+- Yeni testler: sayı biçimi tablosu (0, 999, 1.000, 80.400, 980.000, 999.499, 999.500, 1.049.999, 1.050.000, 1.800.000, 12.345.678); `modelFamily`; toplamlar; yol haritasız; ajan sırası, oran, model; işe göre gruplama, düzeltme turu, sürüyor, Kuruluş (`usage_summary_test.dart`). Ekran: menüde satır (koşarken de) ve gezinme; `usage` null iken menüde yok ve yol doğrudan açılınca boş durum; koşusuz boş durum; özet; tutar 0; role göre sıra, model, çubuk oranı; işe göre alt yazılar; metin ölçeği 2.0 + 320 dp; `tokenText`, `costText` (`usage_screen_test.dart`). Ortak örnek veri `test/support/team_usage.dart`.
+- Golden: yeni `D17.png`. Başka golden değişmedi.
+
 ## Plandan sapmalar
 
 - Görev 1: bileşen testten önce yazıldı; testler ilk koşuda yeşil geçti, "kırmızı" adımı ayrıca görülmedi. Testler bileşenin davranışını tek tek denetliyor; sonraki görevlerde sıra plana uygun tutulacak.
 
 ## Sorunlar
+
+- Çözülen (Görev 2–4 push'u): dal `git checkout -b … origin/main` ile açıldığı için `origin/main`'i izliyordu; Görev 2–4'teki çıplak `git push` reddedildi, komutta `-q` ve çıktı süzgeci olduğundan ret görünmedi ve issue'ya "push edildi" diye yazıldı. Mimar issue'da bildirdi (yorum 7230439857). `git push -u origin is/37-s2-not-sayfasi-harcama` ile düzeltildi (`53d847b..def38bf`, force yok); `main`'e bir şey gitmedi. O günden beri push açık hedefle yapılıyor ve uzak uç `git ls-remote` ile denetleniyor.
 
 - Çözülen: ilk `flutter test` denemesi arka planda süren taban koşusu `build/native_assets/windows/sqlite3.dll` dosyasını tuttuğu için başlayamadı ("Flutter failed to delete file"). Taban koşusu bitince yeniden koşuldu, geçti.
 

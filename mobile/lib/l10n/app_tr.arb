@@ -2335,5 +2335,119 @@
   "roadmapRequestSubmit": "İsteği ekle",
   "@roadmapRequestSubmit": {
     "description": "İstek ekle gönder düğmesi."
+  },
+  "projectUsage": "Harcama",
+  "@projectUsage": {
+    "description": "Proje menüsü: D17 harcama ekranı."
+  },
+  "usageTitle": "Harcama",
+  "@usageTitle": {
+    "description": "D17 üst çubuk başlığı."
+  },
+  "usageSubtitle": "Proje başından bugüne · {runs} koşu",
+  "@usageSubtitle": {
+    "description": "D17 başlık altı; koşu = usage taşıyan iş sayısı.",
+    "placeholders": {
+      "runs": {
+        "type": "int"
+      }
+    }
+  },
+  "tokensThousand": "{value} bin",
+  "@tokensThousand": {
+    "description": "Kısaltılmış token sayısı: bin.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "tokensMillion": "{value} Mn",
+  "@tokensMillion": {
+    "description": "Kısaltılmış token sayısı: milyon.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "usageTokenLabel": "token",
+  "@usageTokenLabel": {
+    "description": "D17 özet kutusu: toplam token."
+  },
+  "usageDurationLabel": "ajan süresi",
+  "@usageDurationLabel": {
+    "description": "D17 özet kutusu: ajan süresi."
+  },
+  "usageJobsLabel": "iş",
+  "@usageJobsLabel": {
+    "description": "D17 özet kutusu: biten iş."
+  },
+  "usageJobsValue": "{merged}/{total}",
+  "@usageJobsValue": {
+    "description": "D17 özet kutusu: birleşen/toplam iş.",
+    "placeholders": {
+      "merged": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "usageFree": "Aboneliğinle çalışıyor, ek ücret yok.",
+  "@usageFree": {
+    "description": "D17 özet kartı alt metni."
+  },
+  "usageApiCost": "API fiyatıyla karşılığı yaklaşık {amount} $.",
+  "@usageApiCost": {
+    "description": "D17 özet kartı: API fiyatı karşılığı.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "usageByAgent": "Role göre",
+  "@usageByAgent": {
+    "description": "D17 bölüm başlığı."
+  },
+  "usageByFeature": "İşe göre",
+  "@usageByFeature": {
+    "description": "D17 bölüm başlığı."
+  },
+  "usageTokens": "{tokens} token",
+  "@usageTokens": {
+    "description": "D17 işe göre alt yazısında token.",
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "usageFixRounds": "{count} düzeltme turu",
+  "@usageFixRounds": {
+    "description": "D17 işe göre: düzeltme turu sayısı.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "usageRunning": "sürüyor",
+  "@usageRunning": {
+    "description": "D17 işe göre: süren madde."
+  },
+  "usageSetup": "Kuruluş",
+  "@usageSetup": {
+    "description": "D17 işe göre: yol haritası öncesi koşular."
+  },
+  "usageSetupBadge": "K",
+  "@usageSetupBadge": {
+    "description": "D17 Kuruluş satırının rozeti."
+  },
+  "usageEmpty": "Bu projede henüz harcama yok.",
+  "@usageEmpty": {
+    "description": "D17 boş durum (yeni metin)."
   }
 }
