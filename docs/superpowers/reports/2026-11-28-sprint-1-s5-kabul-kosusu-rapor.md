@@ -99,3 +99,23 @@ Açık (kusurlar; düzeltme mimarın planlayacağı ayrı pakettir):
 
 - K1: Geliştiriciye dosya silme yolu mu verilecek (ör. `git rm` ya da sınırlı bir silme aracı), yoksa mimarın görev tanımı `flutter create` örneğinin silinmesini istememeli mi (örneği yeniden yazmak)? Düzeltilemeyen bu durum `failed` yerine `birlestirme` kapısına mı gelmeli?
 - K2: "Geliştirici hiçbir değişiklik yapmadı" yolunda köprü bilerek mi `main`'e dönüyor? README'deki `201`/`409` çelişkisi hangi yönde düzeltilmeli?
+
+---
+
+## Koşu T2
+
+Kapsam: mimarın 28 Kasım 12:15 (UTC+3) yorumu (#44). Taban `5de71ec` (S6 birleşmiş). Dal `is/44-s5-kabul-kosusu-t2`. Yukarıdaki ilk koşu bölümleri değiştirilmez.
+
+### Durum (T2)
+
+Sürüyor — kapılar geçti; koşu kurucunun bu oturumda "başındayım, başla" demesini bekliyor.
+
+### Kaldığı yer (T2)
+
+- Son biten: kapılar ve dal.
+- Sıradaki: hazırlık (derleme, kurulum, köprü), sonra denetim listesi.
+- Yarım kalan iş: yok.
+
+### Hazırlık (T2)
+
+- Kapılar: plan blob `afbd384` tutuyor. Onaylanan commit `b01453a`, `origin/main`'in atası. `bridge/` ve `mobile/` `5de71ec` ile aynı.
