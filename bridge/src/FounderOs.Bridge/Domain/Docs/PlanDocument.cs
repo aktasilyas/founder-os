@@ -9,24 +9,39 @@ public static partial class PlanDocuments
     public const int MaxItems = 12;
     private const int MaxTitle = 60;
     private const string RoadmapHeading = "# Yol haritası";
+    private const string ArchitectureHeading = "# Mimari";
 
     [GeneratedRegex(@"^\s*\d+[.)]\s+(.+?):\s+(.+)$")]
     private static partial Regex ItemRegex();
 
     /// <summary>
-    /// Metin tam <c># Yol haritası</c> satırından bölünür (mimari, yol haritası). Maddeler <c>## Özellikler</c> altındaki numaralı satırlardır.
-    /// Başarısızsa Error dolu ve Türkçe.
+    /// Metin kod çiti dışındaki tek, tam <c># Yol haritası</c> satırından bölünür (mimari, yol haritası). Mimari belge, bu satırdan
+    /// önceki çit dışı ilk <c># Mimari</c> satırından başlar (öncesindeki giriş metni atılır); böyle satır yoksa bölme noktasından
+    /// önceki bütün metindir. Maddeler <c>## Özellikler</c> altındaki numaralı satırlardır. Kapanmamış çit ya da birden çok bölme
+    /// noktası hatadır. Başarısızsa Error dolu ve Türkçe.
     /// </summary>
     public static (PlanDocument? Document, string? Error) Parse(string text)
     {
         var lines = Markdown.Lines(text).ToList();
-        var split = lines.FindIndex(l => l.TrimEnd() == RoadmapHeading);
-        if (split < 0)
+        var (inside, unclosed) = Markdown.Fences(lines);
+        if (unclosed)
+        {
+            return (null, "Mimar çıktısında kapanmamış kod çiti var.");
+        }
+
+        var splits = Enumerable.Range(0, lines.Count).Where(i => !inside[i] && lines[i].TrimEnd() == RoadmapHeading).ToList();
+        if (splits.Count == 0)
         {
             return (null, "Mimar çıktısında `# Yol haritası` başlığı yok.");
         }
+        if (splits.Count > 1)
+        {
+            return (null, "Mimar çıktısında birden çok `# Yol haritası` başlığı var.");
+        }
+        var split = splits[0];
 
-        var architecture = string.Join("\n", lines.Take(split)).Trim();
+        var start = Enumerable.Range(0, split).FirstOrDefault(i => !inside[i] && lines[i].TrimEnd() == ArchitectureHeading, 0);
+        var architecture = string.Join("\n", lines.Skip(start).Take(split - start)).Trim();
         var roadmap = string.Join("\n", lines.Skip(split)).Trim();
 
         var items = new List<(string Title, string Summary)>();

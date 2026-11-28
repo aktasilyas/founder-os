@@ -31,7 +31,7 @@ public sealed class JobWorker(
     public const string MissingBranchMessage = "Geliştirme dalı bulunamadı.";
     public const string MergedMessage = "Ana dala birleştirildi.";
     public const string StageDirective = PromptBuilder.StageDirective;
-    public const string SpecFormatMessage = "Görev tanımı beklenen biçimde değil.";
+    public const string SpecFormatMessage = "Görev tanımı beklenen biçimde değil. Belgede içi dolu bir \"## Kabul ölçütleri\" bölümü bulunmalı.";
     public const string MissingFeatureMessage = "Yol haritasında bu iş bulunamadı.";
 
     public const string MainBranch = "main";

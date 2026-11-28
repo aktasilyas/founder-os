@@ -12,15 +12,21 @@ public static partial class ReviewDocuments
 
     /// <summary>
     /// "Hüküm: birleştirilebilir" → true; "Hüküm: düzeltme gerekli" → false; satır yoksa ya da değer bunlardan biri değilse null.
-    /// Çelişen iki hüküm varsa temkinli okunur: false.
+    /// Çelişen iki hüküm varsa temkinli okunur: false. Kod çiti içindeki satır sayılmaz; kapanmamış çit metnin sonuna dek sürer.
     /// </summary>
     public static bool? Mergeable(string review)
     {
         var mergeable = false;
         var fix = false;
-        foreach (var raw in Markdown.Lines(review))
+        var lines = Markdown.Lines(review).ToList();
+        var (inside, _) = Markdown.Fences(lines);
+        for (var i = 0; i < lines.Count; i++)
         {
-            var match = VerdictRegex().Match(Fold(raw.Trim()));
+            if (inside[i])
+            {
+                continue;
+            }
+            var match = VerdictRegex().Match(Fold(lines[i].Trim()));
             if (!match.Success)
             {
                 continue;
