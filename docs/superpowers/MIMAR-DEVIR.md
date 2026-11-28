@@ -4,16 +4,16 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Sürüm:** 28 Kasım 2026, ~23:25 (UTC+3). Yazan: CTO (Code oturumu, `/fos-cto`).
-- **origin/main:** `551b9a9` (PR #60: P-A). Öncesi: PR #61 (`407f36a`; PoC-B plan r3, K-032, daraltılmış Y-015), PR #59 (`6bb03fd`; K-031, Y-016).
+- **Sürüm:** 29 Kasım 2026, ~00:10 (UTC+3). Yazan: CTO (Code oturumu, `/fos-cto`).
+- **origin/main:** `31d26fa` (PR #62). Açık: PR #63 (P-B belgesi), PoC-B r4 plan PR'ı (K-033, Y-015 r4; birleştirme kurucuda), taslak PR #57.
 - **Yön:** K-030 (sıra F0-2b, ilk adım PoC-B; Codex durdu) ve K-031 (paralel yalın pilot: kritik yol seri kalır, yanında en çok bir sınıf içi paket). K-024, K-027, K-028 geçerli. SPRINT-1 kabul edildi (K-029).
-- **Kritik yol: F0-2b PoC-B (#16, taslak PR #57, dal `is/16-f0-2b-poc-b`), r3'e daraltıldı (K-032).** Görev 1 betikleri altı turdan sonra da denetçiden kabul almadı (T2 CHALLENGE, PR #57 yorum 7244741323; mimar ACCEPT'i geri alındı). Yedinci tur açılmadı; kurucu "A: daralt" dedi.
-  - Plan r3: `docs/superpowers/plans/2026-11-28-f0-2b-poc-b-r3-h1-dar.md`. Yalnız H1 klon kipi, girişsiz negatif testler, ayrı kontrol sandbox'ı (P9, elle), kanıt elle okunur ve sınıfı mimar verir. Betikler `06cfd2e` ucunda dondurulmuş; betik değişmez. H2, Y0, geçici izin, gerçek giriş ve `claude -p` yok.
-  - Kapı: plan r3 `main`'de (PR #61), denetçi `F0-2b/POC-B-R3` T1 **ACCEPT** (PR #61 yorum 7244994075; üç maddelik kontrol listesi bağlayıcı, özeti #16 yorum 7245004006). **Kalan tek şart: kurucunun uygulayıcı oturumunda "başındayım, başla" sözü.** #16 onay bağı r3'e göre güncel (plan blob `11a91da`). Tek gözetimli oturum, tahmini 60–75 dk. En büyük bilinmeyen: `HypervisorPlatform`'un Home baskısında açılması.
-  - Sonuç gelince: mimar sınıfları yazar, denetçiden `POC-B-R3-SONUC` ister, kurucuya "Aşama 2'ye geç ya da dur" kartını getirir. Bu plan aday ilan etmez; N2 ve N4 bilerek `[V]`.
-  - Uygulayıcı: kurucunun `/fos-is 16` ile başlattığı oturum (Seçenek A). Bildirimi CTO'ya gelmez; kurucu "GitHub'a bak" der.
+- **Kritik yol: F0-2b PoC-B (#16, taslak PR #57, dal `is/16-f0-2b-poc-b`, uç `3deec7d`), r4'e çevrildi (K-033).** r3 Aşama 1, P6'da durdu: donuk betik `winget install --scope user` çağırıyor, winget bildirimi paketi `Scope: machine` diye etiketliyor (#16 yorum 7245424771; mimar doğrulaması 7245455929). Hiçbir şey kurulmadı, ölçüm yok. Kurucu "A: elle, dar r4" dedi.
+  - Plan r4: `docs/superpowers/plans/2026-11-28-f0-2b-poc-b-r4-elle.md`. Betik yok (`bridge/spike/pocb/**` arşiv); kurucu komutları elle çalıştırır, biçim `--help`'ten; `sbx` kullanıcı başına kurulur (belgeye göre `DockerSandboxes.msi` yönetici istemez; UAC çıkarsa dur); `shell` ajanı, Claude girişi yok; ön ayar `balanced`.
+  - Kapı: plan PR'ının birleşmesi, denetçinin `F0-2b/POC-B-R4` ACCEPT'i (PR altında istendi), kurucunun uygulayıcı oturumunda "başındayım, başla" sözü. Birleşince #16 onay bağı r4'e göre güncellenir (mimar).
+  - Makinede kalan: HypervisorPlatform açık, sentetik `<poc-kök>` (r3 defteri `P6 niyet` girdisiyle; düzeltilmez). İkisi de r4'te kullanılır.
+  - Sonuç gelince: mimar ham çıktıyı okur, sınıfları yazar, denetçiden `POC-B-R4-SONUC` ister, kurucuya "Aşama 2'ye geç ya da dur" kartını getirir. Uygulayıcı: kurucunun oturumu (Seçenek A); bildirimi CTO'ya gelmez.
 - **Paralel paket P-A (#58): bitti.** PR #60 birleşti (`551b9a9`). Köprü belge ayrıştırıcıları: çit kuralı `Markdown.Fences`'te; çit içindeki `# Yol haritası` ve "Hüküm:" sayılmaz; giriş cümlesi `mimari.md`'ye girmez; görev tanımında dolu `## Kabul ölçütleri` zorunlu. Mimar ACCEPT, 881/881. Ölçüm (K-031): 26 dk, düzeltme turu 0, çatışma yok, token ölçülmedi. Y-016 bitti. Sıradaki paralel paket seçilmedi; seçilirse aynı kalıp (bir sayfalık plan + tek görevlik yetki, tek PR).
-- **P-B (mimarda, yapılmadı):** CI kota ve ücret özeti; F0-3 için "Hazır seçenekler" envanteri. Sonra ticari koşullar özeti (K-030 karar 3).
+- **P-B: yazıldı, PR #63** (`docs/superpowers/specs/2026-11-28-pb-ci-ve-f0-3-hazir-secenekler.md`). CI 0 $ ile açılabilir (Free planda özel depoda dal koruması yok); F0-3 için NuGet kilit dosyası ve NuGetAudit, mobilde osv-scanner, sır taramasında gitleaks. Açık: .NET 8 destek bitişinin teyidi (köprü hâlâ `net8.0`). Sıradaki mimar işi: ticari koşullar özeti (K-030 karar 3).
 - **Denetçi:** `PARALLEL-LEAN T1` uzlaşıldı (PR #59 yorum 7244742875). `P-A/PLAN` ACCEPT. `POC-B-BETIK` T2 CHALLENGE (daraltmaya yol açtı); `POC-B-R3` T1 ACCEPT. Sonuç gelince `POC-B-R3-SONUC` istenecek.
 - **Telefonda hiç oluşmayanlar (testle kapalı, cihaz kanıtı açık):** kalite eşiği kapısı; düşen geliştirmeden sonra "Yeniden dene".
 - **F0-5'e kalan:** "geliştirici anlamlı bir testi boşaltır, iş birleşmemeli" ihlal senaryosu; `Markdown.Section`'ın gevşek çit kuralı (`BlockingFindings` çit içindeki bulguyu sayar; temkinli yön). Açık tasarım sorusu: geliştiricinin düzeltemediği durum `failed` yerine karar kapısına mı gelmeli.
@@ -23,7 +23,7 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 - **Son test (mimarın koşusu):** köprü `dotnet test` 881/881 (`41956b3`; `main` köprü ağacıyla aynı). `pocb-test.ps1` 279/0 (`06cfd2e`). Mobil `flutter test` 1160/1160 (SPRINT-1 kabulünden; mobil ağacı değişmedi).
 - **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011 (bugün hiçbir işte tutmaz: geçerli sınıf içi uygulama yetkisi yok), Y-015 (PoC-B r3, yalnız Aşama 1).
 - **Bekleyen kurucu işleri:**
-  - #16 uygulayıcı oturumunda "başındayım, başla" ve tek gözetimli oturum; sonuç #16'ya yazılınca CTO'ya "GitHub'a bak".
+  - PoC-B r4 plan PR'ının ve PR #63'ün birleştirilmesi; sonra #16 uygulayıcı oturumunda "başındayım, başla" ve tek gözetimli oturum (45–60 dk); sonuç #16'ya yazılınca CTO'ya "GitHub'a bak".
   - #58'in kapatılması (`durum:bitti`).
   - #28, #30, #31, #37, #38, #44, #46, #50, #24, #55 ve #18'in kapatılması; `main` için dal koruması; makinede işveren verisi doğrulaması.
   - Biten oturumların arşivlenmesi; eski worktree'lerin, iki Codex klonunun ve sentetik proje klasörlerinin kaldırılması.
@@ -34,7 +34,8 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
   - İnceleme turunda plandan fazlasını isteme: R4'teki "kafes dışı döküm" şartı ve R5'teki dar kabul listesi birer ek tura mal oldu. Yeni şart yazmadan önce "bu şartla her kol geçebilir mi" diye izle.
   - Satır düzeyi doğruyken özet ve kapı katmanını ayrıca izle; "düzeltildi" sözüne değil, karşı örneği yeni uçta yeniden kurmaya bak; testi her uçta kendi kopyanda koş.
   - Kurucunun başlattığı oturumdan bildirim gelmez; hızı kurucunun "GitHub'a bak" demesi belirler. Sınıf içi işi Seçenek B ile başlat.
-- **Yeni oturumun ilk görevi:** `/fos-cto`, sonra: #16'da Aşama 1 sonucu var mı bak (varsa ham çıktıyı kendin oku, sınıfları yaz, denetçiden `POC-B-R3-SONUC` iste, kurucuya "Aşama 2'ye geç ya da dur" kartını getir); yoksa P-B'yi yaz (CI kota ve ücret özeti, F0-3 hazır seçenek envanteri; bir sayfa).
+  - Canlı adımdan önce her dış varsayım için salt okunur ön yoklama yap (paket bildirimi, resmi belge). r3 tek bir `winget show` ile görülebilecek kurulum kapsamında kırıldı; ilk okumada "makine kapsamı" diye yanlış da yorumlandı (bildirim etiketi öyle, yükleyici kullanıcı başına).
+- **Yeni oturumun ilk görevi:** `/fos-cto`, sonra: r4 plan PR'ı birleşti mi ve denetçi `POC-B-R4` yanıtladı mı bak. Birleştiyse #16 onay bağını r4'e göre güncelle. #16'da r4 sonucu varsa ham çıktıyı kendin oku, sınıfları yaz, `POC-B-R4-SONUC` iste, kurucuya kartı getir. Yoksa ticari koşullar özetine başla.
 
 ## Rol
 
