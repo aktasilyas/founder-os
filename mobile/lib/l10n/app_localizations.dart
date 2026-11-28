@@ -2320,6 +2320,18 @@ abstract class AppLocalizations {
   /// **'{total} iş · {merged} birleşti, {active} sürüyor, {pending} sırada'**
   String roadmapCounts(int total, int merged, int active, int pending);
 
+  /// D13 sayı satırı, takılan madde varken (M7: takılan "sürüyor"a sayılmaz).
+  ///
+  /// In tr, this message translates to:
+  /// **'{total} iş · {merged} birleşti, {active} sürüyor, {pending} sırada, {stuck} takıldı'**
+  String roadmapCountsStuck(
+    int total,
+    int merged,
+    int active,
+    int pending,
+    int stuck,
+  );
+
   /// D13: görünen madde yokken kartın yerindeki cümle.
   ///
   /// In tr, this message translates to:

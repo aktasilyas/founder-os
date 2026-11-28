@@ -209,6 +209,129 @@ void main() {
     });
   });
 
+  test('sayılar (M7): takılan "sürüyor"a sayılmaz, ayrı sayılır', () {
+    final p = project(
+      [
+        feature(1, TeamFeatureState.merged),
+        feature(2, TeamFeatureState.active),
+        feature(3, TeamFeatureState.active),
+        feature(4, TeamFeatureState.pending),
+      ],
+      [
+        job('a', TeamStage.verify, TeamJobStatus.failed, seq: 2),
+        job('b', TeamStage.develop, TeamJobStatus.running, seq: 3),
+      ],
+    );
+    final c = featureCounts(featureProgress(p));
+    expect((c.total, c.merged, c.active, c.pending, c.stuck), (4, 1, 1, 1, 1));
+  });
+
+  group('roadmapOrder (köprünün yürütme sırası)', () {
+    const fx = TeamFeatureKind.fix;
+    const rq = TeamFeatureKind.request;
+    const m = TeamFeatureState.merged;
+    const a = TeamFeatureState.active;
+    const w = TeamFeatureState.pending;
+    const d = TeamFeatureState.dropped;
+
+    List<int> order(
+      List<(TeamFeatureState, TeamFeatureKind)> items, [
+      List<TeamJob> jobs = const [],
+    ]) {
+      final p = project([
+        for (var i = 0; i < items.length; i++)
+          feature(i + 1, items[i].$1, kind: items[i].$2),
+      ], jobs);
+      return [for (final r in roadmapOrder(featureProgress(p))) r.feature.seq];
+    }
+
+    const f = TeamFeatureKind.feature;
+
+    test('yalnız özellikler: seq artan', () {
+      expect(order([(m, f), (a, f), (w, f), (w, f)]), [1, 2, 3, 4]);
+    });
+
+    test('bekleyen düzeltme bekleyen istekten önce', () {
+      expect(order([(m, f), (w, rq), (w, fx)]), [1, 3, 2]);
+    });
+
+    test('bekleyen düzeltme bekleyen özellikten de önce', () {
+      expect(order([(m, f), (w, f), (w, f), (w, fx)]), [1, 4, 2, 3]);
+    });
+
+    test('iki bekleyen düzeltme: seq artan', () {
+      expect(order([(m, f), (w, fx), (w, rq), (w, fx)]), [1, 2, 4, 3]);
+    });
+
+    test('süren düzeltme bekleyenlerin önünde, seq yerinde', () {
+      expect(order([(m, f), (w, f), (a, fx)]), [1, 3, 2]);
+    });
+
+    test('bekleyen olmayanlar seq artan; takılan ve kapıdaki dahil', () {
+      expect(
+        order(
+          [(m, f), (w, f), (a, f), (m, f), (w, fx)],
+          [job('x', TeamStage.verify, TeamJobStatus.failed, seq: 3)],
+        ),
+        [1, 3, 4, 5, 2],
+      );
+    });
+
+    test('çıkarılmış madde listede yok', () {
+      expect(order([(m, f), (d, fx), (w, rq), (w, fx)]), [1, 4, 3]);
+    });
+
+    test('T2 dizilimi: 1–3 birleşmiş, 5 istek, 6 düzeltme → 1, 2, 3, 6, 5', () {
+      final p = project([
+        feature(1, m),
+        feature(2, m),
+        feature(3, m),
+        feature(5, w, kind: rq),
+        feature(6, w, kind: fx),
+      ], const []);
+      expect(
+        [for (final r in roadmapOrder(featureProgress(p))) r.feature.seq],
+        [1, 2, 3, 6, 5],
+      );
+    });
+
+    test('sayılar sıradan bağımsız', () {
+      final p = project([
+        feature(1, m),
+        feature(2, w, kind: rq),
+        feature(3, w, kind: fx),
+      ], const []);
+      final rows = featureProgress(p);
+      final a1 = featureCounts(rows);
+      final a2 = featureCounts(roadmapOrder(rows));
+      expect(
+        (a2.total, a2.merged, a2.active, a2.pending, a2.stuck),
+        (a1.total, a1.merged, a1.active, a1.pending, a1.stuck),
+      );
+    });
+
+    test('D12 penceresi süren maddeyi ortada tutar', () {
+      final p = project(
+        [
+          feature(1, m),
+          feature(2, m),
+          feature(3, m),
+          feature(4, a, kind: fx),
+          feature(5, w, kind: rq),
+          feature(6, w, kind: fx),
+        ],
+        [job('x', TeamStage.develop, TeamJobStatus.running, seq: 4)],
+      );
+      expect(
+        [
+          for (final r in roadmapWindow(roadmapOrder(featureProgress(p))))
+            r.feature.seq,
+        ],
+        [3, 4, 6],
+      );
+    });
+  });
+
   test('featureTitles: sıra → ad (çıkarılanlar dahil)', () {
     final p = project(const [
       TeamFeature(

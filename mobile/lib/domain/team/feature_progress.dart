@@ -46,14 +46,18 @@ class FeatureCounts {
     required this.merged,
     required this.active,
     required this.pending,
+    this.stuck = 0,
   });
 
   final int total;
   final int merged;
 
-  /// Sürenler; kapıda bekleyen ve takılanlar dahil.
+  /// Sürenler; kapıda bekleyenler dahil, takılanlar hariç ([stuck]).
   final int active;
   final int pending;
+
+  /// Takılan maddeler (M7: "sürüyor"a sayılmaz).
+  final int stuck;
 }
 
 /// Çıkarılmamış maddeler (`seq` artan) ve her birinin durumu. Maddenin işleri
@@ -92,16 +96,32 @@ FeatureProgress _progress(TeamProject project, TeamFeature f) {
   }
 }
 
+/// Gösterim sırası: köprünün yürütme sırası (`Features.NextPending`). Önce
+/// bekleyen olmayanlar `seq` artan; sonra bekleyenler, onlarda önce
+/// düzeltmeler, sonra ötekiler (ikisi de `seq` artan). `seq` ve rozet
+/// numarası değişmez; numaralar sırasız görünebilir. D13 ve D12 kartı bunu
+/// kullanır.
+List<FeatureProgress> roadmapOrder(List<FeatureProgress> rows) {
+  int group(FeatureProgress r) => r.status != FeatureStatus.pending
+      ? 0
+      : r.feature.kind == TeamFeatureKind.fix
+      ? 1
+      : 2;
+  return [...rows]..sort((a, b) {
+    final g = group(a).compareTo(group(b));
+    return g != 0 ? g : a.feature.seq.compareTo(b.feature.seq);
+  });
+}
+
 FeatureCounts featureCounts(List<FeatureProgress> rows) {
   bool isActive(FeatureStatus s) =>
-      s == FeatureStatus.working ||
-      s == FeatureStatus.waitingDecision ||
-      s == FeatureStatus.stuck;
+      s == FeatureStatus.working || s == FeatureStatus.waitingDecision;
   return FeatureCounts(
     total: rows.length,
     merged: rows.where((r) => r.status == FeatureStatus.merged).length,
     active: rows.where((r) => isActive(r.status)).length,
     pending: rows.where((r) => r.status == FeatureStatus.pending).length,
+    stuck: rows.where((r) => r.status == FeatureStatus.stuck).length,
   );
 }
 
