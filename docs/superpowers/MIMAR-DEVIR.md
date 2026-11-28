@@ -4,39 +4,40 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Sürüm:** 28 Kasım 2026, ~14:20 (UTC+3). Yazan: CTO (Code oturumu, `/fos-cto`).
-- **origin/main:** `b958e7c` (PR #53, S7 R1). Bu blok ayrı bir belge PR'ı ile gelir.
-- **Yön:** K-024 (ürün hızı), K-027 (hazır varlık satışı gelir modeli adayı), K-028 (önce hazır çözüm; yeni yetenek planında "Hazır seçenekler" bölümü).
+- **Sürüm:** 28 Kasım 2026, ~16:00 (UTC+3). Yazan: CTO (Code oturumu, `/fos-cto`).
+- **origin/main:** `803f9e0` (PR #54, sprint kabulü). Bu blok K-030 ve PoC-B planını taşıyan PR ile gelir.
+- **Yön:** K-030 (28 Kasım; karar kartı #55, "1A, 2A, 3A"): sıradaki iş F0-2b, ilk adım PoC-B; Codex pilotu durdu; ticari koşullar özeti ilk satış denemesinden önce. K-024, K-027, K-028 geçerli.
 - **SPRINT-1 (#28): kurucu kabul etti (K-029, 28 Kasım ~14:30), ilk gününde.** Hepsi `main`'de:
   - S1 #30, S2 #37, S3 #31, S4 #38: K5 telefon ekranları ve A38 kusurları.
   - S5 #44: telefonda kabul koşusu, iki kez (raporlar PR #45, #49). T2'de zincir uçtan uca yürüdü: altı iş kendiliğinden birleşti, 16 satırın 15'i tam.
   - S6 #46 (PR #48): K1 rol metni (silme yerine üzerine yazma), K2 "değişiklik yok" yolunda dalda kalma, K3 takılı projede yol haritası.
   - S7 #50 (PR #52, R1 PR #53): K4 görev tanımının belge sınırı (`TaskDocument`), K5 yol haritasında yürütme sırası, geliştirici rolünde üzerine yazma kuralının daraltılması.
-  - Kısa doğrulama T3 (#44) yapılmadan kabul edildi; K5'in telefonda görünmesi ilk gerçek kullanımda görülecek. **Sırada:** sprint sonrası sıra kararı (karar kartı issue'su; kurucu dönünce).
+  - Kısa doğrulama T3 (#44) yapılmadan kabul edildi; K5'in telefonda görünmesi ilk gerçek kullanımda görülecek.
+- **Sırada: F0-2b PoC-B** (#16). Plan `docs/superpowers/plans/2026-11-28-f0-2b-poc-b-karsilastirma.md`: üç kol (H1 Docker Sandboxes `sbx`, mikro sanal makine; H2 `srt` ajan dağıtımının içinde; Y0 kafessiz dağıtım, kontrol) aynı ölçüm satırlarıyla. Ürün kodu yok. Akış: denetçi `F0-2b/POC-B-PLAN` → kurucu PR'ı birleştirir (onay ve Y-015) → mimar #16'ya onay bağını yazar, `durum:onayli` → kurucu `/fos-is 16` ile başlatır (Seçenek A), Görev 2 ve 3'te başında olur. Hazır araç iddiaları belgeden; makinede doğrulanmadı. En büyük bilinmeyen: `HypervisorPlatform` Home baskısında açılıyor mu.
 - **Telefonda hiç oluşmayanlar (testle kapalı, cihaz kanıtı açık):** kalite eşiği kapısı (liste satır 17); düşen geliştirmeden sonra "Yeniden dene" (K2). A38 madde 1 (ilk açılışta boş ekran) iki koşuda da görülmedi: olaylar en geç 2 sn'de geldi.
 - **F0-5 girdileri (bu sprintte yapılmadı):** görev tanımında `## Kabul ölçütleri` zorunluluğu; plan ayrıştırıcısının giriş cümlesini `mimari.md`'ye katması ve çit içindeki başlığı bölme noktası sayması; inceleme ayrıştırıcısının çit içindeki "Hüküm:" satırını sayması; "geliştirici anlamlı bir testi boşaltır, iş birleşmemeli" ihlal senaryosu. Açık tasarım sorusu: geliştiricinin düzeltemediği durum `failed` yerine karar kapısına mı gelmeli.
 - **Akış (K-026, Y-011):** uygulayıcı oturumunu CTO başlatır, yalnız kurucunun kendi iletisiyle başlayan turda; `model` açıkça verilir (varsayılan Opus 5.5, küçük işte Sonnet 5.5; yalnız CTO Fable). Köprü, gerçek koşu ve cihaz içeren işi (S5 gibi) Y-011 hariç tutar: kurucu `/fos-is <no>` ile başlatır ve o oturuma "başındayım, başla" yazar; oturum telefona girdi göndermez, karar uçlarını çağırmaz.
 - **Sınıf dışı küçük düzeltme kalıbı (işledi):** plan PR'ı dar bir yetki satırı taşır (Y-013, Y-014); kurucunun birleştirmesi onaydır; teslimde denetçiye PR'da inceleme talebi açılır.
 - **Denetçi:** `REUSE-FIRST / CTO-T1` kapandı (tur 2 ACCEPT). `S6/ROL-T1` PARTIAL_ACCEPT, bulgusu S7 Görev 3 ile kapandı. `S7/T1` PARTIAL_ACCEPT (iki sınır açığı; mimar kabulünde kaçmıştı), R1 ile kapandı; `S7/T2` ACCEPT. Ders: denetçinin karşı örneklerini kodda tek tek izle; "testler var" yetmez.
-- **4 Aralık'ta kurucuya gelecek kararlar:** (1) F0-2b (#16): hazır sandbox ile yalın WSL2 dağıtımının aynı B2/B4 negatif testleriyle karşılaştırması (PoC-B). (2) K-022 Codex pilotu; öneri: izole ortam olmadan yazma işi yok. (3) **Ticari koşullar:** aboneliğin CLI ile iç kullanımı ile üçüncü tarafa ürün ya da hizmet sunma ayrımı K-027'yi etkiler; sağlayıcıdan teyit gerekir; o güne dek varsayım yalnız iç kullanım, ücretli yedek kapalı. (4) Sprint sonrası sıra: F0-3, F0-4 (kimlik: hazır çözüm önce), F0-5, K6. (5) PoC-A (salt okunur inceleme karşılaştırması) yalnız kurucu açıkça isterse.
+- **Sonraki kararlar:** (1) PoC-B bitince ortam seçimi (karar kartı; K-023 o güne dek geçerli). (2) Ticari koşullar özeti (K-030 karar 3): ilk girdi PoC-B planının "Kullanım koşulu notu"; mimar sayfaları kendisi okumadı. (3) CI: yalnız kota ve ücret araştırması (mimarda, yapılmadı); kurulum ayrı karar. (4) Sonrası: F0-3, F0-4 (kimlik: hazır çözüm önce), F0-5, K6. (5) PoC-A yalnız kurucu açıkça isterse.
 - **Köprü kuralı (K-024 şart 2):** yalnız kurucu başındayken, yalnız sentetik projelerle. N1, B2, B4 açık.
 - **Worktree'ler:** `cto-inceleme-31` (inceleme kopyası, ayrık HEAD), CTO belge worktree'leri (`cto-s2-s4`, `cto-k027`, `cto-y012`, `cto-durum`, `cto-s6`, `cto-s7`; işleri birleşti), uygulayıcı oturumlarının worktree'leri (hepsi teslim etti). Ana kopya `main`'de ve temiz. Çalışan süreç yok; köprü kapalı.
 - **Son test (mimarın koşusu):** köprü `dotnet test` 856/856 (`0bf13d0`; `main` ağacıyla aynı), mobil `flutter test` 1160/1160 (`3275fae`; mobil ağacı o günden beri değişmedi).
-- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-010 (4 Aralık'a dek), Y-011. Y-014 PR #52 birleşince bitti; "Biten"e taşınmalı (`YETKILER.md` PR'ı, kurucu birleştirir).
+- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011 (bugün hiçbir işte tutmaz: Y-010 bitti, sınıf içi uygulama yetkisi yok). Y-015 (PoC-B) bu PR birleşince geçerli olur.
 - **Bekleyen kurucu işleri:**
-  - Sprint sonrası sıra kararı (karar kartı); bu PR'ın birleştirilmesi.
-  - #30, #31, #37, #38, #44, #46, #50 ve #24'ün kapatılması (`durum:bitti`).
+  - Bu PR'ın birleştirilmesi (denetçi ACCEPT'inden sonra); sonra `/fos-is 16` ve iki gözetimli oturum (her biri tahmini 60–75 dk; P5 yeniden başlatma isteyebilir).
+  - #28, #30, #31, #37, #38, #44, #46, #50, #24, #55 ve #18'in kapatılması (`durum:bitti`).
   - `main` için dal koruması; makinede işveren verisi doğrulaması (K-024 şart 2).
   - Biten oturumların arşivlenmesi; eski worktree'lerin, iki Codex klonunun ve sentetik proje klasörlerinin (`s5-not-defteri`, `s5-not-defteri-2`) kaldırılması.
 - **Açık riskler:** N1, B2, B4. `main` korumasız. Kurucunun `gh` girişi geniş. CI yok.
-- **Açık süreç işleri (mimarda):** zamanlanmış görevin çift yanıt düzeltmesi (#6 yorum 7228920270); 28 Kasım K-016 ölçümü (#10); Y-014'ün "Biten"e taşınması; #8'de madde 1 (S6) ve madde 7 (S4) kapandı notu.
+- **Açık süreç işleri (mimarda):** zamanlanmış görevin çift yanıt düzeltmesi (#6 yorum 7228920270; kurucu başındayken); CI kota ve ücret araştırması; ticari koşullar özeti; #8'de madde 1 (S6) ve madde 7 (S4) kapandı notu.
 - **Dersler (28 Kasım):**
   - Kabul koşusu en değerli denetimdi: 1160 test yeşilken zincir ilk işte takıldı (K1, eski bir bakım maddesi). Sprint planına bekleyen bakım listesini (#8) baştan al.
   - Paralel paketlerde ortak dosyayı tek pakete ver; dosya desenini açık yaz.
   - Uygulayanın "push edildi" sözünü `git ls-remote` ile doğrula.
   - Kullanım sınırı gece planını boşa çıkarır.
   - Plan tablosuna yazdığın her kuralın testini kabulde tek tek ara ("boş belge reddedilir" yazılıydı, uygulanmamıştı).
-- **Yeni oturumun ilk görevi:** `/fos-cto`, sonra: karar kartına kurucunun yanıtına bak; yanıta göre sıradaki planı yaz (öneri: F0-2b, önce PoC-B tasarımı; `risk:guvenlik`, denetçi turu ve kurucu onayı şart).
+- **Yeni oturumun ilk görevi:** `/fos-cto`, sonra: PoC-B plan PR'ında denetçi yanıtına bak; bulguları planda karşıla (en çok iki tur); birleşince #16'nın onay bağını yaz. Teslimde Görev 1 paketini kendin incele; Görev 2 ondan önce başlamaz.
 
 ## Rol
 
