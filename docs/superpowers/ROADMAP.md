@@ -113,7 +113,7 @@ F0-1'in kapatmadıkları: N1 açık; depo kaynaklı çalıştırma yolları (`co
 | F6 Growth / Media MVP | ⚪ | Önce kaynaklı içerik ve lansman taslakları; otomatik yayın yok |
 | F7 Yarı otonom operasyon | ⚪ | Güvenli portföy yönetimi, tekrarlanabilir ürün döngüsü, risk bazlı kararlar |
 
-Platform kapsamı: mobil, web, SaaS, Chrome eklentisi, API, otomasyon, geliştirici araçları ve medya. Her platformu önceden geliştirmek gerekmiyor. İlk ticari fikir seçilmedi; talep kanıtı önce gelir. SkorRota ve Elyanotes SDK aday/varlık olarak mevcut karar kayıtlarına tabidir.
+Platform kapsamı: mobil, web, SaaS, Chrome eklentisi, API, otomasyon, geliştirici araçları ve medya. Her platformu önceden geliştirmek gerekmiyor. İlk ticari fikir seçilmedi; talep kanıtı önce gelir. Gelir modeli yalnız ürünü işletmek değildir: hazır uygulama, tasarım ve yeniden kullanılabilir varlık satışı da adaydır ve F4'te karşılaştırılır (K-027). Yeni yeteneklerde önce hazır çözüm aranır (K-028). SkorRota ve Elyanotes SDK aday/varlık olarak mevcut karar kayıtlarına tabidir.
 
 ## Bakım protokolü
 
