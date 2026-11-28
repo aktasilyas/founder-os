@@ -51,7 +51,6 @@ public sealed class JobWorker(
     public const string ReviewFormatMessage = "İnceleme beklenen biçimde değil: hüküm satırı yok.";
     public const string QualityPassedMessage = "Kalite eşiği geçti.";
     public const string QualityFixMessage = "Kalite eşiği geçilemedi; düzeltme turu açılıyor.";
-    private const string TaskHeading = "# Görev";
 
     /// <summary>Köprünün belgeleri; maddesi olan işin farkına ve dosya alanı denetimine girmez.</summary>
     public const string OutputDir = "cikti";
@@ -343,9 +342,8 @@ public sealed class JobWorker(
                 await store.ReplaceRoadmapAsync(job.ProjectId, plan.Items, None);
                 break;
             case Stage.Spec:
-                // Baştaki boşluk ve BOM ne denetimi ne de gorev.md'yi bozar.
-                var task = result.TrimStart().TrimStart('﻿').TrimStart();
-                if (!task.StartsWith(TaskHeading, StringComparison.Ordinal))
+                // Belge tek, çit dışı başlıktan başlar; öncesindeki giriş atılır, işin sonucu bütün ileti olarak kalır (TaskDocument).
+                if (TaskDocument.Extract(result) is not { } task)
                 {
                     await FailAsync(job.Id, sessionId, SpecFormatMessage, usage);
                     return;
