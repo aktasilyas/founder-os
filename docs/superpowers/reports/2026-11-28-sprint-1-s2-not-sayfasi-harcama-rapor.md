@@ -4,12 +4,12 @@ Plan: `docs/superpowers/plans/2026-11-28-sprint-1-s2-not-sayfasi-harcama.md` · 
 
 ## Durum
 
-Sürüyor.
+Bitti — İlyas'ın kabulünü bekliyor (telefonda S5).
 
 ## Kaldığı yer
 
-- Son biten görev: Görev 6 (D3 kusurları, A38).
-- Sıradaki görev: Görev 7 (teslim).
+- Son biten görev: Görev 7 (teslim).
+- Sıradaki görev: yok; mimar incelemesi ve S5 kabul koşusu.
 - Yarım kalan iş: yok.
 
 ## Görevler
@@ -21,7 +21,8 @@ Sürüyor.
 | 3. Kapılarda "Düzelt" | bitti | `33dbe7b` | biçim, analiz temiz; `flutter test` 1070/1070 |
 | 4. D13 "Düzeltme iste" ve "İstek ekle" | bitti | `def38bf` | biçim, analiz temiz; `flutter test` 1080/1080 |
 | 5. D17 harcama | bitti | `4d0ffbb` | biçim, analiz temiz; `flutter test` 1107/1107 |
-| 6. D3 kusurları (A38) | bitti (madde 1 nedeni ertelendi) | (bu commit) | biçim, analiz temiz; `flutter test` 1115/1115 |
+| 6. D3 kusurları (A38) | bitti (madde 1 nedeni ertelendi) | `f9aa6d3` | biçim, analiz temiz; `flutter test` 1115/1115 |
+| 7. Teslim | bitti | (bu commit) | `origin/main` birleştirildi (`f7c3db8`); biçim, analiz temiz; `flutter test` 1115/1115; `flutter build apk --debug` başarılı |
 
 ### Görev 1
 
@@ -83,6 +84,55 @@ Sürüyor.
 - Sözleşmesi değişen mevcut testler: `project_detail_screen_test.dart` "'Şu an' kartı rol, şimdiki etkinlik ve süre" etkinlik ve süreyi ayrı metin olarak, kartın içinde arıyor; "bağlantı koparsa şerit…" testinde etkinlik metni artık iki yerde (kart ve akış) bulunuyor (`findsNWidgets(2)`; eskiden kartta süreyle birleşik tek metindi).
 - Yeni testler: uzun etkinlikte süre görünür; saat ilerleyince olay gelmeden süre değişir; ekrandan çıkınca bekleyen zamanlayıcı kalmaz; bağlanma metni bağlantıdan önce görünür, sonra "Henüz olay yok"; koşan iş yokken bağlanma metni yok; bildirimcide `feedReady` üç yol.
 - Golden: `D3*.png` ve `D12.png` yeniden üretilmedi; tam koşuda değişmeden geçtiler (kısa etkinlikte süre aynı yere çiziliyor).
+
+### Görev 7
+
+- `git fetch origin`; `origin/main`'de yalnız belge değişiklikleri vardı (PR #39, #42; S4 henüz birleşmemiş). Merge commit ile alındı (`f7c3db8`), çakışma yok; `--force` ve `rebase` yok.
+- Üç denetim yeşil: `dart format --set-exit-if-changed lib test` temiz, `flutter analyze` sıfır bulgu, `flutter test` **1115 geçti / 1115** (taban 1041).
+- `flutter build apk --debug` başarılı (`buildpp\outputslutter-apkpp-debug.apk`; telefona kurulmadı, kurulum S5'te).
+- Kapsam: fark yalnız izinli dosyalarda; `presentation/today/**`, `team_providers.dart`, `D1*.png`, `goldens/failures/**`, `pubspec.*`, `lib/data/db/**`, `sse_parser.dart` değişmedi.
+
+`git diff --stat origin/main...HEAD`:
+
+```
+ ...-11-28-sprint-1-s2-not-sayfasi-harcama-rapor.md | 107 +++++
+ mobile/lib/app/router.dart                         |   7 +
+ mobile/lib/data/team/http_team_gateway.dart        |  30 +-
+ mobile/lib/domain/team/activity_text.dart          |  13 +
+ mobile/lib/domain/team/team_gateway.dart           |   6 +-
+ mobile/lib/domain/team/usage_summary.dart          | 210 ++++++++++
+ mobile/lib/l10n/app_localizations.dart             | 300 ++++++++++++++
+ mobile/lib/l10n/app_localizations_tr.dart          | 176 +++++++++
+ mobile/lib/l10n/app_tr.arb                         | 261 +++++++++++++
+ mobile/lib/presentation/team/activity_l10n.dart    |   2 +
+ mobile/lib/presentation/team/all_steps_screen.dart |   3 +-
+ .../presentation/team/project_detail_notifier.dart |  83 +++-
+ .../presentation/team/project_detail_screen.dart   | 142 ++++++-
+ mobile/lib/presentation/team/roadmap_screen.dart   | 135 ++++++-
+ mobile/lib/presentation/team/usage_screen.dart     | 431 +++++++++++++++++++++
+ .../presentation/team/widgets/highlight_feed.dart  |   7 +-
+ .../lib/presentation/team/widgets/note_sheet.dart  | 265 +++++++++++++
+ mobile/lib/presentation/team/widgets/now_card.dart |  93 +++--
+ mobile/test/data/team/http_team_gateway_test.dart  |  43 +-
+ mobile/test/domain/team/activity_text_test.dart    |  26 +-
+ mobile/test/domain/team/usage_summary_test.dart    | 219 +++++++++++
+ mobile/test/goldens/D13.png                        | Bin 101153 -> 111004 bytes
+ mobile/test/goldens/D14.png                        | Bin 0 -> 88074 bytes
+ mobile/test/goldens/D15.png                        | Bin 0 -> 107936 bytes
+ mobile/test/goldens/D17.png                        | Bin 0 -> 121928 bytes
+ mobile/test/goldens/D4-ozetsiz.png                 | Bin 90558 -> 92424 bytes
+ mobile/test/goldens/D4.png                         | Bin 112354 -> 114557 bytes
+ mobile/test/goldens/screens_golden_test.dart       |  81 +++-
+ .../test/presentation/team/activity_l10n_test.dart |   7 +
+ .../team/project_detail_notifier_test.dart         | 122 ++++++
+ .../team/project_detail_screen_test.dart           | 272 ++++++++++++-
+ .../presentation/team/roadmap_screen_test.dart     | 213 ++++++++++
+ .../test/presentation/team/usage_screen_test.dart  | 174 +++++++++
+ .../presentation/team/widgets/note_sheet_test.dart | 205 ++++++++++
+ mobile/test/support/fake_team.dart                 |  10 +-
+ mobile/test/support/team_usage.dart                | 110 ++++++
+ 36 files changed, 3657 insertions(+), 96 deletions(-)
+```
 
 ## Plandan sapmalar
 
