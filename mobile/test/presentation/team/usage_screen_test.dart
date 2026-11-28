@@ -2,6 +2,7 @@ import 'dart:async' show unawaited;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/domain/team/usage.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
@@ -170,5 +171,53 @@ void main() {
     expect(tokenText(l, 1800000), '1,8 Mn');
     expect(costText(4.1), '4,10');
     expect(costText(1234.5), '1.234,50');
+  });
+
+  testWidgets('R1: 0,00 \$ yazılmaz; 0,005 yuvarlanınca yazılır', (t) async {
+    for (final (cost, second) in [(0.004, false), (0.005, true)]) {
+      final h = await openUsage(t, faturaUsageProject(cost: cost));
+      final note = t.widget<Text>(find.byKey(const ValueKey('usage-note')));
+      expect(
+        note.data,
+        second ? '${l.usageFree} ${l.usageApiCost('0,01')}' : l.usageFree,
+        reason: '$cost',
+      );
+      await h.dispose(t);
+    }
+  });
+
+  testWidgets('R1: süre 0 iken özet "0 dk", işe göre süre yazılmaz', (t) async {
+    final base = faturaUsageProject();
+    final p = TeamProject(
+      id: base.id,
+      name: base.name,
+      idea: base.idea,
+      createdAt: base.createdAt,
+      phase: base.phase,
+      stage: base.stage,
+      roadmap: base.roadmap,
+      features: base.features,
+      jobs: [
+        TeamJob(
+          id: 'd1',
+          projectId: base.id,
+          stage: TeamStage.develop,
+          status: TeamJobStatus.done,
+          createdAt: base.createdAt,
+          updatedAt: base.createdAt,
+          featureSeq: 1,
+          usage: const TeamRunUsage(inputTokens: 5000),
+        ),
+      ],
+      usage: const TeamUsageReport(
+        total: TeamUsageTotals(inputTokens: 5000),
+        byAgent: {'gelistirici': TeamUsageTotals(inputTokens: 5000)},
+      ),
+    );
+    final h = await openUsage(t, p);
+    expect(find.text(l.teamDurationMinutes(0)), findsOneWidget);
+    expect(find.text('5 bin token'), findsOneWidget);
+    expect(find.textContaining('1 dk'), findsNothing);
+    await h.dispose(t);
   });
 }

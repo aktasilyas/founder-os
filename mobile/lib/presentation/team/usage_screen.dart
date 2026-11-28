@@ -7,6 +7,7 @@ import 'package:founder_os/domain/team/usage_summary.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/screen_header.dart';
 import 'package:founder_os/presentation/team/project_detail_notifier.dart';
+import 'package:founder_os/presentation/team/activity_l10n.dart';
 import 'package:founder_os/presentation/team/project_detail_screen.dart';
 import 'package:founder_os/presentation/team/team_text.dart';
 import 'package:founder_os/presentation/team/widgets/agent_avatar.dart';
@@ -31,17 +32,12 @@ String tokenText(AppLocalizations l, int n) {
 String costText(double usd) => NumberFormat('#,##0.00', 'tr').format(usd);
 
 /// Aşama adının cümle içi biçimi ("araştırma", "inceleme").
-String _lowerStage(AppLocalizations l, TeamStage s) {
-  final name = stageName(l, s);
-  if (name.isEmpty) return name;
-  final first = name.substring(0, 1);
-  final lower = switch (first) {
-    'I' => '\u0131',
-    '\u0130' => 'i',
-    _ => first.toLowerCase(),
-  };
-  return lower + name.substring(1);
-}
+String _lowerStage(AppLocalizations l, TeamStage s) =>
+    lowerFirstTr(stageName(l, s));
+
+/// Süre metni; sıfır süre "0 dk" (`durationText` en az "1 dk" yazar).
+String _duration(AppLocalizations l, Duration d) =>
+    d == Duration.zero ? l.teamDurationMinutes(0) : durationText(l, d);
 
 /// D17 · Harcama: projenin toplam, role ve işe göre kullanımı. Proje
 /// ekranının durumunu okur, ayrıca istek atmaz.
@@ -188,9 +184,10 @@ class _TotalsCard extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final s = summary;
     final total = s.featureTotal;
-    final cost = s.costUsd;
-    final note = cost > 0
-        ? '${l.usageFree} ${l.usageApiCost(costText(cost))}'
+    // İki ondalığa yuvarlanınca sıfırsa ("0,00") ikinci cümle yazılmaz.
+    final cost = costText(s.costUsd);
+    final note = s.costUsd > 0 && cost != costText(0)
+        ? '${l.usageFree} ${l.usageApiCost(cost)}'
         : l.usageFree;
     return DetailCard(
       child: Column(
@@ -208,7 +205,7 @@ class _TotalsCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.tileGap),
               Expanded(
                 child: _Tile(
-                  value: durationText(l, s.duration),
+                  value: _duration(l, s.duration),
                   label: l.usageDurationLabel,
                 ),
               ),
@@ -371,7 +368,10 @@ class _FeatureRow extends StatelessWidget {
     } else if (u.running) {
       line = l.teamDotPair(tokens, l.usageRunning);
     } else {
-      final base = l.teamDotPair(tokens, durationText(l, u.duration));
+      // Süresi sıfır olan işte süre yazılmaz.
+      final base = u.duration == Duration.zero
+          ? tokens
+          : l.teamDotPair(tokens, durationText(l, u.duration));
       line = u.fixRounds == 0
           ? base
           : l.teamDotPair(base, l.usageFixRounds(u.fixRounds));

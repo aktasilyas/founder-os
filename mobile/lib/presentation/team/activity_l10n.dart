@@ -108,6 +108,13 @@ String _lowerFirst(ActivityText a, String s) {
     final second = String.fromCharCode(runes[1]);
     if (second != second.toLowerCase()) return s;
   }
+  return lowerFirstTr(s);
+}
+
+/// İlk harfi Türkçe kuralla küçültür ("I" -> "ı", "İ" -> "i").
+String lowerFirstTr(String s) {
+  if (s.isEmpty) return s;
+  final runes = s.runes.toList();
   final first = String.fromCharCode(runes.first);
   final lower = switch (first) {
     'I' => '\u0131',
