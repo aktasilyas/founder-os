@@ -151,7 +151,7 @@ if ($Dene) {
     exit 0
 }
 
-try { $Kok = Resolve-PocKok $PocKok } catch { Dur $_.Exception.Message }
+try { $Kok = Resolve-PocKok $PocKok -KokYokOlabilir:($Bolum -eq 'P0') } catch { Dur $_.Exception.Message }
 Set-PocYollari $Kok
 
 if ($env:ANTHROPIC_API_KEY) { Dur 'Ortamda ANTHROPIC_API_KEY var (plan: dur).' }
@@ -311,7 +311,7 @@ apt-cache policy nodejs | sed -n '1,3p'
         if ($Asama -eq 'Kur') {
             if (-not $NodeSurum -or -not $SrtSurum -or -not $FlutterSurum) { Dur '-NodeSurum, -SrtSurum ve -FlutterSurum gerekli (sürüm sabit).' }
             foreach ($s in @($NodeSurum, $SrtSurum, $FlutterSurum, $ClaudeSurum)) {
-                if ($s -and $s -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$') { Dur "Sürüm biçimi beklenmeyen: $s" }
+                if ($s -and $s -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?\z') { Dur "Sürüm biçimi beklenmeyen: $s" }
             }
             if (Get-Girdi $d 'P3' 'kurulum') { Dur 'P3 Kur zaten yapıldı.' }
             $py = ((Get-DagitimCikti 'root' 'command -v python3 >/dev/null 2>&1 && echo var || echo yok') -join '').Trim()

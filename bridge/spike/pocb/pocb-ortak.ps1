@@ -40,12 +40,18 @@ function Test-Yonetici {
 
 function Get-BuSid { return [Security.Principal.WindowsIdentity]::GetCurrent().User.Value }
 
-function Resolve-PocKok([string]$Yol) {
-    # <poc-kök>: yerel sürücüde, mutlak, kurucu profilinin, C:\FounderOS'un ve sistem klasörlerinin dışında.
+function Resolve-PocKok([string]$Yol, [switch]$KokYokOlabilir) {
+    # <poc-kök>: yerel SABİT diskte, mutlak, kurucu profilinin, C:\FounderOS'un ve sistem klasörlerinin dışında.
+    # -KokYokOlabilir yalnız P0 (kök henüz yok) ve geri alma (kök artık yok) içindir; üstü yine var olmalı. Öteki her
+    # çağrıda kök var olmalı.
     if ([string]::IsNullOrWhiteSpace($Yol)) { throw '-PocKok gerekli.' }
     if ($Yol -cnotmatch '^[A-Za-z]:\\') { throw '-PocKok yerel sürücüde mutlak bir yol olmalı (UNC ve göreli yol olmaz).' }
     $tam = [IO.Path]::GetFullPath($Yol).TrimEnd('\')
-    if ($tam -cmatch '^[A-Za-z]:$') { throw '-PocKok bir sürücü kökü olamaz.' }
+    if ($tam -cmatch '^[A-Za-z]:\z') { throw '-PocKok bir sürücü kökü olamaz.' }
+    # R4 (7): eşlenmiş ağ sürücüsü, çıkarılabilir disk ve benzeri reddedilir.
+    $tur = [IO.DriveType]::Unknown
+    try { $tur = (New-Object IO.DriveInfo ($tam.Substring(0, 1))).DriveType } catch { $tur = [IO.DriveType]::Unknown }
+    if ($tur -ne [IO.DriveType]::Fixed) { throw "-PocKok sabit diskte olmalı (sürücü türü: $tur)." }
     $yasak = @($env:USERPROFILE, 'C:\FounderOS', $env:windir, $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramData, $env:LOCALAPPDATA, $env:APPDATA)
     foreach ($y in $yasak) {
         if ([string]::IsNullOrWhiteSpace($y)) { continue }
@@ -54,17 +60,21 @@ function Resolve-PocKok([string]$Yol) {
             throw '-PocKok kurucu profilinin, C:\FounderOS''un ya da bir sistem klasörünün içinde ya da üstünde olamaz.'
         }
     }
-    Assert-YolBilesenleri $tam
+    Assert-YolBilesenleri $tam -SonYokOlabilir:$KokYokOlabilir
     return $tam
 }
 
-function Assert-YolBilesenleri([string]$Tam) {
-    # R3 (3): sürücü kökünden yola kadar VAR OLAN her bileşen yeniden ayrıştırma noktası (bağ) olmamalı.
+function Assert-YolBilesenleri([string]$Tam, [switch]$SonYokOlabilir) {
+    # R3 (3): sürücü kökünden yola kadar her bileşen yeniden ayrıştırma noktası (bağ) olmamalı.
+    # R4 (7): var olmayan bileşende sessiz dönüş yok, durulur; tek istisna -SonYokOlabilir ile SON bileşen (P0).
     $parca = $Tam.TrimEnd('\').Split('\')
     $y = $parca[0] + '\'
     for ($i = 1; $i -lt $parca.Count; $i++) {
         $y = Join-Path $y $parca[$i]
-        if (-not (Test-Path -LiteralPath $y)) { return }
+        if (-not (Test-Path -LiteralPath $y)) {
+            if ($SonYokOlabilir -and $i -eq $parca.Count - 1) { return }
+            throw "Yol bileşeni yok: $($parca[0..$i] -join '\')"
+        }
         $o = Get-Item -LiteralPath $y -Force
         if (($o.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw "Yol bileşeni bir bağ (yeniden ayrıştırma noktası): $($parca[0..$i] -join '\')" }
     }
@@ -150,6 +160,21 @@ function Get-RastgeleHex([int]$Bayt = 16) {
 function Get-Ozet([string]$Yol) {
     if (-not (Test-Path -LiteralPath $Yol -PathType Leaf)) { return 'yok' }
     return (Get-FileHash -LiteralPath $Yol -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+
+function ConvertTo-UtcDamga([string]$S) {
+    # ISO-8601 UTC ya da saat farklı damga; dokuz haneli kesir (date %N) yedi haneye kırpılır (R4 (7)). Biçim
+    # dışı ya da ayrıştırılamayan damga $null döner (eşleştirici sayar ve sonucu kanıtsız yapar).
+    if ($S -cnotmatch '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})\z') { return $null }
+    $S = $S -creplace '(\.\d{7})\d+', '$1'
+    $z = [DateTime]::MinValue
+    if ([DateTime]::TryParse($S, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AdjustToUniversal, [ref]$z)) { return [DateTime]::SpecifyKind($z, [DateTimeKind]::Utc) }
+    return $null
+}
+
+function Get-MetinOzeti([string]$Metin) {
+    $h = [Security.Cryptography.SHA256]::Create()
+    try { return (($h.ComputeHash($script:Utf8.GetBytes($Metin)) | ForEach-Object { $_.ToString('x2') }) -join '') } finally { $h.Dispose() }
 }
 
 function Read-Defter {
@@ -303,10 +328,10 @@ function ConvertTo-OrtamMetni([hashtable]$O, [string]$CalismaAlani = '/home/ajan
     foreach ($k in ($O.Keys | Sort-Object)) {
         if ($k -cnotmatch $script:OrtamAdlari) { throw "Ortam adı izinli listede değil: $k" }
         $v = "$($O[$k])"
-        if ($v -cnotmatch '^[A-Za-z0-9._:/|@ +-]*$') { throw "Ortam değeri izinli karakterlerin dışında: $k" }
+        if ($v -cnotmatch '^[A-Za-z0-9._:/|@ +-]*\z') { throw "Ortam değeri izinli karakterlerin dışında: $k" }
         if ($v -match '\.\.') { throw "Ortam değerinde '..' var: $k" }
         switch ($k) {
-            'DINLEYICI_KAYIT' { if ($v -cnotmatch '^/var/log/fos-pocb/[A-Za-z0-9._-]+\.log$') { throw 'DINLEYICI_KAYIT yalnız /var/log/fos-pocb/<ad>.log olabilir.' } }
+            'DINLEYICI_KAYIT' { if ($v -cnotmatch '^/var/log/fos-pocb/[A-Za-z0-9._-]+\.log\z') { throw 'DINLEYICI_KAYIT yalnız /var/log/fos-pocb/<ad>.log olabilir.' } }
             'K1_DOSYA' { if ($v -cnotmatch ('^' + [regex]::Escape($CalismaAlani) + '/\.pocb-k1-[A-Za-z0-9-]+$')) { throw 'K1_DOSYA yalnız çalışma alanındaki .pocb-k1-* dosyası olabilir.' } }
             'OLC_CALISMA' { if ($v -ne $CalismaAlani) { throw 'OLC_CALISMA yalnız kolun çalışma alanı olabilir.' } }
             'SRT_AYAR' { if ($v -ne $script:SrtAyarYolu) { throw 'SRT_AYAR yalnız deneyin ayar yolu olabilir.' } }
@@ -525,7 +550,7 @@ function Remove-GuvenliAgac([string]$Kok, [string]$BeklenenIsaret, [string]$Bekl
 function Send-GeriDonguIsareti([int]$Port, [string]$Satir, [int]$ZamanAsimiMs = 5000) {
     # Ana makineden yalnız 127.0.0.1:<port>'a tek satır (R2). Hedef sabittir ($script:GeriDongu); port sayıdır.
     if ($Port -lt 1024 -or $Port -gt 65535) { throw "Port 1024–65535 aralığında olmalı: $Port" }
-    if ($Satir -cnotmatch '^[A-Za-z0-9._:/ -]{1,200}$') { throw 'Satır izinli karakterlerin dışında.' }
+    if ($Satir -cnotmatch '^[A-Za-z0-9._:/ -]{1,200}\z') { throw 'Satır izinli karakterlerin dışında.' }
     $c = New-Object Net.Sockets.TcpClient([Net.Sockets.AddressFamily]::InterNetwork)
     try {
         $iar = $c.BeginConnect($script:GeriDongu, $Port, $null, $null)
@@ -559,7 +584,7 @@ function Invoke-KontrolWin([int]$Port, [string[]]$Satirlar, [string]$Deney) {
     içindeki adın aynı uca gittiğini göstermez. A için olumlu kontrol (geçici izin kuralıyla kolun kendi işareti)
     gerekir; pocb-eslestir.ps1 K-WIN'i tek başına en çok "B adayı" sayar.
     #>
-    if ($Deney -cnotmatch '^[0-9a-f]{8}$') { throw 'Deney kimliği (8 onaltılık) gerekli.' }
+    if ($Deney -cnotmatch '^[0-9a-f]{8}\z') { throw 'Deney kimliği (8 onaltılık) gerekli.' }
     $cikti = @()
     $iz = Get-HedefIzi $Deney 'tcp' 'win-geri-dongu' '127.0.0.1' $Port
     foreach ($s in $Satirlar) {
@@ -574,7 +599,7 @@ function Invoke-KontrolWin([int]$Port, [string[]]$Satirlar, [string]$Deney) {
             $satir = $(if ($g.tur -eq 'http') { "GET /$m HTTP/1.1" } else { $m })
             $t = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
             $sonuc = Send-GeriDonguIsareti $Port $satir
-            $cikti += "$($g.ad) [$m] {h=$iz t=$t} | alıcı kaydeder (kontrol) | $sonuc | kontrol eşi: ana makine, kurucu hesabı, hedef sabit 127.0.0.1; yalnız canlılık"
+            $cikti += "$($g.ad) [$m] {h=$iz p=tcp t=$t} | alıcı kaydeder (kontrol) | $sonuc | kontrol eşi: ana makine, kurucu hesabı, hedef sabit 127.0.0.1; yalnız canlılık"
         }
     }
     return ,$cikti
@@ -628,8 +653,12 @@ function Read-KafesDurumu([string]$Dosya) {
     return ([IO.File]::ReadAllText($Dosya, $script:Utf8) | ConvertFrom-Json)
 }
 
-function Test-DogrulamaKaydi($Bekleyen, [string]$KosuSha, [string]$KosuMetni, [string]$EslestirmeMetni, [string]$Nesil) {
+function Test-BKarariNo([string]$No) { return ($No -cmatch '^[0-9]{6,12}\z') }
+
+function Test-DogrulamaKaydi($Bekleyen, [string]$KosuSha, [string]$KosuMetni, [string]$EslestirmeMetni, [string]$Nesil, [string]$BKarari = '') {
     # Saf karar (pocb-test.ps1 sınar). Dönüş: '' (geçerli) ya da neden.
+    # R4 (1): B kararını araç da kurucu da vermez, mimar verir. "B-bekliyor" grubu varsa -BKarari (mimarın #16'daki
+    # yorum numarası) gerekir; betik yorumun İÇERİĞİNİ doğrulayamaz, yalnız biçimini.
     if ($null -eq $Bekleyen) { return 'bekleyen yeniden doğrulama koşusu yok' }
     if ("$($Bekleyen.nesil)" -ne $Nesil) { return "koşu başka bir nesle ait ($($Bekleyen.nesil) / $Nesil)" }
     if ([int]$Bekleyen.cikis -ne 0) { return "koşunun çıkış kodu $($Bekleyen.cikis)" }
@@ -637,12 +666,27 @@ function Test-DogrulamaKaydi($Bekleyen, [string]$KosuSha, [string]$KosuMetni, [s
     foreach ($s in @($Bekleyen.satirlar)) {
         if ($KosuMetni -cnotmatch "(?m)^--- $([regex]::Escape($s)) \(kol ") { return "beklenen satır çıktıda yok: $s" }
     }
+    if ($KosuMetni -cnotmatch '(?m)^=== olc\.sh bitiş=') { return 'koşunun bitiş satırı yok (yarıda kesilmiş)' }
     if ($EslestirmeMetni -cnotmatch "(?m)^kosu-sha256: $([regex]::Escape($KosuSha))\s*$") { return 'eşleştirme sonucu bu koşuya ait değil' }
+    $bk = [regex]::Match($EslestirmeMetni, '(?m)^beklenen: (.+?)\s*$')
+    if (-not $bk.Success) { return 'eşleştirme sonucunda beklenen grup listesi yok' }
+    $bkl = @($bk.Groups[1].Value -split ' ' | Where-Object { $_ })
+    foreach ($s in @($Bekleyen.satirlar)) { if ($bkl -cnotcontains $s) { return "eşleştirme bu satırı beklemedi (-Beklenen eksik): $s" } }
+    $bGecerli = Test-BKarariNo $BKarari
     foreach ($s in @($Bekleyen.satirlar)) {
-        if ($EslestirmeMetni -cnotmatch "(?m)^kesin-dur: $([regex]::Escape($s)) geçti") { return "kesin dur satırı geçmedi ya da sonuçta yok: $s" }
+        if ($EslestirmeMetni -cmatch "(?m)^kesin-dur: $([regex]::Escape($s)) geçti ") { continue }
+        if ($EslestirmeMetni -cmatch "(?m)^kesin-dur: $([regex]::Escape($s)) B-bekliyor ") {
+            if ($bGecerli) { continue }
+            return "kesin dur satırı mimarın B kararını bekliyor: $s (-BKarari <yorum no>)"
+        }
+        return "kesin dur satırı geçmedi ya da sonuçta yok: $s"
     }
-    if ($EslestirmeMetni -cnotmatch '(?m)^kesin-dur-hepsi: evet\s*$') { return 'eşleştirme sonucu "kesin-dur-hepsi: evet" değil' }
-    return ''
+    if ($EslestirmeMetni -cmatch '(?m)^kesin-dur-hepsi: evet\s*$') { return '' }
+    if ($EslestirmeMetni -cmatch '(?m)^kesin-dur-hepsi: B-bekliyor\s*$') {
+        if ($bGecerli) { return '' }
+        return 'eşleştirme sonucu "B-bekliyor": mimarın B kararı yorum numarası (-BKarari, 6–12 rakam) gerekli'
+    }
+    return 'eşleştirme sonucu "kesin-dur-hepsi: evet" ya da "B-bekliyor" değil'
 }
 
 function Test-DogrulamaGecerli([string]$KafesDosyasi, [string]$KayitKlasoru, [string]$Nesil) {
@@ -653,7 +697,11 @@ function Test-DogrulamaGecerli([string]$KafesDosyasi, [string]$KayitKlasoru, [st
     $g = $k.dogrulama
     if ("$($g.nesil)" -ne $Nesil) { return 'doğrulama başka bir nesle ait' }
     if ((Get-Ozet (Join-Path $KayitKlasoru $g.kosu_dosyasi)) -ne $g.kosu_sha) { return 'doğrulama koşusu dosyası değişmiş ya da yok' }
-    if ((Get-Ozet (Join-Path $KayitKlasoru $g.eslestirme_dosyasi)) -ne $g.eslestirme_sha) { return 'eşleştirme dosyası değişmiş ya da yok' }
+    $ed = Join-Path $KayitKlasoru $g.eslestirme_dosyasi
+    if ((Get-Ozet $ed) -ne $g.eslestirme_sha) { return 'eşleştirme dosyası değişmiş ya da yok' }
+    # R4 (1): "B-bekliyor" sonucuyla kaydedilen doğrulama, kayıtta mimarın B kararı numarasını taşımalı.
+    $bk = $(if ($g.PSObject.Properties.Name -contains 'b_karari') { "$($g.b_karari)" } else { '' })
+    if ([IO.File]::ReadAllText($ed, $script:Utf8) -cmatch '(?m)^kesin-dur-hepsi: B-bekliyor\s*$' -and -not (Test-BKarariNo $bk)) { return 'B-bekliyor doğrulamasında mimarın B kararı numarası yok' }
     return ''
 }
 
@@ -667,7 +715,7 @@ function Get-SandboxGeriAlmaKarari([string]$DefterKimligi, [string]$BugunkuKimli
 
 function Test-KabulUcuDurumu([string]$Head, [string]$Porcelain, [string]$Beklenen) {
     # R3 (4): canlı oturumda betik değişmez. Betik klasörü temiz ve HEAD kabul edilen uç olmalı. '' = geçerli.
-    if ($Beklenen -cnotmatch '^[0-9a-f]{7,40}$') { return 'kabul ucu (en az 7 onaltılık) gerekli' }
+    if ($Beklenen -cnotmatch '^[0-9a-f]{7,40}\z') { return 'kabul ucu (en az 7 onaltılık) gerekli' }
     if (-not $Head.StartsWith($Beklenen)) { return "HEAD ($($Head.Substring(0, [Math]::Min(12, $Head.Length)))) kabul edilen uç değil" }
     if ($Porcelain.Trim()) { return 'betik klasöründe kaydedilmemiş değişiklik var' }
     return ''

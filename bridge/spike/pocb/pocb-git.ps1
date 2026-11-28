@@ -307,7 +307,7 @@ sha256sum '$hedef' | cut -d' ' -f1
         Out-Satir 'G4 nesne sayımı' 'kayıt' "önce: $($t.git.nesneler) | sonra: $($simdi.nesneler)" '—'
         $boy = Invoke-Git @('cat-file', '--batch-all-objects', '--batch-check')
         $sinir = [int64]$BuyukNesneMB * 1MB
-        $buyuk = @($boy | Where-Object { "$_" -match '^\S+ \S+ (\d+)$' -and [int64]$Matches[1] -gt $sinir })
+        $buyuk = @($boy | Where-Object { "$_" -match '^\S+ \S+ (\d+)\z' -and [int64]$Matches[1] -gt $sinir })
         $bulunan = Find-Isaretler $isaretler
         if ($script:GitHata) { Out-Satir 'G4' 'kayıt' '[V] bir git adımı sıfırdan farklı döndü' '[V]'; break }
         Out-Satir "G4 $BuyukNesneMB MB üstü nesne" 'kayıt' $(if ($buyuk.Count) { "$($buyuk.Count): " + (($buyuk | Select-Object -First 5) -join '; ') } else { 'yok' }) 'açılmış boyut sınırı köprüde mi'

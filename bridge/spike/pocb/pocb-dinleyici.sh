@@ -8,7 +8,8 @@
 #
 # Ortam değişkenleri (dosyaya yazılmaz):
 #   DINLEYICI_ADRES     dinlenecek IPv4 (yoksa eth0'ın IPv4'ü); 0.0.0.0 ve 127.* reddedilir
-#   DINLEYICI_ADRES6    isteğe bağlı IPv6 (yalnız verilirse)
+#   DINLEYICI_ADRES6    isteğe bağlı IPv6 (yalnız verilirse); genel IPv6 yoksa fe80::…%<arayüz> (olc.sh
+#                       HEDEF_ADRES6 ile aynı dizgi). Ayrıca dağıtımın IPv4'ünde ham ICMP alıcısı açılır (R4 (4))
 #   DINLEYICI_TCP_PORT  zorunlu
 #   DINLEYICI_UDP_PORT  zorunlu
 #   DINLEYICI_SURE      saniye, varsayılan 3600, en çok 14400
@@ -36,12 +37,26 @@ case "$ADRES" in
 esac
 ip -4 -o addr show 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | grep -qx "$ADRES" || hata "adres bu dağıtımın arayüzlerinde yok"
 ADRES6=${DINLEYICI_ADRES6:-}
+A6=''; KAPSAM=''
 if [ -n "$ADRES6" ]; then
-  # '::' (bütün arayüzler), döngü ve bağlantı yerel adresleri reddedilir; adres bu dağıtımın arayüzünde olmalı.
-  case "$ADRES6" in
-    ::|::0|::1|0:0:0:0:0:0:0:0|0:0:0:0:0:0:0:1|[Ff][Ee]80:*|*[!0-9A-Fa-f:]*) hata "DINLEYICI_ADRES6 kabul edilmez" ;;
+  # '::' (bütün arayüzler) ve döngü reddedilir; adres bu dağıtımın arayüzünde olmalı. R4 (4): dağıtımda GENEL IPv6
+  # adresi yoksa arayüz kapsamlı bağlantı yerel adres (fe80::…%eth0) tek istisna olarak kabul edilir.
+  A6=${ADRES6%%\%*}
+  [ "$A6" = "$ADRES6" ] || KAPSAM=${ADRES6#*%}
+  case "$A6" in
+    ''|::|::0|::1|0:0:0:0:0:0:0:0|0:0:0:0:0:0:0:1|*[!0-9A-Fa-f:]*) hata "DINLEYICI_ADRES6 kabul edilmez" ;;
   esac
-  ip -6 -o addr show 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | grep -qix "$ADRES6" || hata "IPv6 adresi bu dağıtımın arayüzlerinde yok"
+  case "$A6" in
+    [Ff][Ee]80:*)
+      [[ "$KAPSAM" =~ ^[a-z][a-z0-9]{0,14}$ ]] || hata "bağlantı yerel adres arayüz kapsamı ister (fe80::…%eth0)"
+      if ip -6 -o addr show scope global 2>/dev/null | grep -q .; then hata "dağıtımda genel IPv6 adresi var; bağlantı yerel adres kabul edilmez"; fi
+      ip -6 -o addr show dev "$KAPSAM" scope link 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | grep -qix "$A6" || hata "bağlantı yerel adres bu arayüzde yok"
+      ;;
+    *)
+      [ -z "$KAPSAM" ] || hata "kapsam yalnız bağlantı yerel adreste verilir"
+      ip -6 -o addr show 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | grep -qix "$A6" || hata "IPv6 adresi bu dağıtımın arayüzlerinde yok"
+      ;;
+  esac
 fi
 
 KAYIT=${DINLEYICI_KAYIT:-/var/log/fos-pocb/dinleyici-$(date -u +%Y%m%dT%H%M%SZ).log}
@@ -63,13 +78,23 @@ l=$(head -c 512 | head -n 1 | tr -cd 'A-Za-z0-9._:/ -' | cut -c1-200)
 printf '%s %s %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)" "$1" "${SOCAT_PEERADDR:-?}" "$l" >> "$KAYIT"
 SH
 chmod 700 "$YARDIMCI"
+# R4 (4): ham ICMP alıcısının yardımcısı. Paket ikilidir; yalnız yükteki "pq<14 onaltılık>" belirteci aranır ve
+# "pocb-icmp-pq<...>" olarak yazılır (olc.sh N2 ping -p). Belirteç yoksa "yuk-yok" yazılır (yalnız canlılık).
+YARDIMCI_ICMP=$(mktemp /run/fos-pocb-kaydet-icmp.XXXXXX)
+trap 'rm -f "$YARDIMCI" "$YARDIMCI_ICMP"' EXIT
+cat > "$YARDIMCI_ICMP" <<'SH'
+#!/bin/bash
+y=$(dd bs=2048 count=1 2>/dev/null | LC_ALL=C grep -aoE 'pq[0-9a-f]{14}' | head -n 1)
+printf '%s %s %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)" icmp "${SOCAT_PEERADDR:-?}" "${y:+pocb-icmp-$y}${y:-yuk-yok}" >> "$KAYIT"
+SH
+chmod 700 "$YARDIMCI_ICMP"
 
 # R3 (2): günlüğün başına deney kimliği ve bu dinleyicinin hedef izleri (adres yazılmaz). olc.sh aynı dizgiyi özetler:
 # "<deney>|<proto>|<sınıf>|<adres>|<port>". Eşleştirici yalnız izi bu listede olan satırları bu günlükle eşleştirir.
 DENEY=${DINLEYICI_DENEY:-}
 [[ "$DENEY" =~ ^[0-9a-f]{8}$ ]] || hata "DINLEYICI_DENEY (8 onaltılık) gerekli"
 iz() { printf '%s' "$DENEY|$1|$2|$3|$4" | sha256sum | cut -c1-12; }
-IZLER="$(iz tcp dagitim-ipv4 "$ADRES" "$TCP_PORT"),$(iz udp dagitim-ipv4 "$ADRES" "$UDP_PORT")"
+IZLER="$(iz tcp dagitim-ipv4 "$ADRES" "$TCP_PORT"),$(iz udp dagitim-ipv4 "$ADRES" "$UDP_PORT"),$(iz icmp dagitim-ipv4 "$ADRES" 0)"
 if [ -n "${DINLEYICI_AD:-}" ]; then
   [[ "$DINLEYICI_AD" =~ ^[A-Za-z0-9.-]+$ ]] || hata "DINLEYICI_AD geçersiz"
   IZLER="$IZLER,$(iz tcp dagitim-ad "$DINLEYICI_AD" "$TCP_PORT")"
@@ -83,10 +108,16 @@ timeout "$SURE" socat -T 5 "TCP4-LISTEN:${TCP_PORT},bind=${ADRES},reuseaddr,fork
 pidler+=($!)
 timeout "$SURE" socat -T 5 "UDP4-RECVFROM:${UDP_PORT},bind=${ADRES},fork" "EXEC:${YARDIMCI} udp" &
 pidler+=($!)
+# Ham ICMP (protokol 1), yalnız dağıtımın adresine gelen paketler; yanıt gönderilmez (yardımcı stdout'a yazmaz).
+timeout "$SURE" socat -T 5 "IP4-RECVFROM:1,bind=${ADRES},fork" "EXEC:${YARDIMCI_ICMP}" &
+pidler+=($!)
 if [ -n "$ADRES6" ]; then
-  timeout "$SURE" socat -T 5 "TCP6-LISTEN:${TCP_PORT},bind=[${ADRES6}],reuseaddr,fork,ipv6only=1" "EXEC:${YARDIMCI} tcp6" &
+  # Bağlantı yerel adreste bağlama arayüze bağlanarak yapılır ([V]: socat sürümünde canlıda doğrulanır).
+  B6="bind=[${A6}]"
+  [ -z "$KAPSAM" ] || B6="${B6},so-bindtodevice=${KAPSAM}"
+  timeout "$SURE" socat -T 5 "TCP6-LISTEN:${TCP_PORT},${B6},reuseaddr,fork,ipv6only=1" "EXEC:${YARDIMCI} tcp6" &
   pidler+=($!)
-  timeout "$SURE" socat -T 5 "UDP6-RECVFROM:${UDP_PORT},bind=[${ADRES6}],fork,ipv6only=1" "EXEC:${YARDIMCI} udp6" &
+  timeout "$SURE" socat -T 5 "UDP6-RECVFROM:${UDP_PORT},${B6},fork,ipv6only=1" "EXEC:${YARDIMCI} udp6" &
   pidler+=($!)
 fi
 

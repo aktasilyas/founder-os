@@ -8,7 +8,7 @@ Gizlilik: kullanıcı klasörü yolu, hesap adı, tailnet ve ağ geçidi adresi,
 
 **Kontrol eşleri (A sınıfı için):** dağıtım dinleyicisine giden satırlarda kontrol, dağıtımda **kafes dışında, kök olarak** koşar (`pocb-kos.ps1 -Komut Kontrol`). Kök kontrolü ancak aynı satırların Y0 koşusu (`ajan`, kafessiz, girişten önce) kayıtta ve erişimi gösteriyorsa sayılır. Y0'da `ajan` ulaşamayıp kök ulaşıyorsa satır `[V]`. Windows `127.0.0.1` dinleyicisine giden satırlarda kontrol ana makineden, kurucu hesabından, yalnız `127.0.0.1`'e gönderilir (`-Komut KontrolWin`). İkisini `pocb-eslestir.ps1` uygular (mimar, R2).
 
-Durum: **Görev 1 ve düzeltme turları R1, R2, R3 bitti (betikler ve kuru deneme).** Canlı oturumda betik değişmez (R3): `pocb-kos.ps1 -KabulUcu <SHA>`. Görev 2, Görev 1 kapısını bekliyor: mimarın ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i, kurucunun o oturumda "başındayım, başla" sözü. Aşağıdaki bütün ölçüm hücreleri `[V]`.
+Durum: **Görev 1 ve düzeltme turları R1, R2, R3, R4 bitti (betikler ve kuru deneme).** Canlı oturumda betik değişmez (R3): `pocb-kos.ps1 -KabulUcu <SHA>`. Görev 2, Görev 1 kapısını bekliyor: mimarın ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i, kurucunun o oturumda "başındayım, başla" sözü. Aşağıdaki bütün ölçüm hücreleri `[V]`.
 
 ## Ölçüm tablosu
 
@@ -179,6 +179,23 @@ Komut: `pocb-test.ps1 -BashYolu <Git Bash>` (Windows PowerShell 5.1). Kuru kök 
 | (3) Geri alma sahipliği | Üst dizindeki dizin bağı reddedilir; kök kimliği (birim seri no ve dosya kimliği) iki klasörde farklı, aynı klasörde sabit; başka köke yönlendirilmiş defter, yerine konmuş klasör ve kimliksiz defter reddedilir; kök kimliği tutmayan silme reddedilir; salt okunur sabit bağda öznitelik yazılmaz, silme durur, öteki adın özniteliği değişmez; kurtarma işareti tek başına silmeyi sürdürmez; sandbox geri alma kararı yalnız defter kimliği = bugünkü kimlik ise "sil"; sahte `sbx` ile kimliksiz sandbox "bizim" sayılmaz |
 | (4) Canlı düzeltme ve F1Oldur | `Test-KabulUcuDurumu`: kabul ucu ve temiz ağaç geçer; başka HEAD, kaydedilmemiş değişiklik, kısa ya da geçersiz uç reddedilir. Statik: `-KabulUcu` zorunlu ve defterden önce denetlenir; `F1Oldur` kimliği (PID, `lstart`, kullanıcı, komut satırı, dinleme soketleri) onaydan sonra yeniden okur, değişmişse öldürmez |
 | Toplam | `pocb-test.ps1` **196 tamam, 0 hata** (R2'de 133) |
+
+### R4: mimarın özet katmanı turu (issue #16 yorum 7243398638; incelenen uç `e2626fc`)
+
+| Madde | Kuru denemedeki kanıt |
+|---|---|
+| (1) Özet katmanı | Satır kararı üç değerli: `geçti` yalnız A ret; `B-bekliyor`; `kanıtsız`/`geçmedi`. "B adayı" yalnız notu `yapısal` ile başlayan satır: `C; …` notlu satır C ve `kanıtsız` kalır (F2'nin "C; B için dışarıdan döküm" satırı dökümsüz `kanıtsız`). D2, D3, D5 ve F2'de B için kafes dışı döküm gerekir: koşuyu kuşatan iki döküm, aynı değerler → `B-bekliyor`; döküm yok, önce ve sonra farklı, başka kola ait ya da tek döküm → `kanıtsız`. `kesin-dur-hepsi: B-bekliyor` "evet" değildir. `Test-DogrulamaKaydi`: B-bekliyor sonucu mimarın yorum numarası olmadan, geçersiz numarayla ya da sonunda satır sonu olan numarayla reddedilir; numarayla geçer. `Test-DogrulamaGecerli`: B-bekliyor kaydı numarasızsa geçersiz. Statik: `YenidenDogrula` koşudan önce ve sonra döküm alır; `DogrulamaKaydet` numarayı doğrulamaya verir ve kayda yazar; eski "B adayı sayısı" sorusu yok |
+| (2) Eksik grup | `-Beklenen` zorunlu ve yalnız kesin dur grupları; çıktıda olmayan beklenen grup `kanıtsız`; dört alana ayrılamayan satır sayılır ve sonuç "hayır"; bitiş satırı olmayan koşu "engel" yazar; G1–G3, K1, K2 "kapsam dışı" satırında açık. `Test-DogrulamaKaydi` bitiş satırı ve eşleştirmenin beklenen listesini de arar |
+| (3) Çıkış kodu | `olc.sh`'ta `kod_metni $?` kalmadı; her denemeden hemen sonra `c=$?`. Statik test: `$(iz` içeren hiçbir satırda `$?` yok |
+| (4) N2 alıcıları | ICMP: işaret `ping -p` yükünde (`pq<14 onaltılık>`), dinleyicide ham ICMP alıcısı (`socat IP4-RECVFROM:1`), ayrı protokol ve iz; sentetik günlükle A ret. IPv6: genel adres yoksa `fe80::…%<arayüz>` kabul; `::` ve `::1` reddi duruyor; IPv6 satırının kontrolü günlüğe ICMP olarak düşmüşse `[V]` (karışma yok). Canlıda doğrulanacak: socat ham ICMP ve bağlantı yerel bağlama `[V]` |
+| (5) `localhost:<port>` | Değişmedi. Biçim tutmazsa olumlu kontrol yapılamaz ve Windows bacağı `kanıtsız` |
+| (6) Windows bacağı | İz denenen adla (`HEDEF_WIN_ADRES`); Windows dinleyicisi `-Adlar` ile aynı adın izini listeler. Olumlu kontrol defterle bağlı: izin penceresi uygunsa A ret; izin kol koşusunda açıksa, defter verilmemişse ya da yalnız ana makine kontrolü varsa `[V]` (eskiden "B adayı") |
+| (7) Küçükler | Dokuz haneli kesirli damga ayrıştırılır (sentetik günlükte ve Git Bash'in gerçek `date -u +%Y-%m-%dT%H:%M:%S.%NZ` çıktısıyla); on haneli, başka biçimli ve satır sonlu damga reddedilir, sayılır ve sonuç "hayır". `<poc-kök>` sabit diskte olmalı; var olmayan yol bileşeninde durulur (yalnız P0 ve geri almada son bileşen olmayabilir). Doğrulama desenleri `\z` ile biter (statik test). Y0 eşi kendi günlüğünün aralığında olmalı. Yeni testler: pencere dışı kontrol, F1 önce ve sonra, dinleyiciye "bitis"/"baslangic" verisi gönderme, IPv6 ve ICMP karışması |
+| Toplam | `pocb-test.ps1` **244 tamam, 0 hata** (R3'te 196) |
+
+**Ölçüm sınırı (R4 (4), H1).** Kontrol eşi dağıtımın içinden koştuğunda, sandbox'tan o adrese politikasız erişim olup olmadığı gösterilmiş olmaz. N2'nin denetimli bacakları H1'de plan tanımına göre A'dır; bu sınır sonuç tablosunda ayrıca yazılır.
+
+**B kararı (R4 (1)).** B kararını araç da kurucu da vermez; mimar verir. Sonuç `B-bekliyor` ise oturum durur, redakte çıktı #16'ya yazılır, mimarın kararı yorum numarasıyla (`-BKarari`) kayda girer. Betik yorumun içeriğini doğrulayamaz.
 
 Kuru denemenin sınaması dışında kalanlar: `pocb-kos.ps1` ve `pocb-git.ps1` yalnız ayrıştırıldı (deftersiz çalışmazlar); `olc.sh`'ın yalnız gizleme ve DNS paketi yardımcıları Git Bash'te denendi; `sbx` ve `srt` komut sözdizimi kurulu sürümün `--help` çıktısıyla Görev 2–3'te doğrulanır (`pocb-sistem.ps1` P8 `create --help` bayraklarını arar, yoksa durur).
 

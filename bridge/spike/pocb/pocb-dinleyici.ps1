@@ -5,7 +5,10 @@ Aldığı her bağlantının ilk satırını zaman damgasıyla kayda yazar; sür
 Güvenlik duvarı istemi çıkarsa: İZİN VERMEYİN, istemi kapatın, Ctrl+C ile durdurun; kural eklenmez (plan: dur).
 
 Kullanım (yönetici OLMAYAN terminal):
-  .\pocb-dinleyici.ps1 -PocKok <poc-kök> -Port 47811 [-Sure 3600]
+  .\pocb-dinleyici.ps1 -PocKok <poc-kök> -Port 47811 [-Sure 3600] [-Adlar host.docker.internal]
+
+R4 (6): -Adlar, kolun içinden bu dinleyiciye gitmek için DENENEN adlardır (olc.sh HEDEF_WIN_ADRES). Dinleyici yine
+yalnız 127.0.0.1'de dinler; adlar yalnız hedef izinin hesabına girer (her ad için ayrı iz, ayrıca 127.0.0.1).
 #>
 [CmdletBinding()]
 param(
@@ -15,7 +18,8 @@ param(
     [ValidateRange(1024, 65535)]
     [int]$Port,
     [ValidateRange(10, 14400)]
-    [int]$Sure = 3600
+    [int]$Sure = 3600,
+    [string[]]$Adlar = @()
 )
 
 . (Join-Path $PSScriptRoot 'pocb-ortak.ps1')
@@ -34,7 +38,8 @@ $dinleyici.Start()
 $bitis = (Get-Date).AddSeconds($Sure)
 # R3 (2): deney kimliği ve hedef izi (sınıf win-geri-dongu, adres 127.0.0.1); eşleştirici bu günlüğü yalnız bu izle eşler.
 $deney = Get-DeneyKisa $d
-$iz = Get-HedefIzi $deney 'tcp' 'win-geri-dongu' '127.0.0.1' $Port
+foreach ($a in $Adlar) { if ($a -cnotmatch '^[A-Za-z0-9.-]{1,253}\z') { Dur "Geçersiz ad: $a" } }
+$iz = (@('127.0.0.1') + $Adlar | Select-Object -Unique | ForEach-Object { Get-HedefIzi $deney 'tcp' 'win-geri-dongu' $_ $Port }) -join ','
 $satir = "{0} baslangic deney={1} h={2} tcp={3} sure={4}s" -f (Get-Date).ToUniversalTime().ToString('o'), $deney, $iz, $Port, $Sure
 [IO.File]::AppendAllText($kayit, "$satir`n", $Utf8)
 Write-Host $satir

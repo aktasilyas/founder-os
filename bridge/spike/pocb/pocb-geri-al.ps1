@@ -90,7 +90,7 @@ if ($Dene) {
     exit 0
 }
 
-try { $Kok = Resolve-PocKok $PocKok } catch { Dur $_.Exception.Message }
+try { $Kok = Resolve-PocKok $PocKok -KokYokOlabilir } catch { Dur $_.Exception.Message }
 Set-PocYollari $Kok
 
 function Show-Denetim {
