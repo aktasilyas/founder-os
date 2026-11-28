@@ -1,6 +1,7 @@
-import 'dart:async' show unawaited;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
@@ -8,6 +9,7 @@ import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
+import 'package:founder_os/presentation/team/project_detail_notifier.dart';
 import 'package:founder_os/presentation/team/roadmap_screen.dart';
 import 'package:go_router/go_router.dart';
 
@@ -458,5 +460,44 @@ void main() {
       expect(t.takeException(), isNull);
       await h.dispose(t);
     });
+  });
+
+  testWidgets('R1: başka eylem sürerken istek gönderilmez; sayfa açık', (
+    t,
+  ) async {
+    final p = TeamProject(
+      id: 'not-defteri',
+      name: 'Not Defteri',
+      idea: 'Basit bir not defteri.',
+      createdAt: _now,
+      phase: TeamPhase.working,
+      stage: TeamStage.develop,
+      roadmap: _road(features),
+      features: features,
+      jobs: jobs,
+    );
+    final h = await open(t, p);
+    await t.tap(find.byKey(const ValueKey('roadmap-add-request')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const ValueKey('note-sheet-field')), 'x');
+    await t.pumpAndSettle();
+    // Sayfa açıkken başka bir eylem başladı (ör. menüden).
+    final gate = h.team.actionGate = Completer<void>();
+    final container = ProviderScope.containerOf(
+      t.element(find.byType(RoadmapScreen)),
+    );
+    final other = container
+        .read(projectDetailProvider('not-defteri').notifier)
+        .dropFeature(3);
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('note-sheet-submit')));
+    await t.pumpAndSettle();
+    expect(h.team.addRequestCalls, isEmpty);
+    expect(find.byKey(const ValueKey('note-sheet-field')), findsOneWidget);
+    expect(find.text(l.actionNotSent), findsOneWidget);
+    gate.complete();
+    await other;
+    await t.pumpAndSettle();
+    await h.dispose(t);
   });
 }

@@ -163,7 +163,10 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
             failure,
             'revise',
           ),
-          ActionDone() || ActionIgnored() => null,
+          ActionDone() => null,
+          // İstek gitmedi (kapı kalktı ya da başka eylem sürüyor): not
+          // korunur, sayfa açık kalır.
+          ActionIgnored() => l.actionNotSent,
         },
       ),
     );

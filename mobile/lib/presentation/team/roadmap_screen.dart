@@ -97,6 +97,7 @@ class _RoadmapScreenState extends ConsumerState<RoadmapScreen> {
   }
 
   Future<String?> _send(String text, {int? refSeq}) async {
+    // `await` sonrasında `context` kullanılmasın diye önce alınır.
     final l = AppLocalizations.of(context);
     final first = await _notifier.addRequest(text, refSeq: refSeq);
     if (first case ActionFailed(
@@ -113,6 +114,7 @@ class _RoadmapScreenState extends ConsumerState<RoadmapScreen> {
       // Vazgeçildi: not sayfası açık kalır, sınır metni orada görünür.
       if (reason == null || !mounted) return limit.message;
       return _failureText(
+        l,
         await _notifier.addRequest(
           text,
           refSeq: refSeq,
@@ -120,17 +122,21 @@ class _RoadmapScreenState extends ConsumerState<RoadmapScreen> {
         ),
       );
     }
-    return _failureText(first);
+    return _failureText(l, first);
   }
 
-  String? _failureText(ActionOutcome outcome) => switch (outcome) {
-    ActionFailed(:final failure) => actionFailureText(
-      AppLocalizations.of(context),
-      failure,
-      'roadmap request',
-    ),
-    ActionDone() || ActionIgnored() => null,
-  };
+  /// Not sayfasına dönen ileti: başarıda null; gönderilmeyen istekte
+  /// (başka eylem sürüyor) sayfa açık kalır.
+  String? _failureText(AppLocalizations l, ActionOutcome outcome) =>
+      switch (outcome) {
+        ActionFailed(:final failure) => actionFailureText(
+          l,
+          failure,
+          'roadmap request',
+        ),
+        ActionDone() => null,
+        ActionIgnored() => l.actionNotSent,
+      };
 
   void _showFailure(TeamFailure failure) {
     final text = actionFailureText(

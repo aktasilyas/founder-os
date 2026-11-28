@@ -1247,4 +1247,29 @@ void main() {
       await h.dispose(t);
     });
   });
+
+  group('R1', () {
+    final field = find.byKey(const ValueKey('note-sheet-field'));
+    final submit = find.byKey(const ValueKey('note-sheet-submit'));
+
+    testWidgets('kapı kalktıysa Düzelt gönderilmez; sayfa açık, ileti var', (
+      t,
+    ) async {
+      final h = await open(t, planGateProject());
+      await tapText(t, l.gateRevise);
+      await t.enterText(field, 'CSV çıkar');
+      await t.pumpAndSettle();
+      // Sayfa açıkken kapı başka yerde kapandı: proje yeniden okunur.
+      h.team.details['not-defteri'] = workingProject();
+      h.team.emit(event(40, type: TeamEventType.gate));
+      await t.pumpAndSettle();
+      await t.tap(submit);
+      await t.pumpAndSettle();
+      expect(h.team.reviseCalls, isEmpty);
+      expect(field, findsOneWidget);
+      expect(find.text('CSV çıkar'), findsOneWidget);
+      expect(find.text(l.actionNotSent), findsOneWidget);
+      await h.dispose(t);
+    });
+  });
 }

@@ -2991,6 +2991,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **' · '**
   String get teamDotSeparator;
+
+  /// Not sayfası: istek gönderilmedi (kapı kalktı ya da başka eylem sürüyor); not korunur (R1).
+  ///
+  /// In tr, this message translates to:
+  /// **'Gönderilemedi. Ekran güncellendi, yeniden dene.'**
+  String get actionNotSent;
 }
 
 class _AppLocalizationsDelegate

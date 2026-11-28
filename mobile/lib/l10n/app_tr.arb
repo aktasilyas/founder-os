@@ -2457,5 +2457,9 @@
   "teamDotSeparator": " · ",
   "@teamDotSeparator": {
     "description": "D3 \"Şu an\" kartı: etkinlik ile süre arasındaki ayraç."
+  },
+  "actionNotSent": "Gönderilemedi. Ekran güncellendi, yeniden dene.",
+  "@actionNotSent": {
+    "description": "Not sayfası: istek gönderilmedi (kapı kalktı ya da başka eylem sürüyor); not korunur (R1)."
   }
 }

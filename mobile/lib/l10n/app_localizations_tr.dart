@@ -1726,4 +1726,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get teamDotSeparator => ' · ';
+
+  @override
+  String get actionNotSent => 'Gönderilemedi. Ekran güncellendi, yeniden dene.';
 }
