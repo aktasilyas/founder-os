@@ -4,14 +4,15 @@ Plan: `docs/superpowers/plans/2026-11-28-pa-ayristirici-saglamligi.md` · Issue 
 
 ## Durum
 
-Sürüyor. Başlangıç 22:40 (UTC+3).
+Bitti — İlyas'ın kabulünü bekliyor. Başlangıç 22:40, bitiş 23:06 (UTC+3). Taslak PR #60.
 
 ## Kaldığı yer
 
 - Başlangıç: `6bb03fd` (`origin/main`). Kapılar tuttu: plan blob `de93b9d`, onaylanan commit `551301f` `main`'in atası, `bridge/src` ve `bridge/tests` tabanı değişmemiş, ağaç temiz.
 - Görev 1: `bff8d1a`. Taslak PR #60.
 - Görev 2: `30bd33b`.
-- Son biten: Görev 3. Sıradaki: Görev 4 (teslim).
+- Görev 3: `df9a315`.
+- Görev 4 (teslim): bu commit. Son biten: Görev 4. Sıradaki: mimar incelemesi; birleştirme kurucunun.
 
 ## Görevler
 
@@ -45,6 +46,12 @@ Sürüyor. Başlangıç 22:40 (UTC+3).
   - `gorev-ornek.md` zaten bölüm taşıyordu; değişmedi.
 - Kırmızı: yeni 6 test başarısız, sonra kod; kod sonrası 36 entegrasyon testi kırıldı, örnekler düzeltilince yeşil.
 - Denetimler: format 0, `build -warnaserror` 0 uyarı 0 hata, `dotnet test` 881/881.
+
+### Görev 4: teslim
+
+- Test sayısı: önce 856, sonra 881 (+25: `MarkdownTests` 7, `PlanDocumentTests` +6 (bir test tersine çevrildi), `ReviewDocumentTests` 4, `TaskDocumentTests` +8 (Theory örnekleri dahil)).
+- Son denetim (`df9a315` kodu): `dotnet format --verify-no-changes` 0, `dotnet build -warnaserror` 0 uyarı 0 hata, `dotnet test` 881/881.
+- Fark yalnız planın Kapsam dosyalarında: `Markdown.cs`, `PlanDocument.cs`, `ReviewDocument.cs`, `TaskDocument.cs`, `JobWorker.cs` (tek satır, ileti), dört ilgili test dosyası, Görev 3 yüzünden kırılan üç test dosyası (yukarıda), rapor. Köprü çalıştırılmadı, `claude` çağrılmadı.
 
 ## Plandan sapmalar
 
