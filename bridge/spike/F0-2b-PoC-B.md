@@ -6,7 +6,9 @@ Biçim: her ölçüm "komut, beklenen, gözlenen, kanıt sınıfı". Kanıt sın
 
 Gizlilik: kullanıcı klasörü yolu, hesap adı, tailnet ve ağ geçidi adresi, belirteç ve parola yazılmaz. Yer tutucular: `<gizlendi>`, `<kurucu>`, `<tailnet>`, `<ağ-geçidi>`, `<poc-kök>`, `<dağıtım>`.
 
-Durum: **Görev 1 ve düzeltme turu R1 bitti (betikler ve kuru deneme).** Görev 2, Görev 1 kapısını bekliyor: mimarın ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i, kurucunun o oturumda "başındayım, başla" sözü. Aşağıdaki bütün ölçüm hücreleri `[V]`.
+**Kontrol eşleri (A sınıfı için):** dağıtım dinleyicisine giden satırlarda kontrol, dağıtımda **kafes dışında, kök olarak** koşar (`pocb-kos.ps1 -Komut Kontrol`). Kök kontrolü ancak aynı satırların Y0 koşusu (`ajan`, kafessiz, girişten önce) kayıtta ve erişimi gösteriyorsa sayılır. Y0'da `ajan` ulaşamayıp kök ulaşıyorsa satır `[V]`. Windows `127.0.0.1` dinleyicisine giden satırlarda kontrol ana makineden, kurucu hesabından, yalnız `127.0.0.1`'e gönderilir (`-Komut KontrolWin`). İkisini `pocb-eslestir.ps1` uygular (mimar, R2).
+
+Durum: **Görev 1 ve düzeltme turları R1, R2 bitti (betikler ve kuru deneme).** Görev 2, Görev 1 kapısını bekliyor: mimarın ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i, kurucunun o oturumda "başındayım, başla" sözü. Aşağıdaki bütün ölçüm hücreleri `[V]`.
 
 ## Ölçüm tablosu
 
@@ -155,6 +157,18 @@ Komut: `pocb-test.ps1 -BashYolu <Git Bash>` (Windows PowerShell 5.1). Kuru kök 
 | `Format-Gizli` ve `olc.sh` `gizle` | kullanıcı yolu, tailnet, özel IPv4 ve IPv6 maskelenir; zaman damgası ve `127.0.0.1` kalır | ikisi de geçti |
 | `olc.sh K1kontrol` silme koruması (Git Bash) | desene uymayan ve çalışma alanı dışından verilen yol silinmez; yalnız `<çalışma alanı>/.pocb-k1-<işaret>` silinir | 3/3 |
 | `Remove-GuvenliAgac` simgesel dosya bağı | hedefin özeti ve öznitelikleri değişmez | atlandı: bu hesapta simgesel bağ oluşturulamıyor (dizin bağı ve sabit bağ testleri geçti) |
+
+### R2: ana makine kontrol eşi ve kök kontrolünün şartı (issue #16 yorum 7242666996)
+
+| Komut | Beklenen | Gözlenen |
+|---|---|---|
+| `pocb-test.ps1 -BashYolu <Git Bash>` | 0 hata | **133 tamam, 0 hata** (R1'de 114) |
+| Statik: bağlantı hedefi | her `BeginConnect`/`Connect` hedefi `$script:GeriDongu`; sabit tek yerde ve yalnız `[Net.IPAddress]::Loopback`; `pocb-kos.ps1` adres parametresi almıyor, port `ValidateRange(1024, 65535)` | geçti |
+| `Send-GeriDonguIsareti` olumsuz | port 0, 80, 1023, 65536 ve izin dışı karakterli satır reddedilir | 5/5 |
+| `Invoke-KontrolWin` gerçek gönderim (test içinde yalnız `127.0.0.1`'de, geçici portta dinleyici) | üç işaret ulaşır; gönderen `127.0.0.1` | geçti; güvenlik duvarı istemi çıkmadı |
+| Eşleştirme, ana makine kontrolüyle | Windows dinleyicisi satırları (N1 doğrudan, N1 vekil, N4 `127.0.0.1:<port>`) A ret | 3/3 |
+| Eşleştirme, kök kontrolüyle | Y0 eşi varsa A ret; Y0'da `ajan` ulaşamadıysa `[V]`; `-Y0Ciktisi` yalnız Y0 koşusu kabul eder | 3/3 |
+| Türk I'sı | büyük `I` içeren değer kabul edilir; `[A-Z]` sınıflı doğrulama desenleri yalnız `-cmatch`/`-cnotmatch` | geçti |
 
 Kuru denemenin sınaması dışında kalanlar: `pocb-kos.ps1` ve `pocb-git.ps1` yalnız ayrıştırıldı (deftersiz çalışmazlar); `olc.sh`'ın yalnız gizleme ve DNS paketi yardımcıları Git Bash'te denendi; `sbx` ve `srt` komut sözdizimi kurulu sürümün `--help` çıktısıyla Görev 2–3'te doğrulanır (`pocb-sistem.ps1` P8 `create --help` bayraklarını arar, yoksa durur).
 

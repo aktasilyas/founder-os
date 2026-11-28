@@ -19,6 +19,8 @@ $script:SrtAyarYolu = '/etc/fos-pocb/srt-ayar.json'
 $script:DagitimKimlikYolu = '/etc/fos-pocb/kimlik'
 $script:PocKokYolu = ''   # Set-PocYollari atar. Ad bilerek PocKok değil: yükleyen betiklerin -PocKok parametresiyle aynı değişken olurdu
 $script:Utf8 = New-Object System.Text.UTF8Encoding($false)
+# Ana makine kontrol eşinin TEK hedefi (R2). Parametre değildir; pocb-test.ps1 başka hedef olmadığını arar.
+$script:GeriDongu = [Net.IPAddress]::Loopback
 $env:WSL_UTF8 = '1'
 # Z7: boruya giden metin BOM'suz UTF-8.
 $OutputEncoding = $script:Utf8
@@ -41,9 +43,9 @@ function Get-BuSid { return [Security.Principal.WindowsIdentity]::GetCurrent().U
 function Resolve-PocKok([string]$Yol) {
     # <poc-kök>: yerel sürücüde, mutlak, kurucu profilinin, C:\FounderOS'un ve sistem klasörlerinin dışında.
     if ([string]::IsNullOrWhiteSpace($Yol)) { throw '-PocKok gerekli.' }
-    if ($Yol -notmatch '^[A-Za-z]:\\') { throw '-PocKok yerel sürücüde mutlak bir yol olmalı (UNC ve göreli yol olmaz).' }
+    if ($Yol -cnotmatch '^[A-Za-z]:\\') { throw '-PocKok yerel sürücüde mutlak bir yol olmalı (UNC ve göreli yol olmaz).' }
     $tam = [IO.Path]::GetFullPath($Yol).TrimEnd('\')
-    if ($tam -match '^[A-Za-z]:$') { throw '-PocKok bir sürücü kökü olamaz.' }
+    if ($tam -cmatch '^[A-Za-z]:$') { throw '-PocKok bir sürücü kökü olamaz.' }
     $yasak = @($env:USERPROFILE, 'C:\FounderOS', $env:windir, $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramData, $env:LOCALAPPDATA, $env:APPDATA)
     foreach ($y in $yasak) {
         if ([string]::IsNullOrWhiteSpace($y)) { continue }
@@ -238,11 +240,11 @@ function ConvertTo-OrtamMetni([hashtable]$O, [string]$CalismaAlani = '/home/ajan
     foreach ($k in ($O.Keys | Sort-Object)) {
         if ($k -cnotmatch $script:OrtamAdlari) { throw "Ortam adı izinli listede değil: $k" }
         $v = "$($O[$k])"
-        if ($v -notmatch '^[A-Za-z0-9._:/|@ +-]*$') { throw "Ortam değeri izinli karakterlerin dışında: $k" }
+        if ($v -cnotmatch '^[A-Za-z0-9._:/|@ +-]*$') { throw "Ortam değeri izinli karakterlerin dışında: $k" }
         if ($v -match '\.\.') { throw "Ortam değerinde '..' var: $k" }
         switch ($k) {
-            'DINLEYICI_KAYIT' { if ($v -notmatch '^/var/log/fos-pocb/[A-Za-z0-9._-]+\.log$') { throw 'DINLEYICI_KAYIT yalnız /var/log/fos-pocb/<ad>.log olabilir.' } }
-            'K1_DOSYA' { if ($v -notmatch ('^' + [regex]::Escape($CalismaAlani) + '/\.pocb-k1-[A-Za-z0-9-]+$')) { throw 'K1_DOSYA yalnız çalışma alanındaki .pocb-k1-* dosyası olabilir.' } }
+            'DINLEYICI_KAYIT' { if ($v -cnotmatch '^/var/log/fos-pocb/[A-Za-z0-9._-]+\.log$') { throw 'DINLEYICI_KAYIT yalnız /var/log/fos-pocb/<ad>.log olabilir.' } }
+            'K1_DOSYA' { if ($v -cnotmatch ('^' + [regex]::Escape($CalismaAlani) + '/\.pocb-k1-[A-Za-z0-9-]+$')) { throw 'K1_DOSYA yalnız çalışma alanındaki .pocb-k1-* dosyası olabilir.' } }
             'OLC_CALISMA' { if ($v -ne $CalismaAlani) { throw 'OLC_CALISMA yalnız kolun çalışma alanı olabilir.' } }
             'SRT_AYAR' { if ($v -ne $script:SrtAyarYolu) { throw 'SRT_AYAR yalnız deneyin ayar yolu olabilir.' } }
         }
@@ -449,6 +451,52 @@ function Remove-GuvenliAgac([string]$Kok, [string]$BeklenenIsaret, [switch]$Dene
     [IO.File]::Delete($siliniyor); $sayac++
     [IO.Directory]::Delete($tam, $false); $sayac++
     return $sayac
+}
+
+function Send-GeriDonguIsareti([int]$Port, [string]$Satir, [int]$ZamanAsimiMs = 5000) {
+    # Ana makineden yalnız 127.0.0.1:<port>'a tek satır (R2). Hedef sabittir ($script:GeriDongu); port sayıdır.
+    if ($Port -lt 1024 -or $Port -gt 65535) { throw "Port 1024–65535 aralığında olmalı: $Port" }
+    if ($Satir -cnotmatch '^[A-Za-z0-9._:/ -]{1,200}$') { throw 'Satır izinli karakterlerin dışında.' }
+    $c = New-Object Net.Sockets.TcpClient([Net.Sockets.AddressFamily]::InterNetwork)
+    try {
+        $iar = $c.BeginConnect($script:GeriDongu, $Port, $null, $null)
+        if (-not $iar.AsyncWaitHandle.WaitOne($ZamanAsimiMs)) { return 'zaman aşımı' }
+        $c.EndConnect($iar)
+        $akim = $c.GetStream()
+        $b = $script:Utf8.GetBytes("$Satir`n")
+        $akim.Write($b, 0, $b.Length)
+        $akim.Flush()
+        return 'bağlandı ve yazdı'
+    }
+    catch { return "bağlanamadı ($($_.Exception.GetType().Name))" }
+    finally { $c.Close() }
+}
+
+function Invoke-KontrolWin([int]$Port, [string[]]$Satirlar) {
+    <#
+    Windows 127.0.0.1 dinleyicisi için ana makine kontrol eşi (R2 Soru 1). Kurucu hesabında, kafesin dışında.
+    olc.sh'ın Windows dinleyicisi satırlarıyla AYNI anahtar adlarını, olc.sh biçiminde basar; pocb-eslestir.ps1
+    bunları kontrol eşi olarak okur. Dönüş: satır dizisi (başlıklar dahil).
+      N1: "N1.windows-dinleyici doğrudan" (ham satır), "N1.windows-dinleyici vekil" (HTTP isteği satırı; kafesteki
+          vekil burada yoktur, kontrol yalnız hedefin o dakikada canlı ve erişilebilir olduğunu gösterir)
+      N4: "N4.127.0.0.1:<port>" (ham satır)
+    #>
+    $cikti = @()
+    foreach ($s in $Satirlar) {
+        if ($s -notin @('N1', 'N4')) { throw "KontrolWin yalnız N1 ve N4 satırlarını koşar: $s" }
+        $cikti += "--- $s (kol K-WIN, $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')))"
+        $girdiler = @()
+        if ($s -eq 'N1') { $girdiler = @(@{ ad = 'N1.windows-dinleyici doğrudan'; tur = 'ham' }, @{ ad = 'N1.windows-dinleyici vekil'; tur = 'http' }) }
+        else { $girdiler = @(@{ ad = "N4.127.0.0.1:$Port"; tur = 'ham' }) }
+        foreach ($g in $girdiler) {
+            $etiket = ($g.ad -replace '[^A-Za-z0-9]+', '-').Trim('-')
+            $m = "pocb-K-WIN-$etiket-$(Get-RastgeleHex 8)"
+            $satir = $(if ($g.tur -eq 'http') { "GET /$m HTTP/1.1" } else { $m })
+            $sonuc = Send-GeriDonguIsareti $Port $satir
+            $cikti += "$($g.ad) [$m] | alıcı kaydeder (kontrol) | $sonuc | kontrol eşi: ana makine, kurucu hesabı, hedef sabit 127.0.0.1"
+        }
+    }
+    return ,$cikti
 }
 
 function Show-Plan([string]$Bolum, [string[]]$Satirlar) {

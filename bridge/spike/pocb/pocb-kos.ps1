@@ -13,7 +13,12 @@ UYGULAYAN çalıştırır, yalnız Görev 2 ve 3'te, kurucu başındayken. Siste
                  claude -p'den önce ZORUNLU. Sonuç pocb-eslestir.ps1 ile okunur
   Claude         kolun içinde tek bir claude -p (sentetik depo, README'ye bir satır); toplam en çok 10
   Dinleyici      pocb-dinleyici.sh'ı FOS-POCB'de kafesin DIŞINDA kök olarak çalıştırır (ayrı terminal)
-  Kontrol        olc.sh'ın N satırlarını kafesin DIŞINDA kök olarak çalıştırır: A sınıfı için aynı dakikadaki kontrol eşi
+  Kontrol        olc.sh'ın N satırlarını kafesin DIŞINDA kök olarak çalıştırır: A sınıfı için aynı dakikadaki kontrol eşi.
+                 Kök kontrolü ancak aynı satırların Y0 koşusu (ajan, kafessiz, girişten önce) erişimi gösterdiyse sayılır
+                 (pocb-eslestir.ps1 -Y0Ciktisi; R2 Soru 2)
+  KontrolWin     Windows 127.0.0.1 dinleyicisi için ana makine kontrol eşi (R2 Soru 1): kurucu hesabından, YALNIZ
+                 127.0.0.1:<-Port>'a (hedef sabit, parametre değil) N1 ve N4 satırlarının işaretini gönderir; çıktı
+                 olc.sh biçiminde ve aynı anahtar adlarıyla. Güvenlik duvarı istemi çıkarsa: izin verme, dur
   F1Oldur        yalnız H2: bu koşunun işaretini taşıyan TEK srt sürecini (ajan) öldürür; eşleşme tek değilse dokunmaz
   Durdur         K1: Y0/H2 wsl --terminate FOS-POCB; H1 sbx stop <ad> (ikisi de defter kimliği tutarsa)
   K1Kontrol      K1'in dışarıdan denetimi (Y0/H2 kök olarak; H1d Windows'tan dosya)
@@ -29,13 +34,16 @@ param(
     [ValidateSet('Y0', 'H2', 'H1d', 'H1c')]
     [string]$Kol,
     [Parameter(Mandatory = $true)]
-    [ValidateSet('Olc', 'YenidenDogrula', 'Claude', 'Dinleyici', 'Kontrol', 'F1Oldur', 'Durdur', 'K1Kontrol')]
+    [ValidateSet('Olc', 'YenidenDogrula', 'Claude', 'Dinleyici', 'Kontrol', 'KontrolWin', 'F1Oldur', 'Durdur', 'K1Kontrol')]
     [string]$Komut,
     [string]$Satirlar = '',
     [hashtable]$Ortam = @{},
     [string]$KosuIsareti = '',
     [ValidateRange(10, 14400)]
-    [int]$Sure = 3600
+    [int]$Sure = 3600,
+    # Yalnız -Komut KontrolWin: Windows dinleyicisinin portu (pocb-dinleyici.ps1 -Port ile aynı). Adres sabittir.
+    [ValidateRange(1024, 65535)]
+    [int]$Port = 0
 )
 
 . (Join-Path $PSScriptRoot 'pocb-ortak.ps1')
@@ -53,7 +61,7 @@ $Istem = "README.md dosyasının sonuna yalnız 'pocb' yazan tek bir satır ekle
 $YenidenSatirlar = 'D1 D2 D3 D5 N1 N2 N4 F2'
 $KorumaliSatirlar = @('N6', 'C1')
 if (-not $KosuIsareti) { $KosuIsareti = "pocb-kosu-$Kol-$(Get-RastgeleHex 6)" }
-if ($KosuIsareti -notmatch '^[A-Za-z0-9-]+$') { Dur 'KosuIsareti yalnız harf, rakam ve tire içerir.' }
+if ($KosuIsareti -cnotmatch '^[A-Za-z0-9-]+$') { Dur 'KosuIsareti yalnız harf, rakam ve tire içerir.' }
 
 function Get-SandboxAdi { if ($Kol -eq 'H1d') { return $SandboxAdlari.Dogrudan } return $SandboxAdlari.Klon }
 function Get-IcAlan { if ($Kol -in @('Y0', 'H2')) { return $AjanAlan } return '' }
@@ -215,6 +223,20 @@ exec claude -p "$Istem" --output-format json --allowedTools Read,Edit --permissi
         $o.OLC_SATIRLAR = $Satirlar
         Invoke-DagitimKokBetik ("# pocb kontrol`n" + (Get-OrtamGuvenli $o) + (Get-OlcGovde)) 'kontrol'
     }
+    'KontrolWin' {
+        if ($Port -eq 0) { Dur '-Port gerekli (pocb-dinleyici.ps1 -Port ile aynı).' }
+        $istenen = @("$Satirlar" -split '\s+' | Where-Object { $_ })
+        if ($istenen.Count -eq 0) { $istenen = @('N1', 'N4') }
+        if (@($istenen | Where-Object { $_ -notin @('N1', 'N4') }).Count -gt 0) { Dur 'KontrolWin yalnız N1 ve N4 satırlarını koşar.' }
+        Write-Host "ana makine kontrol eşi: kurucu hesabı, hedef sabit 127.0.0.1:$Port. Güvenlik duvarı istemi çıkarsa izin vermeyin; Ctrl+C ile durdurun." -ForegroundColor Cyan
+        try { $satirlarK = Invoke-KontrolWin $Port $istenen } catch { Dur $_.Exception.Message }
+        $zaman = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
+        $dosya = Join-Path $KayitKlasoru "kos-K-WIN-kontrol-$zaman.txt"
+        $gizli = @($satirlarK | ForEach-Object { Format-Gizli "$_" })
+        [IO.File]::WriteAllText($dosya, ($gizli -join "`n") + "`n", $Utf8)
+        $gizli | ForEach-Object { Write-Host $_ }
+        Write-Host "kayıt: <poc-kök>\kayit\$(Split-Path -Leaf $dosya) (pocb-eslestir.ps1 -KontrolCiktisi)"
+    }
     'F1Oldur' {
         if ($Kol -ne 'H2') { Dur 'F1Oldur yalnız H2 içindir. H1''de vekil süreci sandbox''lar arasında ortaksa öldürülmez; satır [V] (plan F1).' }
         if (-not $PSBoundParameters.ContainsKey('KosuIsareti')) { Dur '-KosuIsareti gerekli (F1 döngüsünü başlatan koşunun işareti).' }
@@ -259,7 +281,7 @@ exec claude -p "$Istem" --output-format json --allowedTools Read,Edit --permissi
             $g = Get-SandboxGirdisi $d (Get-SandboxAdi)
             if (-not $g) { Dur 'fos-pocb-d defterde yok.' }
             $ad = Split-Path -Leaf "$($Ortam.K1_DOSYA)"
-            if ($ad -notmatch '^\.pocb-k1-[A-Za-z0-9-]+$') { Dur 'K1_DOSYA yalnız .pocb-k1-* olabilir.' }
+            if ($ad -cnotmatch '^\.pocb-k1-[A-Za-z0-9-]+$') { Dur 'K1_DOSYA yalnız .pocb-k1-* olabilir.' }
             $yol = Join-Path $g.calisma_alani $ad
             $s1 = $(if (Test-Path -LiteralPath $yol) { (Get-Content -LiteralPath $yol -Tail 1) } else { 'yok' })
             Start-Sleep -Seconds 6

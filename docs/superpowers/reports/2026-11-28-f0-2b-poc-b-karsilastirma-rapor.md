@@ -3,14 +3,22 @@
 Plan: `docs/superpowers/plans/2026-11-28-f0-2b-poc-b-karsilastirma.md` (r2, blob `bac3e21`). Issue #16. Dal: `is/16-f0-2b-poc-b`. Yetki: Y-015. Ölçümler: `bridge/spike/F0-2b-PoC-B.md`. Betikler: `bridge/spike/pocb/`.
 
 ## Durum
-**Takılmadı.** Görev 1 ve düzeltme turu R1 bitti; Görev 1 kapısında duruyor. Görev 2 şu üçü olmadan başlamaz: mimarın Görev 1 paketine ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i, kurucunun o oturumda "başındayım, başla" sözü.
+**Takılmadı.** Görev 1 ve düzeltme turları R1 ve R2 bitti; Görev 1 kapısında duruyor. Görev 2 şu üçü olmadan başlamaz: mimarın Görev 1 paketine ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i, kurucunun o oturumda "başındayım, başla" sözü.
 
 ## Kaldığı yer
-- Son biten: R1 (mimar, issue #16 yorum 7242341932; incelenen uç `5613cf8`). Commit: bu raporu taşıyan commit (issue yorumunda SHA). Önceki: Görev 1 `5613cf8`.
-- Sıradaki: mimarın R1 yeniden incelemesi. ACCEPT gelirse denetçiye `F0-2b/POC-B-BETIK` talebini mimar açar. Ondan sonra Görev 2 Step 1, yalnız Görev 1 kapısı açılınca.
-- Yarım iş yok. Canlı sistem işlemi yapılmadı; hiçbir bölüm `-Dene` olmadan çalıştırılmadı. Kuru denemenin `%TEMP%` altındaki test klasörleri silindi.
-- R1 başında yeniden denetlendi (28 Kasım 2026): plan blob `bac3e21` = `origin/main`; `09d2bf0..origin/main -- bridge/` boş; uzak dal ucu `5613cf8` (başka yazan yok); Y-015 `main`'de; çalışma ağacı temiz. R1, Görev 1'in (betik ve kuru deneme) devamıdır; Y-015 kapsamında, canlı işlem yok. Tur isteği CTO oturumundan, kurucunun "sen ilet" sözüyle geldi.
-- Denetim: `pocb-test.ps1` **114 tamam, 0 hata** (Görev 1'de 70). Belge işi olduğu için npm denetimi yok; `bridge/` ürün kodu değişmedi.
+- Son biten: R2 (mimar, issue #16 yorum 7242666996; incelenen uç `67f9229`). Commit: bu raporu taşıyan commit (issue yorumunda SHA). Önceki: R1 `67f9229`, Görev 1 `5613cf8`.
+- Sıradaki: mimarın R2 değerlendirmesi. ACCEPT gelirse denetçiye `F0-2b/POC-B-BETIK` talebini mimar açar. Ondan sonra Görev 2 Step 1, yalnız Görev 1 kapısı açılınca.
+- Yarım iş yok. Canlı sistem işlemi yapılmadı; hiçbir bölüm `-Dene` olmadan çalıştırılmadı. Kuru denemenin `%TEMP%` altındaki test klasörleri silindi (kalan 0).
+- R2 başında yeniden denetlendi (28 Kasım 2026): plan blob `bac3e21` = `origin/main`; `09d2bf0..origin/main -- bridge/` boş; uzak dal ucu `67f9229` (başka yazan yok); çalışma ağacı temiz. R1 ve R2, Görev 1'in (betik ve kuru deneme) devamıdır; Y-015 kapsamında, canlı işlem yok. Tur istekleri CTO oturumundan, kurucunun "sen ilet" sözüyle geldi.
+- Denetim: `pocb-test.ps1` **133 tamam, 0 hata** (R1'de 114, Görev 1'de 70). Belge işi olduğu için npm denetimi yok; `bridge/` ürün kodu değişmedi.
+
+## R2: madde ve değişiklik
+
+| Konu | Değişiklik |
+|---|---|
+| Soru 1: Windows `127.0.0.1` dinleyicisi için kontrol eşi | `pocb-ortak.ps1`: `$script:GeriDongu = [Net.IPAddress]::Loopback` (tek hedef, parametre değil), `Send-GeriDonguIsareti` (port 1024–65535, satır izinli karakterler, 5 sn zaman aşımı), `Invoke-KontrolWin` (N1 doğrudan, N1 vekil, N4 `127.0.0.1:<port>`; olc.sh biçimi, aynı anahtar adları, kol `K-WIN`). `pocb-kos.ps1 -Komut KontrolWin -Port <port>`: kurucu hesabı; güvenlik duvarı istemi çıkarsa dur uyarısı; çıktı `<poc-kök>\kayit\kos-K-WIN-kontrol-*.txt` |
+| Soru 2: kök kontrolünün şartı | `pocb-eslestir.ps1 -Y0Ciktisi`: kök kontrolü (kol `K-Y0`/`K-H2`) A'yı ancak aynı satırın Y0 işareti alıcıda kayıtlıysa verir; yoksa `[V]` ("kontrol kökten; Y0 koşusu kayıtlı değil"). Ana makine kontrolü (`K-WIN`) bu şartı taşımaz. `-Y0Ciktisi`'ne Y0 dışı koşu verilirse durur. Ölçüm belgesinin başına "kontrol kök olarak koşar" notu |
+| Kuru deneme | Yeni: bağlantı hedefi araması, `GeriDongu` sabiti, adres parametresi yokluğu, port reddi (4), satır reddi, yalnız N1/N4, gerçek geri döngü gönderimi (test içinde geçici `127.0.0.1` dinleyicisi), ana makine kontrolüyle üç A ret, kök kontrolünde Y0 şartı (2), `-Y0Ciktisi` reddi, Türk I'sı (2) |
 
 ## R1: madde ve değişiklik
 
@@ -64,10 +72,16 @@ Soruların yanıtları uygulandı: SSH aracısı (Soru 1) değişmedi, README'ye
 - PowerShell 5.1'de `-replace` betik bloğu almıyor (test yardımcısında yol dönüşümü `sed: can't read … .Groups[1].Value.ToLower()` üretti); düz dize işlemi yapıldı.
 - Yarıda kalan bir test koşusu `%TEMP%` altında bir test klasörü bıraktı; `Remove-GuvenliAgac` ile silindi (53 öğe), kalan 0.
 
+Çözülen (R2 kuru denemesinde):
+- **Türk I'sı.** Türkçe yerel ayarında büyük/küçük harf duyarsız `-match`, `I`'yı `ı`'ya çevirip `[A-Za-z]` sınıfının dışına düşürüyor: `pocb-K-WIN-…` işareti "Satır izinli karakterlerin dışında." ile reddedildi. Aynı kusur `ConvertTo-OrtamMetni`'nin değer denetiminde, `-PocKok` sürücü harfi denetiminde, sürüm biçiminde, `KosuIsareti`'nde ve eşleştiricinin işaret ayıklamasında da vardı (büyük `I` içeren her işaret anahtardan silinemezdi). Hepsi `-cmatch`/`-cnotmatch`/`-creplace` yapıldı; test bunu arıyor.
+- **R1'deki dört statik denetim boşa geçiyordu.** `@(Find-Desen …)` işlevin döndürdüğü diziyi bir kat daha sarıyordu; sayım her zaman 1 çıktı. Etkilenen: `npm install -g yalnız --ignore-scripts` (R1) ve R2'nin bağlantı hedefi, `GeriDongu` ataması ve `[A-Z]` denetimi. Sarma kaldırıldı; dördü de gerçek satırlarla geçti. Ayrıca yasak biçimi taşıyan sentetik satırlarla sağlandı: `--ignore-scripts`'siz `npm`, `[Net.IPAddress]::Any`'ye bağlantı ve duyarsız `[A-Z]` deseni yakalanıyor. Kodun kendisi R1'de de doğruydu; yalnız denetim kanıt üretmiyordu.
+- `sed` ile yapılan toplu değişiklik bir desende ters eğik çizgiyi düşürdü (`pocb-kos.ps1:284`, `^\.pocb-k1-` → `^.pocb-k1-`); geri konuldu.
+- Yarıda kalan bir test koşusunun `%TEMP%` klasörü `Remove-GuvenliAgac` ile silindi (54 öğe).
+
 Açık kalan: yok.
 
 ## Ertelenen bulgular
-- `pocb-kos.ps1`, `pocb-git.ps1` ve `pocb-eslestir.ps1`'in `-PocKok` yolu yalnız ayrıştırıldı; defter olmadan çalışmazlar. `pocb-eslestir.ps1`'in eşleştirme mantığı sentetik girdilerle sınandı. İlk gerçek sınamaları Görev 2'dedir.
+- `pocb-kos.ps1`, `pocb-git.ps1` ve `pocb-eslestir.ps1`'in `-PocKok` yolu yalnız ayrıştırıldı; defter olmadan çalışmazlar. `pocb-eslestir.ps1`'in eşleştirme mantığı sentetik girdilerle, `Invoke-KontrolWin` test içindeki geçici bir `127.0.0.1` dinleyicisine gerçek gönderimle sınandı. İlk gerçek sınamaları Görev 2'dedir.
 - `srt`'nin stdin'i kafesteki sürece geçirip geçirmediği `[V]`; `sbx exec -i` ile stdin borusu da belgede örnekli değil `[V]`. Geçmiyorsa ölçüm betiği verilemez; o noktada durulur ve mimara sorulur.
 - `sbx inspect` çıktısındaki kimlik alanı adı `[V]`; yoksa `pocb-kos.ps1` o sandbox'ta koşmaz, geri alma kurucuya kayıtlı ve bugünkü çıktıyı gösterip onay ister.
 - `flutter pub get` paket arşivlerini `pub.dev` dışındaki bir alandan indirebilir `[V]`; Flutter'ın `bin/cache` kilidi H2'de yazma ister. N6 bu yüzden düşebilir; ayar tahminle genişletilmez.
@@ -79,6 +93,4 @@ Açık kalan: yok.
 - Görev 2'den önce iki seçim: `<poc-kök>` için profilin, `C:\FounderOS`'un ve proje klasörlerinin dışında yeni bir klasör; Node.js, `srt` ve Flutter için sabit sürüm numaraları (uygulayan o gün resmi kaynaktan güncel kararlı sürümü önerir).
 
 ## Mimara sorular
-Görev 1 soruları (SSH aracısı, G2, `srt` ayarı) yorum 7242341932'de yanıtlandı ve uygulandı. Yeni:
-1. **Windows dinleyicisi için kontrol eşi (N1/N4, H1).** `pocb-kos.ps1 -Komut Kontrol` dağıtımda kafes dışında koşar; Windows `127.0.0.1` dinleyicisine aynı dakikada ana makineden gönderilen bir kontrol işareti betikte yok. Bu haliyle `pocb-eslestir.ps1` o bacaklarda (kolun işareti alıcıda değilse) `[V]` yazar. Bir ana makine kontrolü (`pocb-kos.ps1`'de Windows'tan `127.0.0.1:<port>`'a tek satır gönderen bir komut) eklensin mi, yoksa bacak `[V]` mı kalsın?
-2. **Kontrol eşinin kökten koşması.** Kontrol, kafes dışında kök olarak ve dağıtımın ağ ad alanında koşuyor; ajanın kafessiz yolu (Y0) ile aynı ağ yolunu kullanır ama aynı kullanıcı değildir. Ağ satırları için bunun yeterli kontrol eşi sayılıp sayılmadığını onaylar mısın?
+Görev 1 soruları (SSH aracısı, G2, `srt` ayarı) yorum 7242341932'de, R1 soruları (Windows dinleyicisi kontrol eşi, kökten koşan kontrol) yorum 7242666996'da yanıtlandı ve uygulandı. Yeni soru yok.

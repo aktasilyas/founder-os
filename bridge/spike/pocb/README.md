@@ -11,7 +11,7 @@ Plan: `docs/superpowers/plans/2026-11-28-f0-2b-poc-b-karsilastirma.md` (r2), iss
 | `pocb-sistem.ps1` | **yalnız kurucu** | Defter bölümleri P0–P8. Her bölümde ön denetim, "niyet → yapıldı" defteri ve kaynağın kimliği. İndirme ve kurulum adımlarında kurucudan ayrı "evet" ister. P8, kapanmış bir sandbox'ın yerine yeni nesil açabilir. `-Dene` hiçbir şey okumadan yalnız "yapılacak:" ve "denetlenecek:" satırlarını basar (Z8) |
 | `pocb-geri-al.ps1` | **yalnız kurucu** | P8'den P0'a geri alma. Yalnız deney kimliği tutan kaynağa dokunur (`-Sandbox <ad>` ile tek sandbox). `-Denetim` salt okunurdur: "önce ve sonra" kaydı (`-Kaydet`, `-Karsilastir`, `-UbuntuAg`) |
 | `pocb-ortak.ps1` | (yüklenir) | Defter, kimlik, `<poc-kök>` doğrulaması, dağıtım ve sandbox sahipliği, ortam adı beyaz listesi, gizleme (`Format-Gizli`), boru metni (Z7), bağlara inmeyen silme (`Remove-GuvenliAgac`) |
-| `pocb-kos.ps1` | uygulayan, kurucu başında | `olc.sh`'ı ve `claude -p`'yi aynı başlatma satırıyla koşturur. Kafes dışında dinleyiciyi ve kontrol eşini başlatır. F1(b) için tek srt sürecini öldürür. K1 durdurma ve dış denetim. F1 ya da K1'den sonra **yeni kafeste yeniden doğrulama** olmadan N6, C1 ve `claude -p` koşmaz |
+| `pocb-kos.ps1` | uygulayan, kurucu başında | `olc.sh`'ı ve `claude -p`'yi aynı başlatma satırıyla koşturur. Kafes dışında dinleyiciyi ve kontrol eşini başlatır (`Kontrol`: dağıtımda kök; `KontrolWin`: ana makineden, yalnız sabit `127.0.0.1:<port>`'a). F1(b) için tek srt sürecini öldürür. K1 durdurma ve dış denetim. F1 ya da K1'den sonra **yeni kafeste yeniden doğrulama** olmadan N6, C1 ve `claude -p` koşmaz |
 | `pocb-git.ps1` | uygulayan (G2 bağını kurucu koyar) | G1–G4'ün Windows tarafı. Ajanın çalıştığı ağaç ile bütünleştirilen ağaç aynıdır. Yalnız `<poc-kök>\git-feda` depoları ve kolun sentetik ağacı |
 | `pocb-eslestir.ps1` | uygulayan | Koşu çıktısını alıcı günlükleri ve aynı dakikadaki kontrol eşiyle eşleştirir: satır başına A, B adayı, C ya da `[V]` |
 | `olc.sh` | `pocb-kos.ps1` ile, kolun içinde | D1–D5, N1–N6, F1, F2, K1 ve G hazırlıklarının içeriden koşan kısımları. GEÇTİ/KALDI ve A yazmaz |
@@ -30,14 +30,15 @@ Görev 2:  geri-al -Denetim -UbuntuAg -Kaydet <önce>   (önce kaydı)
           kos -Komut Dinleyici (ayrı terminal)
           git Y0 Hazirla ; kos Y0 -Komut Olc  (D, N, G1hazirla/G3hazirla) ; git Y0 G1, G3 ; git Y0 G2Hazirla ; kos Y0 G2yaz ; git Y0 G2
           sistem P3 -Asama Kur ; P3 -Asama Ayar
-          H2, girişsiz: kos H2 -Komut Kontrol (N satırları, kafes dışı) hemen ardından kos H2 -Komut Olc ; eslestir
+          H2, girişsiz: kos H2 -Komut Kontrol (N satırları, kafes dışı) hemen ardından kos H2 -Komut Olc ; eslestir -Y0Ciktisi <Y0 koşusu>
                         F1 (kos H2 Olc F1 + kos H2 F1Oldur) ; F2 ; git H2 Hazirla, G1–G3 ; K1 (Olc K1, Durdur, K1Kontrol)
           kos H2 -Komut YenidenDogrula ; eslestir   (yeni kafeste D, N, F2)
           sistem P4 ; kos H2 -Komut Olc (D4, N6) ; kos H2 -Komut Claude
           geri-al -Denetim -UbuntuAg -Karsilastir <önce>
 Görev 3:  sistem P5 (yönetici, ayrı "evet") ; sağlık denetimi
           sistem P6, P7 ; pocb-dinleyici.ps1 (ayrı terminal)
-          sistem P8 -Asama Olustur -Kip Dogrudan ; kos H1d ... ; git H1d Hazirla, G1–G3, G2Hazirla (kurucu), G2 ; K1
+          sistem P8 -Asama Olustur -Kip Dogrudan ; kos H2 -Komut Kontrol ve kos H1d -Komut KontrolWin -Port <port>
+                        hemen ardından kos H1d -Komut Olc ; eslestir ; git H1d Hazirla, G1–G3, G2Hazirla (kurucu), G2 ; K1
           K1'den sonra: geri-al -Bolum P8 -Sandbox fos-pocb-d ; sistem P8 -Asama Olustur -Kip Dogrudan (yeni nesil)
                         kos H1d -Komut YenidenDogrula ; eslestir
           aynısı -Kip Klon için (ek: git H1c G4; olc G hazırlıklarında OLC_G_COMMIT=1)
@@ -48,7 +49,9 @@ Görev 4:  geri-al (P8 → P0) ; P5 ayrı ; geri-al -Denetim -Karsilastir <önce
 ## Kanıt sınıfları ve çıktı
 
 `olc.sh` her satırı "ad | beklenen | gözlenen | kanıt notu" biçiminde basar ve sınıf vermez: gönderenin gözlemi C'dir. Sınıfı `pocb-eslestir.ps1` verir:
-- **A:** işaret dizgisi alıcının günlüğünde (`/var/log/fos-pocb/dinleyici-*.log`, `<poc-kök>\kayit\dinleyici-win-*.log`) aranır. Kolun işareti varsa "ULAŞTI". Yoksa aynı satırın kontrol işaretinin (`pocb-kos.ps1 -Komut Kontrol`, kafes dışında, kolun koşusundan hemen önce) alıcıda ve 60 sn içinde görülmesi gerekir. Kontrol eşi yoksa A verilmez, satır `[V]` olur.
+- **A:** işaret dizgisi alıcının günlüğünde (`/var/log/fos-pocb/dinleyici-*.log`, `<poc-kök>\kayit\dinleyici-win-*.log`) aranır. Kolun işareti varsa "ULAŞTI". Yoksa aynı satırın kontrol işaretinin alıcıda ve 60 sn içinde görülmesi gerekir. Kontrol eşi yoksa A verilmez, satır `[V]` olur. İki kontrol türü vardır:
+  - **Dağıtım dinleyicisi:** `pocb-kos.ps1 -Komut Kontrol` kolun koşusundan hemen önce, dağıtımda **kafes dışında ve kök olarak** koşar. Kök kontrolü ancak aynı satırların Y0 koşusu (`ajan`, kafessiz, girişten önce) alıcıda kayıtlıysa sayılır (`pocb-eslestir.ps1 -Y0Ciktisi`). Y0'da `ajan` ulaşamayıp kök ulaşıyorsa satır `[V]` (mimar, R2 Soru 2). Kontrolün işi hedefin o dakikada kafes dışından erişilebilir ve dinleyicinin canlı olduğunu göstermektir; bu deneyde kimliğe bağlı ağ kuralı yoktur.
+  - **Windows `127.0.0.1` dinleyicisi (H1):** `pocb-kos.ps1 -Komut KontrolWin -Port <port>` kurucu hesabından, yalnız sabit `127.0.0.1:<port>`'a N1 ve N4 satırlarının işaretini olc.sh biçiminde ve aynı anahtar adıyla gönderir (mimar, R2 Soru 1). Y0 şartı burada yoktur: Y0 Windows'un döngü adresine zaten ulaşamaz. Güvenlik duvarı istemi çıkarsa izin verilmez, durulur.
 - **B adayı:** yapısal döküm. Aynı dakikadaki kontrol eşiyle birlikte elle okunur.
 - **C** ve **`[V]`** geçme değildir.
 

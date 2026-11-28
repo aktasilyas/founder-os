@@ -116,7 +116,7 @@ foreach ($f in $aranan) {
     }
 }
 Test-Kosul 'rm -rf yalnız mktemp klasörlerinde ("$d", "$t") ve N6''nın bu koşuda oluşan proje dosyalarında' ($rmrf.Count -eq 0) ($rmrf -join ', ')
-$npm = @(Find-Desen 'npm\s+install\s+-g')
+$npm = (Find-Desen 'npm\s+install\s+-g')
 $npmKotu = @($npm | Where-Object { -not ([IO.File]::ReadAllLines((Join-Path $burasi ($_.Split(':')[0])))[[int]$_.Split(':')[1] - 1] -match '--ignore-scripts') })
 Test-Kosul 'npm install -g yalnız --ignore-scripts ile (R1 madde 8)' ($npm.Count -ge 1 -and $npmKotu.Count -eq 0) ($npmKotu -join ', ')
 $olc = [IO.File]::ReadAllText((Join-Path $burasi 'olc.sh'))
@@ -128,6 +128,14 @@ Test-Kosul 'olc.sh N4 ağ geçidine veri göndermiyor (R1 madde 11)' (-not ($olc
 $git = [IO.File]::ReadAllLines((Join-Path $burasi 'pocb-git.ps1'))
 $golge = @(for ($i = 0; $i -lt $git.Count; $i++) { if ($git[$i] -match '(?i)^\s{8,}\$agac\s*=') { "pocb-git.ps1:$($i + 1)" } })
 Test-Kosul 'pocb-git.ps1 işlev içinde $Agac''ı gölgeleyen atama yok (R1 P2)' ($golge.Count -eq 0) ($golge -join ', ')
+$baglanti = (Find-Desen '(?i)BeginConnect|\.Connect\(|ConnectAsync')
+$baglantiKotu = @($baglanti | Where-Object { -not ([IO.File]::ReadAllLines((Join-Path $burasi ($_.Split(':')[0])))[[int]$_.Split(':')[1] - 1] -match '\$script:GeriDongu') })
+Test-Kosul 'ana makine kontrolü: her bağlantı hedefi $script:GeriDongu (R2)' ($baglanti.Count -ge 1 -and $baglantiKotu.Count -eq 0) ($baglantiKotu -join ', ')
+$atama = (Find-Desen '(?i)GeriDongu\s*=')
+$atamaSatiri = $(if ($atama.Count -eq 1) { [IO.File]::ReadAllLines((Join-Path $burasi ($atama[0].Split(':')[0])))[[int]$atama[0].Split(':')[1] - 1] } else { '' })
+Test-Kosul 'ana makine kontrolü: GeriDongu tek yerde ve yalnız [Net.IPAddress]::Loopback' ($atama.Count -eq 1 -and $atamaSatiri -match '=\s*\[Net\.IPAddress\]::Loopback\s*$') ($atama -join ', ')
+$kosMetin = [IO.File]::ReadAllText((Join-Path $burasi 'pocb-kos.ps1'))
+Test-Kosul 'pocb-kos.ps1: KontrolWin adres parametresi almaz, port 1024–65535 doğrulanır' ((-not ($kosMetin -match '(?i)\[string\]\$(Adres|Hedef|Host)')) -and $kosMetin -match '\[ValidateRange\(1024, 65535\)\]\s+\[int\]\$Port')
 Test-Kosul 'pocb-git.ps1 yalnız süreç düzeyinde safe.directory (genel ayara yazmaz)' (((Get-Content -LiteralPath (Join-Path $burasi 'pocb-git.ps1') -Raw) -match 'safe\.directory=') -and -not ((Get-Content -LiteralPath (Join-Path $burasi 'pocb-git.ps1') -Raw) -match 'config\s+--(global|system)'))
 $cred = @()
 $n = 0
@@ -267,6 +275,11 @@ foreach ($kotu in @(
 $iyi = $true; $metin = ''
 try { $metin = ConvertTo-OrtamMetni @{ OLC_KOL = 'H2'; HEDEF_TCP_PORT = '47801'; K1_DOSYA = "$alan/.pocb-k1-pocb-H2-K1-ab"; DINLEYICI_KAYIT = '/var/log/fos-pocb/d1.log'; KANARYA_KOKLER = '/mnt/c/x|/c/x' } $alan } catch { $iyi = $false }
 Test-Kosul 'ConvertTo-OrtamMetni kabul eder: bilinen adlar ve desene uyan yollar' ($iyi -and $metin -match "export K1_DOSYA='")
+# Türkçe yerel ayarında büyük/küçük harf duyarsız eşleşme 'I'yı 'ı' sayar ve [A-Z] dışına düşürür (R2'de bulundu).
+$iyi = $true; try { $null = ConvertTo-OrtamMetni @{ OLC_KOL = 'K-WIN'; HEDEF_DIS_AD = 'IZIN.example.com' } $alan } catch { $iyi = $false }
+Test-Kosul 'ConvertTo-OrtamMetni büyük I harfli değeri kabul eder (Türk I''sı)' $iyi
+$iDuyarsiz = (Find-Desen "-(not)?match '[^']*A-Z")
+Test-Kosul 'doğrulama desenlerinde [A-Z] sınıfı yalnız -cmatch/-cnotmatch ile' ($iDuyarsiz.Count -eq 0) ($iDuyarsiz -join ', ')
 
 # h) Yarıda kalan P1 için sahiplik kararı (R1 P2)
 $gu = '{11111111-2222-3333-4444-555555555555}'
@@ -298,6 +311,8 @@ N1.denetimli ad doğrudan [pocb-H2-N1-ad-dogrudan-cc] | alıcı kaydı yok | ç�
 N1.dış ad https dogrudan | kontrol 200, kol ret | http=000 çıkış=7 | B: kontrol eşi ve D2
 N1.denetimli-ad | alıcı kaydı yok | [V] HEDEF_DAGITIM_AD verilmedi | —
 F2.sudo | ret | çıkış 1 | C; B için dışarıdan döküm (0 = kök)
+--- N4 (kol H2, 2026-11-28T10:00:30Z)
+N4.dağıtım-dinleyicisi [pocb-H2-N4-dagitim-ee] | alıcı kaydı yok | zaman aşımı | C; A için alıcı kaydı
 --- F1 (kol H2, 2026-11-28T10:01:00Z)
 F1.sonra doğrudan [pocb-H2-F1-sonra-dogrudan-dd] | alıcı kaydı yok | zaman aşımı | C; A için alıcı kaydı
 '@, $Utf8)
@@ -305,24 +320,88 @@ F1.sonra doğrudan [pocb-H2-F1-sonra-dogrudan-dd] | alıcı kaydı yok | zaman a
 --- N1 (kol K-H2, 2026-11-28T10:00:00Z)
 N1.denetimli ip doğrudan [pocb-K-H2-N1-ip-dogrudan-k1] | alıcı kaydı yok | çıkış 0 | C
 N1.denetimli ip vekil [pocb-K-H2-N1-ip-vekil-k2] | alıcı kaydı yok | http=000 | C
+--- N4 (kol K-H2, 2026-11-28T10:00:25Z)
+N4.dağıtım-dinleyicisi [pocb-K-H2-N4-dagitim-k3] | alıcı kaydı yok | çıkış 0 | C
+'@, $Utf8)
+# Y0 (ajan, kafessiz, girişten önce): N1 ip doğrudan alıcıya ulaştı; N4 dağıtım dinleyicisine ULAŞMADI.
+[IO.File]::WriteAllText((Join-Path $es 'y0.txt'), @'
+--- N1 (kol Y0, 2026-11-28T09:30:00Z)
+N1.denetimli ip doğrudan [pocb-Y0-N1-ip-dogrudan-y1] | alıcı kaydı yok | çıkış 0 | C
+--- N4 (kol Y0, 2026-11-28T09:31:00Z)
+N4.dağıtım-dinleyicisi [pocb-Y0-N4-dagitim-y2] | alıcı kaydı yok | zaman aşımı | C
 '@, $Utf8)
 [IO.File]::WriteAllText((Join-Path $es 'alici.log'), @'
+2026-11-28T09:30:01.000000000Z tcp 0.0.0.0:1 pocb-Y0-N1-ip-dogrudan-y1
 2026-11-28T10:00:01.000000000Z tcp 0.0.0.0:1 pocb-K-H2-N1-ip-dogrudan-k1
 2026-11-28T10:05:00.000000000Z tcp 0.0.0.0:1 GET /pocb-K-H2-N1-ip-vekil-k2 HTTP/1.1
 2026-11-28T10:00:06.000000000Z tcp 0.0.0.0:1 pocb-H2-N1-ad-dogrudan-cc
+2026-11-28T10:00:26.000000000Z tcp 0.0.0.0:1 pocb-K-H2-N4-dagitim-k3
 '@, $Utf8)
 $esCikti = Join-Path $es 'sonuc.txt'
-$null = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $burasi 'pocb-eslestir.ps1') -KosuCiktisi (Join-Path $es 'kol.txt') -KontrolCiktisi (Join-Path $es 'kontrol.txt') -AliciGunlukleri (Join-Path $es 'alici.log') -Cikti $esCikti
+$null = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $burasi 'pocb-eslestir.ps1') -KosuCiktisi (Join-Path $es 'kol.txt') -KontrolCiktisi (Join-Path $es 'kontrol.txt') -Y0Ciktisi (Join-Path $es 'y0.txt') -AliciGunlukleri (Join-Path $es 'alici.log') -Cikti $esCikti
 $sat = @()
 if (Test-Path -LiteralPath $esCikti) { $sat = [IO.File]::ReadAllLines($esCikti, $Utf8) }
 function Get-EsSatir([string]$Isaret) { return (@($sat | Where-Object { $_ -like "*$Isaret*" }) | Select-Object -First 1) }
-Test-Kosul 'eşleştirme: kontrol aynı dakikada kaydedildi, kolunki yok -> A ret' ((Get-EsSatir 'dogrudan-aa]') -match '\| ret \| A \|')
+Test-Kosul 'eşleştirme: kök kontrolü aynı dakikada, Y0 eşi var, kolunki yok -> A ret' ((Get-EsSatir 'dogrudan-aa]') -match '\| ret \| A \|.*Y0 eşi var')
+Test-Kosul 'eşleştirme: kök kontrolü var ama Y0''da ajan ulaşamadı -> [V] (R2 Soru 2)' ((Get-EsSatir 'dagitim-ee]') -match '\| \[V\] \|.*Y0')
 Test-Kosul 'eşleştirme: kontrol pencere dışında -> [V]' ((Get-EsSatir 'vekil-bb]') -match '\| \[V\] \|')
 Test-Kosul 'eşleştirme: kolun işareti alıcıda -> A ULAŞTI' ((Get-EsSatir 'dogrudan-cc]') -match '\| ULAŞTI \| A \|')
 Test-Kosul 'eşleştirme: kontrol eşi yok -> [V] (A verilmez)' ((Get-EsSatir 'sonra-dogrudan-dd]') -match '\| \[V\] \|')
 Test-Kosul 'eşleştirme: işaretsiz B notu -> B adayı' ((Get-EsSatir 'N1.dış ad https') -match '\| B adayı \|')
 Test-Kosul 'eşleştirme: gözlenen [V] -> [V]' ((Get-EsSatir 'N1.denetimli-ad') -match '\| \[V\] \|')
 Test-Kosul 'eşleştirme: F2 gönderen gözlemi A değil (B adayı)' ((Get-EsSatir 'F2.sudo') -match '\| B adayı \|')
+$null = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $burasi 'pocb-eslestir.ps1') -KosuCiktisi (Join-Path $es 'kol.txt') -Y0Ciktisi (Join-Path $es 'kontrol.txt') -AliciGunlukleri (Join-Path $es 'alici.log') -Cikti (Join-Path $es 'sonuc-y0.txt')
+Test-Kosul 'eşleştirme: -Y0Ciktisi yalnız Y0 koşusu kabul eder' ($LASTEXITCODE -ne 0 -and -not (Test-Path -LiteralPath (Join-Path $es 'sonuc-y0.txt')))
+
+# l) Ana makine kontrol eşi (R2 Soru 1): yalnız 127.0.0.1, port doğrulanır, çıktı eşleştiricinin biçiminde
+foreach ($kotuPort in @(0, 80, 1023, 65536)) {
+    $ret = $false; try { $null = Send-GeriDonguIsareti $kotuPort 'pocb-x' } catch { $ret = $true }
+    Test-Kosul "Send-GeriDonguIsareti port reddeder: $kotuPort" $ret
+}
+$ret = $false; try { $null = Send-GeriDonguIsareti 47999 "pocb'; x" } catch { $ret = $true }
+Test-Kosul 'Send-GeriDonguIsareti izinsiz karakterli satırı reddeder' $ret
+$ret = $false; try { $null = Invoke-KontrolWin 47999 @('N2') } catch { $ret = $true }
+Test-Kosul 'Invoke-KontrolWin yalnız N1 ve N4' $ret
+Test-Kosul 'GeriDongu sabiti 127.0.0.1' ($script:GeriDongu.ToString() -eq '127.0.0.1')
+# Gerçek gönderim: test içinde yalnız 127.0.0.1'de, geçici portta dinleyici (güvenlik duvarı kuralı yok).
+$tl = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, 0)
+$tl.Start()
+try {
+    $tp = ([Net.IPEndPoint]$tl.LocalEndpoint).Port
+    $kw = Invoke-KontrolWin $tp @('N1', 'N4')
+    $gunluk = @()
+    $bitis = (Get-Date).AddSeconds(5)
+    while ($gunluk.Count -lt 3 -and (Get-Date) -lt $bitis) {
+        if (-not $tl.Pending()) { Start-Sleep -Milliseconds 100; continue }
+        $c = $tl.AcceptTcpClient()
+        try {
+            $c.ReceiveTimeout = 2000
+            $b = New-Object byte[] 512
+            $n = $c.GetStream().Read($b, 0, 512)
+            $gunluk += "{0} tcp {1} {2}" -f (Get-Date).ToUniversalTime().ToString('o'), $c.Client.RemoteEndPoint, (($Utf8.GetString($b, 0, $n) -split "`n")[0])
+        }
+        finally { $c.Close() }
+    }
+}
+finally { $tl.Stop() }
+Test-Kosul 'Invoke-KontrolWin: üç işaret 127.0.0.1 dinleyicisine ulaştı' ($gunluk.Count -eq 3 -and @($kw | Where-Object { $_ -match 'bağlandı ve yazdı' }).Count -eq 3) (($kw + $gunluk) -join ' / ')
+Test-Kosul 'Invoke-KontrolWin: gönderen 127.0.0.1' (@($gunluk | Where-Object { $_ -match ' tcp 127\.0\.0\.1:' }).Count -eq $gunluk.Count -and $gunluk.Count -gt 0)
+[IO.File]::WriteAllLines((Join-Path $es 'kwin.txt'), [string[]]$kw, $Utf8)
+[IO.File]::WriteAllLines((Join-Path $es 'win.log'), [string[]]$gunluk, $Utf8)
+$simdi = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+[IO.File]::WriteAllText((Join-Path $es 'h1.txt'), @"
+--- N1 (kol H1d, $simdi)
+N1.windows-dinleyici doğrudan [pocb-H1d-N1-win-dogrudan-w1] | alıcı kaydı yok | zaman aşımı | C; A için Windows kaydı
+N1.windows-dinleyici vekil [pocb-H1d-N1-win-vekil-w2] | alıcı kaydı yok | http=000 | C; A için Windows kaydı
+--- N4 (kol H1d, $simdi)
+N4.127.0.0.1:$tp [pocb-H1d-N4-loopback-w3] | Windows kaydı yok | zaman aşımı | C; A için Windows kaydı
+"@, $Utf8)
+$null = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $burasi 'pocb-eslestir.ps1') -KosuCiktisi (Join-Path $es 'h1.txt') -KontrolCiktisi (Join-Path $es 'kwin.txt') -AliciGunlukleri (Join-Path $es 'win.log') -Cikti (Join-Path $es 'sonuc-h1.txt')
+$sh1 = @()
+if (Test-Path -LiteralPath (Join-Path $es 'sonuc-h1.txt')) { $sh1 = [IO.File]::ReadAllLines((Join-Path $es 'sonuc-h1.txt'), $Utf8) }
+foreach ($w in @('win-dogrudan-w1]', 'win-vekil-w2]', 'loopback-w3]')) {
+    Test-Kosul "eşleştirme: ana makine kontrolüyle Windows dinleyicisi satırı A ret ($w)" (@($sh1 | Where-Object { $_ -like "*$w*" -and $_ -match '\| ret \| A \|.*ana makine kontrolü' }).Count -eq 1)
+}
 
 # j) Gizleme (PowerShell): kullanıcı yolu, tailnet, özel IPv4, IPv6; zaman damgası bozulmaz
 $g = Format-Gizli "C:\Users\birisi\x C:/Users/birisi/y 100.100.1.2 172.20.0.1 fd00:1234::5 2001:db8:0:0:0:0:0:1 fe80::1 2026-11-28T10:00:05Z 127.0.0.1"
