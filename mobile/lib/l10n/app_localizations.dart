@@ -2140,6 +2140,12 @@ abstract class AppLocalizations {
   /// **'{count} dk'**
   String teamDurationMinutes(int count);
 
+  /// "Şu an" kartında bir dakikadan kısa süre.
+  ///
+  /// In tr, this message translates to:
+  /// **'1 dk\'dan az'**
+  String get teamDurationUnderMinute;
+
   /// "Şu an" kartında işin süresi (saat).
   ///
   /// In tr, this message translates to:
@@ -2961,6 +2967,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'sürüyor'**
   String get usageRunning;
+
+  /// D17 işe göre: süren maddenin son işi düştü.
+  ///
+  /// In tr, this message translates to:
+  /// **'takıldı'**
+  String get usageStuck;
 
   /// D17 işe göre: yol haritası öncesi koşular.
   ///

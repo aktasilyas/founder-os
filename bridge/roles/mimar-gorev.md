@@ -13,6 +13,7 @@ Kullanıcı bu iş bitince neyi yapabilecek; en çok üç cümle.
 
 ## Kabul ölçütleri
 Üç ile altı arası denetlenebilir madde. Her biri bir testle ya da yalnız `flutter`/`dart` komutuyla doğrulanabilir olmalı (geliştirici başka komut çalıştıramaz; dosya içeriği denetimi bir testle yapılır).
+Ölçüt dosya silmeyi ya da taşımayı isteyemez; geliştirici dosya silemez. "Örnek kalmaz" yerine "örnek ekranın ve testinin yerini … alır" biçiminde yaz.
 
 ## Dokunulacak yerler
 Geliştiricinin değiştirebileceği ya da ekleyebileceği yerler, satır başına bir tane, ters tırnak içinde: klasör için sonu `/` ile biten yol ("- `lib/notlar/`"), tek dosya için tam yol ("- `pubspec.yaml`"). Testlerin yerini de yaz. Proje iskeletini kuran ilk özellikte tek satır "- `*`" yaz. Buraya yazmadığın yerde değişiklik olursa iş kendiliğinden birleşmez; gerekeni eksik bırakma, gerekmeyeni yazma.

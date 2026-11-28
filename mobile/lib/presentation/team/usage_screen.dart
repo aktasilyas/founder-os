@@ -366,7 +366,7 @@ class _FeatureRow extends StatelessWidget {
       final stages = u.stages.map((s) => _lowerStage(l, s)).join(', ');
       line = stages.isEmpty ? tokens : l.teamDotPair(tokens, stages);
     } else if (u.running) {
-      line = l.teamDotPair(tokens, l.usageRunning);
+      line = l.teamDotPair(tokens, u.stuck ? l.usageStuck : l.usageRunning);
     } else {
       // Süresi sıfır olan işte süre yazılmaz.
       final base = u.duration == Duration.zero
@@ -399,7 +399,11 @@ class _FeatureRow extends StatelessWidget {
         else
           FeatureSeqBadge(
             seq: seq,
-            status: u.running ? FeatureStatus.working : FeatureStatus.merged,
+            status: u.stuck
+                ? FeatureStatus.stuck
+                : u.running
+                ? FeatureStatus.working
+                : FeatureStatus.merged,
           ),
         const SizedBox(width: AppSpacing.inner),
         Expanded(

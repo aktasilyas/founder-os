@@ -741,6 +741,148 @@ void main() {
     });
   });
 
+  group('S6 takılı projede yol haritası', () {
+    TeamProject stuck() => buildingProject(phase: TeamPhase.failed);
+
+    Future<void> openRoadmap(WidgetTester t) async {
+      await tapText(t, l.roadmapAll(5));
+      expect(routerLocation(t), '/proje/not-defteri/yol-haritasi');
+    }
+
+    testWidgets('hata kartının altında yol haritası; "Tümü (5)" D13\'ü açar', (
+      t,
+    ) async {
+      final h = await open(t, stuck());
+      double y(String s) => t.getTopLeft(find.text(s).first).dy;
+      // Başlıktaki etiket ve kartta takılan maddenin satırı.
+      expect(find.text(l.teamPhaseFailed), findsNWidgets(2));
+      expect(find.text(l.retry), findsOneWidget);
+      expect(find.text(l.roadmapTitle), findsOneWidget);
+      expect(find.text(l.roadmapAll(5)), findsOneWidget);
+      expect(
+        y('Geliştirici hiçbir değişiklik yapmadı.'),
+        lessThan(y(l.roadmapTitle)),
+      );
+      // R12: kart çizilirken fikir metni gizli.
+      expect(find.text(stuck().idea), findsNothing);
+      await openRoadmap(t);
+      await h.dispose(t);
+    });
+
+    testWidgets('D13: "İstek ekle" ve bekleyen işte "Çıkar" istek gönderir', (
+      t,
+    ) async {
+      final h = await open(t, stuck());
+      await openRoadmap(t);
+      await t.tap(find.byKey(const ValueKey('roadmap-drop-3')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('confirm-sheet-ok')));
+      await t.pumpAndSettle();
+      expect(h.team.dropCalls, [('not-defteri', 3)]);
+      await t.tap(find.byKey(const ValueKey('roadmap-add-request')));
+      await t.pumpAndSettle();
+      await t.enterText(
+        find.byKey(const ValueKey('note-sheet-field')),
+        'Arama ekle',
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('note-sheet-submit')));
+      await t.pumpAndSettle();
+      expect(h.team.addRequestCalls, [
+        ('not-defteri', 'Arama ekle', null, null),
+      ]);
+      await h.dispose(t);
+    });
+
+    testWidgets('yol haritasız (K4) takılı projede kart yok', (t) async {
+      final h = await open(t, failedProject());
+      expect(find.text(l.roadmapTitle), findsNothing);
+      expect(find.byKey(const ValueKey('roadmap-all')), findsNothing);
+      await h.dispose(t);
+    });
+
+    testWidgets('durdurulmuş projede kart yok', (t) async {
+      final h = await open(t, buildingProject(phase: TeamPhase.stopped));
+      expect(find.text(l.teamPhaseStopped), findsOneWidget);
+      expect(find.text(l.roadmapTitle), findsNothing);
+      await h.dispose(t);
+    });
+
+    testWidgets('birleşmiş projede kart var, D13 açılır', (t) async {
+      final h = await open(
+        t,
+        buildingProject(
+          active: 0,
+          phase: TeamPhase.merged,
+          stage: TeamStage.merge,
+        ),
+      );
+      expect(find.text(l.teamPhaseMerged), findsOneWidget);
+      expect(find.text(l.roadmapTitle), findsOneWidget);
+      await openRoadmap(t);
+      await h.dispose(t);
+    });
+
+    testWidgets('kapıda eskisi gibi: karar kartı var, yol haritası kartı yok', (
+      t,
+    ) async {
+      final b = buildingProject();
+      final g = mergeGateProject();
+      final h = await open(
+        t,
+        project(
+          phase: g.phase,
+          stage: g.stage,
+          gate: g.gate,
+          jobs: g.jobs,
+          features: b.features,
+          roadmap: b.roadmap,
+        ),
+      );
+      expect(find.text(l.mergeQuestion), findsOneWidget);
+      expect(find.text(l.roadmapTitle), findsNothing);
+      await h.dispose(t);
+    });
+
+    testWidgets(
+      "\"Şu an\": 59 saniyede \"1 dk'dan az\", 60 saniyede \"1 dk\"",
+      (t) async {
+        for (final (seconds, text) in [(59, "1 dk'dan az"), (60, '1 dk')]) {
+          final p = workingProject();
+          final h = AppHarness(detailBase.add(Duration(seconds: seconds)));
+          h.team
+            ..projects = [summary(p.id, name: p.name)]
+            ..details[p.id] = p;
+          await h.pump(t);
+          await t.tap(find.text(l.navProjects));
+          await t.pumpAndSettle();
+          await t.tap(find.text(p.name));
+          await t.pumpAndSettle();
+          expect(
+            t
+                .widget<Text>(find.byKey(const ValueKey('now-card-duration')))
+                .data,
+            text,
+          );
+          await h.dispose(t);
+        }
+      },
+    );
+
+    testWidgets('metin ölçeği 2.0 ve 320 dp: takılı proje taşmaz', (t) async {
+      t.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      final h = await open(t, stuck());
+      expect(t.takeException(), isNull);
+      t.view.physicalSize = const Size(640, 1688);
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      await t.scrollUntilVisible(find.text(l.roadmapTitle), 100);
+      expect(t.takeException(), isNull);
+      await h.dispose(t);
+    });
+  });
+
   group('plan kapısı (ara çözüm)', () {
     testWidgets('başlık, mimarın planı, belge bağlantısı D7 "Mimari"', (
       t,

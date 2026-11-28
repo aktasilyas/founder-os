@@ -1750,6 +1750,10 @@
       }
     }
   },
+  "teamDurationUnderMinute": "1 dk'dan az",
+  "@teamDurationUnderMinute": {
+    "description": "\"Şu an\" kartında bir dakikadan kısa süre."
+  },
   "teamDurationHours": "{count} sa",
   "@teamDurationHours": {
     "description": "\"Şu an\" kartında işin süresi (saat).",
@@ -2437,6 +2441,10 @@
   "usageRunning": "sürüyor",
   "@usageRunning": {
     "description": "D17 işe göre: süren madde."
+  },
+  "usageStuck": "takıldı",
+  "@usageStuck": {
+    "description": "D17 işe göre: süren maddenin son işi düştü."
   },
   "usageSetup": "Kuruluş",
   "@usageSetup": {

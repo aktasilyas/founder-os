@@ -305,7 +305,8 @@ public sealed class JobWorker(
                 // Önce yalnız ajanın değişiklikleri; çıktı dosyaları ayrı commit'te.
                 if (!await git.CommitAllAsync(workDir, DevelopCommitMessage(job, feature), None))
                 {
-                    await git.CheckoutAsync(workDir, MainBranch, None);
+                    // Dalda kalınır (bkz. SaveWipAsync): `main`'e dönmek, dalda eklenen .gitignore'un yok saydığı dosyaları
+                    // `main`'de izlenmeyen bırakır ve retry'ı kirli ağaçla engellerdi.
                     await FailAsync(job.Id, sessionId, FailureMessages.NoChanges, usage);
                     return;
                 }

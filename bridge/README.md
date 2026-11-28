@@ -243,9 +243,9 @@ Bu katmanlar kazara sızıntıyı ve en kısa kötüye kullanım yollarını kap
 - Köprünün bütün commit'leri (birleştirme dahil) makinenin git ayarından bağımsız olarak `Founder OS <kopru@founder-os.local>` kimliğiyle atılır.
 - Ajanın izni olmayan bir araç çağrısı akışta kısa bir `tool` olayı olarak görünür: `Reddedildi: <araç>` (alt ajandaysa alt ajanın adıyla).
 - `retry` yalnız projenin **son** işi `failed` ya da `cancelled` ise çalışır. `develop` yeniden denenirse yeni işin kimliğinden yeni bir dal açılır; eski dal (yarım kalan iş `wip: yarım kalan geliştirme` commit'iyle) olduğu gibi durur. Düşen ya da iptal edilen `develop` koşusunda köprü `main`'e dönmez, dalda kalır (dalda eklenen `.gitignore` yüzünden yok sayılan dosyalar `main`'de izlenmeyen dosya olarak kalıp `retry`'ı kirli ağaçla engellemesin diye); yeni dal yine `main`'den açılır.
-- Proje klasöründe commit edilmemiş değişiklik varsa `retry` yine `201` döner ama yeni iş hemen düşer; önce klasörü elle temizle ya da commit et (`git status`), sonra yeniden dene.
-- Köprü koşu sırasında kapanırsa yeniden açılışta o iş "Köprü yeniden başladı, koşu yarıda kaldı." ile `failed` olur (yarım geliştirme dalda saklanır, klasör `main`'e döner); sıradaki işler kuyruğa geri girer, işi bitmiş ya da onaylanmış projeler kaldıkları yerden ilerler. Yarıda kalan işi `retry` ile yeniden başlat.
-- Geliştirici hiçbir dosya değiştirmezse iş "Geliştirici hiçbir değişiklik yapmadı." ile düşer ve inceleme açılmaz.
+- Proje klasöründe commit edilmemiş değişiklik varsa `retry` iş açmaz, `409` döner; önce klasörü elle temizle ya da commit et (`git status`), sonra yeniden dene.
+- Köprü koşu sırasında kapanırsa yeniden açılışta o iş "Köprü yeniden başladı, koşu yarıda kaldı." ile `failed` olur (yarım geliştirme dalda saklanır, klasör dalda kalır); sıradaki işler kuyruğa geri girer, işi bitmiş ya da onaylanmış projeler kaldıkları yerden ilerler. Yarıda kalan işi `retry` ile yeniden başlat.
+- Geliştirici hiçbir dosya değiştirmezse iş "Geliştirici hiçbir değişiklik yapmadı." ile düşer ve inceleme açılmaz. Klasör geliştirme dalında kalır (`main`'e dönülmez); ağaç temiz olduğundan `retry` yeni işi açar.
 
 ## Telefondan erişim (Tailscale)
 

@@ -1240,6 +1240,9 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get teamDurationUnderMinute => '1 dk\'dan az';
+
+  @override
   String teamDurationHours(int count) {
     return '$count sa';
   }
@@ -1711,6 +1714,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get usageRunning => 'sürüyor';
+
+  @override
+  String get usageStuck => 'takıldı';
 
   @override
   String get usageSetup => 'Kuruluş';

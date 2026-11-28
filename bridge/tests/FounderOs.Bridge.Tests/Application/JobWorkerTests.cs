@@ -311,7 +311,7 @@ public sealed partial class JobWorkerTests : IDisposable
 
             Assert.Equal(JobStatus.Failed, develop.Status);
             Assert.Equal("Geliştirici hiçbir değişiklik yapmadı.", develop.Error);
-            Assert.Equal("main", _git.Branch);
+            Assert.Equal(BranchOf(develop), _git.Branch);
             Assert.Null(await _pipeline.AdvanceAsync("deneme", Ct));
             Assert.Equal(develop.Id, (await _store.ListAsync("deneme", Ct))[0].Id);
             Assert.True(await _git.IsCleanAsync(Dir("deneme"), Ct));
