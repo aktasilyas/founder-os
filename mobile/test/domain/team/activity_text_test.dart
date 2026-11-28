@@ -277,14 +277,36 @@ void main() {
       expect(no.arg, 'plan');
     });
 
-    test('"Düzeltme istendi" henüz tanınmaz (S2): ham', () {
+    test('"Düzeltme istendi": notun ilk satırıyla userRevised (S2)', () {
       final a = activityText(
         k5(
           'status',
-          'Düzeltme istendi: daha az iş',
+          'Düzeltme istendi: daha az iş\nikinci satır',
           agent: 'kullanici',
           stage: 'plan',
         ),
+      );
+      expect(a.kind, ActivityKind.userRevised);
+      expect(a.arg, 'daha az iş');
+      final bare = activityText(
+        k5('status', 'Düzeltme istendi.', agent: 'kullanici', stage: 'review'),
+      );
+      expect(bare.kind, ActivityKind.userRevised);
+      expect(bare.arg, isNull);
+      final long = activityText(
+        k5(
+          'status',
+          'Düzeltme istendi: ${'uzun ' * 30}',
+          agent: 'kullanici',
+          stage: 'scope',
+        ),
+      );
+      expect(long.arg!.runes.length, lessThanOrEqualTo(80));
+    });
+
+    test('"Düzeltme istendi" kullanıcıdan değilse tanınmaz', () {
+      final a = activityText(
+        k5('status', 'Düzeltme istendi: x', agent: 'kopru', stage: 'plan'),
       );
       expect(a.kind, ActivityKind.raw);
     });

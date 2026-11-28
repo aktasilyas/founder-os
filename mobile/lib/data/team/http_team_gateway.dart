@@ -97,13 +97,13 @@ class HttpTeamGateway implements TeamGateway {
   );
 
   @override
-  Future<TeamFeature> addRequest(
+  Future<TeamFeature?> addRequest(
     String projectId,
     String text, {
     int? refSeq,
     String? overrideReason,
   }) async {
-    final body = await _call(
+    final bytes = await _callBytes(
       'POST',
       '/api/projects/${Uri.encodeComponent(projectId)}/requests',
       body: {
@@ -112,7 +112,13 @@ class HttpTeamGateway implements TeamGateway {
         'overrideReason': ?overrideReason,
       },
     );
-    return _decode(() => decodeFeature(_object(body)));
+    // `201` geldi: istek köprüde. Gövde çözülemezse (geçersiz UTF-8 dahil)
+    // başarı bozulmaz.
+    try {
+      return decodeFeature(_object(utf8.decode(bytes)));
+    } on FormatException {
+      return null;
+    }
   }
 
   @override
@@ -179,6 +185,13 @@ class HttpTeamGateway implements TeamGateway {
     String method,
     String path, {
     Map<String, Object?>? body,
+  }) async => _text(await _callBytes(method, path, body: body));
+
+  /// [_call]'ın ham gövdesi: `2xx` gövdesinin çözülmesi çağırana kalır.
+  Future<List<int>> _callBytes(
+    String method,
+    String path, {
+    Map<String, Object?>? body,
   }) async {
     final settings = await _store.read();
     if (settings == null) throw const TeamException(NotConfigured());
@@ -188,10 +201,16 @@ class HttpTeamGateway implements TeamGateway {
       request.headers.addAll(_json);
       request.body = jsonEncode(body);
     }
-    return _send(request);
+    return _sendBytes(request);
   }
 
-  Future<String> _send(http.Request request) async {
+  /// `2xx` gövdesi metin olarak; geçersiz UTF-8 `Unexpected('format')`.
+  String _text(List<int> bytes) => _decode(() => utf8.decode(bytes));
+
+  Future<String> _send(http.Request request) async =>
+      _text(await _sendBytes(request));
+
+  Future<List<int>> _sendBytes(http.Request request) async {
     final http.Response response;
     try {
       response = await http.Response.fromStream(
@@ -203,18 +222,24 @@ class HttpTeamGateway implements TeamGateway {
       throw const TeamException(Unreachable());
     }
     final code = response.statusCode;
-    if (code >= 200 && code < 300) return utf8.decode(response.bodyBytes);
+    if (code >= 200 && code < 300) return response.bodyBytes;
     throw TeamException(_failure(code, response.bodyBytes));
   }
 
+  /// `400`/`403`/`404`/`409`: gövdede `error` metni ya da `rule` varsa
+  /// `Rejected` (metin aynen); yoksa `Unexpected('<kod>')`, ekran çıplak kod
+  /// yerine genel hata metnini gösterir.
   TeamFailure _failure(int code, List<int> bodyBytes) {
     if (code == 401) return const Unauthorized();
     if (code == 400 || code == 404 || code == 409 || code == 403) {
       final parsed = _tryParse(bodyBytes);
-      if (code == 403 && parsed == null) return Unexpected('$code');
+      final error = parsed?['error'];
+      final rule = parsed?['rule'];
+      final message = error is String && error.trim().isNotEmpty ? error : null;
+      if (message == null && rule is! String) return Unexpected('$code');
       return Rejected(
-        parsed?['error'] is String ? parsed!['error'] as String : '$code',
-        rule: parsed?['rule'] is String ? parsed!['rule'] as String : null,
+        message ?? '$code',
+        rule: rule is String ? rule : null,
         activeNames: [
           if (parsed?['active'] case final List<Object?> active)
             for (final item in active)
@@ -225,6 +250,14 @@ class HttpTeamGateway implements TeamGateway {
     }
     return Unexpected('$code');
   }
+
+  /// Akışta `404`: proje yok, akış biter. Bildirimci bunu `Rejected` ile
+  /// tanır; gövdede metin yoksa da `Rejected` kalır.
+  TeamFailure _streamGone(List<int> bodyBytes) =>
+      switch (_failure(404, bodyBytes)) {
+        final Rejected r => r,
+        _ => const Rejected('404'),
+      };
 
   Map<String, Object?>? _tryParse(List<int> bytes) {
     try {
@@ -311,7 +344,7 @@ class HttpTeamGateway implements TeamGateway {
               bytes = const [];
             }
             if (cancelled) return;
-            fail(_failure(404, bytes));
+            fail(_streamGone(bytes));
             break;
           }
           if (response.statusCode != 200) {

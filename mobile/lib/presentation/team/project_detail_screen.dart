@@ -24,6 +24,7 @@ import 'package:founder_os/presentation/team/widgets/decision_card.dart';
 import 'package:founder_os/presentation/team/widgets/documents_card.dart';
 import 'package:founder_os/presentation/team/widgets/failure_card.dart';
 import 'package:founder_os/presentation/team/widgets/highlight_feed.dart';
+import 'package:founder_os/presentation/team/widgets/note_sheet.dart';
 import 'package:founder_os/presentation/team/widgets/now_card.dart';
 import 'package:founder_os/presentation/team/widgets/phase_tag.dart';
 import 'package:founder_os/presentation/team/widgets/roadmap_card.dart';
@@ -34,7 +35,7 @@ import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 import 'package:go_router/go_router.dart';
 
-enum _MenuItem { cancelJob, archive }
+enum _MenuItem { usage, cancelJob, archive }
 
 /// D3-D6, D12 · Proje detayı: etiket, ad, fikir, ilerleme çubuğu; evreye göre
 /// "Şu an", yapımda yol haritası (D12) ve takım (D3), karar kartı ve
@@ -123,6 +124,54 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     _handle(await _notifier.reject(note));
   }
 
+  /// "Düzelt": not sayfası kapıya göre; gönderimi sayfa yürütür, hata
+  /// sayfada kalır. Başarıda proje yeniden okunur, kapı kartı kalkar.
+  Future<void> _revise(DecisionKind kind) async {
+    final l = AppLocalizations.of(context);
+    final (title, body, hint, agent) = switch (kind) {
+      DecisionKind.scope => (
+        l.reviseTitleScope,
+        l.reviseBodyScope,
+        l.reviseHintScope,
+        'sef',
+      ),
+      DecisionKind.plan => (
+        l.reviseTitlePlan,
+        l.reviseBodyPlan,
+        l.reviseHintPlan,
+        'mimar',
+      ),
+      DecisionKind.merge => (
+        l.reviseTitleMerge,
+        l.reviseBodyMerge,
+        l.reviseHintMerge,
+        'gelistirici',
+      ),
+    };
+    await _guardSheet(
+      () => showNoteSheet(
+        context,
+        title: title,
+        body: body,
+        fieldLabel: l.noteLabel,
+        hint: hint,
+        hintAgent: agent,
+        submitLabel: l.reviseSubmit,
+        onSubmit: (note) async => switch (await _notifier.revise(note)) {
+          ActionFailed(:final failure) => actionFailureText(
+            l,
+            failure,
+            'revise',
+          ),
+          ActionDone() => null,
+          // İstek gitmedi (kapı kalktı ya da başka eylem sürüyor): not
+          // korunur, sayfa açık kalır.
+          ActionIgnored() => l.actionNotSent,
+        },
+      ),
+    );
+  }
+
   Future<void> _retry() async => _handle(await _notifier.retry());
 
   /// "Projeyi kaldır" (menü) ve "Projeyi durdur" (D6) aynı eylemdir: onaydan
@@ -151,6 +200,8 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
   Future<void> _onMenu(_MenuItem item) async {
     final l = AppLocalizations.of(context);
     switch (item) {
+      case _MenuItem.usage:
+        await context.push('/proje/${widget.projectId}/harcama');
       case _MenuItem.cancelJob:
         final ok = await _guardSheet(
           () => showConfirmSheet(
@@ -235,6 +286,15 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
       color: c.bgCard,
       onSelected: _onMenu,
       itemBuilder: (_) => [
+        // D17: K4 köprüsü `usage` göndermez; o zaman satır yok.
+        if (project.usage != null)
+          PopupMenuItem(
+            value: _MenuItem.usage,
+            child: Text(
+              l.projectUsage,
+              style: AppTextStyles.body.copyWith(color: c.textPrimary),
+            ),
+          ),
         if (running)
           PopupMenuItem(
             value: _MenuItem.cancelJob,
@@ -255,26 +315,45 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     );
   }
 
-  /// Kararda "Reddet" / "Onayla" ya da "Birleştir", takıldıda "Projeyi
-  /// durdur" / "Yeniden dene"; diğer evrelerde çubuk yok.
+  /// Kapıda "Düzelt" / "Onayla" ya da "Birleştir" ve altında ret metin
+  /// düğmesi ("Reddet ve durdur", "Projeyi durdur"); maddesiz eski (K4)
+  /// birleştirme kapısında "Düzelt" yoktur, eski "Reddet" / "Birleştir"
+  /// çubuğu kalır. Takıldıda "Projeyi durdur" / "Yeniden dene"; diğer
+  /// evrelerde çubuk yok.
   Widget? _actionBar(ProjectDetailState s, TeamProject project) {
     final l = AppLocalizations.of(context);
     final busy = s.busyAction != null;
     final Widget secondary;
     final Widget primary;
+    Widget? link;
     if (project.phase == TeamPhase.awaitingDecision) {
       final gate = gateJob(project);
       if (gate == null) return null;
-      final merge = decisionKind(project, gate) == DecisionKind.merge;
-      secondary = SecondaryButton(
-        label: l.gateReject,
-        onPressed: busy ? null : _reject,
-      );
+      final kind = decisionKind(project, gate);
+      final merge = kind == DecisionKind.merge;
+      // Köprü maddesiz birleştirme kapısında düzeltmeyi reddeder (`409`).
+      final revisable = !merge || gate.featureSeq != null;
       primary = PrimaryButton(
         key: const ValueKey('gate-approve'),
         label: merge ? l.mergeApprove : l.gateApprove,
         onPressed: busy ? null : _approve,
       );
+      if (revisable) {
+        secondary = SecondaryButton(
+          key: const ValueKey('gate-revise'),
+          label: l.gateRevise,
+          onPressed: busy ? null : () => _revise(kind),
+        );
+        link = _StopLink(
+          label: kind == DecisionKind.scope ? l.gateRejectStop : l.projectStop,
+          onPressed: busy ? null : _reject,
+        );
+      } else {
+        secondary = SecondaryButton(
+          label: l.gateReject,
+          onPressed: busy ? null : _reject,
+        );
+      }
     } else if (project.phase == TeamPhase.failed) {
       secondary = SecondaryButton(
         label: l.projectStop,
@@ -284,16 +363,23 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     } else {
       return null;
     }
+    final buttons = Row(
+      children: [
+        Expanded(child: secondary),
+        const SizedBox(width: AppSpacing.tileGap),
+        Expanded(child: primary),
+      ],
+    );
     return IssueActionBar(
       issue: null,
       onRefresh: _notifier.reload,
-      child: Row(
-        children: [
-          Expanded(child: secondary),
-          const SizedBox(width: AppSpacing.tileGap),
-          Expanded(child: primary),
-        ],
-      ),
+      child: link == null
+          ? buttons
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [buttons, link],
+            ),
     );
   }
 
@@ -366,7 +452,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
             NowCard(
               job: running,
               activity: currentActivity(project, s.events),
-              now: ref.read(clockProvider).now(),
+              clock: ref.read(clockProvider),
               featureTitles: featureTitles(project),
             ),
           );
@@ -387,6 +473,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
               project: project,
               events: s.events,
               onOpen: _openDocument,
+              connecting: !s.feedReady && runningJob(project) != null,
             ),
           ],
         ),
@@ -478,6 +565,32 @@ class ProjectStatusView extends StatelessWidget {
           ),
         );
     }
+  }
+}
+
+/// Kapı çubuğunun altındaki ret metin düğmesi (13/18 SemiBold,
+/// `statusNoGoFg`); gerekçe sayfasını açar.
+class _StopLink extends StatelessWidget {
+  const _StopLink({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return TextButton(
+      key: const ValueKey('gate-stop'),
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: c.statusNoGoFg,
+        minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch),
+        textStyle: AppTextStyles.bodySmall.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      child: Text(label, textAlign: TextAlign.center),
+    );
   }
 }
 

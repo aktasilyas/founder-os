@@ -12,6 +12,7 @@ import 'package:founder_os/presentation/team/document_screen.dart';
 import 'package:founder_os/presentation/team/project_detail_screen.dart';
 import 'package:founder_os/presentation/team/projects_screen.dart';
 import 'package:founder_os/presentation/team/roadmap_screen.dart';
+import 'package:founder_os/presentation/team/usage_screen.dart';
 import 'package:founder_os/presentation/today/today_screen.dart';
 import 'package:go_router/go_router.dart';
 
@@ -72,6 +73,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             parentNavigatorKey: rootKey,
             builder: (context, state) =>
                 RoadmapScreen(projectId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: 'harcama',
+            parentNavigatorKey: rootKey,
+            builder: (context, state) =>
+                UsageScreen(projectId: state.pathParameters['id']!),
           ),
         ],
       ),

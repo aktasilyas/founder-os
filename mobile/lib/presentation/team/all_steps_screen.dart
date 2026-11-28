@@ -46,7 +46,8 @@ StatusTone _stageTone(TeamProject project, TeamStage stage) =>
     switch (lastJobOfStage(project, stage)?.status) {
       TeamJobStatus.done ||
       TeamJobStatus.approved ||
-      TeamJobStatus.rejected => StatusTone.go,
+      TeamJobStatus.rejected ||
+      TeamJobStatus.revised => StatusTone.go,
       TeamJobStatus.failed || TeamJobStatus.cancelled => StatusTone.noGo,
       null => StatusTone.neutral,
       _ => StatusTone.research,

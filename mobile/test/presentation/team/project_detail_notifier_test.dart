@@ -130,6 +130,27 @@ void main() {
     expect(read().events.single.globalId, 5);
   });
 
+  test('feedReady: bağlantı ya da olay gelene dek false (A38)', () async {
+    await open();
+    expect(read().feedReady, isFalse);
+    team.connect();
+    await settle();
+    expect(read().feedReady, isTrue);
+  });
+
+  test('feedReady: geçmiş olay gelince true', () async {
+    team.history.add(event(1));
+    await open();
+    expect(read().feedReady, isTrue);
+  });
+
+  test('feedReady: akış hatasında true (şerit konuşur)', () async {
+    await open();
+    team.emitError(const Unreachable());
+    await settle();
+    expect(read().feedReady, isTrue);
+  });
+
   test('yeniden bağlanınca olay gelmese de şerit kalkar', () async {
     await open();
     team.emitError(const Unreachable());
@@ -191,6 +212,8 @@ void main() {
       expect(await first, isA<ActionDone>());
       expect(await second, isA<ActionIgnored>());
       expect(team.decideCalls, [('j-scope', true, null)]);
+      // Meşguliyet yeniden okuma bitince kalkar (S2).
+      await settle();
       expect(read().busyAction, isNull);
     },
   );
@@ -237,6 +260,121 @@ void main() {
     await open();
     expect(await notifier().archive(), isA<ActionDone>());
     expect(team.archiveCalls, ['not-defteri']);
+  });
+
+  group('S2 eylemleri', () {
+    test('revise kapıdaki işe notla gider', () async {
+      team.details['not-defteri'] = planGateProject();
+      await open();
+      expect(await notifier().revise('CSV çıkar'), isA<ActionDone>());
+      expect(team.reviseCalls, [('j-plan', 'CSV çıkar')]);
+    });
+
+    test('revise: kapı yokken istek gitmez', () async {
+      team.details['not-defteri'] = workingProject();
+      await open();
+      expect(await notifier().revise('x'), isA<ActionIgnored>());
+      expect(team.reviseCalls, isEmpty);
+    });
+
+    test('revise 409: metin ekrana döner (bayat sayılmaz)', () async {
+      team.details['not-defteri'] = mergeGateProject();
+      await open();
+      team.actionFailures.add(const Rejected('Bu kapıda düzeltme istenemez.'));
+      final outcome = await notifier().revise('x');
+      expect(outcome, isA<ActionFailed>());
+      expect(
+        ((outcome as ActionFailed).failure as Rejected).message,
+        'Bu kapıda düzeltme istenemez.',
+      );
+    });
+
+    test('addRequest üç biçim: refSeq, refSeqsiz, gerekçeli', () async {
+      team.details['not-defteri'] = buildingProject();
+      await open();
+      await notifier().addRequest('Tutar virgüllü olsun', refSeq: 1);
+      await settle();
+      await notifier().addRequest('Karanlık tema');
+      await settle();
+      await notifier().addRequest('Acil', overrideReason: 'müşteri bekliyor');
+      expect(team.addRequestCalls, [
+        ('not-defteri', 'Tutar virgüllü olsun', 1, null),
+        ('not-defteri', 'Karanlık tema', null, null),
+        ('not-defteri', 'Acil', null, 'müşteri bekliyor'),
+      ]);
+    });
+
+    test('başarıdan sonra yeniden okuma bitmeden ikinci eylem yok', () async {
+      team.details['not-defteri'] = buildingProject();
+      await open();
+      final reading = team.getGate = Completer<void>();
+      expect(await notifier().addRequest('Bir'), isA<ActionDone>());
+      expect(read().busyAction, DetailAction.request);
+      expect(await notifier().addRequest('İki'), isA<ActionIgnored>());
+      expect(await notifier().dropFeature(3), isA<ActionIgnored>());
+      expect(team.addRequestCalls, hasLength(1));
+      expect(team.dropCalls, isEmpty);
+      team.getGate = null;
+      reading.complete();
+      await settle();
+      expect(read().busyAction, isNull);
+    });
+
+    test('revise da yeniden okuma bitene dek meşgul kalır (R1)', () async {
+      team.details['not-defteri'] = planGateProject();
+      await open();
+      final reading = team.getGate = Completer<void>();
+      expect(await notifier().revise('a'), isA<ActionDone>());
+      expect(read().busyAction, DetailAction.revise);
+      expect(await notifier().revise('b'), isA<ActionIgnored>());
+      expect(await notifier().approve(), isA<ActionIgnored>());
+      expect(team.reviseCalls, [('j-plan', 'a')]);
+      expect(team.decideCalls, isEmpty);
+      team.getGate = null;
+      reading.complete();
+      await settle();
+      expect(read().busyAction, isNull);
+    });
+
+    test('dropFeature da yeniden okuma bitene dek meşgul kalır', () async {
+      team.details['not-defteri'] = buildingProject();
+      await open();
+      final reading = team.getGate = Completer<void>();
+      expect(await notifier().dropFeature(4), isA<ActionDone>());
+      expect(read().busyAction, DetailAction.drop);
+      team.getGate = null;
+      reading.complete();
+      await settle();
+      expect(read().busyAction, isNull);
+    });
+
+    test('addRequest: 201 sonrası gövde çözülemese de başarı', () async {
+      team.details['not-defteri'] = buildingProject();
+      await open();
+      team.addRequestUndecodable = true;
+      final before = team.getCalls.length;
+      expect(await notifier().addRequest('x'), isA<ActionDone>());
+      await settle();
+      expect(team.addRequestCalls, hasLength(1));
+      expect(team.getCalls.length, greaterThan(before));
+    });
+
+    test('409 activeProjects kural ve adlarla taşınır', () async {
+      team.details['not-defteri'] = buildingProject();
+      await open();
+      team.actionFailures.add(
+        const Rejected(
+          'En çok 2 aktif proje olabilir.',
+          rule: 'activeProjects',
+          activeNames: ['A', 'B'],
+        ),
+      );
+      final outcome = await notifier().addRequest('x', refSeq: 1);
+      final f = (outcome as ActionFailed).failure as Rejected;
+      expect(f.rule, 'activeProjects');
+      expect(f.activeNames, ['A', 'B']);
+      expect(team.addRequestCalls, hasLength(1));
+    });
   });
 
   test('ekran kapanınca akış kapanır', () async {
