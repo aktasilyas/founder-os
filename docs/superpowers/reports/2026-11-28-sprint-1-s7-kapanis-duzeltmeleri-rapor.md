@@ -4,14 +4,15 @@ Plan: `docs/superpowers/plans/2026-11-28-sprint-1-s7-kapanis-duzeltmeleri.md` ·
 
 ## Durum
 
-Sürüyor.
+Bitti — İlyas'ın kabulünü bekliyor. PR #52 taslak.
 
 ## Kaldığı yer
 
 - Başlangıç: `a8a2166` (`origin/main`). Kapılar tuttu: plan blob `17d9053`, onaylanan commit `82c572e` `main`'in atası, `bridge/` ve `mobile/` tabanı değişmemiş, ağaç temiz; Y-010 ve Y-014 `main`'de.
 - Görev 1 (K4): `1433afd`.
 - Görev 2 (K5): `33e4206`.
-- Son biten görev: Görev 3 (rol metni). Sıradaki: Görev 4 (teslim).
+- Görev 3 (rol metni): `585b18a`.
+- Son biten görev: Görev 4 (teslim). Sıradaki: mimar incelemesi; Y-014 gereği denetçiye PR'da inceleme talebi; birleştirme kurucunun.
 
 ## Görevler
 
@@ -40,6 +41,12 @@ Sürüyor.
 - "Sınırlar": "Gereksiz kalan bir dosyanın içeriğini … değiştir" cümlesi yerine: üzerine yazma yalnız şablonun örnek dosyaları ve görev tanımının adını verdiği dosyalar içindir (silme ya da taşıma isteği aynı biçimde, "Açık kalan"a yazılarak); yeni satır: mevcut bir testi boşaltamaz, doğrulamalarını kaldıramaz ya da işlevsiz bırakamazsın. Bir satır değişti, bir satır eklendi.
 - Öteki roller, araç izinleri, `StageProfile`, `QualityGate`, `Verifier` değişmedi.
 - Denetimler: format 0, build 0 uyarı 0 hata, `dotnet test` 847/847.
+
+### Görev 4: Teslim
+
+- `git fetch origin`: `origin/main` hâlâ `a8a2166` (dalın tabanı); merge gerekmedi.
+- Köprü (son commit üzerinde, Görev 3 sonunda): format 0, build 0 uyarı 0 hata, `dotnet test` 847/847. Mobil (Görev 2 sonunda; sonrasında `mobile/` değişmedi): format 0 değişiklik, analyze temiz, `flutter test` 1160/1160. `flutter build apk --debug` başarılı.
+- `git diff --stat origin/main...HEAD`: 16 dosya, +588 −19. Hepsi izinli listede: `bridge/roles/gelistirici.md`; `bridge/src/FounderOs.Bridge/Application/JobWorker.cs`, `TaskDocument.cs` (yeni, aynı klasörde saf yardımcı); `bridge/tests/…` (`JobWorkerTests.cs`, `TaskDocumentTests.cs`, `Domain/Docs/PlanDocumentTests.cs`); `mobile/lib/domain/team/feature_progress.dart`; `mobile/lib/presentation/team/roadmap_screen.dart`, `widgets/roadmap_card.dart`; `mobile/lib/l10n/app_tr.arb` ve üretilen `app_localizations*.dart`; `mobile/test/…` (üç dosya); bu rapor. API, şema, izinler, `QualityGate`, `Verifier` değişmedi.
 
 ## Plandan sapmalar
 
