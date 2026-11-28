@@ -1139,6 +1139,17 @@ void main() {
     await h.dispose(tester);
   });
 
+  // S6: takılı ve yol haritalı proje; hata kartının altında yol haritası.
+  _golden('D6 · Takıldı, yol haritası', (tester) async {
+    final h = await detailOpen(
+      tester,
+      buildingProject(phase: TeamPhase.failed),
+      const [],
+    );
+    await shoot(tester, 'D6-yol-haritasi.png');
+    await h.dispose(tester);
+  });
+
   _golden('D7 · Belge', (tester) async {
     final h = await detailOpen(tester, faturaScope(), [
       ...researchSteps,

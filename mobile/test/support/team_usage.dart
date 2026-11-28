@@ -89,7 +89,10 @@ TeamProject faturaUsageProject({
       tokens: 280000,
       minutes: 9,
       seq: 2,
-      status: TeamJobStatus.running,
+      // Takılı projede süren maddenin işi düşmüştür.
+      status: phase == TeamPhase.failed
+          ? TeamJobStatus.failed
+          : TeamJobStatus.running,
     ),
   ],
   usage: TeamUsageReport(

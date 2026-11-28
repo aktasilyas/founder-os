@@ -80,15 +80,18 @@ TeamProject buildingProject({
   int count = 5,
   DateTime? at,
   TeamStage stage = TeamStage.develop,
+  TeamPhase phase = TeamPhase.working,
 }) {
   final merged = active == 0 ? count : active - 1;
+  // Takılı projede süren maddenin geliştirmesi düşmüştür.
+  final stuck = phase == TeamPhase.failed;
   TeamFeatureState state(int seq) => seq <= merged
       ? TeamFeatureState.merged
       : seq == active
       ? TeamFeatureState.active
       : TeamFeatureState.pending;
   return project(
-    phase: TeamPhase.working,
+    phase: phase,
     stage: stage,
     roadmap: TeamRoadmap(
       total: count,
@@ -153,8 +156,9 @@ TeamProject buildingProject({
         job(
           'j-develop-$active',
           TeamStage.develop,
-          TeamJobStatus.running,
+          stuck ? TeamJobStatus.failed : TeamJobStatus.running,
           featureSeq: active,
+          error: stuck ? 'Geliştirici hiçbir değişiklik yapmadı.' : null,
         ),
       ],
     ],

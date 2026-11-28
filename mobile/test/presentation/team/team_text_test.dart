@@ -26,6 +26,14 @@ void main() {
     expect(agoText(l, now, now), l.teamAgoNow);
   });
 
+  test("süre: bir dakikadan kısa \"1 dk'dan az\", 60 saniye \"1 dk\"", () {
+    expect(durationText(l, const Duration(seconds: 59)), "1 dk'dan az");
+    expect(durationText(l, Duration.zero), "1 dk'dan az");
+    expect(durationText(l, const Duration(seconds: 60)), '1 dk');
+    expect(durationText(l, const Duration(minutes: 59)), '59 dk');
+    expect(durationText(l, const Duration(minutes: 61)), '1 sa');
+  });
+
   test('listede kapı etiketi: kapsam, plan, birleştirme', () {
     TeamProjectSummary at(String gate, TeamStage stage) => TeamProjectSummary(
       id: 'p',

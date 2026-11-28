@@ -162,8 +162,9 @@ TeamEvent? currentActivity(TeamProject project, List<TeamEvent> events) {
   return job == null ? null : latestToolEvent(job.id, events);
 }
 
-/// "Şu an" kartındaki süre: "4 dk", "2 sa"; bir dakikadan azı "1 dk".
+/// "Şu an" kartındaki süre: "4 dk", "2 sa"; bir dakikadan azı "1 dk'dan az".
 String durationText(AppLocalizations l, Duration d) {
   if (d.inHours >= 1) return l.teamDurationHours(d.inHours);
-  return l.teamDurationMinutes(d.inMinutes < 1 ? 1 : d.inMinutes);
+  if (d.inMinutes < 1) return l.teamDurationUnderMinute;
+  return l.teamDurationMinutes(d.inMinutes);
 }

@@ -395,9 +395,14 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     final failed = project.phase == TeamPhase.failed;
     final finished =
         project.phase == TeamPhase.stopped || project.phase == TeamPhase.merged;
-    // D12: "çalışıyor" dalında, plan onaylıysa yol haritası kartı.
+    // D12: plan onaylıysa yol haritası kartı; "çalışıyor" dalında "Şu an"
+    // kartının altında, takılı projede hata kartının altında, birleşmiş
+    // projede belgelerin üstünde (yeni istek zinciri yeniden başlatır).
+    // Kapıda ve durdurulmuş projede çizilmez.
     final roadmap =
-        gate == null && !failed && !finished && showsRoadmapCard(project);
+        gate == null &&
+        project.phase != TeamPhase.stopped &&
+        showsRoadmapCard(project);
     // Fikir metni D5, D6 ve D12'de gösterilmez.
     final showIdea =
         !failed &&
@@ -441,7 +446,13 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
             ),
           ),
         );
+        if (roadmap) {
+          sections.add(RoadmapCard(project: project, onOpen: _openRoadmap));
+        }
       } else if (finished) {
+        if (roadmap) {
+          sections.add(RoadmapCard(project: project, onOpen: _openRoadmap));
+        }
         if (documentJobs(project).isNotEmpty) {
           sections.add(DocumentsCard(project: project, onOpen: _openDocument));
         }

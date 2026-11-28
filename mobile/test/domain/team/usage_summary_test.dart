@@ -216,4 +216,28 @@ void main() {
     expect(setup.tokens, 175);
     expect(setup.stages, [TeamStage.research, TeamStage.scope, TeamStage.plan]);
   });
+
+  test('işe göre: süren maddenin son işi düştüyse takıldı', () {
+    UsageSummary of(TeamJobStatus last) => usageSummary(
+      _p(
+        features: [_f(1, 'Fatura ekleme', TeamFeatureState.active)],
+        jobs: [
+          _job('d1', TeamStage.develop, tokens: 10, seq: 1),
+          _job('v1', TeamStage.verify, seq: 1, status: last, usage: false),
+        ],
+      ),
+    )!;
+    for (final status in [
+      TeamJobStatus.failed,
+      TeamJobStatus.cancelled,
+      TeamJobStatus.rejected,
+    ]) {
+      final row = of(status).features.single;
+      expect(row.running, isTrue, reason: status.name);
+      expect(row.stuck, isTrue, reason: status.name);
+    }
+    for (final status in [TeamJobStatus.running, TeamJobStatus.waitingGate]) {
+      expect(of(status).features.single.stuck, isFalse, reason: status.name);
+    }
+  });
 }

@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
@@ -75,6 +76,7 @@ class FeatureUsage {
     this.title,
     this.fixRounds = 0,
     this.running = false,
+    this.stuck = false,
     this.stages = const [],
   });
 
@@ -88,6 +90,10 @@ class FeatureUsage {
 
   /// Madde sürüyor (`active`).
   final bool running;
+
+  /// Süren maddenin son işi düşmüş, iptal edilmiş ya da reddedilmiş
+  /// (`FeatureStatus.stuck` ile aynı kural).
+  final bool stuck;
 
   /// Yalnız kuruluş satırında: geçen aşamalar, ilk görülme sırasıyla.
   final List<TeamStage> stages;
@@ -123,6 +129,12 @@ const _fixReasons = {
   TeamJobReason.verifyFix,
   TeamJobReason.reviewFix,
   TeamJobReason.userFix,
+};
+
+const _stuckStatuses = {
+  TeamJobStatus.failed,
+  TeamJobStatus.cancelled,
+  TeamJobStatus.rejected,
 };
 
 /// Aşamanın işini yapan ajan (köprü işleri `kopru`).
@@ -169,6 +181,11 @@ UsageSummary? usageSummary(TeamProject p) {
     for (final f in p.features) {
       if (f.seq == seq) feature = f;
     }
+    final running = feature?.state == TeamFeatureState.active;
+    // Durumu, usage taşımayan işler dahil maddenin son işi belirler.
+    final last = seq == null
+        ? null
+        : p.jobs.where((j) => j.featureSeq == seq).lastOrNull;
     return FeatureUsage(
       seq: seq,
       title: feature?.title,
@@ -177,7 +194,8 @@ UsageSummary? usageSummary(TeamProject p) {
         milliseconds: jobs.fold(0, (s, j) => s + j.usage!.durationMs),
       ),
       fixRounds: jobs.where((j) => _fixReasons.contains(j.reason)).length,
-      running: feature?.state == TeamFeatureState.active,
+      running: running,
+      stuck: running && _stuckStatuses.contains(last?.status),
       stages: seq != null
           ? const []
           : [for (final j in jobs) j.stage]

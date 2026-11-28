@@ -153,6 +153,14 @@ void main() {
     await h.dispose(t);
   });
 
+  testWidgets('işe göre: takılı projede süren madde "takıldı"', (t) async {
+    final h = await openUsage(t, faturaUsageProject(phase: TeamPhase.failed));
+    await t.scrollUntilVisible(find.text(l.usageSetup), 100);
+    expect(find.text('430 bin token · takıldı'), findsOneWidget);
+    expect(find.text('430 bin token · sürüyor'), findsNothing);
+    await h.dispose(t);
+  });
+
   testWidgets('metin ölçeği 2.0 ve 320 dp taşmaz', (t) async {
     final h = await openUsage(t, faturaUsageProject());
     t.view.physicalSize = const Size(640, 1688);
