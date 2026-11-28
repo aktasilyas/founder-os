@@ -67,6 +67,65 @@ public static partial class Markdown
         return result;
     }
 
+    private const int MinFence = 3;
+
+    /// <summary>
+    /// Her satır için kod çiti içinde mi; ve metin biterken çit açık mı kaldı. Açılış ve kapanış satırları çit içi sayılır.
+    /// Çit: satır başında (baştaki boşluklardan sonra) en az üç aynı karakter (<c>`</c> ya da <c>~</c>); ardından gelen bilgi
+    /// dizisi (ör. <c>dart</c>) serbesttir. Kapanış: aynı karakterden, açılıştan kısa olmayan bir dizi ve ardından yalnız boşluk.
+    /// Satır sonundaki <c>\r</c> yok sayılır.
+    /// </summary>
+    public static (IReadOnlyList<bool> Inside, bool Unclosed) Fences(IReadOnlyList<string> lines)
+    {
+        var inside = new bool[lines.Count];
+        (char Mark, int Length)? fence = null;
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var line = lines[i];
+            if (fence is { } open)
+            {
+                inside[i] = true;
+                if (Closes(line, open.Mark, open.Length))
+                {
+                    fence = null;
+                }
+            }
+            else if (Opening(line) is { } opened)
+            {
+                inside[i] = true;
+                fence = opened;
+            }
+        }
+        return (inside, fence is not null);
+    }
+
+    private static (char Mark, int Length)? Opening(string line)
+    {
+        var trimmed = line.TrimStart();
+        if (trimmed.Length == 0 || trimmed[0] is not ('`' or '~'))
+        {
+            return null;
+        }
+        var length = Run(trimmed, trimmed[0]);
+        return length >= MinFence ? (trimmed[0], length) : null;
+    }
+
+    private static bool Closes(string line, char mark, int length)
+    {
+        var trimmed = line.Trim();
+        return trimmed.Length >= length && Run(trimmed, mark) == trimmed.Length;
+    }
+
+    private static int Run(string s, char mark)
+    {
+        var n = 0;
+        while (n < s.Length && s[n] == mark)
+        {
+            n++;
+        }
+        return n;
+    }
+
     /// <summary>Her satırdaki ilk `…` içeriği, kırpılmış; olmayan satır atlanır.</summary>
     public static IReadOnlyList<string> Backticked(IReadOnlyList<string> lines)
     {
