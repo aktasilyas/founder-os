@@ -1896,6 +1896,17 @@
       "pending": {"type": "int"}
     }
   },
+  "roadmapCountsStuck": "{total} iş · {merged} birleşti, {active} sürüyor, {pending} sırada, {stuck} takıldı",
+  "@roadmapCountsStuck": {
+    "description": "D13 sayı satırı, takılan madde varken (M7: takılan \"sürüyor\"a sayılmaz).",
+    "placeholders": {
+      "total": {"type": "int"},
+      "merged": {"type": "int"},
+      "active": {"type": "int"},
+      "pending": {"type": "int"},
+      "stuck": {"type": "int"}
+    }
+  },
   "roadmapEmpty": "Yol haritası henüz yok.",
   "@roadmapEmpty": {
     "description": "D13: görünen madde yokken kartın yerindeki cümle."

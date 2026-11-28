@@ -1340,6 +1340,17 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String roadmapCountsStuck(
+    int total,
+    int merged,
+    int active,
+    int pending,
+    int stuck,
+  ) {
+    return '$total iş · $merged birleşti, $active sürüyor, $pending sırada, $stuck takıldı';
+  }
+
+  @override
   String get roadmapEmpty => 'Yol haritası henüz yok.';
 
   @override

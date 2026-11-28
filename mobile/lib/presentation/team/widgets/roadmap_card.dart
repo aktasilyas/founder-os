@@ -25,7 +25,7 @@ class RoadmapCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final rows = featureProgress(project);
+    final rows = roadmapOrder(featureProgress(project));
     final window = roadmapWindow(rows);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

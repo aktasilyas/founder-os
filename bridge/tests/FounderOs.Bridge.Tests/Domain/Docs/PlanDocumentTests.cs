@@ -9,6 +9,19 @@ public sealed class PlanDocumentTests
     private static string WithItems(IEnumerable<string> lines) =>
         "# Mimari\n\n## Teknoloji\nx\n\n# Yol haritası\n\n## Özellikler\n" + string.Join("\n", lines) + "\n\n## Sıra gerekçesi\nx\n";
 
+    /// <summary>
+    /// S7 ertelenen bulgu: plan ayrıştırıcısı giriş cümlesiyle düşmez ama cümleyi mimari belgesine katar. Bugünkü davranışı sabitler;
+    /// düzeltilirse bu test değişir.
+    /// </summary>
+    [Fact]
+    public void Preamble_before_the_plan_ends_up_in_the_architecture_document()
+    {
+        var (doc, error) = PlanDocuments.Parse("Dosyaları okudum; plan aşağıda.\n\n" + WithItems(["1. Ad: cümle"]));
+
+        Assert.Null(error);
+        Assert.StartsWith("Dosyaları okudum; plan aşağıda.", doc!.Architecture);
+    }
+
     [Fact]
     public void Parses_fixture()
     {

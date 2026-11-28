@@ -81,6 +81,56 @@ void main() {
     expect(opened, 2);
   });
 
+  testWidgets('K5: kart köprünün yürütme sırasını gösterir, süren ortada', (
+    t,
+  ) async {
+    const kinds = [
+      TeamFeatureKind.feature,
+      TeamFeatureKind.feature,
+      TeamFeatureKind.feature,
+      TeamFeatureKind.fix,
+      TeamFeatureKind.request,
+      TeamFeatureKind.fix,
+    ];
+    const states = [
+      TeamFeatureState.merged,
+      TeamFeatureState.merged,
+      TeamFeatureState.merged,
+      TeamFeatureState.active,
+      TeamFeatureState.pending,
+      TeamFeatureState.pending,
+    ];
+    await pumpCard(
+      t,
+      project(
+        features: [
+          for (var i = 0; i < kinds.length; i++)
+            TeamFeature(
+              seq: i + 1,
+              kind: kinds[i],
+              title: 'Madde ${i + 1}',
+              state: states[i],
+            ),
+        ],
+        jobs: [
+          job(
+            'j-dev-4',
+            TeamStage.develop,
+            TeamJobStatus.running,
+            featureSeq: 4,
+          ),
+        ],
+      ),
+    );
+    double top(int seq) =>
+        t.getTopLeft(find.byKey(ValueKey('roadmap-card-row-$seq'))).dy;
+    expect(find.byKey(const ValueKey('roadmap-card-row-5')), findsNothing);
+    expect(top(3), lessThan(top(4)));
+    expect(top(4), lessThan(top(6)));
+    // Rozet numarası seq olarak kalır.
+    expect(find.text('6'), findsOneWidget);
+  });
+
   test('kart yalnız plan sonrası ve görünen madde varken', () {
     expect(showsRoadmapCard(buildingProject()), isTrue);
     expect(showsRoadmapCard(workingProject()), isFalse);

@@ -1230,10 +1230,37 @@ public sealed partial class JobWorkerTests : IDisposable
     }
 
     [Fact]
-    public async Task Spec_not_starting_with_task_heading_fails()
+    public async Task Spec_after_a_preamble_writes_only_the_document_and_keeps_the_whole_result()
     {
         _runner.Lines = Samples.Lines("basit");
-        _runner.Script = Mimar(gorev: "Tamam, görevi yazdım.\n# Görev: x");
+        var preamble = "Gerekli dosyaları okudum; görev tanımı aşağıda.\n\n";
+        _runner.Script = Mimar(gorev: preamble + Fixture("gorev-ornek.md"));
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            var plan = await RunThroughPlan();
+            await Approve(plan);
+            var spec = (await _pipeline.AdvanceAsync("not-defteri", Ct))!;
+
+            spec = await WaitForStatus(spec.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+
+            Assert.Equal(JobStatus.Done, spec.Status);
+            var gorev = Path.Combine(Dir("not-defteri"), "cikti", "ozellikler", "01-not-ekleme-ekrani", "gorev.md");
+            Assert.Equal(Fixture("gorev-ornek.md"), File.ReadAllText(gorev));
+            Assert.StartsWith(preamble, spec.Result);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Spec_without_a_task_heading_outside_a_fence_fails()
+    {
+        _runner.Lines = Samples.Lines("basit");
+        _runner.Script = Mimar(gorev: "Tamam, görevi yazdım.\n## Amaç\nx\n\n```\n# Görev: x\n```\n");
         var worker = CreateWorker();
         await worker.StartAsync(Ct);
         try

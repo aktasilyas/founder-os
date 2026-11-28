@@ -241,6 +241,74 @@ void main() {
     await h.dispose(t);
   });
 
+  group('K5 yürütme sırası ve M7 sayımı', () {
+    // T2 dizilimi: 1–3 birleşmiş, 5 istek, 6 düzeltme (4 çıkarılmış).
+    final t2 = [
+      _f(1, 'Bir', TeamFeatureState.merged),
+      _f(2, 'İki', TeamFeatureState.merged),
+      _f(3, 'Üç', TeamFeatureState.merged),
+      _f(4, 'Dört', TeamFeatureState.dropped),
+      _f(5, 'Beş', TeamFeatureState.pending, kind: TeamFeatureKind.request),
+      _f(6, 'Altı', TeamFeatureState.pending, kind: TeamFeatureKind.fix),
+    ];
+
+    double top(WidgetTester t, int seq) =>
+        t.getTopLeft(find.byKey(ValueKey('roadmap-row-$seq'))).dy;
+
+    testWidgets('T2: düzeltme (6) isteğin (5) üstünde; seq rozeti aynı', (
+      t,
+    ) async {
+      final h = await open(t, _project(features: t2));
+      final order = [1, 2, 3, 6, 5];
+      for (var i = 1; i < order.length; i++) {
+        expect(top(t, order[i - 1]), lessThan(top(t, order[i])));
+      }
+      expect(find.text('6'), findsOneWidget);
+      expect(find.text(l.roadmapCounts(5, 3, 0, 2)), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('örnek liste: 1, 2, 5 (düzeltme), 3, 4', (t) async {
+      final h = await open(t, _project(features: features, jobs: jobs));
+      final order = [1, 2, 5, 3, 4];
+      for (var i = 1; i < order.length; i++) {
+        expect(top(t, order[i - 1]), lessThan(top(t, order[i])));
+      }
+      await h.dispose(t);
+    });
+
+    final stuck = [
+      _f(1, 'Bir', TeamFeatureState.merged),
+      _f(2, 'İki', TeamFeatureState.active),
+      _f(3, 'Üç', TeamFeatureState.active),
+      _f(4, 'Dört', TeamFeatureState.pending),
+    ];
+    final stuckJobs = [
+      _j('a', TeamStage.merge, TeamJobStatus.done, 1),
+      _j('b', TeamStage.verify, TeamJobStatus.failed, 2),
+      _j('c', TeamStage.develop, TeamJobStatus.running, 3),
+    ];
+
+    testWidgets('M7: takılan "sürüyor"a sayılmaz, sona eklenir', (t) async {
+      final h = await open(t, _project(features: stuck, jobs: stuckJobs));
+      expect(find.text(l.roadmapCountsStuck(4, 1, 1, 1, 1)), findsOneWidget);
+      expect(
+        l.roadmapCountsStuck(4, 1, 1, 1, 1),
+        '4 iş · 1 birleşti, 1 sürüyor, 1 sırada, 1 takıldı',
+      );
+      await h.dispose(t);
+    });
+
+    testWidgets('M7 metin ölçeği 2.0 taşmaz', (t) async {
+      t.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      final h = await open(t, _project(features: stuck, jobs: stuckJobs));
+      expect(find.text(l.roadmapCountsStuck(4, 1, 1, 1, 1)), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await h.dispose(t);
+    });
+  });
+
   testWidgets('metin ölçeği 2.0 taşmaz', (t) async {
     t.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);

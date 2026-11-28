@@ -215,7 +215,7 @@ class _RoadmapScreenState extends ConsumerState<RoadmapScreen> {
   }) {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
-    final rows = featureProgress(project);
+    final rows = roadmapOrder(featureProgress(project));
     final counts = featureCounts(rows);
     return [
       Text(
@@ -227,12 +227,20 @@ class _RoadmapScreenState extends ConsumerState<RoadmapScreen> {
       if (rows.isNotEmpty) ...[
         const SizedBox(height: AppSpacing.xs),
         Text(
-          l.roadmapCounts(
-            counts.total,
-            counts.merged,
-            counts.active,
-            counts.pending,
-          ),
+          counts.stuck > 0
+              ? l.roadmapCountsStuck(
+                  counts.total,
+                  counts.merged,
+                  counts.active,
+                  counts.pending,
+                  counts.stuck,
+                )
+              : l.roadmapCounts(
+                  counts.total,
+                  counts.merged,
+                  counts.active,
+                  counts.pending,
+                ),
           style: AppTextStyles.bodySmall.copyWith(color: c.textSecondary),
         ),
       ],
