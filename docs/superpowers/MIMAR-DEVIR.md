@@ -4,40 +4,35 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Sürüm:** 28 Kasım 2026, 04:50 (UTC+3). Yazan: mimarın zamanlanmış koordinasyon koşusu (yalnız GitHub'dan okunan durum; yerel worktree, oturum ve test satırları doğrulanmadı, önceki CTO sürümünden kalmadır).
-- **origin/main:** `8e62249` (PR #42, Y-012). `fa307cb`'den beri birleşenler: PR #36 (S2 ve S4 planları), PR #39 (K-027, K-028), PR #42 (Y-012).
-- **Yön (K-024):** ürün hızı öncelikli; sprint işlerinde görev başına kurucu kararı, yetki kaydı ve denetçi turu yok.
-- **SPRINT-1 (#28; 28 Kasım – 4 Aralık):** hedef K5 şirket sürecinin telefondan uçtan uca kullanılması.
-  - **S1 #30 ve S3 #31: bitti**, `main`'de. #30, #31 ve #24'ü kapatmak ve `durum:bitti` kurucunun.
-  - **S2 #37 (kritik yol):** not sayfası (D14–D15; kapıda "Düzelt", D13'te "Düzeltme iste" ve "İstek ekle"), D17 harcama, A38 madde 1–2, S1 incelemesinden giren dört bulgu. Plan `plans/2026-11-28-sprint-1-s2-not-sayfasi-harcama.md`.
-  - **S4 #38:** D1'de plan kapısı, A38 madde 3–4, Bugün ekranının kendiliğinden birleştirmede yenilenmesi, Riverpod yeniden denemesi, izlenen golden hata görüntüleri, #8 madde 7. Plan `plans/2026-11-28-sprint-1-s4-bugun-ve-bakim.md`.
-  - **İki paket aynı anda koşar; yazma kapsamları ayrıktır** (Y-011 şart 6). l10n ve `screens_golden_test.dart` yalnız S2'nin; S4 yeni metin eklemez, yalnız `D1*.png` üretir. Önce birleşen birleşir; ikincisi teslim görevinde `main`'i merge commit ile alır.
-  - **İkisi de `durum:uygulama`, iki oturum da 01:24'te kullanım sınırında durdu; 04:50'ye dek yeni commit ya da yorum yok.**
-    - S4: Görev 1–6 bitti ve uzakta (taslak PR #41, uç `5eabae4`; [durma notu](https://github.com/aktasilyas/founder-os/issues/38#issuecomment-7229303393)); kalan Görev 7 (teslim). Ön denetim temiz ([7230440102](https://github.com/aktasilyas/founder-os/issues/38#issuecomment-7230440102)); kabul incelemesi ve test CTO'da.
-    - S2: Görev 1–4 bitti diye bildirildi ([7229295977](https://github.com/aktasilyas/founder-os/issues/37#issuecomment-7229295977)), ama **uzakta yalnız Görev 1 var** (taslak PR #40, uç `53d847b`); `787366c`, `33dbe7b`, `def38bf` push edilmemiş görünüyor ([bulgu 7230439857](https://github.com/aktasilyas/founder-os/issues/37#issuecomment-7230439857)). Kalan Görev 5–7. Rapordaki mimar sorusu ("Düzeltmeye gönderdin" metninin yeri) push gelince yanıtlanır.
-  - S5: kurucunun telefonda kabul koşusu (gün 7).
-- **Akış (K-026, Y-011):** uygulayıcı oturumunu CTO başlatır (ayrı Code oturumu, worktree, `/fos-is <no>`), yalnız kurucunun kendi iletisiyle başlayan turda; kurucuya paket başına yalnız birleştirme kalır.
-- **Codex (KOORD-2):** sprintte yazma işi almaz (bulgu #18 yorum 7227186140). K-022 pilotunun kaderi 4 Aralık'ta kurucuya gelir; öneri: izole ortam olmadan yazma işi yok.
-- **İnceleme usulü (işledi):** farkı ve raporu kendin oku; geniş okumayı `fos-inceleyici`'ye ver ve bulguları kodda doğrula; testleri ayrı inceleme worktree'sinde (`cto-inceleme-31`, ayrık HEAD) ve `main` ile birleşmiş ağaçta koş; golden'ı onaylı çerçeveyle yan yana aç. `dotnet test` tek başına koşulur (S4 birleşene dek).
-- **Denetçi:** `REUSE-FIRST / CTO-T1` (#28 yorum 7228644181) mimarın yanıtını bekliyordu; yanıt #28'de. `SPRINT-1/YETKI-T1` (PR #29) ve `SECENEK-B/T1` (PR #35) yanıtsız kaldı; bulgu gelirse ayrı belge PR'ı, Y-011'i daraltan bulguda dar yorum hemen uygulanır.
-- **Ertelenen:** F0-2b (#16; 4 Aralık'ta yeniden karar), F0-3, F0-4, K6.
+- **Sürüm:** 28 Kasım 2026, öğle (UTC+3). Yazan: CTO (Code oturumu, `/fos-cto`).
+- **origin/main:** `ed6b18a` (PR #40, S2). Bu blok PR #43 ile gelir.
+- **Yön (K-024):** ürün hızı öncelikli; sprint işlerinde görev başına kurucu kararı, yetki kaydı ve denetçi turu yok. **K-027:** hazır varlık satışı gelir modeli adayı. **K-028:** önce hazır çözüm; yeni yetenek planında "Hazır seçenekler" bölümü.
+- **SPRINT-1 (#28; 28 Kasım – 4 Aralık): kod paketlerinin dördü de `main`'de.**
+  - S1 #30 (PR #33), S3 #31 (PR #34), S4 #38 (PR #41, uç `8b7adf5`), S2 #37 (PR #40, uç `189aee1`; bir düzeltme turu R1). Dördünü de kapatmak ve `durum:bitti` kurucunun; #24 de S3 ile karşılandı.
+  - **Sırada S5:** kurucunun telefonda kabul koşusu. Denetim listesi `plans/2026-11-28-sprint-1-s5-kabul-kosusu.md`. Kusur çıkarsa tek düzeltme paketi (S6) planla.
+  - S5'te bakılacak açık nokta: A38 madde 1'in (proje ekranı ilk açılışta ~20 sn boş) nedeni kanıtlanamadı; istemci o arada "Akışa bağlanılıyor…" gösteriyor. Listenin 3. satırı bunu ölçer.
+- **Akış (K-026, Y-011):** uygulayıcı oturumunu CTO başlatır, yalnız kurucunun kendi iletisiyle başlayan turda. **Model:** yalnız CTO Fable ile çalışır; uygulayıcı oturumu `model` açıkça verilerek açılır (varsayılan Opus 5.5, küçük işte Sonnet 5.5). `model` boş bırakılırsa CTO'nunkini devralır.
+- **Codex (KOORD-2):** sprintte yazma işi almadı. K-022 pilotunun kaderi 4 Aralık'ta kurucuya gelir; öneri: izole ortam olmadan yazma işi yok.
+- **İnceleme usulü (işledi):** farkı ve raporu kendin oku; geniş okumayı `fos-inceleyici`'ye ver ve bulguları kodda doğrula; testleri `cto-inceleme-31` worktree'sinde (ayrık HEAD), paralel paketlerde iki ucu yerelde birleştirip koş. Birleşmeden sonra `main` ağacını test ettiğin ağaçla karşılaştır (ağaç SHA'sı).
+- **Denetçi:** `REUSE-FIRST / CTO-T1` (#28): mimar yanıtladı (7228864278, 7228877038, 7228920044); denetçinin tur 2 yanıtı bekleniyor (son tarih 29 Kasım 12:00). `SPRINT-1/YETKI-T1` ve `SECENEK-B/T1` yanıtsız kaldı.
+- **4 Aralık'ta kurucuya gelecek kararlar:** F0-2b (#16; girdi: hazır sandbox ile yalın WSL2 dağıtımının karşılaştırma PoC'si), K-022 Codex pilotu, sprint sonrası sıra (F0-3, F0-4, K6).
 - **Köprü kuralı (K-024 şart 2):** yalnız kurucu başındayken, yalnız sentetik projelerle. N1, B2, B4 açık.
-- **Worktree'ler:** `cto-s2-s4` (bu PR), `cto-inceleme-31` (mimarın inceleme kopyası), `fos-is-7-da2367` (S1, bitti), `fos-is-7-daaaac` (S3, bitti), `sprint1` (eski). Ana kopya `main`'de ve temiz (`fa307cb`). Çalışan süreç yok.
-- **Son test (mimarın koşusu):** köprü `dotnet test` 826/826; mobil `flutter test` 1041/1041 (S1 ucu `8a10e17`, `main`'in ağacıyla aynı).
-- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-010 (4 Aralık'a dek), Y-011, Y-012 (yalnız 28 Kasım 10:00'a dek; sonra kendiliğinden biter). Agent aracıyla uygulayıcı alt ajan yok.
+- **Worktree'ler:** `cto-durum` (bu PR), `cto-inceleme-31` (inceleme kopyası, ayrık HEAD), `cto-s2-s4`, `cto-k027`, `cto-y012` (işleri birleşti), `determined-snyder-0d5391` (S2 oturumu), `priceless-nash-788467` (S4 oturumu), `fos-is-7-da2367`, `fos-is-7-daaaac`, `sprint1` (eski). Ana kopya `main`'de ve temiz. Çalışan süreç yok.
+- **Son test (mimarın koşusu):** mobil `flutter test` 1132/1132, köprü `dotnet test` 826/826; test edilen ağaç `main` `ed6b18a` ile aynı (ağaç `04b5be1`).
+- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-010 (4 Aralık'a dek), Y-011. Y-012 (tek gece) 28 Kasım 10:00'da bitti; kullanılmadı (CTO oturumu ve uygulayıcılar kullanım sınırında durdu); "Biten" tablosuna taşınmalı.
 - **Bekleyen kurucu işleri:**
-  - S2 ve S4 PR'larının (#40, #41) birleştirilmesi: ikisi de taslak, kabul yok; henüz birleştirilebilir değil.
-  - #30, #31 ve #24'ün kapatılması (`durum:bitti`).
-  - Telefonda K4 uygulamasının yeni köprüyle açıldığına bakmak (A43) ve A44 kararı; S5 kabul koşusu.
+  - S5 kabul koşusu; A44 kararı (koşudan önce).
+  - #30, #31, #37, #38 ve #24'ün kapatılması (`durum:bitti`).
   - `main` için dal koruması; makinede işveren verisi doğrulaması (K-024 şart 2).
-  - Biten oturumların ve eski worktree'lerin (`sprint1`, iki `fos-is-7-*`), iki Codex klonunun kaldırılması (kurucunun kararı).
+  - Biten oturumların arşivlenmesi ve eski worktree'lerin, iki Codex klonunun kaldırılması (kurucunun kararı).
 - **Açık riskler:** N1, B2, B4. `main` korumasız. Kurucunun `gh` girişi geniş. CI yok.
+- **Açık süreç işleri (mimarda):** zamanlanmış görev canlı CTO oturumuyla aynı talebi çift yanıtladı (#6 yorum 7228920270; istem düzeltilecek). 28 Kasım K-016 ölçümü #10'a yazılacak. Y-012 "Biten"e taşınacak (`YETKILER.md` PR'ı, kurucu birleştirir).
 - **Dersler:**
-  - Atamadan önce say: kurucu kaç kez dokunacak? Paket başına bir birleştirmeden fazlasıysa düzeni değiştir.
-  - Paralel paketlerde ortak dosyayı (l10n, golden testi, test fikstürü) tek pakete ver; "ikinci birleşen yeniden üretir" son çaredir.
-  - Birleştirmeden önce PR ucunu denetle; uç değiştiyse kurucuya açıkça söyle.
-  - Yük altında düşen testin adını yakalamadan "yeniden üretilemedi" deme.
-- **Yeni oturumun ilk görevi:** `/fos-cto`, sonra: S2 worktree'sinde yerel commit'lerin durduğunu ve push edildiğini doğrulat (#37 bulgusu); iki oturumu kurucunun iletisiyle başlayan turda sürdür (S2 Görev 5, S4 Görev 7); teslimleri incele; 28 Kasım K-016 ölçümünü #10'a yaz.
+  - Paralel paketlerde ortak dosyayı (l10n, golden testi, fikstür) tek pakete ver; S2 ve S4 böyle çakışmasız birleşti.
+  - Dosya desenini açık yaz: "`D1*.png`" `D13`–`D17`'yi de kapsıyordu.
+  - Uygulayanın "push edildi" sözünü `git ls-remote` ile doğrula; S2'de dal `origin/main`'i izliyordu ve üç commit yalnız yerelde kaldı.
+  - Kullanım sınırı gece planını boşa çıkarır: gözetimsiz sürdürme yetkisi verilse de oturum sınırdaysa hiçbir şey koşmaz.
+- **Yeni oturumun ilk görevi:** `/fos-cto`, sonra: S5 sonucuna bak (#28); kusur varsa S6 planı; yoksa sprint kapanışı ve 4 Aralık karar kartlarının hazırlığı.
 
 ## Rol
 
