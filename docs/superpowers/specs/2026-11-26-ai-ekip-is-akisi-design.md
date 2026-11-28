@@ -68,6 +68,8 @@ Bu **asenkron veri paylaşımıdır, otomatik iletişim değildir**: hiçbir AI 
 
 Issue gövdesi (şablon dosyası olur): kimlik (`F0-1`), sorumlu rol, öncelik, risk sınıfı, bağımlılıklar, plan yolu ve commit SHA'sı, rapor yolu, kabul kriterleri.
 
+**Hazır seçenekler (K-028, 28 Kasım 2026).** Yeni bir yetenek getiren plan, uygulama görevlerinden önce "Hazır seçenekler" bölümü taşır: mevcut kod, sağlayıcının resmi özelliği, olgun açık kaynak ya da servis; her biri için güvenlik, lisans, kota, işletim ve çıkış maliyeti; seçimin gerekçesi. Dış ürün hakkındaki iddia kaynağıyla yazılır; doğrulanmamışsa öyle işaretlenir. Sınıf içi (`risk:dusuk`, `risk:orta`) arayüz ve bakım işlerinde bu bölüm aranmaz. Denetçi bu bölümü ayrıca inceler.
+
 Etiketler: `durum:` altı değer, `risk:` dört değer (`dusuk`, `orta`, `yuksek`, `guvenlik`).
 
 | Durum | Karşıladığı | Kim geçirir | Koşul |
