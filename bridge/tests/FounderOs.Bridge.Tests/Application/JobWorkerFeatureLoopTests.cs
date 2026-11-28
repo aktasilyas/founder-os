@@ -23,6 +23,7 @@ public sealed partial class JobWorkerTests
         public Func<int, string> Review { get; set; } = _ => Mergeable;
         public Func<int, int> DevelopExit { get; init; } = _ => 0;
         public Action<string>? Extra { get; init; }
+        public Func<int, bool> Changes { get; init; } = _ => true;
 
         public int DevelopRuns;
         public int ReviewRuns;
@@ -49,6 +50,10 @@ public sealed partial class JobWorkerTests
             var exit = DevelopExit(n);
             return new RunScript(exit == 0 ? FakeAgentRunner.ResultLines($"Geliştirme {n}.") : [], exit, dir =>
             {
+                if (!Changes(n))
+                {
+                    return;
+                }
                 Directory.CreateDirectory(Path.Combine(dir, "lib"));
                 File.WriteAllText(Path.Combine(dir, "lib", $"f{n}.dart"), $"// {n}\n");
                 File.WriteAllText(Path.Combine(dir, "pubspec.yaml"), Pubspec);
@@ -165,6 +170,53 @@ public sealed partial class JobWorkerTests
             Assert.Contains((develops[0].Branch!, "fix: Not ekleme"), _git.Commits);
             Assert.Single(_git.Calls, c => c == $"branch {develops[0].Branch}");
             Assert.True(File.Exists(Path.Combine(Dir("not-defteri"), Folder1, "dogrulama.md")));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Fix_without_changes_stays_on_the_branch_with_a_clean_tree_and_retry_runs_with_real_git()
+    {
+        // S5 K2: dalda eklenen .gitignore'un yok saydığı üretilmiş dosya `main`'e dönülürse izlenmeyen kalır ve retry'ı engeller.
+        var git = new GitCliClient(TestJobs.Shared);
+        var team = new Team
+        {
+            Changes = n => n != 2,
+            Extra = dir =>
+            {
+                File.WriteAllText(Path.Combine(dir, ".gitignore"), "uretilen/\n");
+                Directory.CreateDirectory(Path.Combine(dir, "uretilen"));
+                File.WriteAllText(Path.Combine(dir, "uretilen", "cikti.txt"), "uretildi");
+            },
+        };
+        var testRuns = 0;
+        _commands.Handler = (_, command) => command == "flutter test" && Interlocked.Increment(ref testRuns) == 1
+            ? new CommandResult(1, "satır\nSome tests failed.")
+            : new CommandResult(0, "00:01 +3: All tests passed!");
+        var worker = CreateWorker(git);
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team, git);
+            var failed = await WaitForLatest("not-defteri", Is(Stage.Develop, JobStatus.Failed));
+            var dir = Dir("not-defteri");
+
+            Assert.Equal(JobReason.VerifyFix, failed.Reason);
+            Assert.Equal(FailureMessages.NoChanges, failed.Error);
+            Assert.Equal(failed.Branch, await git.CurrentBranchAsync(dir, Ct));
+            Assert.Equal("", GitRaw.Run(dir, "status", "--porcelain").Trim());
+            Assert.True(await git.IsCleanAsync(dir, Ct));
+
+            var retried = (await _store.CreateNextAsync(failed.Id, PipelineService.RetryOf(failed), Ct))!;
+            _queue.Enqueue(retried.Id);
+            retried = await WaitForStatus(retried.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+
+            Assert.Equal(JobStatus.Done, retried.Status);
+            Assert.Equal(failed.Branch, retried.Branch);
+            Assert.Equal(failed.Branch, await git.CurrentBranchAsync(dir, Ct));
         }
         finally
         {
