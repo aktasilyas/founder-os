@@ -10,7 +10,7 @@ Bitti — İlyas'ın kabulünü bekliyor. PR #48 taslak.
 
 - Başlangıç: `3cdca60` (`origin/main`). Kapılar tuttu: plan blob `fc3c595`, onaylanan commit `eb6f844` `main`'in atası, `bridge/` ve `mobile/` tabanı değişmemiş, ağaç temiz.
 - Görev 1 (K2): `dd65233`.
-- Görev 2 (K1): `02fa524`. Görev 3 (K3): `cd1475f`. `origin/main` (`2822a77`, yalnız S5 raporu) merge commit ile alındı: `db8800c`'nin yerine geçen merge commit'i.
+- Görev 2 (K1): `02fa524`. Görev 3 (K3): `cd1475f`. `origin/main` (`2822a77`, yalnız S5 raporu) merge commit ile alındı: `47d7532`.
 - Son biten görev: Görev 4 (teslim). Sıradaki: mimar incelemesi, Y-013 gereği denetçi incelemesi, sonra kurucunun S5 tekrarı.
 
 ## Görevler
