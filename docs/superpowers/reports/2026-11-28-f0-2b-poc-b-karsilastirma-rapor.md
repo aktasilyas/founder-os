@@ -3,16 +3,17 @@
 Plan: `docs/superpowers/plans/2026-11-28-f0-2b-poc-b-karsilastirma.md` (r2, blob `bac3e21`). Issue #16. Dal: `is/16-f0-2b-poc-b`. Yetki: Y-015. Ölçümler: `bridge/spike/F0-2b-PoC-B.md`. Betikler: `bridge/spike/pocb/`.
 
 ## Durum
-**Takılmadı.** Görev 1 ve düzeltme turları R1, R2, R3, R4, R5, R6 bitti; Görev 1 kapısında duruyor. Görev 2 şu üçü olmadan başlamaz: mimarın Görev 1 paketine ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i (T1 CHALLENGE'dan sonra T2), kurucunun o oturumda "başındayım, başla" sözü.
+**TAKILDI (plan r3, Aşama 1, Step 4: P6).** Plan r3 (`docs/superpowers/plans/2026-11-28-f0-2b-poc-b-r3-h1-dar.md`, blob `11a91da`; K-032) r2'nin Görev 2–4'ünün yerini aldı; Görev 1 ve R1–R6 betikleri `06cfd2e`'de donuk. `winget install --id Docker.sbx --scope user` "No applicable installer found" (0x8A150010) ile düştü; hiçbir şey kurulmadı. Defterde P6 `niyet` kaldığı için donuk betiklerle ne ileri (P7, P8) ne de temiz geri alma (P6, ardından P0) mümkün. Mimarın kararı bekleniyor.
 
 **Canlı oturum kuralı (R3 (4)):** canlı oturumda betik değişmez. `pocb-kos.ps1 -KabulUcu <SHA>` betik klasörü temiz ve `HEAD` kabul edilen uç değilse durur. Hata çıkarsa oturum durur, raporlanır; kurulmuş ortam dondurulmuş `pocb-geri-al.ps1` ile geri alınır. Düzeltme yeni uç, mimar ve denetçi kabulü ve yeniden ölçüm demektir.
 
 ## Kaldığı yer
-- Son biten: **R6** (mimar, issue #16 yorum 7244518787; incelenen uç `8040375`), bu rapor satırını taşıyan commit (uç issue'daki "R6 bitti" satırında). Önceki: R5 `8040375`, R4 `9296c63`, R3 `e2626fc`, R2 `ca60e26`, R1 `67f9229`, Görev 1 `5613cf8`. R6'yı kurucu bu oturumda istedi ("GitHub'a bak, R6'yı uygula").
-- Sıradaki: mimarın R6 incelemesi; kabul ederse denetçinin `F0-2b/POC-B-BETIK` T2'si o uçla. Mimarın notu: T2 ACCEPT gelmezse yeni tur yok, kurucuya sadeleştirme kararı gelir. Görev 2 Step 1 yalnız Görev 1 kapısı açılınca.
-- Yarım iş yok; yerel `wip:` commit'i yok. Canlı sistem işlemi yapılmadı; hiçbir bölüm `-Dene` olmadan çalıştırılmadı. Kuru denemenin `%TEMP%` altındaki test klasörleri silindi (kalan 0).
-- R6 başında yeniden denetlendi (28 Kasım 2026): issue `durum:uygulama`; plan blob `bac3e21` = `origin/main`; `09d2bf0..origin/main -- bridge/` boş; uzak dal ucu `8040375` (başka yazan yok); çalışma ağacı temiz. R6, Görev 1'in (betik ve kuru deneme) devamıdır; Y-015 kapsamında, canlı işlem yok.
-- Denetim: `pocb-test.ps1` **279 tamam, 0 hata** (R5'te 268, R4'te 245, R3'te 196, R2'de 133, R1'de 114, Görev 1'de 70); Git Bash ile `bash -n` dahil. Belge işi olduğu için npm denetimi yok; `bridge/` ürün kodu değişmedi.
+- **Aşama 1 (28 Kasım 2026, kurucu başında):** önce kaydı, P0, P5 (yeniden başlatmayla) ve P5 sonrası sağlık denetimi tamam; P6'da takıldı. Ayrıntı: `bridge/spike/F0-2b-PoC-B.md`, "Plan r3, Aşama 1". Sistem durumu: `<poc-kök>` duruyor (P0 açık), HypervisorPlatform açık (P5 açık), P6 `niyet`, `sbx` kurulu değil, sandbox ve hesap girişi yok. Ölçüm satırlarının hepsi `[V]`.
+- Sıradaki: mimarın kararı ("Mimara sorular" 1). Karar gelene dek hiçbir bölüm çalıştırılmaz; P5'i kapatmak ve kökü silmek de bu karara bağlıdır.
+- Yarım iş: defterdeki P6 `niyet` girdisi (kurulum yapılmadı). Yerel `wip:` commit'i yok. Uygulayan hiçbir sistem komutu çalıştırmadı; yalnız salt okunur denetim.
+- Aşama 1 başında denetlendi: plan r3 blob `11a91da` = `origin/main`; `f798499` ata; uzak dal ucu `06cfd2e`; çalışma ağacı temiz; issue #16 onay bağı r3'e göre.
+- **`-KabulUcu` notu:** bu rapor commit'i `HEAD`'i `06cfd2e`'den ileri taşır; betik klasörü değişmez (`git diff 06cfd2e HEAD -- bridge/spike/pocb` boş). `pocb-kos.ps1` `HEAD`'in kabul ucuyla başlamasını ister; sürdürülürse ya `06cfd2e`'de ayrık bir worktree'den çalıştırılır ya da mimar yeni kabul ucunu yazar.
+- Son kuru deneme: `pocb-test.ps1` 279 tamam, 0 hata (`06cfd2e`).
 
 ## R6: madde ve değişiklik
 
@@ -148,6 +149,10 @@ Açık kalan: yok.
 - Görev 2'den önce iki seçim: `<poc-kök>` için profilin, `C:\FounderOS`'un ve proje klasörlerinin dışında yeni bir klasör; Node.js, `srt` ve Flutter için sabit sürüm numaraları (uygulayan o gün resmi kaynaktan güncel kararlı sürümü önerir).
 
 ## Mimara sorular
+Aşama 1'den (karar bekleniyor):
+1. **P6 kullanıcı kapsamında kurulamıyor.** `Docker.sbx` 0.54.1 winget paketi yalnız MSI (makine kapsamı) sunuyor; plan ve betik "kullanıcı başına" diyor. Seçenekler: (a) **"H1 bu makinede, bu sürümle kurulamadı"** yaz ve Aşama 1'i kapat; geri alma için P6'nın `niyet` girdisinin nasıl kapanacağına karar ver (donuk `pocb-geri-al.ps1` kapatamıyor: kurulu paket yokken `winget uninstall` düşer ve girdi açık kalır; açık girdiyle P0 silinmez); P5 kurucunun isteğiyle. (b) Makine kapsamında kurulum (yönetici, defter dışı): donuk betikler o zaman `sbx`'i "önceden kurulu" sanar (P7 telemetri ve SSH ayarına dokunmaz, P8 `policy init` yapmaz, P6 geri alması kaldırmaz) ve P6 `niyet` girdisi yine her bölümü durdurur; plan ve betik değişikliği ister. Önerim (a); (b) yeni bir tur demektir.
+
+R6'dan önceki sorular (kayıt için):
 R6: R5'in bilgi notu (aşağıdaki 1) mimarca kabul edildi ve R6'da uygulandı; açık soru yok.
 1. **(R5, kayıt için; R6'da yanıtlandı) Kabul listesinin iki sonucu.** (a) Vekil bacakları: vekilin kendi ret yanıtı (`http=403`, `407`, `502` ile `curl` `0`) listede yok, satır `[V]` olur. `srt` vekili listedışı hedefi böyle reddediyorsa H2'nin N1 ve F1 vekil bacakları geçemez. (b) UDP: gönderim yerelde başarılı olursa (`çıkış 0`) satır "çelişki" `[V]`. Ağ ad alanı kaldırılmış `srt` kafesinde gönderim düşer (`çıkış 1`), ama H1'de politika paketi sanal makinenin dışında düşürüyorsa N2 UDP bacağı H1'de geçemez. İkisinde de karar senin; listeyi genişletmedim.
 

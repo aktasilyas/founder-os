@@ -218,14 +218,33 @@ Komut: `pocb-test.ps1 -BashYolu <Git Bash>` (Windows PowerShell 5.1). Kuru kök 
 
 Kuru denemenin sınaması dışında kalanlar: `pocb-kos.ps1` ve `pocb-git.ps1` yalnız ayrıştırıldı (deftersiz çalışmazlar); `olc.sh`'ın yalnız gizleme ve DNS paketi yardımcıları Git Bash'te denendi; `sbx` ve `srt` komut sözdizimi kurulu sürümün `--help` çıktısıyla Görev 2–3'te doğrulanır (`pocb-sistem.ps1` P8 `create --help` bayraklarını arar, yoksa durur).
 
+## Plan r3, Aşama 1 (H1 klon kipi, girişsiz; 28 Kasım 2026)
+
+r2'nin Görev 2–4'ünün yerini plan r3 aldı (`docs/superpowers/plans/2026-11-28-f0-2b-poc-b-r3-h1-dar.md`, blob `11a91da`; K-032). Kapı: PR #61 birleşti (`407f36a`), denetçi `F0-2b/POC-B-R3` ACCEPT (PR #61 yorum 7244994075), kurucu oturumda "başındayım, başla". Betikler `06cfd2e` ucunda donuk; komutları kurucu kendi terminalinde çalıştırdı, uygulayan yalnız salt okunur denetim yaptı.
+
+**Durum: TAKILDI, Step 4 (P6).** Aşağıdaki adımdan sonra hiçbir `sbx` komutu, sandbox ya da ölçüm yok.
+
+| Adım | Komut (kurucu) | Gözlenen | Not |
+|---|---|---|---|
+| Ön denetim (uygulayan) | salt okunur | `flutter`, `winget`, `git` var; `sbx` yok; Docker Desktop çalışmıyor; WSL: `Ubuntu`, `docker-desktop` (ikisi Stopped); `<poc-kök>` yok, sabit disk | `HEAD` `06cfd2e`, betik klasörü temiz |
+| P0 | `pocb-sistem.ps1 -Bolum P0` | Tamam (23:15:36, UTC+3): kök, defter, kimlik dosyası, 7 kanarya, `git-feda`. Defter kökü tutuyor, bağ yok | İkinci çağrı "`<poc-kök>` zaten var" ile hiçbir şeye dokunmadan durdu |
+| Önce kaydı | `pocb-geri-al.ps1 -Denetim -UbuntuAg -Kaydet` | `hypervisor_platform: kapalı`, `docker_desktop: çalışmıyor`, `sbx: kurulu değil`, `ubuntu_example_com: 200`, `wslconfig: yok`, kanaryalar aynı (7) | **Sapma:** kayıt P0'dan iki dakika SONRA alındı; aradaki tek fark deneyin kendi kökü |
+| P5 | `pocb-sistem.ps1 -Bolum P5` (yönetici) | Defter: `HypervisorPlatform Disabled → Enabled`, yeniden başlatma gerekli; başka değişen özellik yok. Makine 23:28:54'te açıldı | |
+| P5 sonrası sağlık | `-Denetim -UbuntuAg -Karsilastir <önce>` | "FARK VAR: hypervisor_platform, defter_acik_girdiler" (beklenen ikisi); WSL dağıtımları yerinde; `Ubuntu`'dan `example.com` 200; kanaryalar aynı | Docker Desktop önceden de çalışmıyordu; başlatılmadı, çalıştığı doğrulanmadı |
+| P6 | `pocb-sistem.ps1 -Bolum P6` | `winget show`: Docker Sandboxes `Docker.sbx` 0.54.1, Docker Inc., kurucu "evet" (lisans kabulü dahil). `winget install --scope user`: "No applicable installer found", çıkış `-1978335216` (0x8A150010). `sbx` komutu, kaldırma kaydı ve süreci yok: **hiçbir şey kurulmadı** | Paket yalnız MSI (makine kapsamı); betik kullanıcı kapsamı istiyor |
+
+**Neden duruldu (plan r3, "Dur koşulları"; denetçi listesi madde 1–2).** Defterde P6 `niyet` kaldı. Donuk betiklerle: her bölümün ön denetimi (`Test-Tutarlilik`) yarım girdiyle durur, yani P7 ve P8 çalışmaz; P6 geri alması `winget uninstall` dener, paket kurulu olmadığı için girdiyi açık bırakır; açık girdi varken P0 silinmez. Betik değişmez; makine kapsamında kurulum ya da defterin elle düzeltilmesi defter dışıdır ve tahminle yapılmadı.
+
+**Bugünkü sistem durumu:** `<poc-kök>` duruyor (P0 açık). HypervisorPlatform açık (P5 açık; geri alma kurucunun isteğine bağlı ve yeniden başlatma isteyebilir). P6 `niyet`, kurulu bir şey yok. Sandbox, hesap girişi ya da politika değişikliği yok. Ölçüm satırlarının hepsi `[V]` (ölçülmedi).
+
 ## Görev 2: Y0 ve H2
 
-Başlamadı (Görev 1 kapısı).
+Plan r3 ile kapsam dışı.
 
 ## Görev 3: H1
 
-Başlamadı.
+Yerine yukarıdaki "Plan r3, Aşama 1".
 
 ## Görev 4: karşılaştırma ve geri alma
 
-Başlamadı. Bölümler: belgede söylenen ile gözlenen arasındaki farklar; `PLAN-T2`'nin dört bulgusu için kol başına "sınır kendisi karşılıyor / köprüde iş kalıyor / karşılamıyor / ölçülmedi"; K2 ve `-Denetim` çıktısı.
+Plan r3 ile kapsam dışı (karşılaştırma yok; Aşama 1 geri alması Step 8).
