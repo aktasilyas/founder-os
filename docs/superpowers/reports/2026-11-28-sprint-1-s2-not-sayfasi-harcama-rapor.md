@@ -8,8 +8,8 @@ Bitti — İlyas'ın kabulünü bekliyor (telefonda S5).
 
 ## Kaldığı yer
 
-- Son biten görev: Görev 7 (teslim).
-- Sıradaki görev: yok; mimar incelemesi ve S5 kabul koşusu.
+- Son biten görev: Düzeltme turu R1 (mimarın issue #37 yorumu 7235855544).
+- Sıradaki görev: yok; mimarın R1 kabulü ve S5 kabul koşusu.
 - Yarım kalan iş: yok.
 
 ## Görevler
@@ -133,6 +133,26 @@ Bitti — İlyas'ın kabulünü bekliyor (telefonda S5).
  mobile/test/support/team_usage.dart                | 110 ++++++
  36 files changed, 3657 insertions(+), 96 deletions(-)
 ```
+
+## Düzeltme turu R1
+
+Mimarın incelemesi (PR #40, uç `3e4825c`; issue #37 yorumu 7235855544). Her madde önce kırmızı testle (sekiz yeni test ilk koşuda düştü), sonra kod. Commit'ler madde kümesine göre ayrı.
+
+| Madde | Commit | Ne yapıldı | Test |
+|---|---|---|---|
+| 1. Gönderilmeyen istek başarı sayılıyordu | `d1b56b1` | `ActionIgnored` artık not sayfasına "Gönderilemedi. Ekran güncellendi, yeniden dene." döner (yeni `actionNotSent`); sayfa açık, not korunur. Kapı ekranı ve yol haritası | kapı sayfa açıkken kapandı → `reviseCalls` boş, sayfa açık, ileti; yol haritasında başka eylem sürerken istek → `addRequestCalls` boş, sayfa açık, ileti |
+| 2. `201` + geçersiz UTF-8 hata sayılıyordu | `63838d7` | Geçit `2xx` gövdesini bayt olarak alır (`_callBytes`/`_sendBytes`); `addRequest` çözümü (UTF-8 dahil) kendi `try` bloğunda, hata `null` (başarı). Öteki uçlarda geçersiz UTF-8 `Unexpected('format')` (eskiden ham `FormatException` sızardı) | geçersiz baytlı `201` → `null`, tek istek |
+| 3. Not sayfası istek sürerken kapatılabiliyordu | `8165cda` | `PopScope(canPop: !_busy)` (geri tuşu ve dışarı dokunma) ve istek sürerken dikey sürüklemeyi yutan boş tanıyıcı | istek sürerken dışarı dokunma, aşağı sürükleme ve geri → sayfa açık; bitince kapanır; istek yokken sürükleyince kapanır |
+| 4. "0,00 $" yazılabiliyordu | `f3f73fb` | Yuvarlanmış tutar `0,00` ise ikinci cümle yok | 0,004 → yok; 0,005 → "0,01 $" |
+| 5. Sıfır süre "1 dk" görünüyordu | `f3f73fb` | Özet kutusunda "0 dk"; "İşe göre"de sıfır sürede süre yazılmaz. `durationText`'e dokunulmadı | süresi 0 olan iş: "0 dk", "5 bin token", "1 dk" yok |
+| 6. `await` sonrası `context` | `d1b56b1` | `roadmap_screen._send` `l`'yi `await`'ten önce alır, `_failureText` `l`'yi parametre alır | (davranış değişmedi; 1. maddenin testleri kapsar) |
+
+İsteğe bağlı üçü de bu turda yapıldı:
+- Boş ya da yalnız boşluk `error` metni olan `400/404/409` → `Unexpected` (`63838d7`; test: üç kod).
+- `revise` için "yeniden okuma bitene dek ikinci eylem `ActionIgnored`" bildirimci testi (`f48f701`).
+- `_lowerStage` kopyası kalktı: `activity_l10n.dart`'ta tek `lowerFirstTr`; `activitySentence` ve D17 onu kullanır (`f3f73fb`).
+
+Denetimler: `dart format --set-exit-if-changed lib test` temiz, `flutter analyze` sıfır bulgu, `flutter test` **1124 / 1124**. Golden değişmedi. `origin/main` turdan beri ilerlemedi (`8e62249`), birleştirme gerekmedi. Mimarın Soru 1 yanıtı not edildi: ayrı "Düzeltmeye gönderdin" metni gerekmiyor.
 
 ## Plandan sapmalar
 
