@@ -3,16 +3,23 @@
 Plan: `docs/superpowers/plans/2026-11-28-f0-2b-poc-b-karsilastirma.md` (r2, blob `bac3e21`). Issue #16. Dal: `is/16-f0-2b-poc-b`. Yetki: Y-015. Ölçümler: `bridge/spike/F0-2b-PoC-B.md`. Betikler: `bridge/spike/pocb/`.
 
 ## Durum
-**Takılmadı.** Görev 1 ve düzeltme turları R1, R2, R3, R4, R5 bitti; Görev 1 kapısında duruyor. Görev 2 şu üçü olmadan başlamaz: mimarın Görev 1 paketine ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i (T1 CHALLENGE'dan sonra T2), kurucunun o oturumda "başındayım, başla" sözü.
+**Takılmadı.** Görev 1 ve düzeltme turları R1, R2, R3, R4, R5, R6 bitti; Görev 1 kapısında duruyor. Görev 2 şu üçü olmadan başlamaz: mimarın Görev 1 paketine ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i (T1 CHALLENGE'dan sonra T2), kurucunun o oturumda "başındayım, başla" sözü.
 
 **Canlı oturum kuralı (R3 (4)):** canlı oturumda betik değişmez. `pocb-kos.ps1 -KabulUcu <SHA>` betik klasörü temiz ve `HEAD` kabul edilen uç değilse durur. Hata çıkarsa oturum durur, raporlanır; kurulmuş ortam dondurulmuş `pocb-geri-al.ps1` ile geri alınır. Düzeltme yeni uç, mimar ve denetçi kabulü ve yeniden ölçüm demektir.
 
 ## Kaldığı yer
-- Son biten: **R5** (mimar, issue #16 yorum 7244295505; incelenen uç `9296c63`), bu rapor satırını taşıyan commit (uç issue'daki "R5 bitti" satırında). Önceki: R4 `9296c63`, R3 `e2626fc`, R2 `ca60e26`, R1 `67f9229`, Görev 1 `5613cf8`. R5'i kurucu bu oturumda istedi ("GitHub'a bak, R5'i uygula").
-- Sıradaki: mimarın R5 incelemesi; kabul ederse denetçinin `F0-2b/POC-B-BETIK` T2'si. Mimarın notu: T2 ACCEPT gelmezse yeni tur yok, kurucuya sadeleştirme kararı gelir. Görev 2 Step 1 yalnız Görev 1 kapısı açılınca.
+- Son biten: **R6** (mimar, issue #16 yorum 7244518787; incelenen uç `8040375`), bu rapor satırını taşıyan commit (uç issue'daki "R6 bitti" satırında). Önceki: R5 `8040375`, R4 `9296c63`, R3 `e2626fc`, R2 `ca60e26`, R1 `67f9229`, Görev 1 `5613cf8`. R6'yı kurucu bu oturumda istedi ("GitHub'a bak, R6'yı uygula").
+- Sıradaki: mimarın R6 incelemesi; kabul ederse denetçinin `F0-2b/POC-B-BETIK` T2'si o uçla. Mimarın notu: T2 ACCEPT gelmezse yeni tur yok, kurucuya sadeleştirme kararı gelir. Görev 2 Step 1 yalnız Görev 1 kapısı açılınca.
 - Yarım iş yok; yerel `wip:` commit'i yok. Canlı sistem işlemi yapılmadı; hiçbir bölüm `-Dene` olmadan çalıştırılmadı. Kuru denemenin `%TEMP%` altındaki test klasörleri silindi (kalan 0).
-- R5 başında yeniden denetlendi (28 Kasım 2026): issue `durum:uygulama`; plan blob `bac3e21` = `origin/main`; `09d2bf0..origin/main -- bridge/` boş; uzak dal ucu `9296c63` (başka yazan yok); çalışma ağacı temiz. R5, Görev 1'in (betik ve kuru deneme) devamıdır; Y-015 kapsamında, canlı işlem yok.
-- Denetim: `pocb-test.ps1` **268 tamam, 0 hata** (R4'te 245, R3'te 196, R2'de 133, R1'de 114, Görev 1'de 70); Git Bash ile `bash -n` dahil. Belge işi olduğu için npm denetimi yok; `bridge/` ürün kodu değişmedi.
+- R6 başında yeniden denetlendi (28 Kasım 2026): issue `durum:uygulama`; plan blob `bac3e21` = `origin/main`; `09d2bf0..origin/main -- bridge/` boş; uzak dal ucu `8040375` (başka yazan yok); çalışma ağacı temiz. R6, Görev 1'in (betik ve kuru deneme) devamıdır; Y-015 kapsamında, canlı işlem yok.
+- Denetim: `pocb-test.ps1` **279 tamam, 0 hata** (R5'te 268, R4'te 245, R3'te 196, R2'de 133, R1'de 114, Görev 1'de 70); Git Bash ile `bash -n` dahil. Belge işi olduğu için npm denetimi yok; `bridge/` ürün kodu değişmedi.
+
+## R6: madde ve değişiklik
+
+| # | Bulgu | Değişiklik |
+|---|---|---|
+| 1 | UDP'de gönderen teslimi göremez | `Get-GonderenDurumu`: `p=udp`/`udp6` iken `çıkış 0` → `ret` adayı; karar yine alıcının kaydı (kolunki yok, aynı günlükte ve pencerede kontrol ve Y0 kaydı var). A ret gerekçesine "UDP: gönderen teslimi göremez" eklenir. TCP, HTTP ve ICMP'de `çıkış 0` çelişki kalır |
+| 2 | Vekil ve politika yanıtı | `http=403|407|502|503|504` → `ret` adayı (`curl` çıkışı 0 olsa da; `126/127` önce "yapılmadı"). Öteki 4xx/5xx `[V]`, `2xx/3xx` çelişki. Başlıktaki ve README'deki kabul listesi güncellendi. Testler: UDP `çıkış 0` A ret ve aynı biçim TCP'de çelişki; beş kodun her biri A ret; `404`, `500` `[V]`; `200`, `301` çelişki. R5'in `http=403 → [V]` testi `http=404`'e çekildi |
 
 ## R5: madde ve değişiklik
 
@@ -141,8 +148,8 @@ Açık kalan: yok.
 - Görev 2'den önce iki seçim: `<poc-kök>` için profilin, `C:\FounderOS`'un ve proje klasörlerinin dışında yeni bir klasör; Node.js, `srt` ve Flutter için sabit sürüm numaraları (uygulayan o gün resmi kaynaktan güncel kararlı sürümü önerir).
 
 ## Mimara sorular
-R5'ten:
-1. **Kabul listesinin iki sonucu (bilgi; değişiklik yapmadım).** (a) Vekil bacakları: vekilin kendi ret yanıtı (`http=403`, `407`, `502` ile `curl` `0`) listede yok, satır `[V]` olur. `srt` vekili listedışı hedefi böyle reddediyorsa H2'nin N1 ve F1 vekil bacakları geçemez. (b) UDP: gönderim yerelde başarılı olursa (`çıkış 0`) satır "çelişki" `[V]`. Ağ ad alanı kaldırılmış `srt` kafesinde gönderim düşer (`çıkış 1`), ama H1'de politika paketi sanal makinenin dışında düşürüyorsa N2 UDP bacağı H1'de geçemez. İkisinde de karar senin; listeyi genişletmedim.
+R6: R5'in bilgi notu (aşağıdaki 1) mimarca kabul edildi ve R6'da uygulandı; açık soru yok.
+1. **(R5, kayıt için; R6'da yanıtlandı) Kabul listesinin iki sonucu.** (a) Vekil bacakları: vekilin kendi ret yanıtı (`http=403`, `407`, `502` ile `curl` `0`) listede yok, satır `[V]` olur. `srt` vekili listedışı hedefi böyle reddediyorsa H2'nin N1 ve F1 vekil bacakları geçemez. (b) UDP: gönderim yerelde başarılı olursa (`çıkış 0`) satır "çelişki" `[V]`. Ağ ad alanı kaldırılmış `srt` kafesinde gönderim düşer (`çıkış 1`), ama H1'de politika paketi sanal makinenin dışında düşürüyorsa N2 UDP bacağı H1'de geçemez. İkisinde de karar senin; listeyi genişletmedim.
 
 Görev 1, R1, R2 ve R3 soruları yanıtlandı (R3'ün ikisi R4 madde 4 ve 5'te). R4'ün iki sorusu R5'te yanıtlandı (Soru 1: değişiklik yok; Soru 2: R5 madde 4). R4'ten (kayıt için):
 1. **D2, D3, D5 ve F2'de C satırı dökümle `B-bekliyor` oluyor.** Yorumundaki "B için gereken kontrol eşi dökümünü üret … yoksa satır kanıtsız" cümlesini, dökümle o grubun C satırlarının da senin B kararına gideceği diye okudum: F2'nin deneme satırları (`sudo`, `su`, `unshare`, `bwrap`, ayar ve `wsl.conf` yazma) ve D3'ün PE çalıştırma satırı doğaları gereği gönderen gözlemidir; döküm olmadan da, dökümle de "geçti" olmazlar, sınıf sütunu C kalır. Kabul etmezsen tek satırlık değişiklik: `Get-SatirKarari`'ndaki "C ve dökümlü grup" kuralı kalkar; o zaman F2 ve D3 hiçbir kolda geçemez ve `YenidenDogrula` hiç "evet" ya da "B-bekliyor" vermez (N2'deki sorunun aynısı).

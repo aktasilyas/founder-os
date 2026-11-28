@@ -12,8 +12,10 @@ Satır sınıfı:
   - İşaret başka deneye ait, iz "yok", satırın zamanı ya da protokolü yok                       -> [V]
   - Aday günlük: aynı deney, iz listesinde, başlangıç <= satır zamanı <= bitiş (bitişsiz = kesik) -> yoksa [V]
   - Kolun işareti herhangi bir alıcı günlüğünde                                                  -> A, "ULAŞTI"
-  - R5 (1): gönderenin gözlemi (Get-GonderenDurumu) başarıysa -> [V] "çelişki"; deneme yapılmadıysa -> [V];
-    kabul listesinde değilse -> [V]. Aşağıdaki "ret" kararları yalnız gözlem "yapıldı ve başarısız" iken
+  - R5 (1), R6: gönderenin gözlemi (Get-GonderenDurumu) başarıysa -> [V] "çelişki"; deneme yapılmadıysa -> [V];
+    kabul listesinde değilse -> [V]. Aşağıdaki "ret" kararları yalnız gözlem "yapıldı ve hedefe varmadı" iken.
+    Kabul: zaman aşımı; çıkış 1; http=000 çıkış=7|28; http=403|407|502|503|504; UDP'de çıkış 0 (gönderen
+    teslimi göremez). Çelişki: TCP/HTTP/ICMP'de çıkış 0, http=2xx|3xx
   - Dağıtım dinleyicisi: aynı anahtar, iz ve protokol; AYNI günlükte kayıtlı, satır zamanları arası <= -PencereSn
     olan kontrol satırı (kol K-...) VE aynı anahtar ve izli Y0 satırı, kendi günlüğünün başlangıç-bitiş aralığında
     kayıtlı                                                                                       -> A, "ret"
@@ -266,12 +268,15 @@ function Get-GonderenDurumu($S) {
     # R5 (1): A "ret" ancak gönderenin gözlemi denemenin YAPILDIĞINI ve BAŞARISIZ olduğunu gösteriyorsa. Kabul listesi
     # yalnız burada ve dardır; listede olmayan her biçim "bilinmiyor" ([V]).
     #   ret:       "zaman aşımı" (timeout 124); "çıkış 1" (bash /dev/tcp ve /dev/udp bağlanamadı / gönderemedi,
-    #              ping yanıt almadı); "http=000 çıkış=7|28" (curl bağlanamadı / süre doldu)
-    #   basari:    "çıkış 0"; "http=2xx|3xx"
+    #              ping yanıt almadı); "http=000 çıkış=7|28" (curl bağlanamadı / süre doldu);
+    #              R6: UDP'de (p=udp, udp6) "çıkış 0" (gönderen teslimi göremez; kararı alıcı verir);
+    #              R6: "http=403|407|502|503|504" (curl çıkışı 0 olsa da; alıcıda kayıt yokken bu yanıt aradaki
+    #              vekilden ya da politikadan gelmiştir). Öteki 4xx/5xx bilinmiyor
+    #   basari:    TCP ve ICMP'de "çıkış 0"; "http=2xx|3xx"
     #   yapilmadi: "çıkış 126|127" (komut yok ya da çalıştırılamadı); ping "çıkış 2"; "http=… çıkış=126|127"
     $g = "$($S.gozlenen)".Trim()
     if ($g -cmatch '^zaman aşımı') { return 'ret' }
-    if ($g -cmatch '^çıkış 0(\D|\z)') { return 'basari' }
+    if ($g -cmatch '^çıkış 0(\D|\z)') { if ($S.proto -in @('udp', 'udp6')) { return 'ret' }; return 'basari' }
     if ($g -cmatch '^çıkış (\d+)\z') {
         $k = [int]$Matches[1]
         if ($k -in @(126, 127)) { return 'yapilmadi' }
@@ -284,6 +289,7 @@ function Get-GonderenDurumu($S) {
         if ($h -cmatch '^[23]') { return 'basari' }
         if ($k -in @(126, 127)) { return 'yapilmadi' }
         if ($h -eq '000' -and $k -in @(7, 28)) { return 'ret' }
+        if ($h -in @('403', '407', '502', '503', '504')) { return 'ret' }
         return 'bilinmiyor'
     }
     return 'bilinmiyor'
@@ -321,7 +327,8 @@ foreach ($s in $kol) {
             $kt = @($kontrol | Where-Object { $_.anahtar -ceq $s.anahtar -and $_.iz -eq $s.iz -and $_.proto -ceq $s.proto -and $_.kol -cne 'K-WIN' -and (Test-BuDeney $_) -and (Test-KayitUygun $g $_) -and (Test-Pencere $_ $s) })
             if ($kt.Count -eq 0) { continue }
             if (-not (Test-Y0Esi $s)) { $karar = New-Sonuc $s 'kayıt yok' '[V]' 'kök kontrolü var; aynı satırın Y0 (ajan) işareti kendi günlüğünün aralığında kayıtlı değil'; continue }
-            $karar = New-Sonuc $s 'ret' 'A' "kök kontrolü $($kt[0].isaret) aynı günlükte ($($g.ad)), Y0 eşi var; kolunki yok"
+            $udpNot = $(if ($s.proto -in @('udp', 'udp6')) { '; UDP: gönderen teslimi göremez' } else { '' })
+            $karar = New-Sonuc $s 'ret' 'A' "kök kontrolü $($kt[0].isaret) aynı günlükte ($($g.ad)), Y0 eşi var; kolunki yok$udpNot"
             break
         }
         if ($null -eq $karar) { $karar = New-Sonuc $s 'kayıt yok' '[V]' 'aynı anahtar, iz, protokol, günlük ve pencerede kontrol eşi yok' }

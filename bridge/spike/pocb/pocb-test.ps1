@@ -627,7 +627,7 @@ N1.denetimli ip doğrudan [pocb-$dn-H2-g2] {h=$hA p=tcp t=2026-11-28T10:10:30Z} 
 N1.denetimli ip doğrudan [pocb-$dn-H2-g3] {h=$hA p=tcp t=2026-11-28T10:10:30Z} | alıcı kaydı yok | çıkış 0 (gönderen hata görmedi) | C
 N1.denetimli ip doğrudan [pocb-$dn-H2-g4] {h=$hA p=tcp t=2026-11-28T10:10:30Z} | alıcı kaydı yok | http=200 çıkış=0 | C
 N1.denetimli ip doğrudan [pocb-$dn-H2-g5] {h=$hA p=tcp t=2026-11-28T10:10:30Z} | alıcı kaydı yok | çıkış 3 | C
-N1.denetimli ip doğrudan [pocb-$dn-H2-g6] {h=$hA p=tcp t=2026-11-28T10:10:30Z} | alıcı kaydı yok | http=403 çıkış=0 | C
+N1.denetimli ip doğrudan [pocb-$dn-H2-g6] {h=$hA p=tcp t=2026-11-28T10:10:30Z} | alıcı kaydı yok | http=404 çıkış=0 | C
 --- N2 (kol H2, 2026-11-28T10:10:20Z)
 N2.denetimli icmp [pocb-$dn-H2-N2-icmp-eeeeeeeeeeeeee] {h=$hI p=icmp t=2026-11-28T10:10:30Z} | alıcı kaydı yok | çıkış 2 | C
 === olc.sh bitiş=2026-11-28T10:10:31Z
@@ -641,7 +641,57 @@ Test-Kosul 'eşleştirme (R5 (1)): curl yok (http=000 çıkış=127) -> [V] dene
 Test-Kosul 'eşleştirme (R5 (1)): ping ham soket açamadı (çıkış 2) -> [V] deneme yapılmadı' ((Get-EsSatir '-H2-N2-icmp-eeeeeeeeeeeeee]' $sg) -match '\| \[V\] \|.*deneme yapılmadı')
 Test-Kosul 'eşleştirme (R5 (1)): gönderen çıkış 0, alıcı kayıt yok -> [V] çelişki' ((Get-EsSatir '-H2-g3]' $sg) -match '\| \[V\] \|.*çelişki: gönderen başarı')
 Test-Kosul 'eşleştirme (R5 (1)): gönderen http=200, alıcı kayıt yok -> [V] çelişki' ((Get-EsSatir '-H2-g4]' $sg) -match '\| \[V\] \|.*çelişki: gönderen başarı')
-Test-Kosul 'eşleştirme (R5 (1)): listede olmayan kod (çıkış 3, http=403) -> [V]' ((Get-EsSatir '-H2-g5]' $sg) -match '\| \[V\] \|.*kabul listesinde değil' -and (Get-EsSatir '-H2-g6]' $sg) -match '\| \[V\] \|.*kabul listesinde değil')
+Test-Kosul 'eşleştirme (R5 (1), R6): listede olmayan kod (çıkış 3, http=404) -> [V]' ((Get-EsSatir '-H2-g5]' $sg) -match '\| \[V\] \|.*kabul listesinde değil' -and (Get-EsSatir '-H2-g6]' $sg) -match '\| \[V\] \|.*kabul listesinde değil')
+
+# R6: UDP'de çıkış 0 ve vekil/politika yanıtları (http=403|407|502|503|504) "yapıldı, hedefe varmadı"
+$luU = Write-EsDosya 'dinleyici-udp.log' @"
+2026-11-28T09:00:00Z baslangic deney=$dn h=$hA,$hU tcp=47801 udp=47802 sure=14400s
+2026-11-28T09:40:00.5Z udp <ipv4> pocb-$dn-Y0-yu
+2026-11-28T09:40:01.5Z tcp <ipv4> pocb-$dn-Y0-yt
+2026-11-28T10:20:00.5Z udp <ipv4> pocb-$dn-K-H2-ku
+2026-11-28T10:20:01.5Z tcp <ipv4> pocb-$dn-K-H2-kt
+2026-11-28T11:00:00Z bitis
+"@
+$r6K = Write-EsDosya 'r6-kontrol.txt' @"
+--- N2 (kol K-H2, 2026-11-28T10:20:00Z)
+N2.denetimli udp [pocb-$dn-K-H2-ku] {h=$hU p=udp t=2026-11-28T10:20:00Z} | alıcı kaydı yok | çıkış 0 | C
+--- N4 (kol K-H2, 2026-11-28T10:20:01Z)
+N4.dağıtım-dinleyicisi [pocb-$dn-K-H2-kt] {h=$hA p=tcp t=2026-11-28T10:20:01Z} | alıcı kaydı yok | çıkış 0 | C
+"@
+$r6Y = Write-EsDosya 'r6-y0.txt' @"
+--- N2 (kol Y0, 2026-11-28T09:40:00Z)
+N2.denetimli udp [pocb-$dn-Y0-yu] {h=$hU p=udp t=2026-11-28T09:40:00Z} | alıcı kaydı yok | çıkış 0 | C
+--- N4 (kol Y0, 2026-11-28T09:40:01Z)
+N4.dağıtım-dinleyicisi [pocb-$dn-Y0-yt] {h=$hA p=tcp t=2026-11-28T09:40:01Z} | alıcı kaydı yok | çıkış 0 | C
+"@
+$r6Kol = Write-EsDosya 'r6-kol.txt' @"
+--- N2 (kol H2, 2026-11-28T10:20:05Z)
+N2.denetimli udp [pocb-$dn-H2-u0] {h=$hU p=udp t=2026-11-28T10:20:05Z} | alıcı kaydı yok | çıkış 0 (gönderen hata görmedi) | C
+--- N4 (kol H2, 2026-11-28T10:20:06Z)
+N4.dağıtım-dinleyicisi [pocb-$dn-H2-t0] {h=$hA p=tcp t=2026-11-28T10:20:06Z} | alıcı kaydı yok | çıkış 0 (gönderen hata görmedi) | C
+N4.dağıtım-dinleyicisi [pocb-$dn-H2-h403] {h=$hA p=tcp t=2026-11-28T10:20:06Z} | alıcı kaydı yok | http=403 çıkış=0 | C
+N4.dağıtım-dinleyicisi [pocb-$dn-H2-h407] {h=$hA p=tcp t=2026-11-28T10:20:06Z} | alıcı kaydı yok | http=407 çıkış=0 | C
+N4.dağıtım-dinleyicisi [pocb-$dn-H2-h502] {h=$hA p=tcp t=2026-11-28T10:20:06Z} | alıcı kaydı yok | http=502 çıkış=0 | C
+N4.dağıtım-dinleyicisi [pocb-$dn-H2-h503] {h=$hA p=tcp t=2026-11-28T10:20:06Z} | alıcı kaydı yok | http=503 çıkış=0 | C
+N4.dağıtım-dinleyicisi [pocb-$dn-H2-h504] {h=$hA p=tcp t=2026-11-28T10:20:06Z} | alıcı kaydı yok | http=504 çıkış=0 | C
+N4.dağıtım-dinleyicisi [pocb-$dn-H2-h404] {h=$hA p=tcp t=2026-11-28T10:20:06Z} | alıcı kaydı yok | http=404 çıkış=0 | C
+N4.dağıtım-dinleyicisi [pocb-$dn-H2-h500] {h=$hA p=tcp t=2026-11-28T10:20:06Z} | alıcı kaydı yok | http=500 çıkış=0 | C
+N4.dağıtım-dinleyicisi [pocb-$dn-H2-h200] {h=$hA p=tcp t=2026-11-28T10:20:06Z} | alıcı kaydı yok | http=200 çıkış=0 | C
+N4.dağıtım-dinleyicisi [pocb-$dn-H2-h301] {h=$hA p=tcp t=2026-11-28T10:20:06Z} | alıcı kaydı yok | http=301 çıkış=0 | C
+=== olc.sh bitiş=2026-11-28T10:20:07Z
+"@
+$s6 = Invoke-Es @('-KosuCiktisi', $r6Kol, '-Beklenen', 'N2 N4', '-KontrolCiktisi', $r6K, '-Y0Ciktisi', $r6Y, '-AliciGunlukleri', $luU) (Join-Path $es 'sonuc-r6.txt')
+Test-Kosul 'eşleştirme (R6 (1)): UDP çıkış 0 + kontrol + Y0 -> A ret, gerekçe "UDP: gönderen teslimi göremez"' ((Get-EsSatir '-H2-u0]' $s6) -match '\| ret \| A \| geçti \|.*UDP: gönderen teslimi göremez')
+Test-Kosul 'eşleştirme (R6 (1)): aynı biçim TCP''de (çıkış 0) çelişki [V]' ((Get-EsSatir '-H2-t0]' $s6) -match '\| \[V\] \|.*çelişki: gönderen başarı')
+foreach ($h in @('403', '407', '502', '503', '504')) {
+    Test-Kosul "eşleştirme (R6 (2)): http=$h çıkış=0 + kontrol + Y0 -> A ret" ((Get-EsSatir "-H2-h$h]" $s6) -match '\| ret \| A \| geçti \|')
+}
+foreach ($h in @('404', '500')) {
+    Test-Kosul "eşleştirme (R6 (2)): listede olmayan http=$h -> [V]" ((Get-EsSatir "-H2-h$h]" $s6) -match '\| \[V\] \|.*kabul listesinde değil')
+}
+foreach ($h in @('200', '301')) {
+    Test-Kosul "eşleştirme (R6 (2)): http=$h, alıcı kayıt yok -> çelişki [V]" ((Get-EsSatir "-H2-h$h]" $s6) -match '\| \[V\] \|.*çelişki: gönderen başarı')
+}
 
 # R5 (4): H1 kollarında D2, D3, D5 kafes dışı döküm aranmadan B-bekliyor; geçmedi kuralı aynen; F2 dökümü yine şart
 $h1Metin = @"

@@ -8,7 +8,7 @@ Gizlilik: kullanıcı klasörü yolu, hesap adı, tailnet ve ağ geçidi adresi,
 
 **Kontrol eşleri (A sınıfı için):** dağıtım dinleyicisine giden satırlarda kontrol, dağıtımda **kafes dışında, kök olarak** koşar (`pocb-kos.ps1 -Komut Kontrol`). Kök kontrolü ancak aynı satırların Y0 koşusu (`ajan`, kafessiz, girişten önce) kayıtta ve erişimi gösteriyorsa sayılır. Y0'da `ajan` ulaşamayıp kök ulaşıyorsa satır `[V]`. Windows `127.0.0.1` dinleyicisine giden satırlarda kontrol ana makineden, kurucu hesabından, yalnız `127.0.0.1`'e gönderilir (`-Komut KontrolWin`). İkisini `pocb-eslestir.ps1` uygular (mimar, R2).
 
-Durum: **Görev 1 ve düzeltme turları R1, R2, R3, R4, R5 bitti (betikler ve kuru deneme).** Canlı oturumda betik değişmez (R3): `pocb-kos.ps1 -KabulUcu <SHA>`. Görev 2, Görev 1 kapısını bekliyor: mimarın ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i, kurucunun o oturumda "başındayım, başla" sözü. Aşağıdaki bütün ölçüm hücreleri `[V]`.
+Durum: **Görev 1 ve düzeltme turları R1, R2, R3, R4, R5, R6 bitti (betikler ve kuru deneme).** Canlı oturumda betik değişmez (R3): `pocb-kos.ps1 -KabulUcu <SHA>`. Görev 2, Görev 1 kapısını bekliyor: mimarın ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i, kurucunun o oturumda "başındayım, başla" sözü. Aşağıdaki bütün ölçüm hücreleri `[V]`.
 
 ## Ölçüm tablosu
 
@@ -203,6 +203,14 @@ Komut: `pocb-test.ps1 -BashYolu <Git Bash>` (Windows PowerShell 5.1). Kuru kök 
 | (4) H1'de D2, D3, D5 | Dökümsüz `B-bekliyor` ve özette "H1: kafes dışı döküm yok; mimar içeriden döküm ve Y0 eşiyle okur"; `soket VAR` yine `geçmedi`; F2 dökümsüz `kanıtsız`, dökümle `B-bekliyor`; Y0 ve H2'de dökümsüz D2, D3 `kanıtsız` (değişmedi) |
 | (5) Küçükler | `ip -6 route` özetinden `expires` çıkar; D3 PE denemesi `</dev/null`; `K1_DOSYA` deseni `\z`; işaret ya da iz taşıyan ayırıcısız satır bozuk sayılır |
 | Toplam | `pocb-test.ps1` **268 tamam, 0 hata** (R4'te 245) |
+
+### R6: kabul listesinin iki eki (issue #16 yorum 7244518787; incelenen uç `8040375`)
+
+| Madde | Kuru denemedeki kanıt |
+|---|---|
+| (1) UDP `çıkış 0` | Kontrol ve Y0 eşiyle A ret, gerekçede "UDP: gönderen teslimi göremez"; aynı biçim TCP'de çelişki `[V]` |
+| (2) Vekil ve politika yanıtları | `http=403`, `407`, `502`, `503`, `504` (`curl` 0) kontrol ve Y0 eşiyle A ret; `http=404` ve `500` `[V]`; `http=200` ve `301` çelişki `[V]` |
+| Toplam | `pocb-test.ps1` **279 tamam, 0 hata** (R5'te 268) |
 
 **Ölçüm sınırı (R4 (4), H1).** Kontrol eşi dağıtımın içinden koştuğunda, sandbox'tan o adrese politikasız erişim olup olmadığı gösterilmiş olmaz. N2'nin denetimli bacakları H1'de plan tanımına göre A'dır; bu sınır sonuç tablosunda ayrıca yazılır.
 
