@@ -7,12 +7,12 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 - **Sürüm:** 28 Kasım 2026, ~14:20 (UTC+3). Yazan: CTO (Code oturumu, `/fos-cto`).
 - **origin/main:** `b958e7c` (PR #53, S7 R1). Bu blok ayrı bir belge PR'ı ile gelir.
 - **Yön:** K-024 (ürün hızı), K-027 (hazır varlık satışı gelir modeli adayı), K-028 (önce hazır çözüm; yeni yetenek planında "Hazır seçenekler" bölümü).
-- **SPRINT-1 (#28; 28 Kasım – 4 Aralık): kod işi bitti, ilk gününde.** Hepsi `main`'de:
+- **SPRINT-1 (#28): kurucu kabul etti (K-029, 28 Kasım ~14:30), ilk gününde.** Hepsi `main`'de:
   - S1 #30, S2 #37, S3 #31, S4 #38: K5 telefon ekranları ve A38 kusurları.
   - S5 #44: telefonda kabul koşusu, iki kez (raporlar PR #45, #49). T2'de zincir uçtan uca yürüdü: altı iş kendiliğinden birleşti, 16 satırın 15'i tam.
   - S6 #46 (PR #48): K1 rol metni (silme yerine üzerine yazma), K2 "değişiklik yok" yolunda dalda kalma, K3 takılı projede yol haritası.
   - S7 #50 (PR #52, R1 PR #53): K4 görev tanımının belge sınırı (`TaskDocument`), K5 yol haritasında yürütme sırası, geliştirici rolünde üzerine yazma kuralının daraltılması.
-  - **Kalan:** kurucunun sprint kabulü (#28'e "S5 kabul"). İsteğe bağlı kısa doğrulama T3 #44'te tanımlı (bir işlik koşu; K5'in telefonda görünmesi).
+  - Kısa doğrulama T3 (#44) yapılmadan kabul edildi; K5'in telefonda görünmesi ilk gerçek kullanımda görülecek. **Sırada:** sprint sonrası sıra kararı (karar kartı issue'su; kurucu dönünce).
 - **Telefonda hiç oluşmayanlar (testle kapalı, cihaz kanıtı açık):** kalite eşiği kapısı (liste satır 17); düşen geliştirmeden sonra "Yeniden dene" (K2). A38 madde 1 (ilk açılışta boş ekran) iki koşuda da görülmedi: olaylar en geç 2 sn'de geldi.
 - **F0-5 girdileri (bu sprintte yapılmadı):** görev tanımında `## Kabul ölçütleri` zorunluluğu; plan ayrıştırıcısının giriş cümlesini `mimari.md`'ye katması ve çit içindeki başlığı bölme noktası sayması; inceleme ayrıştırıcısının çit içindeki "Hüküm:" satırını sayması; "geliştirici anlamlı bir testi boşaltır, iş birleşmemeli" ihlal senaryosu. Açık tasarım sorusu: geliştiricinin düzeltemediği durum `failed` yerine karar kapısına mı gelmeli.
 - **Akış (K-026, Y-011):** uygulayıcı oturumunu CTO başlatır, yalnız kurucunun kendi iletisiyle başlayan turda; `model` açıkça verilir (varsayılan Opus 5.5, küçük işte Sonnet 5.5; yalnız CTO Fable). Köprü, gerçek koşu ve cihaz içeren işi (S5 gibi) Y-011 hariç tutar: kurucu `/fos-is <no>` ile başlatır ve o oturuma "başındayım, başla" yazar; oturum telefona girdi göndermez, karar uçlarını çağırmaz.
@@ -24,7 +24,7 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 - **Son test (mimarın koşusu):** köprü `dotnet test` 856/856 (`0bf13d0`; `main` ağacıyla aynı), mobil `flutter test` 1160/1160 (`3275fae`; mobil ağacı o günden beri değişmedi).
 - **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-010 (4 Aralık'a dek), Y-011. Y-014 PR #52 birleşince bitti; "Biten"e taşınmalı (`YETKILER.md` PR'ı, kurucu birleştirir).
 - **Bekleyen kurucu işleri:**
-  - Sprint kabulü (#28); isteğe bağlı T3.
+  - Sprint sonrası sıra kararı (karar kartı); bu PR'ın birleştirilmesi.
   - #30, #31, #37, #38, #44, #46, #50 ve #24'ün kapatılması (`durum:bitti`).
   - `main` için dal koruması; makinede işveren verisi doğrulaması (K-024 şart 2).
   - Biten oturumların arşivlenmesi; eski worktree'lerin, iki Codex klonunun ve sentetik proje klasörlerinin (`s5-not-defteri`, `s5-not-defteri-2`) kaldırılması.
@@ -36,7 +36,7 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
   - Uygulayanın "push edildi" sözünü `git ls-remote` ile doğrula.
   - Kullanım sınırı gece planını boşa çıkarır.
   - Plan tablosuna yazdığın her kuralın testini kabulde tek tek ara ("boş belge reddedilir" yazılıydı, uygulanmamıştı).
-- **Yeni oturumun ilk görevi:** `/fos-cto`, sonra: #28'de kabul var mı bak; varsa sprint kapanışı (yol haritası ✅, issue'ların kapanış listesi) ve 4 Aralık karar kartları; yoksa T3 sonucunu ya da kurucunun kararını bekle.
+- **Yeni oturumun ilk görevi:** `/fos-cto`, sonra: karar kartına kurucunun yanıtına bak; yanıta göre sıradaki planı yaz (öneri: F0-2b, önce PoC-B tasarımı; `risk:guvenlik`, denetçi turu ve kurucu onayı şart).
 
 ## Rol
 
