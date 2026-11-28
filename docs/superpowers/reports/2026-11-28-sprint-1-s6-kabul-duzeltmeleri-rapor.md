@@ -4,15 +4,14 @@ Plan: `docs/superpowers/plans/2026-11-28-sprint-1-s6-kabul-duzeltmeleri.md` · I
 
 ## Durum
 
-Sürüyor.
+Bitti — İlyas'ın kabulünü bekliyor. PR #48 taslak.
 
 ## Kaldığı yer
 
 - Başlangıç: `3cdca60` (`origin/main`). Kapılar tuttu: plan blob `fc3c595`, onaylanan commit `eb6f844` `main`'in atası, `bridge/` ve `mobile/` tabanı değişmemiş, ağaç temiz.
 - Görev 1 (K2): `dd65233`.
-- Görev 2 (K1): `02fa524`.
-- Son biten görev: Görev 3 (K3, mobil).
-- Sıradaki görev: Görev 4 (teslim).
+- Görev 2 (K1): `02fa524`. Görev 3 (K3): `cd1475f`. `origin/main` (`2822a77`, yalnız S5 raporu) merge commit ile alındı: `db8800c`'nin yerine geçen merge commit'i.
+- Son biten görev: Görev 4 (teslim). Sıradaki: mimar incelemesi, Y-013 gereği denetçi incelemesi, sonra kurucunun S5 tekrarı.
 
 ## Görevler
 
@@ -46,6 +45,39 @@ Sürüyor.
 - Golden: yeni `test/goldens/D6-yol-haritasi.png` (takılı, yol haritalı proje). Var olan golden'ların hiçbiri değişmedi (`D6.png`, `D1.png`, `D1-*.png` dahil; D6 örneğinin yol haritası yok).
 - Denetimler: `dart format --set-exit-if-changed lib test` 0, `flutter analyze` sıfır bulgu, `flutter test` 1144/1144.
 
+### Görev 4: Teslim
+
+- `origin/main` dalda yoktu (`2822a77`, PR #45: yalnız `docs/superpowers/reports/2026-11-28-sprint-1-s5-kabul-kosusu-rapor.md`); merge commit ile alındı, `--force` ve `rebase` yok. `bridge/` ve `mobile/` tabanı onaydan beri değişmedi (`git diff --quiet 3cdca60 origin/main -- bridge mobile`).
+- Merge sonrası denetimler (ayrı ayrı): köprü `dotnet format --verify-no-changes` 0, `dotnet build -warnaserror` 0 uyarı 0 hata, `dotnet test` 827/827; mobil `dart format --set-exit-if-changed lib test` 0, `flutter analyze` sıfır bulgu, `flutter test` 1144/1144, `flutter build apk --debug` başarılı.
+- `git diff --stat origin/main...HEAD` (22 dosya, +399 −17):
+
+```
+ bridge/README.md                                   |   6 +-
+ bridge/roles/gelistirici.md                        |   5 +-
+ bridge/roles/mimar-gorev.md                        |   1 +
+ bridge/src/FounderOs.Bridge/Application/JobWorker.cs  |   3 +-
+ bridge/tests/.../Application/JobWorkerFeatureLoopTests.cs |  52 +
+ bridge/tests/.../Application/JobWorkerTests.cs     |   2 +-
+ docs/superpowers/reports/2026-11-28-sprint-1-s6-kabul-duzeltmeleri-rapor.md
+ mobile/lib/domain/team/usage_summary.dart          |  20 ++-
+ mobile/lib/l10n/app_localizations.dart             |  12 ++
+ mobile/lib/l10n/app_localizations_tr.dart          |   6 +
+ mobile/lib/l10n/app_tr.arb                         |   8 ++
+ mobile/lib/presentation/team/project_detail_screen.dart |  15 ++-
+ mobile/lib/presentation/team/team_text.dart        |   5 +-
+ mobile/lib/presentation/team/usage_screen.dart     |   8 +-
+ mobile/test/domain/team/usage_summary_test.dart    |  24 ++++
+ mobile/test/goldens/D6-yol-haritasi.png            | yeni
+ mobile/test/goldens/screens_golden_test.dart       |  11 ++
+ mobile/test/presentation/team/project_detail_screen_test.dart | 142 ++
+ mobile/test/presentation/team/team_text_test.dart  |   8 ++
+ mobile/test/presentation/team/usage_screen_test.dart |   8 ++
+ mobile/test/support/team_details.dart              |   8 +-
+ mobile/test/support/team_usage.dart                |   5 +-
+```
+
+- Hepsi izinli listede. `git diff origin/main...HEAD -- bridge/src` yalnız `JobWorker.cs`. `GitCliClient.cs`, `StageProfile`, araç izin listeleri, şema, `team_providers.dart`, `mobile/pubspec.*` değişmedi.
+
 ## Plandan sapmalar
 
 Yok.
@@ -56,7 +88,7 @@ Yok.
 
 ## Ertelenen bulgular
 
-Yok.
+- README'deki kurtarma cümlesi ("klasör `main`'e döner") koda aykırıydı; kod (`SaveInterruptedAsync`) dalda kalıyor. Kusur kodda değil belgedeydi, README izinli bölümde düzeltildi; kurtarma yolunda kod değişikliği gerekmedi.
 
 ## İlyas'tan beklenen
 
