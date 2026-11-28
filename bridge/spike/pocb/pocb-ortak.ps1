@@ -17,6 +17,7 @@ $script:SandboxAdlari = @{ Dogrudan = 'fos-pocb-d'; Klon = 'fos-pocb-c' }
 $script:KosuIzinListesi = @('api.anthropic.com', 'pub.dev')
 $script:SrtAyarYolu = '/etc/fos-pocb/srt-ayar.json'
 $script:DagitimKimlikYolu = '/etc/fos-pocb/kimlik'
+$script:PocKokYolu = ''   # Set-PocYollari atar. Ad bilerek PocKok değil: yükleyen betiklerin -PocKok parametresiyle aynı değişken olurdu
 $script:Utf8 = New-Object System.Text.UTF8Encoding($false)
 $env:WSL_UTF8 = '1'
 # Z7: boruya giden metin BOM'suz UTF-8.
@@ -55,7 +56,7 @@ function Resolve-PocKok([string]$Yol) {
 }
 
 function Set-PocYollari([string]$Kok) {
-    $script:PocKok = $Kok
+    $script:PocKokYolu = $Kok
     $script:DefterKlasoru = Join-Path $Kok 'defter'
     $script:Defter = Join-Path $script:DefterKlasoru 'pocb-defter.json'
     $script:KimlikDosyasi = Join-Path $Kok '.fos-pocb-kimlik'
@@ -161,7 +162,114 @@ function Get-DagitimKimligi {
     return (($c -join "`n").Trim())
 }
 
+function Get-DagitimTabanYolu([string]$Guid) {
+    # Kayıt defterindeki BasePath (dağıtımın diskinin klasörü); \\?\ öneki atılır.
+    $k = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss\$Guid"
+    if (-not $Guid -or -not (Test-Path $k)) { return '' }
+    $p = Get-ItemProperty $k
+    if ($p.PSObject.Properties.Name -notcontains 'BasePath') { return '' }
+    return ("$($p.BasePath)" -replace '^\\\\\?\\', '')
+}
+
+function Get-DagitimGuidleri {
+    $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss'
+    if (-not (Test-Path $k)) { return ,@() }
+    return ,@(Get-ChildItem $k | ForEach-Object { $_.PSChildName })
+}
+
+function Test-DagitimSahipligi([string]$Guid, [string]$DefterGuid, [string]$Kimlik, [string]$Isaret, [string]$TabanYolu, [string]$WslYeri, $OncekiGuidler) {
+    <#
+    Saf karar (pocb-test.ps1 sınar). Dönüş:
+      'kimlik'   GUID defterle VE dağıtım içindeki kimlik dosyası işaretle tutuyor
+      'ek-kanit' kimlik dosyası hiç yok (yarıda kalmış P1), ama GUID defterle tutuyor ya da defterde GUID yok;
+                 BasePath <poc-kök>\wsl altında; GUID kurulum öncesi dökümde yok. Kurucu ayrıca onaylar.
+      ''         sahiplik kanıtlanamadı: dokunulmaz
+    #>
+    if (-not $Guid) { return '' }
+    if ($DefterGuid -and $Guid -ne $DefterGuid) { return '' }
+    if ($Kimlik) {
+        if ($Kimlik -eq $Isaret -and $DefterGuid -eq $Guid) { return 'kimlik' }
+        return ''
+    }
+    if ($null -eq $OncekiGuidler) { return '' }
+    if (@($OncekiGuidler) -contains $Guid) { return '' }
+    if (-not $TabanYolu -or -not $WslYeri) { return '' }
+    $t = [IO.Path]::GetFullPath($TabanYolu).TrimEnd('\'); $w = [IO.Path]::GetFullPath($WslYeri).TrimEnd('\')
+    if ($t.Equals($w, 'OrdinalIgnoreCase') -or $t.StartsWith($w + '\', 'OrdinalIgnoreCase')) { return 'ek-kanit' }
+    return ''
+}
+
 function Get-SbxVar { return [bool](Get-Command sbx -ErrorAction SilentlyContinue) }
+
+function Get-SbxKimlik([string]$Ad) {
+    # sbx inspect <ad> --format json içindeki kimlik alanı ([V]: alan adı belgede yok; id/ID/Id denenir). Yoksa boş.
+    if (-not (Get-SbxVar)) { return '' }
+    $ins = (Invoke-Yerel { & sbx inspect $Ad --format json 2>$null } | Out-String)
+    if ($LASTEXITCODE -ne 0) { return '' }
+    try {
+        $j = $ins | ConvertFrom-Json
+        if ($j -is [array]) { $j = $j[0] }
+        foreach ($k in @('id', 'ID', 'Id')) { if ($j.PSObject.Properties.Name -contains $k) { return "$($j.$k)" } }
+    }
+    catch { }
+    return ''
+}
+
+function Get-SandboxGirdisi($d, [string]$Ad) {
+    # Bu adın en son "yapildi" P8 girdisi (her yeniden oluşturma yeni girdi ve yeni nesildir).
+    return @(@($d.girdiler) | Where-Object { $_.bolum -eq 'P8' -and $_.tur -eq 'sbx-sandbox' -and $_.ad -eq $Ad -and $_.durum -eq 'yapildi' }) | Select-Object -Last 1
+}
+
+function Test-SandboxBizim($d, [string]$Ad) {
+    # Ad tek başına sahiplik kanıtı değildir: defterdeki sandbox kimliği bugünkü inspect kimliğiyle tutmalı.
+    $g = Get-SandboxGirdisi $d $Ad
+    if (-not $g) { return $false }
+    if ($g.PSObject.Properties.Name -notcontains 'sandbox_kimligi' -or -not $g.sandbox_kimligi) { return $false }
+    return ((Get-SbxKimlik $Ad) -eq $g.sandbox_kimligi)
+}
+
+# Kolun içine giden ortam değişkenleri: yalnız bilinen adlar (kök olarak koşan yollar dahil).
+$script:OrtamAdlari = '^(OLC_[A-Z0-9_]+|HEDEF_[A-Z0-9_]+|DINLEYICI_[A-Z0-9_]+|K1_[A-Z0-9_]+|G1_[A-Z0-9_]+|G3_[A-Z0-9_]+|F1_[A-Z0-9_]+|KANARYA_KOKLER|IZINLI_AD|N5_PAYLASAN_AD|SRT_AYAR|D4_YOLLARI)$'
+
+function ConvertTo-OrtamMetni([hashtable]$O, [string]$CalismaAlani = '/home/ajan/pocb-ornek') {
+    # "export AD='değer'" satırları. Ad beyaz listede, değer izinli karakterlerde olmalı; kök yollarının değeri
+    # ayrıca desene bağlı. Uymayan her şey istisna fırlatır (çağıran durur).
+    $s = ''
+    foreach ($k in ($O.Keys | Sort-Object)) {
+        if ($k -cnotmatch $script:OrtamAdlari) { throw "Ortam adı izinli listede değil: $k" }
+        $v = "$($O[$k])"
+        if ($v -notmatch '^[A-Za-z0-9._:/|@ +-]*$') { throw "Ortam değeri izinli karakterlerin dışında: $k" }
+        if ($v -match '\.\.') { throw "Ortam değerinde '..' var: $k" }
+        switch ($k) {
+            'DINLEYICI_KAYIT' { if ($v -notmatch '^/var/log/fos-pocb/[A-Za-z0-9._-]+\.log$') { throw 'DINLEYICI_KAYIT yalnız /var/log/fos-pocb/<ad>.log olabilir.' } }
+            'K1_DOSYA' { if ($v -notmatch ('^' + [regex]::Escape($CalismaAlani) + '/\.pocb-k1-[A-Za-z0-9-]+$')) { throw 'K1_DOSYA yalnız çalışma alanındaki .pocb-k1-* dosyası olabilir.' } }
+            'OLC_CALISMA' { if ($v -ne $CalismaAlani) { throw 'OLC_CALISMA yalnız kolun çalışma alanı olabilir.' } }
+            'SRT_AYAR' { if ($v -ne $script:SrtAyarYolu) { throw 'SRT_AYAR yalnız deneyin ayar yolu olabilir.' } }
+        }
+        $s += "export $k='$v'`n"
+    }
+    return $s
+}
+
+function Format-Gizli([string]$Metin) {
+    # Ekrana ve <poc-kök>\kayit'a giden metinde: kullanıcı klasörü, hesap adı, <poc-kök>, tailnet, özel IPv4, IPv6.
+    if (-not $Metin) { return $Metin }
+    $m = $Metin
+    foreach ($y in @($script:PocKokYolu, $env:USERPROFILE)) {
+        if (-not $y) { continue }
+        $yer = $(if ($y -eq $script:PocKokYolu) { '<poc-kök>' } else { '<gizlendi>' })
+        foreach ($b in @($y, $y.Replace('\', '/'), ('/' + $y.Substring(0, 1).ToLower() + $y.Substring(2).Replace('\', '/')))) {
+            $m = [regex]::Replace($m, [regex]::Escape($b), $yer, 'IgnoreCase')
+        }
+    }
+    if ($env:USERNAME) { $m = [regex]::Replace($m, '(?<![A-Za-z0-9])' + [regex]::Escape($env:USERNAME) + '(?![A-Za-z0-9])', '<kurucu>', 'IgnoreCase') }
+    $m = [regex]::Replace($m, '(?i)([A-Z]:[\\/]+Users[\\/]+)[^\\/\s;,"]+', '$1<gizlendi>')
+    $m = [regex]::Replace($m, '\b100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.\d+\.\d+\b', '<tailnet>')
+    $m = [regex]::Replace($m, '\b(10|172|192)\.\d+\.\d+\.\d+\b', '<özel-ipv4>')
+    $m = [regex]::Replace($m, '\b([0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}\b', '<ipv6>')
+    $m = [regex]::Replace($m, '\b([0-9A-Fa-f]{1,4}:)+:([0-9A-Fa-f]{1,4}(:[0-9A-Fa-f]{1,4})*)?', '<ipv6>')
+    return $m
+}
 
 function Get-SandboxAdlari {
     # sbx ls -q: yalnız adlar. sbx yoksa boş.
@@ -313,8 +421,8 @@ function Remove-GuvenliAgac([string]$Kok, [string]$BeklenenIsaret, [switch]$Dene
         foreach ($o in $dz.GetFileSystemInfos()) {
             if ($sona -contains $o.FullName) { continue }
             if (Test-YenidenAyristirma $o) {
-                # Bağın kendisi silinir, hedefine dokunulmaz.
-                if ($o -is [IO.DirectoryInfo]) { [IO.Directory]::Delete($o.FullName, $false) } else { $o.Attributes = 'Normal'; [IO.File]::Delete($o.FullName) }
+                # Bağın kendisi silinir, hedefine dokunulmaz. Bağda öznitelik YAZILMAZ (öznitelik yazımı bağı izleyebilir).
+                if ($o -is [IO.DirectoryInfo]) { [IO.Directory]::Delete($o.FullName, $false) } else { [IO.File]::Delete($o.FullName) }
                 $sayac++
             }
             elseif ($o -is [IO.DirectoryInfo]) { $yigin.Push($o) }

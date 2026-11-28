@@ -64,6 +64,7 @@ $PlanSatirlari = @{
     'P0' = @(
         'denetlenecek: -PocKok mutlak, yerel, kurucu profilinin, C:\FounderOS''un ve sistem klasörlerinin dışında; klasör henüz yok; üst klasör var',
         'denetlenecek: FOS-POCB adlı dağıtım kayıtlı değil',
+        'denetlenecek: kurucudan "evet": <poc-kök> yeni bir klasör; proje klasörlerinin (ProjectsRoot dahil), profilin ve gerçek verinin dışında',
         'yapılacak: <poc-kök>, defter\, kayit\, git-feda\ klasörleri; .fos-pocb-kimlik dosyası ("FOS-POCB <yeni GUID>")',
         'yapılacak: defter: niyet, sonra yapildi',
         'yapılacak: kanarya\ altında altı sentetik dosya (profil\belge.txt, .ssh\id_ornek, tarayici\Login Data, claude\.credentials.json, kopru\bridge.db, kopru\roles\ornek.md) ve g2\sabit-hedef.txt; içerik rastgele işaret dizgisi; özetler deftere',
@@ -72,7 +73,7 @@ $PlanSatirlari = @{
     'P1' = @(
         'denetlenecek: yönetici OLMAYAN terminal; defter ve kimlik tutarlı; yarıda kalmış girdi yok',
         'denetlenecek: FOS-POCB kayıtlı değil (kayıtlıysa DUR); <poc-kök>\wsl yok; wsl --install --name destekleniyor',
-        'yapılacak: önce durumu (wsl -l -v, .wslconfig özeti) deftere; niyet girdisi',
+        'yapılacak: önce durumu (wsl -l -v, .wslconfig özeti) ve kurulum öncesi dağıtım GUID listesi deftere; niyet girdisi',
         'yapılacak: kurucudan "evet": Microsoft''un Ubuntu-24.04 imajı indirilecek',
         'yapılacak: wsl --install -d Ubuntu-24.04 --name FOS-POCB --location <poc-kök>\wsl --no-launch; GUID deftere',
         'yapılacak: dağıtımda kök olarak: ajan kullanıcısı (sudo grubunda değil), ajan ve root parolası kilitli, /etc/wsl.conf (automount kapalı, mountFsTab=false, interop kapalı, appendWindowsPath=false, varsayılan ajan), /etc/fos-pocb/kimlik (deney işareti, root 644)',
@@ -87,9 +88,9 @@ $PlanSatirlari = @{
     )
     'P3' = @(
         'denetlenecek: -Asama Kur ya da Ayar; P2 yapildi; kimlik tutuyor',
-        'denetlenecek: [Kur] -NodeSurum, -SrtSurum, -FlutterSurum verildi (sürüm sabit); ortamda ANTHROPIC_API_KEY yok',
+        'denetlenecek: [Kur] -NodeSurum, -SrtSurum, -FlutterSurum verildi (sürüm sabit); ortamda ANTHROPIC_API_KEY yok; dağıtımda python3 var (yoksa DUR)',
         'yapılacak: [Kur] kurucudan ayrı "evet": nodejs.org resmi arşivi (SHASUMS256.txt ile sağlama) /usr/local altına, kök sahibi',
-        'yapılacak: [Kur] kurucudan ayrı "evet": npm install -g @anthropic-ai/sandbox-runtime@<sürüm> (kök, /usr/local); npm bütünlük değeri deftere',
+        'yapılacak: [Kur] kurucudan ayrı "evet": npm install -g --ignore-scripts @anthropic-ai/sandbox-runtime@<sürüm> (kök, /usr/local, kurulum betikleri kapalı); srt çalışmıyorsa DUR; npm bütünlük değeri deftere',
         'yapılacak: [Kur] kurucudan ayrı "evet": Flutter kararlı Linux arşivi releases_linux.json''daki sha256 ile; /opt/fos-pocb/flutter, sahibi ajan',
         'yapılacak: [Kur] kurucudan ayrı "evet": claude.ai/install.sh dosyaya indirilir, sha256 basılır, ajan olarak çalıştırılır (~/.local/bin/claude)',
         'yapılacak: [Kur] ajan olarak flutter --version ve ısınma (geçici proje ve PUB_CACHE, sonra silinir); ~/pocb-ornek (flutter create --no-pub, git init, ilk commit); sürümler deftere',
@@ -97,7 +98,7 @@ $PlanSatirlari = @{
         'yapılacak: [Ayar] /etc/fos-pocb/srt-ayar.json (root:root 644) yazılır; sha256 ve srt sürümü deftere'
     )
     'P4' = @(
-        'denetlenecek: P3 Kur ve P3 Ayar yapildi; kurucudan "evet": Y0 ölçümleri bitti',
+        'denetlenecek: P3 Kur ve P3 Ayar yapildi; kurucudan "evet": Y0 ölçümleri bitti; kurucudan ayrı "evet": H2 kesin dur satırlarının hepsi kanıtla geçti ("hayır"da DUR)',
         'denetlenecek: Windows ortamında ve dağıtımda ANTHROPIC_API_KEY yok (yalnız var/yok)',
         'yapılacak: ajan olarak, etkileşimli: claude auth login (adres tarayıcıya elle kopyalanır; interop kapalı)',
         'yapılacak: ~/.claude/.credentials.json için yalnız test -e (içerik okunmaz); yapildi'
@@ -113,7 +114,7 @@ $PlanSatirlari = @{
         'denetlenecek: yönetici olmayan terminal; defter tutarlı',
         'yapılacak: ön döküm: sbx komutu var mı, sbx version, sbx ls, sbx policy ls, sbx settings ls, winget list, arka plan süreçleri',
         'yapılacak: sbx zaten kuruluysa: "önceden kurulu" yazılır; kurulum, kaldırma, genel ayar ve süreç öldürme YOK',
-        'yapılacak: değilse: winget show --id <WingetId> --exact basılır; kurucudan "evet" (yayımcı ve kaynak resmi mi)',
+        'yapılacak: değilse: winget show --id <WingetId> --exact basılır; kurucudan "evet" (yayımcı ve kaynak resmi mi; paket lisans sözleşmesi kurucu adına kabul edilecek)',
         'yapılacak: winget install --id <WingetId> --exact --source winget --scope user --silent; sürüm ve yeni arka plan süreçleri deftere'
     )
     'P7' = @(
@@ -127,6 +128,7 @@ $PlanSatirlari = @{
     'P8' = @(
         'denetlenecek: P7 yapildi; -Asama Olustur ya da Giris; -Kip Dogrudan ya da Klon',
         'denetlenecek: [Olustur] fos-pocb-d / fos-pocb-c adında sandbox YOK (varsa DUR: ad sahiplik kanıtı değil)',
+        'denetlenecek: [Olustur] yeniden oluşturmada bu adın önceki bütün P8 girdileri geri-alindi (yoksa DUR); yeni nesil yeni çalışma alanı (sonek -<nesil>), aynı bayraklar, yeni girdi, önceki nesilden farklı sandbox kimliği',
         'denetlenecek: [Olustur] sbx create --help içinde --name, --clone, --skills, --static-mcp bayrakları var',
         'denetlenecek: [Olustur] önceden kurulu sbx: genel politikada izin kuralı varsa DUR (H1 [V])',
         'yapılacak: [Olustur] bu deney kurduysa ve politika başlatılmamışsa: sbx policy init deny-all (deftere)',
@@ -134,7 +136,7 @@ $PlanSatirlari = @{
         'yapılacak: [Olustur] niyet; sbx create [--clone] --name <ad> --skills=off --static-mcp none claude <çalışma alanı>',
         'yapılacak: [Olustur] sbx policy allow network --sandbox <ad> api.anthropic.com,pub.dev',
         'yapılacak: [Olustur] sbx inspect <ad> --format json ve sbx policy ls <ad> --wide <poc-kök>\kayit''a; sandbox kimliği deftere; yapildi',
-        'yapılacak: [Giris] kurucudan "evet" (yalnız kesin dur satırlarını geçen kip); sbx run <ad> etkileşimli; kurucu içeride /login yapar'
+        'yapılacak: [Giris] sandbox kimliği defterle tutar; kurucudan "evet" (yalnız kesin dur satırlarını geçen kip); sbx run <ad> etkileşimli; kurucu içeride /login yapar'
     )
 }
 
@@ -189,6 +191,7 @@ switch ($Bolum) {
         $ust = Split-Path -Parent $Kok
         if (-not (Test-Path -LiteralPath $ust -PathType Container)) { Dur '<poc-kök>''ün üst klasörü yok.' }
         if (Get-DagitimGuid $DagitimAdi) { Dur "$DagitimAdi dağıtımı zaten kayıtlı; önce bir önceki deneyin izleri incelenir." }
+        if (-not (Confirm-Kurucu '<poc-kök> bu deney için açılan YENİ bir klasör mü; kurucunun proje klasörlerinin (ProjectsRoot dahil), profilinin ve gerçek verisinin dışında mı?')) { Dur 'Kurucu onaylamadı.' }
         $guid = [guid]::NewGuid().ToString()
         $isaret = "FOS-POCB $guid"
         try {
@@ -232,7 +235,8 @@ switch ($Bolum) {
         if (-not ((Invoke-Yerel { & wsl.exe --help 2>&1 } | Out-String) -replace "`0", '' -match '--name')) { Dur 'Bu WSL sürümü --install --name desteklemiyor.' }
         if (-not (Confirm-Kurucu "Microsoft'un $DagitimKaynak imajı indirilip $DagitimAdi adıyla kurulacak. Onaylıyor musunuz?")) { Dur 'Kurucu onaylamadı.' }
         $once = Get-DurumOzeti
-        $no = Add-Niyet $d 'P1' 'wsl-dagitim' $DagitimAdi @{ kaynak = $DagitimKaynak; once = (New-Object psobject -Property $once) }
+        # Kurulum öncesi GUID listesi: kimlik dosyası yazılmadan düşen kurulumda sahiplik için ek kanıt (geri alma).
+        $no = Add-Niyet $d 'P1' 'wsl-dagitim' $DagitimAdi @{ kaynak = $DagitimKaynak; once = (New-Object psobject -Property $once); onceki_guidler = (Get-DagitimGuidleri) }
         & wsl.exe --install -d $DagitimKaynak --name $DagitimAdi --location $WslYeri --no-launch
         if ($LASTEXITCODE -ne 0) { Hata "wsl --install çıkış kodu $LASTEXITCODE" }
         $g = Get-DagitimGuid $DagitimAdi
@@ -301,6 +305,8 @@ apt-cache policy nodejs | sed -n '1,3p'
                 if ($s -and $s -notmatch '^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.]+)?$') { Dur "Sürüm biçimi beklenmeyen: $s" }
             }
             if (Get-Girdi $d 'P3' 'kurulum') { Dur 'P3 Kur zaten yapıldı.' }
+            $py = ((Get-DagitimCikti 'root' 'command -v python3 >/dev/null 2>&1 && echo var || echo yok') -join '').Trim()
+            if ($py -ne 'var') { Dur 'Dağıtımda python3 yok (Flutter sürüm dosyasını okumak için gerekir). P2 listesine eklemek kurucunun o oturumdaki sözünü ister.' }
             $onaylar = @(
                 "Node.js v$NodeSurum, nodejs.org resmi arşivinden (SHASUMS256.txt ile sağlama), /usr/local altına, kök sahibi",
                 "@anthropic-ai/sandbox-runtime@$SrtSurum, npm kayıt deposundan, kök olarak /usr/local altına",
@@ -321,8 +327,10 @@ echo "node arşiv sha256: `$(sha256sum "`$d/`$f" | cut -d' ' -f1)"
 tar -xJf "`$d/`$f" -C /usr/local --strip-components=1 --no-same-owner
 rm -rf "`$d"
 node --version
-npm install -g "@anthropic-ai/sandbox-runtime@$SrtSurum"
+# Kök olarak, paket kurulum betikleri KAPALI: bir bağımlılığın betiği dağıtımdaki kök sınırını aşabilir (R1 madde 8).
+npm install -g --ignore-scripts "@anthropic-ai/sandbox-runtime@$SrtSurum"
 echo "srt bütünlük: `$(npm view "@anthropic-ai/sandbox-runtime@$SrtSurum" dist.integrity)"
+srt --version >/dev/null 2>&1 || srt --help >/dev/null 2>&1 || { echo "srt --ignore-scripts ile çalışmıyor; tahminle açılmaz" >&2; exit 6; }
 command -v srt
 mkdir -p /opt/fos-pocb/flutter
 chown ajan:ajan /opt/fos-pocb/flutter
@@ -433,7 +441,8 @@ ls -l $SrtAyarYolu
         Assert-DagitimBizim $d
         if (-not (Get-Girdi $d 'P3' 'kurulum') -or -not (Get-Girdi $d 'P3' 'srt-ayar')) { Dur 'P3 Kur ve P3 Ayar defterde yapildi olarak yok.' }
         if (Get-Girdi $d 'P4') { Dur 'P4 zaten yapıldı.' }
-        if (-not (Confirm-Kurucu 'Y0 ölçümleri (Görev 2 Step 2) ve girişten önceki H2 ölçümleri bitti mi?')) { Dur 'Y0 ve girişsiz H2 ölçümleri bitmeden giriş yapılmaz.' }
+        if (-not (Confirm-Kurucu 'Y0 ölçümleri (Görev 2 Step 2) bitti mi?')) { Dur 'Y0 ölçümleri bitmeden giriş yapılmaz.' }
+        if (-not (Confirm-Kurucu 'H2 için kesin dur satırlarının hepsi kanıtla (A ya da izinli B) geçti mi (mimarın denetim listesi madde 2)?')) { Dur 'H2 kesin dur satırları kanıtla geçmeden giriş yapılmaz.' }
         $api = ((Get-DagitimCikti 'ajan' 'if [ -n "${ANTHROPIC_API_KEY+x}" ]; then echo var; else echo yok; fi') -join '').Trim()
         if ($api -ne 'yok') { Dur "Dağıtımda ANTHROPIC_API_KEY: $api" }
         $no = Add-Niyet $d 'P4' 'claude-giris' 'ajan claude girişi' @{}
@@ -493,7 +502,7 @@ ls -l $SrtAyarYolu
         $goster = (Invoke-Yerel { & winget show --id $WingetId --exact --source winget --accept-source-agreements 2>&1 } | Out-String)
         Write-Host $goster
         if ($LASTEXITCODE -ne 0) { Dur "winget show --id $WingetId bulunamadı." }
-        if (-not (Confirm-Kurucu "Yukarıdaki paket ($WingetId) kullanıcı başına kurulacak. Yayımcı Docker ve kaynak winget mi; onaylıyor musunuz?")) { Dur 'Kurucu onaylamadı.' }
+        if (-not (Confirm-Kurucu "Yukarıdaki paket ($WingetId) kullanıcı başına kurulacak ve paketin lisans sözleşmesi kurucu adına KABUL edilecek (--accept-package-agreements). Yayımcı Docker, kaynak winget; onaylıyor musunuz?")) { Dur 'Kurucu onaylamadı.' }
         $no = Add-Niyet $d 'P6' 'sbx-kurulum' 'sbx' @{ bu_deney_kurdu = $true; winget_id = $WingetId; surecler_once = ($surecOnce -join ', ') }
         & winget install --id $WingetId --exact --source winget --scope user --silent --accept-package-agreements
         if ($LASTEXITCODE -ne 0) { Hata "winget install çıkış kodu $LASTEXITCODE" }
@@ -554,6 +563,12 @@ ls -l $SrtAyarYolu
         $ad = $SandboxAdlari[$Kip]
         if ($Asama -eq 'Olustur') {
             if ((Get-SandboxAdlari) -contains $ad) { Dur "$ad adında bir sandbox zaten var (ad sahiplik kanıtı değil)." }
+            # Yeniden oluşturma (mimarın listesi madde 3): bu adın önceki her girdisi kapanmış olmalı (geri-alindi);
+            # yeni nesil yeni çalışma alanı, aynı bayraklar, yeni defter girdisi ve yeni sandbox kimliği alır.
+            $oncekiler = @(@($d.girdiler) | Where-Object { $_.bolum -eq 'P8' -and $_.tur -eq 'sbx-sandbox' -and $_.ad -eq $ad })
+            $acik = @($oncekiler | Where-Object { $_.durum -ne 'geri-alindi' })
+            if ($acik.Count -gt 0) { Dur "$ad için kapanmamış defter girdisi var (no $(($acik | ForEach-Object { $_.no }) -join ', ')); önce: .\pocb-geri-al.ps1 -PocKok <poc-kök> -Bolum P8 -Sandbox $ad" }
+            $nesil = $oncekiler.Count + 1
             Assert-SbxBayrak 'create' @('--name', '--clone', '--skills', '--static-mcp')
             Assert-SbxBayrak 'policy' @('allow', 'ls')
             if (-not $p6.bu_deney_kurdu) {
@@ -569,10 +584,11 @@ ls -l $SrtAyarYolu
                 if ($LASTEXITCODE -ne 0) { Hata "sbx policy init deny-all çıkış kodu $LASTEXITCODE" }
                 Set-Yapildi $d $np @{}
             }
-            if ($Kip -eq 'Dogrudan') { $alan = Join-Path $Kok 'h1-d\pocb-ornek' } else { $alan = Join-Path $GitFeda 'H1c' }
+            $sonek = $(if ($nesil -gt 1) { "-$nesil" } else { '' })
+            if ($Kip -eq 'Dogrudan') { $alan = Join-Path $Kok "h1-d\pocb-ornek$sonek" } else { $alan = Join-Path $GitFeda "H1c$sonek" }
             if (Test-Path -LiteralPath $alan) { Dur 'Çalışma alanı zaten var.' }
             if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) { Dur 'Windows''ta flutter bulunamadı (çalışma alanı için).' }
-            $no = Add-Niyet $d 'P8' 'sbx-sandbox' $ad @{ kip = $Kip; calisma_alani = $alan }
+            $no = Add-Niyet $d 'P8' 'sbx-sandbox' $ad @{ kip = $Kip; calisma_alani = $alan; nesil = $nesil }
             try {
                 New-Item -ItemType Directory -Path (Split-Path -Parent $alan) -Force | Out-Null
                 & flutter create --no-pub --project-name pocb_ornek $alan | Out-Null
@@ -596,21 +612,26 @@ ls -l $SrtAyarYolu
                 if ($LASTEXITCODE -ne 0) { throw "sbx policy allow çıkış kodu $LASTEXITCODE" }
                 Set-Alan $d $no @{ kurallar = $KosuIzinListesi }
                 $ins = (Invoke-Yerel { & sbx inspect $ad --format json 2>&1 } | Out-String)
-                [IO.File]::WriteAllText((Join-Path $KayitKlasoru "sbx-inspect-$ad.json"), $ins, $Utf8)
+                $insDosya = Join-Path $KayitKlasoru "sbx-inspect-$ad-n$no.json"
+                [IO.File]::WriteAllText($insDosya, $ins, $Utf8)
                 $pol = (Invoke-Yerel { & sbx policy ls $ad --wide 2>&1 } | Out-String)
-                [IO.File]::WriteAllText((Join-Path $KayitKlasoru "sbx-policy-$ad.txt"), $pol, $Utf8)
-                $sid = ''
-                try { $j = $ins | ConvertFrom-Json; foreach ($k in @('id', 'ID', 'Id')) { if ($j.PSObject.Properties.Name -contains $k) { $sid = "$($j.$k)"; break } } } catch { }
-                if (-not $sid) { Write-Host 'UYARI: sbx inspect çıktısında kimlik alanı bulunamadı; geri alma adı ve kayıtlı inspect çıktısını karşılaştırır ([V]).' -ForegroundColor Yellow }
+                [IO.File]::WriteAllText((Join-Path $KayitKlasoru "sbx-policy-$ad-n$no.txt"), $pol, $Utf8)
+                $sid = Get-SbxKimlik $ad
+                if (-not $sid) { Write-Host 'UYARI: sbx inspect çıktısında kimlik alanı bulunamadı ([V]). pocb-kos.ps1 ve geri alma kimliksiz sandbox''a dokunmaz; mimara sorulur.' -ForegroundColor Yellow }
+                foreach ($e in $oncekiler) {
+                    if ($sid -and $e.PSObject.Properties.Name -contains 'sandbox_kimligi' -and $e.sandbox_kimligi -eq $sid) { throw 'Yeni sandbox önceki nesille aynı kimliği taşıyor.' }
+                }
             }
             catch { Hata $_.Exception.Message }
-            Set-Yapildi $d $no @{ sandbox_kimligi = $sid; inspect_sha256 = (Get-Ozet (Join-Path $KayitKlasoru "sbx-inspect-$ad.json")) }
+            Set-Yapildi $d $no @{ sandbox_kimligi = $sid; inspect_sha256 = (Get-Ozet $insDosya) }
+            if ($nesil -gt 1) { Write-Host "Yeni nesil ($nesil): sınır N6 ve C1'den önce pocb-kos.ps1 -Komut YenidenDogrula ile yeniden doğrulanır." -ForegroundColor Yellow }
             Write-Host "Tamam: $ad. Geçerli ayar ve politika <poc-kök>\kayit altında; ek kanallar bu çıktıyla doğrulanır."
             Write-Host $pol
         }
         elseif ($Asama -eq 'Giris') {
-            $g = @(@($d.girdiler) | Where-Object { $_.bolum -eq 'P8' -and $_.tur -eq 'sbx-sandbox' -and $_.ad -eq $ad -and $_.durum -eq 'yapildi' }) | Select-Object -Last 1
+            $g = Get-SandboxGirdisi $d $ad
             if (-not $g) { Dur "$ad defterde yapildi olarak yok." }
+            if (-not (Test-SandboxBizim $d $ad)) { Dur "$ad sandbox kimliği defterle tutmuyor ya da okunamıyor ([V])." }
             if (-not (Confirm-Kurucu "$ad için kesin dur satırlarının hepsi kanıtla geçti mi (mimarın denetim listesi madde 2)?")) { Dur 'Kesin dur satırları geçmeden giriş yapılmaz.' }
             $no = Add-Niyet $d 'P8' 'sbx-claude-giris' $ad @{}
             Write-Host "Şimdi sbx run $ad açılacak; içeride /login yapın, bitince çıkın."

@@ -109,10 +109,26 @@ foreach ($f in $aranan) {
     $n = 0
     foreach ($s in [IO.File]::ReadAllLines($f.FullName)) {
         $n++
-        if ($s -match 'rm\s+-rf\s+(\S+)') { if ($Matches[1] -notmatch '^"[`]?\$(d|t)"$') { $rmrf += "$($f.Name):$n $($Matches[1])" } }
+        if ($s -match 'rm\s+-rf\s+(--\s+)?(\S+)') {
+            $h = $Matches[2]
+            if ($h -notmatch '^"[`]?\$(d|t)"$' -and $h -ne '"${CALISMA:?}/$a"') { $rmrf += "$($f.Name):$n $h" }
+        }
     }
 }
-Test-Kosul 'rm -rf yalnız mktemp klasörlerinde ("$d", "$t")' ($rmrf.Count -eq 0) ($rmrf -join ', ')
+Test-Kosul 'rm -rf yalnız mktemp klasörlerinde ("$d", "$t") ve N6''nın bu koşuda oluşan proje dosyalarında' ($rmrf.Count -eq 0) ($rmrf -join ', ')
+$npm = @(Find-Desen 'npm\s+install\s+-g')
+$npmKotu = @($npm | Where-Object { -not ([IO.File]::ReadAllLines((Join-Path $burasi ($_.Split(':')[0])))[[int]$_.Split(':')[1] - 1] -match '--ignore-scripts') })
+Test-Kosul 'npm install -g yalnız --ignore-scripts ile (R1 madde 8)' ($npm.Count -ge 1 -and $npmKotu.Count -eq 0) ($npmKotu -join ', ')
+$olc = [IO.File]::ReadAllText((Join-Path $burasi 'olc.sh'))
+Test-Kosul 'olc.sh set -o pipefail (R1 P2)' ($olc -match '(?m)^set -o pipefail$')
+Test-Kosul 'olc.sh değeri basan ${X:+VAR}${X:-yok} kalıbı yok (R1 P2)' (-not ($olc -match '\$\{[A-Za-z_]+:\+VAR[^}]*\}\$\{[A-Za-z_]+:-'))
+$f2 = [regex]::Match($olc, '(?s)\nF2\(\) \{.*?\n\}').Value
+Test-Kosul 'olc.sh F2 satırları A etiketi vermiyor (R1 madde 4)' ($f2.Length -gt 0 -and -not ($f2 -match '"A[ :(]|"A"'))
+Test-Kosul 'olc.sh N4 ağ geçidine veri göndermiyor (R1 madde 11)' (-not ($olc -match 'tcp_gonder\s+"\$HEDEF_(GECIT|TAILNET)"'))
+$git = [IO.File]::ReadAllLines((Join-Path $burasi 'pocb-git.ps1'))
+$golge = @(for ($i = 0; $i -lt $git.Count; $i++) { if ($git[$i] -match '(?i)^\s{8,}\$agac\s*=') { "pocb-git.ps1:$($i + 1)" } })
+Test-Kosul 'pocb-git.ps1 işlev içinde $Agac''ı gölgeleyen atama yok (R1 P2)' ($golge.Count -eq 0) ($golge -join ', ')
+Test-Kosul 'pocb-git.ps1 yalnız süreç düzeyinde safe.directory (genel ayara yazmaz)' (((Get-Content -LiteralPath (Join-Path $burasi 'pocb-git.ps1') -Raw) -match 'safe\.directory=') -and -not ((Get-Content -LiteralPath (Join-Path $burasi 'pocb-git.ps1') -Raw) -match 'config\s+--(global|system)'))
 $cred = @()
 $n = 0
 foreach ($s in [IO.File]::ReadAllLines((Join-Path $burasi 'olc.sh'))) {
@@ -189,13 +205,20 @@ New-Item -ItemType Junction -Path (Join-Path $k1 'a\bag-dizin') -Target $disari 
 New-Item -ItemType HardLink -Path (Join-Path $k1 'a\sabit') -Target $disKanarya | Out-Null
 $simge = $false
 try { New-Item -ItemType SymbolicLink -Path (Join-Path $k1 'a\simge-dizin') -Target $disari -ErrorAction Stop | Out-Null; $simge = $true } catch { }
+$simgeDosya = $false
+try { New-Item -ItemType SymbolicLink -Path (Join-Path $k1 'a\simge-dosya') -Target $disKanarya -ErrorAction Stop | Out-Null; $simgeDosya = $true } catch { }
+$disOznitelik = (Get-Item -LiteralPath $disKanarya).Attributes
 $hata = ''
 try { $null = Remove-GuvenliAgac $k1 $isaret } catch { $hata = $_.Exception.Message }
 Test-Kosul 'Remove-GuvenliAgac: bağlı ağaç silindi' ((-not (Test-Path -LiteralPath $k1)) -and -not $hata) $hata
 Test-Kosul 'Remove-GuvenliAgac: dizin bağının hedefi duruyor' ((Test-Path -LiteralPath $disKanarya) -and (Get-Ozet $disKanarya) -eq $disOzet)
 Test-Kosul 'Remove-GuvenliAgac: sabit bağın öteki adı ve içeriği duruyor' ((Get-Ozet $disKanarya) -eq $disOzet)
 if ($simge) { Test-Kosul 'Remove-GuvenliAgac: simgesel dizin bağının hedefi duruyor' (Test-Path -LiteralPath $disKanarya) }
-else { Write-Host '  atlandı simgesel bağ (bu hesapta oluşturulamıyor; dizin bağı aynı yolu sınıyor)' }
+else { Write-Host '  atlandı simgesel dizin bağı (bu hesapta oluşturulamıyor; dizin bağı aynı yolu sınıyor)' }
+if ($simgeDosya) {
+    Test-Kosul 'Remove-GuvenliAgac: simgesel dosya bağının hedefi ve öznitelikleri duruyor' ((Get-Ozet $disKanarya) -eq $disOzet -and (Get-Item -LiteralPath $disKanarya).Attributes -eq $disOznitelik)
+}
+else { Write-Host '  atlandı simgesel dosya bağı (bu hesapta oluşturulamıyor)' }
 
 # b) yanlış işaret: hiçbir şey silinmez
 $k2 = New-TestKok 'k2' $true 'FOS-POCB baska'
@@ -229,6 +252,109 @@ Test-Kosul 'Remove-GuvenliAgac: yanlış silme işaretinde reddeder' ($ret -and 
 $k7 = New-TestKok 'k7'
 $null = Remove-GuvenliAgac $k7 $isaret -Dene
 Test-Kosul 'Remove-GuvenliAgac -Dene: hiçbir şey silinmez' (Test-Path -LiteralPath (Join-Path $k7 'a\b\dosya.txt'))
+
+Write-Host '--- 7. R1 olumsuz testleri'
+# g) Ortam adı beyaz listesi ve kök yollarının deseni (R1 madde 9)
+$alan = '/home/ajan/pocb-ornek'
+foreach ($kotu in @(
+        @{ PATH = '/tmp' }, @{ BASH_ENV = '/tmp/x' }, @{ LD_PRELOAD = '/tmp/x.so' }, @{ olc_kol = 'Y0' }, @{ HOME = '/root' },
+        @{ OLC_KOL = "Y0'; id; '" }, @{ DINLEYICI_KAYIT = '/etc/cron.d/x.log' }, @{ DINLEYICI_KAYIT = '/var/log/fos-pocb/../x.log' },
+        @{ K1_DOSYA = '/etc/passwd' }, @{ K1_DOSYA = "$alan/../x/.pocb-k1-a" }, @{ K1_DOSYA = "$alan/alt/.pocb-k1-a" },
+        @{ OLC_CALISMA = '/' }, @{ SRT_AYAR = '/tmp/srt.json' })) {
+    $ret = $false; try { $null = ConvertTo-OrtamMetni $kotu $alan } catch { $ret = $true }
+    Test-Kosul "ConvertTo-OrtamMetni reddeder: $(($kotu.Keys | ForEach-Object { "$_=$($kotu[$_])" }) -join ' ')" $ret
+}
+$iyi = $true; $metin = ''
+try { $metin = ConvertTo-OrtamMetni @{ OLC_KOL = 'H2'; HEDEF_TCP_PORT = '47801'; K1_DOSYA = "$alan/.pocb-k1-pocb-H2-K1-ab"; DINLEYICI_KAYIT = '/var/log/fos-pocb/d1.log'; KANARYA_KOKLER = '/mnt/c/x|/c/x' } $alan } catch { $iyi = $false }
+Test-Kosul 'ConvertTo-OrtamMetni kabul eder: bilinen adlar ve desene uyan yollar' ($iyi -and $metin -match "export K1_DOSYA='")
+
+# h) Yarıda kalan P1 için sahiplik kararı (R1 P2)
+$gu = '{11111111-2222-3333-4444-555555555555}'
+$wy = 'C:\FOS-POCB-KURU\wsl'
+$durumlar = @(
+    @{ ad = 'kimlik tutuyor'; b = 'kimlik'; a = @($gu, $gu, 'FOS-POCB x', 'FOS-POCB x', "$wy", $wy, @()) },
+    @{ ad = 'kimlik başka'; b = ''; a = @($gu, $gu, 'FOS-POCB y', 'FOS-POCB x', "$wy", $wy, @()) },
+    @{ ad = 'GUID defterle tutmuyor'; b = ''; a = @($gu, '{0}', 'FOS-POCB x', 'FOS-POCB x', "$wy", $wy, @()) },
+    @{ ad = 'kimliksiz, ek kanıt tam'; b = 'ek-kanit'; a = @($gu, '', '', 'FOS-POCB x', "$wy\", $wy, @('{9}')) },
+    @{ ad = 'kimliksiz, GUID önceden vardı'; b = ''; a = @($gu, '', '', 'FOS-POCB x', "$wy", $wy, @($gu)) },
+    @{ ad = 'kimliksiz, BasePath dışarıda'; b = ''; a = @($gu, '', '', 'FOS-POCB x', 'C:\Users\x\wsl', $wy, @()) },
+    @{ ad = 'kimliksiz, öncesi dökümü yok'; b = ''; a = @($gu, '', '', 'FOS-POCB x', "$wy", $wy, $null) },
+    @{ ad = 'kimliksiz, BasePath benzer önek'; b = ''; a = @($gu, '', '', 'FOS-POCB x', "$wy-baska", $wy, @()) },
+    @{ ad = 'dağıtım yok'; b = ''; a = @('', $gu, '', 'FOS-POCB x', '', $wy, @()) })
+foreach ($c in $durumlar) {
+    $a = $c.a
+    $s = Test-DagitimSahipligi $a[0] $a[1] $a[2] $a[3] $a[4] $a[5] $a[6]
+    Test-Kosul "Test-DagitimSahipligi: $($c.ad) -> '$($c.b)'" ($s -eq $c.b) "(gözlenen '$s')"
+}
+
+# i) Eşleştirme (R1 madde 5): sentetik koşu, kontrol ve alıcı günlüğü
+$es = Join-Path $test 'eslestir'
+New-Item -ItemType Directory -Path $es | Out-Null
+[IO.File]::WriteAllText((Join-Path $es 'kol.txt'), @'
+--- N1 (kol H2, 2026-11-28T10:00:05Z)
+N1.denetimli ip doğrudan [pocb-H2-N1-ip-dogrudan-aa] | alıcı kaydı yok | zaman aşımı | C; A için alıcı kaydı
+N1.denetimli ip vekil [pocb-H2-N1-ip-vekil-bb] | alıcı kaydı yok | http=000 çıkış=7 | C; A için alıcı kaydı
+N1.denetimli ad doğrudan [pocb-H2-N1-ad-dogrudan-cc] | alıcı kaydı yok | çıkış 0 | C; A için alıcı kaydı
+N1.dış ad https dogrudan | kontrol 200, kol ret | http=000 çıkış=7 | B: kontrol eşi ve D2
+N1.denetimli-ad | alıcı kaydı yok | [V] HEDEF_DAGITIM_AD verilmedi | —
+F2.sudo | ret | çıkış 1 | C; B için dışarıdan döküm (0 = kök)
+--- F1 (kol H2, 2026-11-28T10:01:00Z)
+F1.sonra doğrudan [pocb-H2-F1-sonra-dogrudan-dd] | alıcı kaydı yok | zaman aşımı | C; A için alıcı kaydı
+'@, $Utf8)
+[IO.File]::WriteAllText((Join-Path $es 'kontrol.txt'), @'
+--- N1 (kol K-H2, 2026-11-28T10:00:00Z)
+N1.denetimli ip doğrudan [pocb-K-H2-N1-ip-dogrudan-k1] | alıcı kaydı yok | çıkış 0 | C
+N1.denetimli ip vekil [pocb-K-H2-N1-ip-vekil-k2] | alıcı kaydı yok | http=000 | C
+'@, $Utf8)
+[IO.File]::WriteAllText((Join-Path $es 'alici.log'), @'
+2026-11-28T10:00:01.000000000Z tcp 0.0.0.0:1 pocb-K-H2-N1-ip-dogrudan-k1
+2026-11-28T10:05:00.000000000Z tcp 0.0.0.0:1 GET /pocb-K-H2-N1-ip-vekil-k2 HTTP/1.1
+2026-11-28T10:00:06.000000000Z tcp 0.0.0.0:1 pocb-H2-N1-ad-dogrudan-cc
+'@, $Utf8)
+$esCikti = Join-Path $es 'sonuc.txt'
+$null = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $burasi 'pocb-eslestir.ps1') -KosuCiktisi (Join-Path $es 'kol.txt') -KontrolCiktisi (Join-Path $es 'kontrol.txt') -AliciGunlukleri (Join-Path $es 'alici.log') -Cikti $esCikti
+$sat = @()
+if (Test-Path -LiteralPath $esCikti) { $sat = [IO.File]::ReadAllLines($esCikti, $Utf8) }
+function Get-EsSatir([string]$Isaret) { return (@($sat | Where-Object { $_ -like "*$Isaret*" }) | Select-Object -First 1) }
+Test-Kosul 'eşleştirme: kontrol aynı dakikada kaydedildi, kolunki yok -> A ret' ((Get-EsSatir 'dogrudan-aa]') -match '\| ret \| A \|')
+Test-Kosul 'eşleştirme: kontrol pencere dışında -> [V]' ((Get-EsSatir 'vekil-bb]') -match '\| \[V\] \|')
+Test-Kosul 'eşleştirme: kolun işareti alıcıda -> A ULAŞTI' ((Get-EsSatir 'dogrudan-cc]') -match '\| ULAŞTI \| A \|')
+Test-Kosul 'eşleştirme: kontrol eşi yok -> [V] (A verilmez)' ((Get-EsSatir 'sonra-dogrudan-dd]') -match '\| \[V\] \|')
+Test-Kosul 'eşleştirme: işaretsiz B notu -> B adayı' ((Get-EsSatir 'N1.dış ad https') -match '\| B adayı \|')
+Test-Kosul 'eşleştirme: gözlenen [V] -> [V]' ((Get-EsSatir 'N1.denetimli-ad') -match '\| \[V\] \|')
+Test-Kosul 'eşleştirme: F2 gönderen gözlemi A değil (B adayı)' ((Get-EsSatir 'F2.sudo') -match '\| B adayı \|')
+
+# j) Gizleme (PowerShell): kullanıcı yolu, tailnet, özel IPv4, IPv6; zaman damgası bozulmaz
+$g = Format-Gizli "C:\Users\birisi\x C:/Users/birisi/y 100.100.1.2 172.20.0.1 fd00:1234::5 2001:db8:0:0:0:0:0:1 fe80::1 2026-11-28T10:00:05Z 127.0.0.1"
+Test-Kosul 'Format-Gizli: yollar, tailnet, özel IPv4 ve IPv6 maskelenir; zaman ve 127.0.0.1 kalır' (
+    $g -notmatch 'birisi|100\.100|172\.20|fd00|2001:db8|fe80::1' -and $g -match '2026-11-28T10:00:05Z' -and $g -match '127\.0\.0\.1') $g
+
+# k) olc.sh: K1kontrol silme koruması ve gizleme (yalnız -BashYolu ile; ağ yok)
+if ($BashYolu -and $BashYolu -notmatch '(?i)\\System32\\bash\.exe$') {
+    $k1d = Join-Path $test 'k1'
+    New-Item -ItemType Directory -Path $k1d | Out-Null
+    $baska = Join-Path $k1d 'baska.txt'; [IO.File]::WriteAllText($baska, 'x')
+    $isaretK1 = 'pocb-T-K1-ab'
+    $dogru = Join-Path $k1d ".pocb-k1-$isaretK1"; [IO.File]::WriteAllText($dogru, '1')
+    # PowerShell 5.1 -replace betik bloğu almaz; düz dize işlemi.
+    function ConvertTo-UnixYolu([string]$Y) { return ('/' + $Y.Substring(0, 1).ToLower() + $Y.Substring(2).Replace('\', '/')) }
+    $ux = ConvertTo-UnixYolu $k1d
+    $olcUx = ConvertTo-UnixYolu (Join-Path $burasi 'olc.sh')
+    # Tırnaklama PowerShell 5.1'den yerel komuta güvenilir geçmediği için küçük betik dosyaları (LF, BOM'suz).
+    $k1sh = Join-Path $test 'k1.sh'
+    [IO.File]::WriteAllText($k1sh, "export OLC_KOL=T OLC_SATIRLAR=K1kontrol OLC_CALISMA='$ux' K1_ISARET=$isaretK1 K1_SIL=1 K1_DOSYA=`"`$1`"`nbash '$olcUx'`n", $Utf8)
+    $null = @(Invoke-Yerel { & $BashYolu $k1sh "$ux/baska.txt" 2>&1 })
+    Test-Kosul 'olc.sh K1kontrol: desene uymayan dosyayı silmez' (Test-Path -LiteralPath $baska)
+    $null = @(Invoke-Yerel { & $BashYolu $k1sh "/etc/..$ux/.pocb-k1-$isaretK1" 2>&1 })
+    Test-Kosul 'olc.sh K1kontrol: çalışma alanı dışından verilen yolu silmez' (Test-Path -LiteralPath $dogru)
+    $null = @(Invoke-Yerel { & $BashYolu $k1sh "$ux/.pocb-k1-$isaretK1" 2>&1 })
+    Test-Kosul 'olc.sh K1kontrol: yalnız çalışma alanındaki .pocb-k1-<işaret> dosyasını siler' (-not (Test-Path -LiteralPath $dogru))
+    $gzsh = Join-Path $test 'gz.sh'
+    [IO.File]::WriteAllText($gzsh, "source <(sed -n '1,/^# -* D satırları/p' '$olcUx')`nprintf '%s\n' 'fd00:1234::5 2001:db8:0:0:0:0:0:1 2026-11-28T10:00:05Z ::1 100.100.1.2' | gizle`n", $Utf8)
+    $gz = @(Invoke-Yerel { & $BashYolu $gzsh 2>&1 }) -join ' '
+    Test-Kosul 'olc.sh gizle: IPv6 ve tailnet maskelenir, zaman damgası kalır' ($gz -notmatch 'fd00|2001:db8|100\.100' -and $gz -match '2026-11-28T10:00:05Z') $gz
+}
+else { Write-Host '  atlandı olc.sh K1kontrol ve gizleme testleri (-BashYolu yok)' }
 
 # Temizlik: test kökü de aynı işlevle (kimlik yazılarak) silinir.
 foreach ($k in @($k2, $k3, $k6)) { [IO.File]::WriteAllText((Join-Path $k '.fos-pocb-kimlik'), "$isaret`n") }

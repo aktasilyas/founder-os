@@ -23,6 +23,8 @@ param(
     [string]$PocKok,
     [ValidateSet('P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8')]
     [string[]]$Bolum = @(),
+    [ValidateSet('', 'fos-pocb-d', 'fos-pocb-c')]
+    [string]$Sandbox = '',
     [switch]$Dene,
     [switch]$Denetim,
     [switch]$UbuntuAg,
@@ -43,7 +45,7 @@ $Sira = @('P8', 'P7', 'P6', 'P5', 'P4', 'P3', 'P2', 'P1', 'P0')
 
 $PlanSatirlari = [ordered]@{
     'P8' = @(
-        'denetlenecek: defterdeki her P8 sandbox girdisi için ad VE sandbox kimliği (yoksa kayıtlı inspect özeti) tutuyor',
+        'denetlenecek: defterdeki her P8 sandbox girdisi için ad VE sandbox kimliği tutuyor (defterde kimlik yoksa kayıtlı ve bugünkü inspect çıktısı kurucuya gösterilir, kurucu onaylar); -Sandbox <ad> verilirse yalnız o ad',
         'yapılacak: tutuyorsa: sbx policy rm network --sandbox <ad> --resource <kural> (yalnız defterdeki kurallar); sbx rm --force <ad> (yalnız fos-pocb-d ve fos-pocb-c)',
         'yapılacak: tutmuyorsa: dokunulmaz, ekrana yazılır',
         'yapılacak: P8 policy init deny-all girdisi: yalnız not (sıfırlama kullanılmaz; bu deney kurduysa P6 kaldırmasıyla gider, kalan durum klasörü kurucunun kararı)',
@@ -67,7 +69,7 @@ $PlanSatirlari = [ordered]@{
     'P3' = @('yapılacak: not: P1 ile gider (girdi geri-alindi olarak işaretlenir)')
     'P2' = @('yapılacak: not: P1 ile gider (girdi geri-alindi olarak işaretlenir)')
     'P1' = @(
-        'denetlenecek: FOS-POCB GUID''i defterle VE /etc/fos-pocb/kimlik deney işaretiyle tutuyor',
+        'denetlenecek: FOS-POCB GUID''i defterle VE /etc/fos-pocb/kimlik deney işaretiyle tutuyor; kimlik dosyası hiç yoksa (yarıda kalmış P1) ek kanıt: BasePath <poc-kök>\wsl altında, GUID kurulum öncesi dökümde yok, ayrıca kurucudan "evet"',
         'yapılacak: kurucudan "evet"; wsl --unregister FOS-POCB (bu betikteki tek kayıt silme); öteki dağıtımlar önce ve sonra yazılır'
     )
     'P0' = @(
@@ -154,14 +156,16 @@ function Get-AcikGirdiler([string]$B) {
     return ,@(@($d.girdiler) | Where-Object { $_.bolum -eq $B -and $_.durum -ne 'geri-alindi' } | Sort-Object { [int]$_.no } -Descending)
 }
 
-function Test-DagitimBizim {
+function Get-DagitimSahipligi {
+    # 'kimlik' | 'ek-kanit' | ''  (Test-DagitimSahipligi, pocb-ortak.ps1). 'ek-kanit' yalnız yarıda kalmış P1 içindir.
     $p1 = @(@($d.girdiler) | Where-Object { $_.bolum -eq 'P1' -and $_.tur -eq 'wsl-dagitim' -and $_.durum -ne 'geri-alindi' }) | Select-Object -Last 1
-    if (-not $p1) { return $false }
+    if (-not $p1) { return '' }
     $g = Get-DagitimGuid $DagitimAdi
-    if (-not $g) { return $false }
-    if ($p1.PSObject.Properties.Name -notcontains 'dagitim_guid' -or $g -ne $p1.dagitim_guid) { return $false }
-    return ((Get-DagitimKimligi) -eq $d.isaret)
+    $dg = $(if ($p1.PSObject.Properties.Name -contains 'dagitim_guid') { "$($p1.dagitim_guid)" } else { '' })
+    $onceki = $(if ($p1.PSObject.Properties.Name -contains 'onceki_guidler') { @($p1.onceki_guidler) } else { $null })
+    return (Test-DagitimSahipligi $g $dg (Get-DagitimKimligi) $d.isaret (Get-DagitimTabanYolu $g) $WslYeri $onceki)
 }
+function Test-DagitimBizim { return ((Get-DagitimSahipligi) -eq 'kimlik') }
 
 foreach ($b in $Sira) {
     if ($Bolum.Count -gt 0 -and $Bolum -notcontains $b) { continue }
@@ -175,12 +179,13 @@ foreach ($b in $Sira) {
                 if ($g.tur -eq 'sbx-claude-giris') { Set-GeriAlindi $d $g.no 'sandbox silinince gider'; continue }
                 if ($g.tur -ne 'sbx-sandbox') { continue }
                 $ad = $g.ad
+                if ($Sandbox -and $ad -ne $Sandbox) { continue }
                 if ($SandboxAdlari.Values -notcontains $ad) { Write-Host "P8: $ad deney adlarından değil; dokunulmadı." -ForegroundColor Red; continue }
                 if ((Get-SandboxAdlari) -notcontains $ad) { Set-GeriAlindi $d $g.no 'sandbox yok (oluşmamış ya da silinmiş)'; Write-Host "P8 $($ad): yok; not düşüldü."; continue }
                 $ins = (Invoke-Yerel { & sbx inspect $ad --format json 2>&1 } | Out-String)
                 $tutuyor = $false
                 if ($g.PSObject.Properties.Name -contains 'sandbox_kimligi' -and $g.sandbox_kimligi) {
-                    try { $j = $ins | ConvertFrom-Json; foreach ($k in @('id', 'ID', 'Id')) { if ($j.PSObject.Properties.Name -contains $k) { $tutuyor = ("$($j.$k)" -eq $g.sandbox_kimligi); break } } } catch { $tutuyor = $false }
+                    $tutuyor = ((Get-SbxKimlik $ad) -eq $g.sandbox_kimligi)
                 }
                 else {
                     Write-Host "P8 $($ad): defterde sandbox kimliği yok. Kayıtlı inspect çıktısı ile bugünkü karşılaştırılmak üzere ikisi de <poc-kök>\kayit'ta." -ForegroundColor Yellow
@@ -266,7 +271,12 @@ foreach ($b in $Sira) {
         'P1' {
             foreach ($g in $girdiler) {
                 if (-not (Get-DagitimGuid $DagitimAdi)) { Set-GeriAlindi $d $g.no 'dağıtım yok'; Write-Host 'P1: dağıtım kayıtlı değil; not düşüldü.'; continue }
-                if (-not (Test-DagitimBizim)) { Write-Host 'P1: dağıtımın GUID''i ya da içindeki kimlik dosyası defterle tutmuyor; dokunulmadı.' -ForegroundColor Red; continue }
+                $sahiplik = Get-DagitimSahipligi
+                if (-not $sahiplik) { Write-Host 'P1: dağıtımın GUID''i, kimlik dosyası ya da ek kanıt defterle tutmuyor; dokunulmadı.' -ForegroundColor Red; continue }
+                if ($sahiplik -eq 'ek-kanit') {
+                    Write-Host 'P1: dağıtım içindeki kimlik dosyası YOK (yarıda kalmış kurulum). Ek kanıt: BasePath <poc-kök>\wsl altında ve GUID kurulum öncesi dökümde yok.' -ForegroundColor Yellow
+                    if (-not (Confirm-Kurucu "Bu ek kanıtla $DagitimAdi'nin bu deneyin olduğunu kabul ediyor musunuz?")) { continue }
+                }
                 Write-Host 'Önce:'; Write-Host ((Invoke-Yerel { & wsl.exe -l -v 2>&1 } | Out-String) -replace "`0", '')
                 if (-not (Confirm-Kurucu "$DagitimAdi kaydı silinecek (wsl --unregister; geri dönüşü yok). Onaylıyor musunuz?")) { continue }
                 & wsl.exe --unregister $DagitimAdi

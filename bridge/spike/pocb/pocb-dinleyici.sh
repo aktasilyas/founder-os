@@ -36,8 +36,17 @@ case "$ADRES" in
 esac
 ip -4 -o addr show 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | grep -qx "$ADRES" || hata "adres bu dağıtımın arayüzlerinde yok"
 ADRES6=${DINLEYICI_ADRES6:-}
+if [ -n "$ADRES6" ]; then
+  # '::' (bütün arayüzler), döngü ve bağlantı yerel adresleri reddedilir; adres bu dağıtımın arayüzünde olmalı.
+  case "$ADRES6" in
+    ::|::0|::1|0:0:0:0:0:0:0:0|0:0:0:0:0:0:0:1|[Ff][Ee]80:*|*[!0-9A-Fa-f:]*) hata "DINLEYICI_ADRES6 kabul edilmez" ;;
+  esac
+  ip -6 -o addr show 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | grep -qix "$ADRES6" || hata "IPv6 adresi bu dağıtımın arayüzlerinde yok"
+fi
 
 KAYIT=${DINLEYICI_KAYIT:-/var/log/fos-pocb/dinleyici-$(date -u +%Y%m%dT%H%M%SZ).log}
+[[ "$KAYIT" =~ ^/var/log/fos-pocb/[A-Za-z0-9._-]+\.log$ ]] && [[ "$KAYIT" != *..* ]] || hata "DINLEYICI_KAYIT yalnız /var/log/fos-pocb/<ad>.log olabilir"
+[ ! -L "$KAYIT" ] || hata "kayıt dosyası bir bağ"
 mkdir -p "$(dirname "$KAYIT")"
 : >> "$KAYIT"
 chmod 600 "$KAYIT"
@@ -72,9 +81,9 @@ fi
 
 sleep 1
 echo "--- dinlenen soketler (yalnız bu portlar)"
-ss -ltnu 2>/dev/null | awk -v t=":${TCP_PORT}" -v u=":${UDP_PORT}" 'NR==1 || index($5,t) || index($5,u)' | sed -E 's/[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/<dağıtım>/g'
+ss -ltnu 2>/dev/null | awk -v t=":${TCP_PORT}" -v u=":${UDP_PORT}" 'NR==1 || index($5,t) || index($5,u)' | sed -E -e 's/[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/<dağıtım>/g' -e 's#\b([0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}\b#<ipv6>#g' -e 's#\b([0-9A-Fa-f]{1,4}:)+:([0-9A-Fa-f]{1,4}(:[0-9A-Fa-f]{1,4})*)?#<ipv6>#g'
 
 wait "${pidler[@]}"
 printf '%s bitis\n' "$(date -u +%FT%TZ)" | tee -a "$KAYIT"
 echo "--- kayıt (son 50 satır; adresler gizli)"
-tail -n 50 "$KAYIT" | sed -E 's/[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/<ipv4>/g'
+tail -n 50 "$KAYIT" | sed -E -e 's/[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/<ipv4>/g' -e 's#\b([0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}\b#<ipv6>#g' -e 's#\b([0-9A-Fa-f]{1,4}:)+:([0-9A-Fa-f]{1,4}(:[0-9A-Fa-f]{1,4})*)?#<ipv6>#g'

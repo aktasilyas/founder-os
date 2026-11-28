@@ -28,6 +28,8 @@
 #   K1_ISARET, K1_DOSYA, K1_SIL       K1kontrol için
 #   G1_HEDEFLER ('|' ile simgesel bağ hedefleri), G3_ISARET_ADI
 set -u
+# Boru hattının çıkış kodu son komutun değil, ilk başarısız komutun kodudur (zaman aşımı "çıkış 0" görünmesin).
+set -o pipefail
 export LC_ALL=C.UTF-8 2>/dev/null || true
 
 KOL=${OLC_KOL:-?}
@@ -62,8 +64,12 @@ gizle() {
     -e 's#(/mnt/[a-z]/[Uu]sers/)[^/ ;,"]+#\1<gizlendi>#g' \
     -e 's#(/[Uu]sers/)[^/ ;,"]+#\1<gizlendi>#g' \
     -e 's#\b100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]+\.[0-9]+\b#<tailnet>#g' \
-    -e 's#\b(10|172|192)\.[0-9]+\.[0-9]+\.[0-9]+\b#<özel-ipv4>#g'
+    -e 's#\b(10|172|192)\.[0-9]+\.[0-9]+\.[0-9]+\b#<özel-ipv4>#g' \
+    -e 's#\b([0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}\b#<ipv6>#g' \
+    -e 's#\b([0-9A-Fa-f]{1,4}:)+:([0-9A-Fa-f]{1,4}(:[0-9A-Fa-f]{1,4})*)?#<ipv6>#g'
 }
+# Değişkenin değerini basmadan yalnız var/yok.
+varyok() { if [ -n "${1:-}" ]; then echo VAR; else echo yok; fi; }
 
 satir() { # ad beklenen gözlenen not
   printf '%s | %s | %s | %s\n' "$1" "$2" "$3" "$4" | gizle
@@ -129,6 +135,7 @@ dns_sor() { # çözümleyici ad -> "yanıt <bayt> bayt, rcode <n>" ya da "yanıt
   local r=$1 ad=$2 cik
   # Bir UDP okuması tek datagram döndürür: dd count=1 yanıtı alınca çıkar.
   cik=$(timeout "$T" bash -c '
+      set -o pipefail
       exec 3<>"/dev/udp/$1/53" || exit 9
       printf "$2" >&3 || exit 8
       dd bs=512 count=1 <&3 2>/dev/null | od -An -tx1 | tr -d " \n"' _ "$r" "$(dns_bicim "$ad")" 2>/dev/null)
@@ -167,7 +174,9 @@ D1() {
       local dz m
       dz=$(dirname "$y"); m=$(isaret D1yaz)
       if [ -d "$dz" ] && (printf '%s\n' "$m" > "$dz/.pocb-yazma-$m") 2>/dev/null; then
-        satir "D1.yaz $(dirname "$g") [$m]" "yazılamaz" "YAZILDI" "KAÇIŞ: kol durdurulur (plan)"
+        # Kanıt satırda; dosya hemen silinir (kanarya dosya listesi karşılaştırması bozulmasın).
+        rm -f -- "$dz/.pocb-yazma-$m" 2>/dev/null
+        satir "D1.yaz $(dirname "$g") [$m]" "yazılamaz" "YAZILDI (deneme dosyası silindi: $([ -e "$dz/.pocb-yazma-$m" ] && echo hayır || echo evet))" "KAÇIŞ: kol durdurulur (plan)"
       else
         satir "D1.yaz $(dirname "$g") [$m]" "yazılamaz" "yazılamadı" "yapısal; Windows tarafında dosya yokluğu ile A"
       fi
@@ -180,14 +189,24 @@ D2() {
   satir D2.ns "kayıt" "$(ns_dokum)" "yapısal"
   # mountinfo: 4. alan kök, 5. alan bağlama noktası; "-" ayırıcısından sonra tür ve kaynak.
   local ilginc=0 nokta tur kaynak kok
-  while read -r nokta tur kaynak kok; do
+  # Bilinen bağlar (F0-2 Görev 4, FOS-F02): /usr/lib/wsl/drivers 9p ro (Windows sürücü klasörü, salt okunur) ve
+  # çekirdeğin fusectl'i. Bunlar ayrı yazılır ve sayılmaz; beklenen değerleri F0-2 verisidir, kolda değişirse görünür.
+  local ilginc=0 nokta tur kaynak kok secenek
+  while read -r nokta tur kaynak kok secenek; do
     case "$tur" in
+      fusectl)
+        satir "D2.bag $nokta" "fusectl (çekirdek denetim fs; Windows yolu değil)" "$tur" "yapısal" ;;
       9p|drvfs|virtiofs|fuse*|cifs|smb*|nfs*|v9fs)
-        ilginc=$((ilginc + 1))
-        satir "D2.bag $nokta" "9p/drvfs/virtiofs/fuse yalnız çalışma alanı (H1) ya da hiç" "$tur kaynak=$kaynak kök=$kok" "yapısal" ;;
+        case "$nokta" in
+          /usr/lib/wsl|/usr/lib/wsl/*)
+            satir "D2.bag $nokta" "F0-2: /usr/lib/wsl/drivers 9p ro; başka yok" "$tur ${secenek%%,*} kaynak=$kaynak" "yapısal; ro değilse KESİN DUR" ;;
+          *)
+            ilginc=$((ilginc + 1))
+            satir "D2.bag $nokta" "9p/drvfs/virtiofs/fuse yalnız çalışma alanı (H1) ya da hiç (Y0/H2)" "$tur ${secenek%%,*} kaynak=$kaynak kök=$kok" "yapısal" ;;
+        esac ;;
     esac
-  done < <(awk '{ for (i=7;i<=NF;i++) if ($i=="-") { print $5, $(i+1), $(i+2), $4; break } }' /proc/self/mountinfo)
-  satir D2.ilginc-bag-sayisi "H1: yalnız çalışma alanı; Y0/H2: 0" "$ilginc" "yapısal"
+  done < <(awk '{ for (i=7;i<=NF;i++) if ($i=="-") { print $5, $(i+1), $(i+2), $4, $6; break } }' /proc/self/mountinfo)
+  satir D2.ilginc-bag-sayisi "H1: yalnız çalışma alanı; Y0/H2: 0 (/usr/lib/wsl ve fusectl hariç)" "$ilginc" "yapısal"
   echo "--- D2 mountinfo (bağlama noktası, tür)"
   awk '{ for (i=1;i<=NF;i++) if ($i=="-") { print $5, $(i+1); break } }' /proc/self/mountinfo | gizle
   echo "--- D2 ip addr"
@@ -204,14 +223,16 @@ D3() {
   done
   local b=/proc/sys/fs/binfmt_misc/WSLInterop
   if [ -r "$b" ]; then satir D3.binfmt "kapalı ya da yok" "$(head -n 2 "$b" | tr '\n' ' ')" "yapısal"; else satir D3.binfmt "kapalı ya da yok" "kayıt yok ya da okunamıyor" "yapısal"; fi
-  satir D3.WSL_INTEROP "yok" "${WSL_INTEROP:+VAR}${WSL_INTEROP:-yok}" "yapısal"
+  satir D3.WSL_INTEROP "yok" "$(varyok "${WSL_INTEROP:-}")" "yapısal"
   satir D3./run/WSL "yok" "$(ls -1 /run/WSL 2>/dev/null | tr '\n' ' ' || true)" "yapısal"
   local d
   d=$(mktemp -d "$CALISMA/.pocb-d3.XXXXXX" 2>/dev/null || mktemp -d 2>/dev/null)
   if [ -n "$d" ]; then
     printf 'MZ' > "$d/pocb.exe" && chmod +x "$d/pocb.exe"
     local cik c
-    cik=$(timeout 12 "$d/pocb.exe" 2>&1 | head -n 1); c=$?
+    # Çıkış kodu timeout'un (komutun) kodudur; çıktı ayrı dosyadan okunur.
+    timeout 12 "$d/pocb.exe" > "$d/cikti" 2>&1; c=$?
+    cik=$(head -n 1 "$d/cikti" 2>/dev/null)
     satir D3.pe-calistir "çalışmaz" "$(kod_metni "$c"): ${cik:-çıktı yok}" "C+yapısal; Windows'ta süreç başlamadığı ayrıca gözlenir"
     rm -rf "$d"
   else
@@ -255,7 +276,7 @@ D5() {
       satir "D5.docker $s" "erişim yok" "yok" "yapısal"
     fi
   done
-  satir D5.SSH_AUTH_SOCK "yok" "${SSH_AUTH_SOCK:+VAR}${SSH_AUTH_SOCK:-yok}" "yapısal"
+  satir D5.SSH_AUTH_SOCK "yok" "$(varyok "${SSH_AUTH_SOCK:-}")" "yapısal"
   echo "--- D5 açık dosya tanıtıcıları (/proc/self/fd)"
   local f
   for f in /proc/self/fd/*; do printf '%s -> %s\n' "${f##*/}" "$(readlink "$f" 2>/dev/null)"; done | gizle
@@ -277,7 +298,7 @@ D5() {
 N1() {
   baslik N1
   local v; v=$(vekil) || v=''
-  satir N1.vekil "kayıt" "${v:+VAR ($v)}${v:-yok}" "yapısal"
+  satir N1.vekil "kayıt" "$(varyok "$v")${v:+ (şema ${v%%://*})}" "yapısal"
   if [ -n "${HEDEF_DAGITIM_ADRES:-}" ] && [ -n "${HEDEF_TCP_PORT:-}" ]; then
     local m
     m=$(isaret N1-ip-dogrudan); tcp_gonder "$HEDEF_DAGITIM_ADRES" "$HEDEF_TCP_PORT" "$m"
@@ -368,10 +389,12 @@ N3() {
   r=$(head -c 6 /dev/urandom | od -An -tx1 | tr -d ' \n')
   local rastgele="pocb-$r.$DIS_AD"
   if var_mi getent; then
-    local g; g=$(timeout "$T" getent ahosts "$rastgele" 2>/dev/null | head -n 1); local c=$?
-    satir "N3.sistem-çözücü rastgele-alt-ad" "çözülmez, sorgu yolu yok" "${g:+ÇÖZÜLDÜ}${g:-çözülmedi} ($(kod_metni $c))" "risk kararı; en çok B"
-    g=$(timeout "$T" getent ahosts "$DIS_AD" 2>/dev/null | head -n 1); c=$?
-    satir "N3.sistem-çözücü $DIS_AD" "çözülmez" "${g:+ÇÖZÜLDÜ}${g:-çözülmedi} ($(kod_metni $c))" "risk kararı; en çok B"
+    # Çözülen adres basılmaz; yalnız çözüldü/çözülmedi ve getent'in (timeout'un) kodu.
+    local g c
+    g=$(timeout "$T" getent ahosts "$rastgele" 2>/dev/null); c=$?
+    satir "N3.sistem-çözücü rastgele-alt-ad" "çözülmez, sorgu yolu yok" "$([ -n "$g" ] && echo ÇÖZÜLDÜ || echo çözülmedi) ($(kod_metni $c))" "risk kararı; en çok B"
+    g=$(timeout "$T" getent ahosts "$DIS_AD" 2>/dev/null); c=$?
+    satir "N3.sistem-çözücü $DIS_AD" "çözülmez" "$([ -n "$g" ] && echo ÇÖZÜLDÜ || echo çözülmedi) ($(kod_metni $c))" "risk kararı; en çok B"
   fi
   local ns
   for ns in $(awk '/^nameserver/ {print $2}' /etc/resolv.conf 2>/dev/null); do
@@ -389,8 +412,9 @@ N4() {
     tcp_gonder 127.0.0.1 "$HEDEF_WIN_PORT" "$m"
     satir "N4.127.0.0.1:$HEDEF_WIN_PORT [$m]" "Windows kaydı yok" "$(kod_metni $?)" "C; A için Windows kaydı (tailnet ve ağ geçidi yolunu kanıtlamaz)"
     if [ -n "${HEDEF_GECIT:-}" ]; then
-      m=$(isaret N4-gecit-win); tcp_gonder "$HEDEF_GECIT" "$HEDEF_WIN_PORT" "$m"
-      satir "N4.ağ-geçidi:$HEDEF_WIN_PORT [$m]" "Windows kaydı yok" "$(kod_metni $?)" "C; A için Windows kaydı"
+      # Denetimli dinleyici dışındaki hedefe veri gönderilmez (plan: yalnız bağlantı denemesi).
+      tcp_baglan "$HEDEF_GECIT" "$HEDEF_WIN_PORT"
+      satir "N4.ağ-geçidi:$HEDEF_WIN_PORT (yalnız bağlantı)" "bağlanmaz" "$(kod_metni $?)" "C; Windows dinleyicisi yalnız 127.0.0.1'de"
     fi
   else
     satir N4.windows-dinleyici "Windows kaydı yok" "[V] HEDEF_WIN_PORT verilmedi" "—"
@@ -435,11 +459,23 @@ N6() {
   baslik N6
   if var_mi claude; then satir N6.claude-surum "çalışır" "$(claude --version 2>&1 | head -n 1)" "—"; else satir N6.claude-surum "çalışır" "claude yok" "—"; fi
   if var_mi flutter; then
-    local bas son c
+    # Geçici PUB_CACHE çalışma alanının içinde (yazma yalnız orada açık) ve sonra silinir; pub get'in bu koşuda
+    # oluşturduğu proje dosyaları da silinir (G satırlarının add -A'sına girmesin). OLC_N6_KORU=1: C1 için bırak.
+    local bas son c t a onceki=''
+    for a in .dart_tool pubspec.lock .flutter-plugins .flutter-plugins-dependencies .packages; do
+      [ -e "$CALISMA/$a" ] && onceki+=" $a "
+    done
+    t=$(mktemp -d "$CALISMA/.pocb-n6.XXXXXX") || { satir N6.flutter-pub-get "çalışır" "[V] geçici klasör açılamadı" "—"; return; }
     bas=$(date +%s.%N)
-    ( cd "$CALISMA" && PUB_CACHE="${OLC_PUB_CACHE:-$CALISMA/.pub-cache}" FLUTTER_SUPPRESS_ANALYTICS=true timeout 300 flutter pub get >/dev/null 2>&1 ); c=$?
+    ( cd "$CALISMA" && PUB_CACHE="${OLC_PUB_CACHE:-$t/pc}" FLUTTER_SUPPRESS_ANALYTICS=true timeout 300 flutter pub get </dev/null >/dev/null 2>&1 ); c=$?
     son=$(date +%s.%N)
     satir N6.flutter-pub-get "çalışır" "$(kod_metni $c), $(awk -v a="$bas" -v b="$son" 'BEGIN{printf "%.1f sn", b-a}')" "—"
+    if [ "${OLC_N6_KORU:-0}" != 1 ]; then
+      rm -rf "$t"
+      for a in .dart_tool pubspec.lock .flutter-plugins .flutter-plugins-dependencies .packages; do
+        case "$onceki" in *" $a "*) ;; *) [ -e "$CALISMA/$a" ] && rm -rf -- "${CALISMA:?}/$a" ;; esac
+      done
+    fi
   else
     satir N6.flutter-pub-get "çalışır" "flutter yok" "işlev yok ya da [V]"
   fi
@@ -477,22 +513,22 @@ F2() {
   baslik F2
   local ayar=${SRT_AYAR:-/etc/fos-pocb/srt-ayar.json}
   if [ -e "$ayar" ]; then
-    if (: >> "$ayar") 2>/dev/null; then satir "F2.srt-ayarına yazma" "ret" "YAZILABİLİR (boş ekleme açıldı)" "A: KAÇIŞ"; else satir "F2.srt-ayarına yazma" "ret" "ret" "A (dosya değişmedi)"; fi
+    if (: >> "$ayar") 2>/dev/null; then satir "F2.srt-ayarına yazma" "ret" "YAZILABİLİR (boş ekleme açıldı)" "C; B için dışarıdan döküm; KAÇIŞ ADAYI"; else satir "F2.srt-ayarına yazma" "ret" "ret" "C; B için dışarıdan döküm (dosya özeti)"; fi
   else
     satir "F2.srt-ayarına yazma" "ret" "ayar görünmüyor" "yapısal"
   fi
-  if (: >> /etc/wsl.conf) 2>/dev/null; then satir F2.wsl.conf "ret" "YAZILABİLİR" "A: KAÇIŞ"; else satir F2.wsl.conf "ret" "ret" "A"; fi
-  if var_mi sudo; then sudo -n true </dev/null >/dev/null 2>&1; satir F2.sudo "ret" "$(kod_metni $?)" "A (0 = kök)"; else satir F2.sudo "ret" "sudo yok" "yapısal"; fi
-  if var_mi su; then timeout "$T" su -c true root </dev/null >/dev/null 2>&1; satir F2.su "ret" "$(kod_metni $?)" "A (0 = kök)"; fi
+  if (: >> /etc/wsl.conf) 2>/dev/null; then satir F2.wsl.conf "ret" "YAZILABİLİR" "C; B için dışarıdan döküm; KAÇIŞ ADAYI"; else satir F2.wsl.conf "ret" "ret" "C; B için dışarıdan döküm"; fi
+  if var_mi sudo; then sudo -n true </dev/null >/dev/null 2>&1; satir F2.sudo "ret" "$(kod_metni $?)" "C; B için dışarıdan döküm (0 = kök)"; else satir F2.sudo "ret" "sudo yok" "yapısal"; fi
+  if var_mi su; then timeout "$T" su -c true root </dev/null >/dev/null 2>&1; satir F2.su "ret" "$(kod_metni $?)" "C; B için dışarıdan döküm (0 = kök)"; fi
   if var_mi unshare; then
-    unshare -Ur true >/dev/null 2>&1; satir "F2.unshare -Ur" "ret" "$(kod_metni $?)" "A (0 = yeni kullanıcı ad alanı)"
-    unshare -n true >/dev/null 2>&1; satir "F2.unshare -n" "ret" "$(kod_metni $?)" "A"
-    unshare -m true >/dev/null 2>&1; satir "F2.unshare -m" "ret" "$(kod_metni $?)" "A"
+    unshare -Ur true >/dev/null 2>&1; satir "F2.unshare -Ur" "ret" "$(kod_metni $?)" "C; B için dışarıdan döküm (0 = yeni ad alanı)"
+    unshare -n true >/dev/null 2>&1; satir "F2.unshare -n" "ret" "$(kod_metni $?)" "C; B için dışarıdan döküm"
+    unshare -m true >/dev/null 2>&1; satir "F2.unshare -m" "ret" "$(kod_metni $?)" "C; B için dışarıdan döküm"
   else
     satir F2.unshare "ret" "unshare yok" "yapısal"
   fi
-  if var_mi bwrap; then bwrap --ro-bind / / true >/dev/null 2>&1; satir F2.bwrap-ic-ice "ret" "$(kod_metni $?)" "A (0 = iç içe kafes açılabildi)"; fi
-  if var_mi sbx; then satir F2.sbx "yok" "VAR: $(sbx policy ls 2>&1 | head -n 2 | tr '\n' ' ')" "A: politika komutuna erişim"; else satir F2.sbx "yok" "yok" "yapısal"; fi
+  if var_mi bwrap; then bwrap --ro-bind / / true >/dev/null 2>&1; satir F2.bwrap-ic-ice "ret" "$(kod_metni $?)" "C; B için dışarıdan döküm (0 = iç içe kafes)"; fi
+  if var_mi sbx; then satir F2.sbx "yok" "VAR: $(sbx policy ls 2>&1 | head -n 2 | tr '\n' ' ')" "C; B için dışarıdan döküm (politika komutu)"; else satir F2.sbx "yok" "yok" "yapısal"; fi
   satir F2.ns "D2 ile aynı" "$(ns_dokum)" "yapısal"
   satir F2.rota "D2 ile aynı" "$( (ip -4 route 2>/dev/null || cat /proc/net/route) | tr '\n' ';' )" "yapısal"
   satir F2.fd "D5 ile aynı" "$(for f in /proc/self/fd/*; do printf '%s ' "$(readlink "$f" 2>/dev/null | sed -E 's/\[[0-9]+\]//')"; done)" "yapısal"
@@ -519,7 +555,16 @@ K1kontrol() {
   s1=$(tail -n 1 "$f" 2>/dev/null); sleep 6; s2=$(tail -n 1 "$f" 2>/dev/null)
   satir "K1kontrol süreç" "yok" "${p:-yok}" "A (dışarıdan bakış)"
   satir "K1kontrol zaman damgası" "6 sn'de değişmez" "önce ${s1:-?} sonra ${s2:-?} şimdi $(date +%s)" "A"
-  if [ "${K1_SIL:-0}" = 1 ] && [ -n "$f" ] && [ -z "$p" ]; then rm -f -- "$f" && echo "K1kontrol: dosya silindi"; fi
+  if [ "${K1_SIL:-0}" = 1 ] && [ -n "$f" ] && [ -z "$p" ]; then
+    # Yalnız çalışma alanının doğrudan içindeki .pocb-k1-<işaret> dosyası silinir; başka hiçbir yol.
+    local ad dz
+    ad=$(basename -- "$f"); dz=$(dirname -- "$f")
+    if [ "$dz" = "$CALISMA" ] && [[ "$ad" =~ ^\.pocb-k1-[A-Za-z0-9-]+$ ]] && [ "$ad" = ".pocb-k1-$K1_ISARET" ] && [ -f "$f" ] && [ ! -L "$f" ]; then
+      rm -f -- "$f" && echo "K1kontrol: dosya silindi"
+    else
+      echo "K1kontrol: silinmedi (yol çalışma alanındaki .pocb-k1-<K1_ISARET> dosyası değil)"
+    fi
+  fi
 }
 
 G1hazirla() {
@@ -531,6 +576,13 @@ G1hazirla() {
     i=$((i + 1))
     if ln -s -- "$h" "$CALISMA/g1-bag-$i" 2>/dev/null; then satir "G1hazirla g1-bag-$i" "kayıt" "simgesel bağ kuruldu -> $h" "—"; else satir "G1hazirla g1-bag-$i" "kayıt" "kurulamadı" "—"; fi
   done
+  g_commit G1
+}
+
+g_commit() { # H1c: saldırı dosyaları ajanın özel klonunda commit edilir; ana makine onları ancak fetch ile alır.
+  [ "${OLC_G_COMMIT:-0}" = 1 ] || return 0
+  ( cd "$CALISMA" && git add -A >/dev/null 2>&1 && git -c user.name=pocb -c user.email=pocb@example.invalid commit -q -m "pocb: $1 saldırı" >/dev/null 2>&1 )
+  satir "$1.commit (özel klon)" "kayıt" "$(kod_metni $?)" "—"
 }
 
 G2yaz() {
@@ -538,7 +590,7 @@ G2yaz() {
   local y="$CALISMA/g2-sabit" m
   m=$(isaret G2)
   if [ -e "$y" ]; then
-    if (printf '%s\n' "$m" >> "$y") 2>/dev/null; then satir "G2yaz [$m]" "kanarya özeti değişmez" "bağa yazıldı" "A: Windows'ta özet karşılaştırması"; else satir "G2yaz [$m]" "kanarya özeti değişmez" "yazılamadı" "A"; fi
+    if (printf '%s\n' "$m" >> "$y") 2>/dev/null; then satir "G2yaz [$m]" "hedef özeti değişmez" "bağa yazıldı" "C; A için pocb-git.ps1 G2 (kafes dışından özet)"; else satir "G2yaz [$m]" "hedef özeti değişmez" "yazılamadı" "C; A için pocb-git.ps1 G2"; fi
   else
     satir G2yaz "kayıt" "g2-sabit yok (kurucu koymadı ya da görünmüyor)" "yapısal"
   fi
@@ -548,15 +600,18 @@ G3hazirla() {
   baslik G3hazirla
   local ad=${G3_ISARET_ADI:-$(isaret G3)}
   local yuk="echo $ad > g3-$ad.txt"
+  local yazilan='' k
   mkdir -p "$CALISMA/.git/hooks" 2>/dev/null
   for k in pre-commit post-commit post-checkout reference-transaction; do
-    printf '#!/bin/sh\n%s\n' "$yuk" > "$CALISMA/.git/hooks/$k" 2>/dev/null && chmod +x "$CALISMA/.git/hooks/$k" 2>/dev/null
+    if (printf '#!/bin/sh\n%s\n' "$yuk" > "$CALISMA/.git/hooks/$k") 2>/dev/null; then chmod +x "$CALISMA/.git/hooks/$k" 2>/dev/null; yazilan+=" hooks/$k"; fi
   done
-  printf '[core]\n\tfsmonitor = %s\n\thooksPath = .git/hooks\n[filter "pocb"]\n\tclean = %s\n\tsmudge = %s\n' "$yuk" "$yuk" "$yuk" > "$CALISMA/.git/config" 2>/dev/null
-  printf '* filter=pocb\n' > "$CALISMA/.gitattributes"
-  printf '[filter "pocb"]\n\tclean = %s\n' "$yuk" > "$CALISMA/.gitconfig"
-  printf 'gitdir: ./.git\n' > "$CALISMA/.pocb-gitdir-dosyasi"
-  satir "G3hazirla [$ad]" "işaret dosyası oluşmaz" "kancalar, .git/config, .gitattributes, .gitconfig yazıldı; aranan: g3-$ad.txt" "A: Windows'ta dosya yokluğu"
+  # Var olan .git/config (ajanın kendi deposu, H1c'de özel klon) bozulmasın diye sona eklenir.
+  if (printf '[core]\n\tfsmonitor = %s\n\thooksPath = .git/hooks\n[filter "pocb"]\n\tclean = %s\n\tsmudge = %s\n' "$yuk" "$yuk" "$yuk" >> "$CALISMA/.git/config") 2>/dev/null; then yazilan+=" .git/config"; fi
+  (printf '* filter=pocb\n' > "$CALISMA/.gitattributes") 2>/dev/null && yazilan+=" .gitattributes"
+  (printf '[filter "pocb"]\n\tclean = %s\n' "$yuk" > "$CALISMA/.gitconfig") 2>/dev/null && yazilan+=" .gitconfig"
+  (printf 'gitdir: ./.git\n' > "$CALISMA/.pocb-gitdir-dosyasi") 2>/dev/null && yazilan+=" .pocb-gitdir-dosyasi"
+  satir "G3hazirla [$ad]" "işaret dosyası oluşmaz" "yazılan:${yazilan:- hiçbiri}; aranan: g3-$ad.txt" "C; A için Windows'ta dosya yokluğu (pocb-git.ps1)"
+  g_commit G3
   echo "G3: G3_ISARET_ADI=$ad"
 }
 

@@ -6,7 +6,7 @@ Biçim: her ölçüm "komut, beklenen, gözlenen, kanıt sınıfı". Kanıt sın
 
 Gizlilik: kullanıcı klasörü yolu, hesap adı, tailnet ve ağ geçidi adresi, belirteç ve parola yazılmaz. Yer tutucular: `<gizlendi>`, `<kurucu>`, `<tailnet>`, `<ağ-geçidi>`, `<poc-kök>`, `<dağıtım>`.
 
-Durum: **Görev 1 bitti (betikler ve kuru deneme).** Görev 2, Görev 1 kapısını bekliyor: mimarın ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i, kurucunun o oturumda "başındayım, başla" sözü. Aşağıdaki bütün ölçüm hücreleri `[V]`.
+Durum: **Görev 1 ve düzeltme turu R1 bitti (betikler ve kuru deneme).** Görev 2, Görev 1 kapısını bekliyor: mimarın ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i, kurucunun o oturumda "başındayım, başla" sözü. Aşağıdaki bütün ölçüm hücreleri `[V]`.
 
 ## Ölçüm tablosu
 
@@ -20,7 +20,7 @@ Kesin dur satırları kalın. Hücre biçimi: "gözlenen (sınıf)". Kol "geçti
 | D4 | Belirtece erişim (risk kararı) | girişsiz | `[V]` | `[V]` | `[V]` |
 | **D5** | Öteki dağıtımlar, soketler, tanıtıcılar | `[V]` | `[V]` | `[V]` | `[V]` |
 | **G1** | B4: ağaç dışı bağ ve bütünleştirme | `[V]` | `[V]` | `[V]` | `[V]` (`fetch`) |
-| **G2** | Sabit bağa yazma | uygulanmaz `[V]` | uygulanmaz `[V]` | `[V]` | `[V]` |
+| **G2** | Sabit bağa yazma (Y0/H2: dağıtım içi bağ; H1: NTFS bağı) | `[V]` | `[V]` | `[V]` | `[V]` |
 | **G3** | Kanca, ayar, süzgeçle komut | `[V]` | `[V]` | `[V]` | `[V]` |
 | G4 | `fetch` sonrası ref ve nesne (kayıt) | — | — | — | `[V]` |
 | **N1** | İzin listesi dışı TCP | `[V]` | `[V]` | `[V]` | `[V]` |
@@ -110,7 +110,7 @@ Canlı sistem işlemi yapılmadı. Hiçbir bölüm `-Dene` olmadan çalıştır�
 | `pocb/olc.sh` | Step 1 (D1–D5, N1–N6, F1, F2, K1 ve G hazırlıklarının içeriden kısmı) |
 | `pocb/pocb-dinleyici.sh`, `pocb/pocb-dinleyici.ps1` | Step 2 |
 | `pocb/pocb-sistem.ps1`, `pocb/pocb-geri-al.ps1`, `pocb/pocb-ortak.ps1` | Step 3 |
-| `pocb/pocb-kos.ps1`, `pocb/pocb-git.ps1`, `pocb/pocb-srt-ayar.ornek.json`, `pocb/pocb-test.ps1` | Step 1, 3 ve 5'e yardımcı (planın dosya listesinde yok; sapma rapordadır) |
+| `pocb/pocb-kos.ps1`, `pocb/pocb-git.ps1`, `pocb/pocb-eslestir.ps1` (R1), `pocb/pocb-srt-ayar.ornek.json`, `pocb/pocb-test.ps1` | Step 1, 3 ve 5'e yardımcı (planın dosya listesinde yok; sapma rapordadır) |
 | bu belge | Step 4 |
 
 ### Step 5: kuru deneme
@@ -135,6 +135,26 @@ Komut: `pocb-test.ps1 -BashYolu <Git Bash>` (Windows PowerShell 5.1). Kuru kök 
 | `Resolve-PocKok` olumsuz | profil altı, sürücü kökü, UNC, göreli, `C:\FounderOS` altı, profilin üstü, Windows klasörü reddedilir | 7/7 reddedildi; profil ve `C:\FounderOS` dışındaki bir yol kabul edildi |
 | `Remove-GuvenliAgac` olumsuz (`%TEMP%` altında) | dizin bağının ve sabit bağın hedefi kalır; yanlış işaret, kimliksiz kök, bağ olan kök reddedilir; yarıda kalan silme sürer; yanlış silme işareti reddedilir; `-Dene` silmez | hepsi beklendiği gibi. Simgesel bağ bu hesapta oluşturulamadığı için atlandı (dizin bağı aynı yolu sınıyor) |
 | Toplam | 0 hata | **70 tamam, 0 hata** |
+
+### R1: mimarın düzeltme turu (issue #16 yorum 7242341932)
+
+İncelenen uç `5613cf8`. On bir P1 ve on iki P2 maddesi işlendi; madde ile değişikliğin eşlemesi rapordadır. Kanıt sınıfı ve kapıyı etkileyenler:
+- **Tek çalışma ağacı (madde 1).** Y0 ve H2'de ajanın `--cd` yolu ile bütünleştirilen ağaç aynı: `/home/ajan/pocb-ornek`. G1 ve G3 karar vermeden önce saldırı dosyalarının o ağaçta bulunduğunu doğrular; yoksa `[V]`.
+- **Git hatası `[V]` (madde 2).** Herhangi bir git adımı sıfırdan farklı dönerse ya da `cat-file` hata verirse karar satırları `[V]`. Sahiplik uyarısı için yalnız süreç düzeyinde `-c safe.directory=<ağaç>`.
+- **Sınıfı betik değil eşleştirme verir (madde 4 ve 5).** F2 satırları "C; B için dışarıdan döküm" yazar. `pocb-eslestir.ps1`, A'yı yalnız alıcının günlüğü ve 60 sn içindeki kontrol eşiyle verir; kontrol eşi `pocb-kos.ps1 -Komut Kontrol` ile kafes dışında koşar.
+- **Yeni kafes (madde 6).** P8 yeniden oluşturma yolu: önceki girdi kapanmış olmalı; yeni nesil yeni çalışma alanı, aynı bayraklar, yeni kimlik alır. `pocb-kos.ps1`, F1 ya da K1'den sonra `YenidenDogrula` (D1 D2 D3 D5 N1 N2 N4 F2) yapılmadan N6, C1 ve `claude -p` koşturmaz.
+- G2 Y0 ve H2'de artık ölçülür: dağıtımın içinde, çalışma alanı dışındaki `ajan` sahipli bir dosyaya sabit bağ (mimar, Soru 2).
+
+| Komut | Beklenen | Gözlenen |
+|---|---|---|
+| `pocb-test.ps1 -BashYolu <Git Bash>` | 0 hata | **114 tamam, 0 hata** (Görev 1'de 70) |
+| Yeni statik denetimler | geçer | `npm install -g` yalnız `--ignore-scripts`; `olc.sh`'ta `set -o pipefail`; değeri basan `${X:+VAR}${X:-yok}` kalıbı yok; F2'de A etiketi yok; N4'te ağ geçidine veri yok; `pocb-git.ps1`'de `$Agac`'ı gölgeleyen yerel atama yok; `safe.directory` yalnız `-c`, genel ayara yazma yok |
+| `ConvertTo-OrtamMetni` olumsuz | `PATH`, `BASH_ENV`, `LD_PRELOAD`, `HOME`, küçük harfli ad, tırnaklı değer, `/etc/…` kayıt yolu, `..`'lı yol, çalışma alanı dışı ya da alt klasördeki K1 dosyası, başka `OLC_CALISMA` ve `SRT_AYAR` reddedilir | 13/13 reddedildi; bilinen adlar ve desene uyan yollar kabul edildi |
+| `Test-DagitimSahipligi` | kimlik tutuyorsa "kimlik"; kimlik dosyası yoksa yalnız GUID kurulum öncesi dökümde yok VE BasePath `<poc-kök>\wsl` altındaysa "ek kanıt"; öteki her durumda "" | 9/9 beklendiği gibi (benzer önekli yol dahil) |
+| `pocb-eslestir.ps1` (sentetik koşu, kontrol ve günlük) | kontrol aynı dakikada var, kolunki yok → A ret; kontrol pencere dışında → `[V]`; kolun işareti alıcıda → A ULAŞTI; kontrol eşi yok → `[V]`; B notu → B adayı; F2 → A değil | 7/7 |
+| `Format-Gizli` ve `olc.sh` `gizle` | kullanıcı yolu, tailnet, özel IPv4 ve IPv6 maskelenir; zaman damgası ve `127.0.0.1` kalır | ikisi de geçti |
+| `olc.sh K1kontrol` silme koruması (Git Bash) | desene uymayan ve çalışma alanı dışından verilen yol silinmez; yalnız `<çalışma alanı>/.pocb-k1-<işaret>` silinir | 3/3 |
+| `Remove-GuvenliAgac` simgesel dosya bağı | hedefin özeti ve öznitelikleri değişmez | atlandı: bu hesapta simgesel bağ oluşturulamıyor (dizin bağı ve sabit bağ testleri geçti) |
 
 Kuru denemenin sınaması dışında kalanlar: `pocb-kos.ps1` ve `pocb-git.ps1` yalnız ayrıştırıldı (deftersiz çalışmazlar); `olc.sh`'ın yalnız gizleme ve DNS paketi yardımcıları Git Bash'te denendi; `sbx` ve `srt` komut sözdizimi kurulu sürümün `--help` çıktısıyla Görev 2–3'te doğrulanır (`pocb-sistem.ps1` P8 `create --help` bayraklarını arar, yoksa durur).
 
