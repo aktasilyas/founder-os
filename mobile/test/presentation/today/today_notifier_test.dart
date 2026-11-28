@@ -179,6 +179,86 @@ void main() {
     },
   );
 
+  group('kendiliğinden birleştirme', () {
+    TeamProject merging() => project(
+      id: 'a',
+      name: 'A',
+      stage: TeamStage.merge,
+      jobs: [
+        job('a-v', TeamStage.verify, TeamJobStatus.done, projectId: 'a'),
+        job('a-m', TeamStage.merge, TeamJobStatus.running, projectId: 'a'),
+      ],
+    );
+
+    TeamEvent at(
+      int id,
+      TeamStage stage, {
+      String agent = 'kopru',
+      TeamEventType type = TeamEventType.tool,
+    }) => event(
+      id,
+      jobId: stage == TeamStage.merge ? 'a-m' : 'a-v',
+      agent: agent,
+      stage: stage,
+      type: type,
+      text: 'Birleştirildi',
+    );
+
+    test('aynı aşamadaki köprü birleştirme durum olayı yeniden okur', () async {
+      team.projects = [summary('a', name: 'A', stage: TeamStage.merge)];
+      team.details['a'] = merging();
+      await open();
+      team.emit(at(10, TeamStage.merge));
+      await settle();
+      final calls = team.listCalls;
+
+      team.projects = [
+        summary(
+          'a',
+          name: 'A',
+          phase: TeamPhase.merged,
+          stage: TeamStage.merge,
+        ),
+      ];
+      team.emit(at(11, TeamStage.merge, type: TeamEventType.status));
+      await settle();
+      expect(team.listCalls, calls + 1);
+      expect(read().projects?.single.phase, TeamPhase.merged);
+    });
+
+    test(
+      'ajanın durum olayı ve başka aşamadaki köprü durum olayı okumaz',
+      () async {
+        team.projects = [summary('a', name: 'A', stage: TeamStage.merge)];
+        team.details['a'] = merging();
+        await open();
+        team.emit(at(10, TeamStage.merge));
+        await settle();
+        final calls = team.listCalls;
+
+        team.emit(
+          at(
+            11,
+            TeamStage.merge,
+            agent: 'gelistirici',
+            type: TeamEventType.status,
+          ),
+        );
+        await settle();
+        expect(team.listCalls, calls);
+
+        // Doğrulama aşamasında: aşama değişimi bir kez okur, köprünün aynı
+        // aşamadaki durum olayı okumaz.
+        team.emit(at(12, TeamStage.verify));
+        await settle();
+        final afterStage = team.listCalls;
+        team.emit(at(13, TeamStage.verify, type: TeamEventType.status));
+        await settle();
+        expect(team.listCalls, afterStage);
+      },
+    );
+  });
+
   test('karar bekleyen projelerin ayrıntısı da okunur', () async {
     team.projects = [
       summary(

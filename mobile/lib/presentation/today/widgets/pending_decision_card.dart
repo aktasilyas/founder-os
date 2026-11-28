@@ -12,9 +12,11 @@ import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
-/// "Senden beklenen" cümlesi: rol, belge, öneri ve göreli zaman ("Şef
-/// kapsamı yazdı ve “go” öneriyor. 3 dk önce"). Öneri okunamazsa cümlenin ikinci yarısı düşer;
-/// ayrıntı yoksa (eski ya da okunamamış) öneri aranmaz.
+/// "Senden beklenen" cümlesi: rol, belge ve öneri ("Şef kapsamı yazdı ve
+/// “go” öneriyor."). Göreli zaman ayrı satırdır ([pendingTime]; A38 madde 4).
+/// Öneri okunamazsa cümlenin ikinci yarısı düşer; ayrıntı yoksa (eski ya da
+/// okunamamış) öneri aranmaz. Plan kapısında cümle mimarındır ("Mimar · Planı
+/// yazdı").
 String pendingSentence(
   AppLocalizations l,
   TeamProjectSummary project,
@@ -22,7 +24,13 @@ String pendingSentence(
   DateTime now,
 ) {
   final job = detail == null ? null : gateJob(detail);
-  final merge = isMergeGate(project.gate, job?.stage ?? project.stage);
+  final stage = job?.stage ?? project.stage;
+  // Plan önce denetlenir (`decisionKind` ile aynı sıra); plan kapısında
+  // kapsam özetinden öneri aranmaz.
+  if (isPlanGate(project.gate, stage)) {
+    return l.teamDotPair(agentName(l, 'mimar'), l.activityPlanFinished);
+  }
+  final merge = isMergeGate(project.gate, stage);
   final String? word;
   if (job == null) {
     word = null;
@@ -46,8 +54,23 @@ String pendingSentence(
     (false, final String w) => l.pendingScopeRecommends(w),
     (false, null) => l.pendingScopeWritten,
   };
-  final at = job?.updatedAt ?? project.lastEventAt ?? project.createdAt;
-  return l.pendingWithTime(sentence, agoText(l, at, now));
+  return sentence;
+}
+
+/// Kartın göreli zamanı ("3 dk önce"): kapıdaki işin son değişimi, yoksa
+/// projenin son olayı.
+String pendingTime(
+  AppLocalizations l,
+  TeamProjectSummary project,
+  TeamProject? detail,
+  DateTime now,
+) {
+  final job = detail == null ? null : gateJob(detail);
+  return agoText(
+    l,
+    job?.updatedAt ?? project.lastEventAt ?? project.createdAt,
+    now,
+  );
 }
 
 /// D1 "Senden beklenen" kartı: ad, karar etiketi, cümle ve "Kararı ver".
@@ -94,6 +117,14 @@ class PendingDecisionCard extends StatelessWidget {
           Text(
             pendingSentence(l, project, detail, now),
             style: AppTextStyles.bodySmall.copyWith(color: c.textSecondary),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            pendingTime(l, project, detail, now),
+            style: AppTextStyles.chip.copyWith(
+              color: c.textMuted,
+              fontWeight: FontWeight.w400,
+            ),
           ),
           const SizedBox(height: AppSpacing.group),
           PrimaryButton(label: l.todayDecide, onPressed: onDecide),

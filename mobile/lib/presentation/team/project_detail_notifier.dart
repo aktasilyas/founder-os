@@ -16,7 +16,16 @@ import 'package:founder_os/presentation/team/team_providers.dart';
 enum FeedConnection { live, reconnecting }
 
 /// Kullanıcı dokunuşuyla giden eylemler.
-enum DetailAction { approve, reject, retry, cancel, archive, drop }
+enum DetailAction {
+  approve,
+  reject,
+  revise,
+  retry,
+  cancel,
+  archive,
+  drop,
+  request,
+}
 
 /// Bir eylemin sonucu.
 sealed class ActionOutcome {
@@ -51,6 +60,7 @@ class ProjectDetailState {
     this.events = const [],
     this.connection = FeedConnection.live,
     this.busyAction,
+    this.feedReady = false,
   });
 
   final TeamProject? project;
@@ -64,12 +74,17 @@ class ProjectDetailState {
   final FeedConnection connection;
   final DetailAction? busyAction;
 
+  /// Akış en az bir kez bağlandı, olay verdi ya da hata bildirdi. Öncesinde
+  /// ekran "Henüz olay yok" yerine bağlanma durumunu gösterir (A38).
+  final bool feedReady;
+
   ProjectDetailState copyWith({
     Object? project = _keep,
     Object? failure = _keep,
     List<TeamEvent>? events,
     FeedConnection? connection,
     Object? busyAction = _keep,
+    bool? feedReady,
   }) => ProjectDetailState(
     project: project == _keep ? this.project : project as TeamProject?,
     failure: failure == _keep ? this.failure : failure as TeamFailure?,
@@ -78,6 +93,7 @@ class ProjectDetailState {
     busyAction: busyAction == _keep
         ? this.busyAction
         : busyAction as DetailAction?,
+    feedReady: feedReady ?? this.feedReady,
   );
 }
 
@@ -120,8 +136,9 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
   }
 
   void _onConnected() {
-    if (!ref.mounted || state.connection == FeedConnection.live) return;
-    state = state.copyWith(connection: FeedConnection.live);
+    if (!ref.mounted) return;
+    if (state.connection == FeedConnection.live && state.feedReady) return;
+    state = state.copyWith(connection: FeedConnection.live, feedReady: true);
   }
 
   void _onEvent(TeamEvent event) {
@@ -130,14 +147,21 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
     final needsSort =
         events.isNotEmpty && event.globalId < events.last.globalId;
     if (events.any((e) => e.globalId == event.globalId)) {
-      if (state.connection != FeedConnection.live) {
-        state = state.copyWith(connection: FeedConnection.live);
+      if (state.connection != FeedConnection.live || !state.feedReady) {
+        state = state.copyWith(
+          connection: FeedConnection.live,
+          feedReady: true,
+        );
       }
       return;
     }
     final next = [...events, event];
     if (needsSort) next.sort((a, b) => a.globalId.compareTo(b.globalId));
-    state = state.copyWith(events: next, connection: FeedConnection.live);
+    state = state.copyWith(
+      events: next,
+      connection: FeedConnection.live,
+      feedReady: true,
+    );
     final stageChanged = _lastStage != null && event.stage != _lastStage;
     _lastStage = event.stage;
     // Son maddenin otomatik birleştirmesi aynı aşamada tek bir köprü durum
@@ -165,7 +189,10 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
         // Proje köprüde yok: akış kapandı.
         state = state.copyWith(failure: state.project == null ? failure : null);
       default:
-        state = state.copyWith(connection: FeedConnection.reconnecting);
+        state = state.copyWith(
+          connection: FeedConnection.reconnecting,
+          feedReady: true,
+        );
     }
   }
 
@@ -232,6 +259,32 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
     return job == null ? null : g.decide(job.id, approve: false, note: note);
   }, staleOnReject: true);
 
+  /// "Düzelt": kapıdaki işi notla yeniden yazdırır (`action: "revise"`).
+  /// Köprünün reddi (`409 "Bu kapıda düzeltme istenemez."`) ekrana döner.
+  Future<ActionOutcome> revise(String note) =>
+      _run(DetailAction.revise, (g, p) {
+        final job = gateJob(p);
+        return job == null ? null : g.revise(job.id, note: note);
+      });
+
+  /// Yol haritasına istek ya da ([refSeq] ile) birleşmiş işe düzeltme ekler.
+  /// [overrideReason] yalnız kullanıcının verdiği gerekçeyle, sınır aşımı
+  /// yanıtından sonra bir kez gönderilir. `201` sonrası gövde çözülemese de
+  /// istek başarılıdır.
+  Future<ActionOutcome> addRequest(
+    String text, {
+    int? refSeq,
+    String? overrideReason,
+  }) => _run(
+    DetailAction.request,
+    (g, p) => g.addRequest(
+      p.id,
+      text,
+      refSeq: refSeq,
+      overrideReason: overrideReason,
+    ),
+  );
+
   /// Projenin son (düşen ya da iptal edilen) işini yeniden sıraya koyar.
   Future<ActionOutcome> retry() => _run(DetailAction.retry, (g, p) {
     final job = p.jobs.lastOrNull;
@@ -256,9 +309,11 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
   Future<ActionOutcome> dropFeature(int seq) =>
       _run(DetailAction.drop, (g, p) => g.dropFeature(p.id, seq));
 
+  /// Eylemi yürütür. Başarıda [ProjectDetailState.busyAction] yeniden okuma
+  /// bitene dek dolu kalır: ekran eski durumla ikinci istek gönderemez.
   Future<ActionOutcome> _run(
     DetailAction action,
-    Future<void>? Function(TeamGateway gateway, TeamProject project) call, {
+    Future<Object?>? Function(TeamGateway gateway, TeamProject project) call, {
     bool staleOnReject = false,
   }) async {
     final project = state.project;
@@ -266,6 +321,7 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
       return const ActionIgnored();
     }
     state = state.copyWith(busyAction: action);
+    var holdUntilReload = false;
     try {
       final request = call(_gateway, project);
       if (request == null) {
@@ -273,7 +329,12 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
         return const ActionIgnored();
       }
       await request;
-      unawaited(reload());
+      holdUntilReload = true;
+      unawaited(
+        reload().whenComplete(() {
+          if (ref.mounted) state = state.copyWith(busyAction: null);
+        }),
+      );
       return const ActionDone();
     } on TeamException catch (e) {
       if (!ref.mounted) return ActionFailed(e.failure);
@@ -294,7 +355,9 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
       if (kDebugMode) debugPrint('project action ${action.name}: $e');
       return ActionFailed(Unexpected(action.name));
     } finally {
-      if (ref.mounted) state = state.copyWith(busyAction: null);
+      if (ref.mounted && !holdUntilReload) {
+        state = state.copyWith(busyAction: null);
+      }
     }
   }
 }

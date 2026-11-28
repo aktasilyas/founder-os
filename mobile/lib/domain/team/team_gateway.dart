@@ -26,8 +26,10 @@ abstract interface class TeamGateway {
   /// Başlamamış maddeyi yol haritasından çıkarır (`204`).
   Future<void> dropFeature(String projectId, int seq);
 
-  /// Yol haritasına istek ekler; köprünün yarattığı maddeyi döner.
-  Future<TeamFeature> addRequest(
+  /// Yol haritasına istek ekler; köprünün yarattığı maddeyi döner. Köprü
+  /// `201` verdiyse istek kabul edilmiştir: gövde çözülemezse null döner,
+  /// hata atılmaz (istek yinelenmemeli).
+  Future<TeamFeature?> addRequest(
     String projectId,
     String text, {
     int? refSeq,

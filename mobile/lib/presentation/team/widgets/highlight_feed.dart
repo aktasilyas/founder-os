@@ -43,12 +43,17 @@ class HighlightFeed extends StatelessWidget {
     required this.project,
     required this.events,
     required this.onOpen,
+    this.connecting = false,
     super.key,
   });
 
   final TeamProject project;
   final List<TeamEvent> events;
   final ValueChanged<ProjectDocument> onOpen;
+
+  /// Akış henüz bağlanmadı (iş koşarken): boş kartta "Henüz olay yok" yerine
+  /// bağlanma metni.
+  final bool connecting;
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +71,7 @@ class HighlightFeed extends StatelessWidget {
           ? Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.s),
               child: Text(
-                l.feedEmpty,
+                connecting ? l.feedConnecting : l.feedEmpty,
                 style: AppTextStyles.bodySmall.copyWith(color: c.textSecondary),
               ),
             )

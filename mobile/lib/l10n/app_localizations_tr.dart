@@ -1550,4 +1550,183 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get verdictWordNeedsFix => 'düzeltme';
+
+  @override
+  String noteCounter(int count, int max) {
+    return '$count/$max';
+  }
+
+  @override
+  String get gateRevise => 'Düzelt';
+
+  @override
+  String get gateRejectStop => 'Reddet ve durdur';
+
+  @override
+  String get reviseTitleScope => 'Kapsamı düzelt';
+
+  @override
+  String get reviseTitlePlan => 'Planı düzelt';
+
+  @override
+  String get reviseTitleMerge => 'İşi düzelt';
+
+  @override
+  String get reviseBodyScope =>
+      'Notunu yaz, şef kapsamı bu notla yeniden yazsın. Proje durmaz; yeni kapsam yine sana gelir.';
+
+  @override
+  String get reviseBodyPlan =>
+      'Notunu yaz, mimar planı bu notla yeniden yazsın. Proje durmaz; yeni plan yine sana gelir.';
+
+  @override
+  String get reviseBodyMerge =>
+      'Notunu yaz, geliştirici aynı dalda bu notla yeniden çalışsın. Proje durmaz; iş yine sana gelir.';
+
+  @override
+  String get reviseHintScope => 'Şef kapsamı yeniden yazacak';
+
+  @override
+  String get reviseHintPlan => 'Mimar planı yeniden yazacak';
+
+  @override
+  String get reviseHintMerge => 'Geliştirici aynı dalda yeniden çalışacak';
+
+  @override
+  String get noteLabel => 'Not';
+
+  @override
+  String get reviseSubmit => 'Düzeltmeye gönder';
+
+  @override
+  String get activityRevised => 'Düzeltme istedin';
+
+  @override
+  String activityRevisedNote(String note) {
+    return 'Düzeltme istedin · $note';
+  }
+
+  @override
+  String get roadmapRequestFix => 'Düzeltme iste';
+
+  @override
+  String roadmapRequestFixSemantics(String title) {
+    return '$title için düzeltme iste';
+  }
+
+  @override
+  String get roadmapFixTitle => 'Düzeltme iste';
+
+  @override
+  String roadmapFixBody(String title) {
+    return '“$title” birleşti. Notun yol haritasının başına düzeltme işi olarak girer; birleştirme geri alınmaz.';
+  }
+
+  @override
+  String get roadmapFixLabel => 'Ne düzeltilsin?';
+
+  @override
+  String get roadmapFixHint => 'Koşan iş bitince sıra buna gelir';
+
+  @override
+  String get roadmapFixSubmit => 'Düzeltme işi ekle';
+
+  @override
+  String get roadmapAddRequest => 'İstek ekle';
+
+  @override
+  String get roadmapRequestTitle => 'İstek ekle';
+
+  @override
+  String get roadmapRequestBody =>
+      'Notun yol haritasına yeni iş olarak girer; sırası gelince mimar görev tanımını yazar.';
+
+  @override
+  String get roadmapRequestLabel => 'Ne eklensin?';
+
+  @override
+  String get roadmapRequestHint => 'Sıradaki işler bitince sıra buna gelir';
+
+  @override
+  String get roadmapRequestSubmit => 'İsteği ekle';
+
+  @override
+  String get projectUsage => 'Harcama';
+
+  @override
+  String get usageTitle => 'Harcama';
+
+  @override
+  String usageSubtitle(int runs) {
+    return 'Proje başından bugüne · $runs koşu';
+  }
+
+  @override
+  String tokensThousand(String value) {
+    return '$value bin';
+  }
+
+  @override
+  String tokensMillion(String value) {
+    return '$value Mn';
+  }
+
+  @override
+  String get usageTokenLabel => 'token';
+
+  @override
+  String get usageDurationLabel => 'ajan süresi';
+
+  @override
+  String get usageJobsLabel => 'iş';
+
+  @override
+  String usageJobsValue(int merged, int total) {
+    return '$merged/$total';
+  }
+
+  @override
+  String get usageFree => 'Aboneliğinle çalışıyor, ek ücret yok.';
+
+  @override
+  String usageApiCost(String amount) {
+    return 'API fiyatıyla karşılığı yaklaşık $amount \$.';
+  }
+
+  @override
+  String get usageByAgent => 'Role göre';
+
+  @override
+  String get usageByFeature => 'İşe göre';
+
+  @override
+  String usageTokens(String tokens) {
+    return '$tokens token';
+  }
+
+  @override
+  String usageFixRounds(int count) {
+    return '$count düzeltme turu';
+  }
+
+  @override
+  String get usageRunning => 'sürüyor';
+
+  @override
+  String get usageSetup => 'Kuruluş';
+
+  @override
+  String get usageSetupBadge => 'K';
+
+  @override
+  String get usageEmpty => 'Bu projede henüz harcama yok.';
+
+  @override
+  String get feedConnecting => 'Akışa bağlanılıyor…';
+
+  @override
+  String get teamDotSeparator => ' · ';
+
+  @override
+  String get actionNotSent => 'Gönderilemedi. Ekran güncellendi, yeniden dene.';
 }

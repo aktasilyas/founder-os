@@ -24,6 +24,7 @@ import '../support/app_harness.dart';
 import '../support/brief_fixture.dart';
 import '../support/team_details.dart';
 import '../support/team_projects.dart';
+import '../support/team_usage.dart';
 
 // Figma çerçevesindeki an: 24 Kasım, yerel 21:05 (A3'te havuza giriş 1 saat
 // önce, 20:05). Yerel duvar saatinden kurulur; çizilen saat ve günler makinenin
@@ -1022,6 +1023,62 @@ void main() {
     await h.dispose(tester);
   });
 
+  _golden('D14 · Planı düzelt', (tester) async {
+    final gate = planGateProject();
+    final p = project(
+      id: 'fatura-takibi',
+      name: 'Fatura Takibi',
+      idea: faturaIdea,
+      phase: gate.phase,
+      stage: gate.stage,
+      gate: gate.gate,
+      features: [
+        for (final (i, title) in buildingTitles.take(4).indexed)
+          TeamFeature(
+            seq: i + 1,
+            kind: TeamFeatureKind.feature,
+            title: title,
+            state: TeamFeatureState.pending,
+          ),
+      ],
+      roadmap: const TeamRoadmap(total: 4, merged: 0),
+      jobs: gate.jobs,
+    );
+    final h = await detailOpen(tester, p, const []);
+    await _tapText(tester, l.gateRevise);
+    await tester.enterText(
+      find.byKey(const ValueKey('note-sheet-field')),
+      'CSV dışa aktarmayı çıkar. Vade hatırlatmasını ikinci sıraya al.',
+    );
+    await tester.pumpAndSettle();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await _decodeImages(tester);
+    await shoot(tester, 'D14.png');
+    await h.dispose(tester);
+  });
+
+  _golden('D17 · Harcama', (tester) async {
+    final p = faturaUsageProject();
+    final h = AppHarness(detailNow);
+    h.team
+      ..projects = [summary(p.id, name: p.name)]
+      ..details[p.id] = p;
+    await h.pump(tester, topInset: _statusBar);
+    await tester.tap(find.text(l.navProjects));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(p.name));
+    await tester.pumpAndSettle();
+    unawaited(
+      GoRouter.of(tester.element(find.byType(Scaffold).first))
+          .push('/proje/${p.id}/harcama'),
+    );
+    await tester.pumpAndSettle();
+    await _decodeImages(tester);
+    await shoot(tester, 'D17.png');
+    await h.dispose(tester);
+  });
+
   _golden('D6 · Takıldı', (tester) async {
     final failed = project(
       id: 'fatura-takibi',
@@ -1107,7 +1164,8 @@ void main() {
     await h.dispose(tester);
   });
 
-  _golden('D13 · Yol haritası', (tester) async {
+  /// D13 ve D15 örnek verisi: Fatura Takibi yol haritası açık.
+  Future<AppHarness> faturaRoadmap(WidgetTester tester) async {
     TeamFeature f(
       int seq,
       String title,
@@ -1198,7 +1256,28 @@ void main() {
     );
     await tester.pumpAndSettle();
     await _decodeImages(tester);
+    return h;
+  }
+
+  _golden('D13 · Yol haritası', (tester) async {
+    final h = await faturaRoadmap(tester);
     await shoot(tester, 'D13.png');
+    await h.dispose(tester);
+  });
+
+  _golden('D15 · Düzeltme iste', (tester) async {
+    final h = await faturaRoadmap(tester);
+    await tester.tap(find.byKey(const ValueKey('roadmap-fix-1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('note-sheet-field')),
+      'Tutar alanı virgüllü sayıyı kabul etmiyor. 1.250,50 yazılabilmeli.',
+    );
+    await tester.pumpAndSettle();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await _decodeImages(tester);
+    await shoot(tester, 'D15.png');
     await h.dispose(tester);
   });
 

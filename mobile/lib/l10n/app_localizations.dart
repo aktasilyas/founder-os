@@ -2691,6 +2691,312 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'düzeltme'**
   String get verdictWordNeedsFix;
+
+  /// D14-D15 not sayfası: karakter sayacı.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count}/{max}'**
+  String noteCounter(int count, int max);
+
+  /// Kapı eylem çubuğu: ikincil düğme (not sayfasını açar).
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzelt'**
+  String get gateRevise;
+
+  /// Kapsam kapısı: alt metin düğmesi (ret gerekçe sayfası).
+  ///
+  /// In tr, this message translates to:
+  /// **'Reddet ve durdur'**
+  String get gateRejectStop;
+
+  /// D14 not sayfası başlığı: kapsam kapısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapsamı düzelt'**
+  String get reviseTitleScope;
+
+  /// D14 not sayfası başlığı: plan kapısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Planı düzelt'**
+  String get reviseTitlePlan;
+
+  /// D14 not sayfası başlığı: birleştirme kapısı (maddeli iş).
+  ///
+  /// In tr, this message translates to:
+  /// **'İşi düzelt'**
+  String get reviseTitleMerge;
+
+  /// D14 açıklama: kapsam kapısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Notunu yaz, şef kapsamı bu notla yeniden yazsın. Proje durmaz; yeni kapsam yine sana gelir.'**
+  String get reviseBodyScope;
+
+  /// D14 açıklama: plan kapısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Notunu yaz, mimar planı bu notla yeniden yazsın. Proje durmaz; yeni plan yine sana gelir.'**
+  String get reviseBodyPlan;
+
+  /// D14 açıklama: birleştirme kapısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Notunu yaz, geliştirici aynı dalda bu notla yeniden çalışsın. Proje durmaz; iş yine sana gelir.'**
+  String get reviseBodyMerge;
+
+  /// D14 ipucu satırı: kapsam kapısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şef kapsamı yeniden yazacak'**
+  String get reviseHintScope;
+
+  /// D14 ipucu satırı: plan kapısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mimar planı yeniden yazacak'**
+  String get reviseHintPlan;
+
+  /// D14 ipucu satırı: birleştirme kapısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geliştirici aynı dalda yeniden çalışacak'**
+  String get reviseHintMerge;
+
+  /// D14 not alanının etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Not'**
+  String get noteLabel;
+
+  /// D14 gönder düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzeltmeye gönder'**
+  String get reviseSubmit;
+
+  /// Akış: kullanıcı kapıda düzeltme istedi (notsuz).
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzeltme istedin'**
+  String get activityRevised;
+
+  /// Akış: kullanıcı kapıda düzeltme istedi; notun ilk satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzeltme istedin · {note}'**
+  String activityRevisedNote(String note);
+
+  /// D13 birleşmiş satırın eylemi (D15 sayfasını açar).
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzeltme iste'**
+  String get roadmapRequestFix;
+
+  /// D13 "Düzeltme iste" ekran okuyucu etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'{title} için düzeltme iste'**
+  String roadmapRequestFixSemantics(String title);
+
+  /// D15 not sayfası başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzeltme iste'**
+  String get roadmapFixTitle;
+
+  /// D15 açıklama.
+  ///
+  /// In tr, this message translates to:
+  /// **'“{title}” birleşti. Notun yol haritasının başına düzeltme işi olarak girer; birleştirme geri alınmaz.'**
+  String roadmapFixBody(String title);
+
+  /// D15 not alanının etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ne düzeltilsin?'**
+  String get roadmapFixLabel;
+
+  /// D15 ipucu satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Koşan iş bitince sıra buna gelir'**
+  String get roadmapFixHint;
+
+  /// D15 gönder düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzeltme işi ekle'**
+  String get roadmapFixSubmit;
+
+  /// D13 alttaki birincil düğme.
+  ///
+  /// In tr, this message translates to:
+  /// **'İstek ekle'**
+  String get roadmapAddRequest;
+
+  /// İstek ekle not sayfası başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'İstek ekle'**
+  String get roadmapRequestTitle;
+
+  /// İstek ekle not sayfası açıklaması (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'Notun yol haritasına yeni iş olarak girer; sırası gelince mimar görev tanımını yazar.'**
+  String get roadmapRequestBody;
+
+  /// İstek ekle not alanının etiketi (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'Ne eklensin?'**
+  String get roadmapRequestLabel;
+
+  /// İstek ekle ipucu satırı (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'Sıradaki işler bitince sıra buna gelir'**
+  String get roadmapRequestHint;
+
+  /// İstek ekle gönder düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'İsteği ekle'**
+  String get roadmapRequestSubmit;
+
+  /// Proje menüsü: D17 harcama ekranı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Harcama'**
+  String get projectUsage;
+
+  /// D17 üst çubuk başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Harcama'**
+  String get usageTitle;
+
+  /// D17 başlık altı; koşu = usage taşıyan iş sayısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Proje başından bugüne · {runs} koşu'**
+  String usageSubtitle(int runs);
+
+  /// Kısaltılmış token sayısı: bin.
+  ///
+  /// In tr, this message translates to:
+  /// **'{value} bin'**
+  String tokensThousand(String value);
+
+  /// Kısaltılmış token sayısı: milyon.
+  ///
+  /// In tr, this message translates to:
+  /// **'{value} Mn'**
+  String tokensMillion(String value);
+
+  /// D17 özet kutusu: toplam token.
+  ///
+  /// In tr, this message translates to:
+  /// **'token'**
+  String get usageTokenLabel;
+
+  /// D17 özet kutusu: ajan süresi.
+  ///
+  /// In tr, this message translates to:
+  /// **'ajan süresi'**
+  String get usageDurationLabel;
+
+  /// D17 özet kutusu: biten iş.
+  ///
+  /// In tr, this message translates to:
+  /// **'iş'**
+  String get usageJobsLabel;
+
+  /// D17 özet kutusu: birleşen/toplam iş.
+  ///
+  /// In tr, this message translates to:
+  /// **'{merged}/{total}'**
+  String usageJobsValue(int merged, int total);
+
+  /// D17 özet kartı alt metni.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aboneliğinle çalışıyor, ek ücret yok.'**
+  String get usageFree;
+
+  /// D17 özet kartı: API fiyatı karşılığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'API fiyatıyla karşılığı yaklaşık {amount} \$.'**
+  String usageApiCost(String amount);
+
+  /// D17 bölüm başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Role göre'**
+  String get usageByAgent;
+
+  /// D17 bölüm başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'İşe göre'**
+  String get usageByFeature;
+
+  /// D17 işe göre alt yazısında token.
+  ///
+  /// In tr, this message translates to:
+  /// **'{tokens} token'**
+  String usageTokens(String tokens);
+
+  /// D17 işe göre: düzeltme turu sayısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} düzeltme turu'**
+  String usageFixRounds(int count);
+
+  /// D17 işe göre: süren madde.
+  ///
+  /// In tr, this message translates to:
+  /// **'sürüyor'**
+  String get usageRunning;
+
+  /// D17 işe göre: yol haritası öncesi koşular.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kuruluş'**
+  String get usageSetup;
+
+  /// D17 Kuruluş satırının rozeti.
+  ///
+  /// In tr, this message translates to:
+  /// **'K'**
+  String get usageSetupBadge;
+
+  /// D17 boş durum (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu projede henüz harcama yok.'**
+  String get usageEmpty;
+
+  /// D3 akış kartı: ilk okuma bitti, iş koşuyor, akış henüz bağlanmadı (yeni metin).
+  ///
+  /// In tr, this message translates to:
+  /// **'Akışa bağlanılıyor…'**
+  String get feedConnecting;
+
+  /// D3 "Şu an" kartı: etkinlik ile süre arasındaki ayraç.
+  ///
+  /// In tr, this message translates to:
+  /// **' · '**
+  String get teamDotSeparator;
+
+  /// Not sayfası: istek gönderilmedi (kapı kalktı ya da başka eylem sürüyor); not korunur (R1).
+  ///
+  /// In tr, this message translates to:
+  /// **'Gönderilemedi. Ekran güncellendi, yeniden dene.'**
+  String get actionNotSent;
 }
 
 class _AppLocalizationsDelegate

@@ -70,21 +70,13 @@ public sealed partial class JobWorkerTests
     }
 
     /// <summary>Projenin işleri (yeni → eski) koşulu sağlayana dek bekler.</summary>
-    private async Task<IReadOnlyList<Job>> WaitForJobs(string projectId, Func<IReadOnlyList<Job>, bool> done)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(20);
-        while (true)
-        {
-            var jobs = await _store.ListAsync(projectId, Ct);
-            if (done(jobs))
-            {
-                return jobs;
-            }
-            Assert.True(DateTime.UtcNow < deadline,
-                "Proje zamanında ilerlemedi: " + string.Join(", ", jobs.Reverse().Select(j => $"{j.Stage}/{j.Status}")));
-            await Task.Delay(20);
-        }
-    }
+    /// <summary>İş listesi <paramref name="done"/> olana dek bekler; liste (iş, aşama, durum) değiştikçe süre yenilenir (<see cref="ProgressWait"/>).</summary>
+    private Task<IReadOnlyList<Job>> WaitForJobs(string projectId, Func<IReadOnlyList<Job>, bool> done) =>
+        ProgressWait.UntilAsync(
+            () => _store.ListAsync(projectId, Ct),
+            done,
+            jobs => string.Join(",", jobs.Select(j => $"{j.Id}:{j.Stage}/{j.Status}")),
+            jobs => "Proje zamanında ilerlemedi: " + string.Join(", ", jobs.Reverse().Select(j => $"{j.Stage}/{j.Status}")));
 
     private static Func<Job, bool> MergedSeq(int seq) => j => j.Stage == Stage.Merge && j.FeatureSeq == seq && j.Status == JobStatus.Done;
 

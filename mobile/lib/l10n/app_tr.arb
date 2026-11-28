@@ -2196,5 +2196,270 @@
   "verdictWordNeedsFix": "düzeltme",
   "@verdictWordNeedsFix": {
     "description": "D1 karar cümlesinde hüküm: düzeltme gerekli (yeni metin)."
+  },
+  "noteCounter": "{count}/{max}",
+  "@noteCounter": {
+    "description": "D14-D15 not sayfası: karakter sayacı.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "gateRevise": "Düzelt",
+  "@gateRevise": {
+    "description": "Kapı eylem çubuğu: ikincil düğme (not sayfasını açar)."
+  },
+  "gateRejectStop": "Reddet ve durdur",
+  "@gateRejectStop": {
+    "description": "Kapsam kapısı: alt metin düğmesi (ret gerekçe sayfası)."
+  },
+  "reviseTitleScope": "Kapsamı düzelt",
+  "@reviseTitleScope": {
+    "description": "D14 not sayfası başlığı: kapsam kapısı."
+  },
+  "reviseTitlePlan": "Planı düzelt",
+  "@reviseTitlePlan": {
+    "description": "D14 not sayfası başlığı: plan kapısı."
+  },
+  "reviseTitleMerge": "İşi düzelt",
+  "@reviseTitleMerge": {
+    "description": "D14 not sayfası başlığı: birleştirme kapısı (maddeli iş)."
+  },
+  "reviseBodyScope": "Notunu yaz, şef kapsamı bu notla yeniden yazsın. Proje durmaz; yeni kapsam yine sana gelir.",
+  "@reviseBodyScope": {
+    "description": "D14 açıklama: kapsam kapısı."
+  },
+  "reviseBodyPlan": "Notunu yaz, mimar planı bu notla yeniden yazsın. Proje durmaz; yeni plan yine sana gelir.",
+  "@reviseBodyPlan": {
+    "description": "D14 açıklama: plan kapısı."
+  },
+  "reviseBodyMerge": "Notunu yaz, geliştirici aynı dalda bu notla yeniden çalışsın. Proje durmaz; iş yine sana gelir.",
+  "@reviseBodyMerge": {
+    "description": "D14 açıklama: birleştirme kapısı."
+  },
+  "reviseHintScope": "Şef kapsamı yeniden yazacak",
+  "@reviseHintScope": {
+    "description": "D14 ipucu satırı: kapsam kapısı."
+  },
+  "reviseHintPlan": "Mimar planı yeniden yazacak",
+  "@reviseHintPlan": {
+    "description": "D14 ipucu satırı: plan kapısı."
+  },
+  "reviseHintMerge": "Geliştirici aynı dalda yeniden çalışacak",
+  "@reviseHintMerge": {
+    "description": "D14 ipucu satırı: birleştirme kapısı."
+  },
+  "noteLabel": "Not",
+  "@noteLabel": {
+    "description": "D14 not alanının etiketi."
+  },
+  "reviseSubmit": "Düzeltmeye gönder",
+  "@reviseSubmit": {
+    "description": "D14 gönder düğmesi."
+  },
+  "activityRevised": "Düzeltme istedin",
+  "@activityRevised": {
+    "description": "Akış: kullanıcı kapıda düzeltme istedi (notsuz)."
+  },
+  "activityRevisedNote": "Düzeltme istedin · {note}",
+  "@activityRevisedNote": {
+    "description": "Akış: kullanıcı kapıda düzeltme istedi; notun ilk satırı.",
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "roadmapRequestFix": "Düzeltme iste",
+  "@roadmapRequestFix": {
+    "description": "D13 birleşmiş satırın eylemi (D15 sayfasını açar)."
+  },
+  "roadmapRequestFixSemantics": "{title} için düzeltme iste",
+  "@roadmapRequestFixSemantics": {
+    "description": "D13 \"Düzeltme iste\" ekran okuyucu etiketi.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "roadmapFixTitle": "Düzeltme iste",
+  "@roadmapFixTitle": {
+    "description": "D15 not sayfası başlığı."
+  },
+  "roadmapFixBody": "“{title}” birleşti. Notun yol haritasının başına düzeltme işi olarak girer; birleştirme geri alınmaz.",
+  "@roadmapFixBody": {
+    "description": "D15 açıklama.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "roadmapFixLabel": "Ne düzeltilsin?",
+  "@roadmapFixLabel": {
+    "description": "D15 not alanının etiketi."
+  },
+  "roadmapFixHint": "Koşan iş bitince sıra buna gelir",
+  "@roadmapFixHint": {
+    "description": "D15 ipucu satırı."
+  },
+  "roadmapFixSubmit": "Düzeltme işi ekle",
+  "@roadmapFixSubmit": {
+    "description": "D15 gönder düğmesi."
+  },
+  "roadmapAddRequest": "İstek ekle",
+  "@roadmapAddRequest": {
+    "description": "D13 alttaki birincil düğme."
+  },
+  "roadmapRequestTitle": "İstek ekle",
+  "@roadmapRequestTitle": {
+    "description": "İstek ekle not sayfası başlığı."
+  },
+  "roadmapRequestBody": "Notun yol haritasına yeni iş olarak girer; sırası gelince mimar görev tanımını yazar.",
+  "@roadmapRequestBody": {
+    "description": "İstek ekle not sayfası açıklaması (yeni metin)."
+  },
+  "roadmapRequestLabel": "Ne eklensin?",
+  "@roadmapRequestLabel": {
+    "description": "İstek ekle not alanının etiketi (yeni metin)."
+  },
+  "roadmapRequestHint": "Sıradaki işler bitince sıra buna gelir",
+  "@roadmapRequestHint": {
+    "description": "İstek ekle ipucu satırı (yeni metin)."
+  },
+  "roadmapRequestSubmit": "İsteği ekle",
+  "@roadmapRequestSubmit": {
+    "description": "İstek ekle gönder düğmesi."
+  },
+  "projectUsage": "Harcama",
+  "@projectUsage": {
+    "description": "Proje menüsü: D17 harcama ekranı."
+  },
+  "usageTitle": "Harcama",
+  "@usageTitle": {
+    "description": "D17 üst çubuk başlığı."
+  },
+  "usageSubtitle": "Proje başından bugüne · {runs} koşu",
+  "@usageSubtitle": {
+    "description": "D17 başlık altı; koşu = usage taşıyan iş sayısı.",
+    "placeholders": {
+      "runs": {
+        "type": "int"
+      }
+    }
+  },
+  "tokensThousand": "{value} bin",
+  "@tokensThousand": {
+    "description": "Kısaltılmış token sayısı: bin.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "tokensMillion": "{value} Mn",
+  "@tokensMillion": {
+    "description": "Kısaltılmış token sayısı: milyon.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "usageTokenLabel": "token",
+  "@usageTokenLabel": {
+    "description": "D17 özet kutusu: toplam token."
+  },
+  "usageDurationLabel": "ajan süresi",
+  "@usageDurationLabel": {
+    "description": "D17 özet kutusu: ajan süresi."
+  },
+  "usageJobsLabel": "iş",
+  "@usageJobsLabel": {
+    "description": "D17 özet kutusu: biten iş."
+  },
+  "usageJobsValue": "{merged}/{total}",
+  "@usageJobsValue": {
+    "description": "D17 özet kutusu: birleşen/toplam iş.",
+    "placeholders": {
+      "merged": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "usageFree": "Aboneliğinle çalışıyor, ek ücret yok.",
+  "@usageFree": {
+    "description": "D17 özet kartı alt metni."
+  },
+  "usageApiCost": "API fiyatıyla karşılığı yaklaşık {amount} $.",
+  "@usageApiCost": {
+    "description": "D17 özet kartı: API fiyatı karşılığı.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "usageByAgent": "Role göre",
+  "@usageByAgent": {
+    "description": "D17 bölüm başlığı."
+  },
+  "usageByFeature": "İşe göre",
+  "@usageByFeature": {
+    "description": "D17 bölüm başlığı."
+  },
+  "usageTokens": "{tokens} token",
+  "@usageTokens": {
+    "description": "D17 işe göre alt yazısında token.",
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "usageFixRounds": "{count} düzeltme turu",
+  "@usageFixRounds": {
+    "description": "D17 işe göre: düzeltme turu sayısı.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "usageRunning": "sürüyor",
+  "@usageRunning": {
+    "description": "D17 işe göre: süren madde."
+  },
+  "usageSetup": "Kuruluş",
+  "@usageSetup": {
+    "description": "D17 işe göre: yol haritası öncesi koşular."
+  },
+  "usageSetupBadge": "K",
+  "@usageSetupBadge": {
+    "description": "D17 Kuruluş satırının rozeti."
+  },
+  "usageEmpty": "Bu projede henüz harcama yok.",
+  "@usageEmpty": {
+    "description": "D17 boş durum (yeni metin)."
+  },
+  "feedConnecting": "Akışa bağlanılıyor…",
+  "@feedConnecting": {
+    "description": "D3 akış kartı: ilk okuma bitti, iş koşuyor, akış henüz bağlanmadı (yeni metin)."
+  },
+  "teamDotSeparator": " · ",
+  "@teamDotSeparator": {
+    "description": "D3 \"Şu an\" kartı: etkinlik ile süre arasındaki ayraç."
+  },
+  "actionNotSent": "Gönderilemedi. Ekran güncellendi, yeniden dene.",
+  "@actionNotSent": {
+    "description": "Not sayfası: istek gönderilmedi (kapı kalktı ya da başka eylem sürüyor); not korunur (R1)."
   }
 }
