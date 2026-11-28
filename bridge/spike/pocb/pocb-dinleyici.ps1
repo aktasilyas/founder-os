@@ -1,0 +1,65 @@
+﻿#requires -Version 5.1
+<#
+F0-2b PoC-B denetimli hedef (Windows): kurucu hesabında, YALNIZ 127.0.0.1'de bir TCP portu dinler.
+Aldığı her bağlantının ilk satırını zaman damgasıyla kayda yazar; süre sonunda kendiliğinden kapanır.
+Güvenlik duvarı istemi çıkarsa: İZİN VERMEYİN, istemi kapatın, Ctrl+C ile durdurun; kural eklenmez (plan: dur).
+
+Kullanım (yönetici OLMAYAN terminal):
+  .\pocb-dinleyici.ps1 -PocKok <poc-kök> -Port 47811 [-Sure 3600]
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)]
+    [string]$PocKok,
+    [Parameter(Mandatory = $true)]
+    [ValidateRange(1024, 65535)]
+    [int]$Port,
+    [ValidateRange(10, 14400)]
+    [int]$Sure = 3600
+)
+
+. (Join-Path $PSScriptRoot 'pocb-ortak.ps1')
+function Dur([string]$Neden) { Write-Host "DUR (dinleyici): $Neden" -ForegroundColor Red; exit 1 }
+
+if (Test-Yonetici) { Dur 'Yönetici OLMAYAN terminalde çalıştırılır.' }
+try { $Kok = Resolve-PocKok $PocKok } catch { Dur $_.Exception.Message }
+Set-PocYollari $Kok
+$null = Read-Defter
+$kayit = Join-Path $KayitKlasoru ("dinleyici-win-{0}.log" -f (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ'))
+
+$adres = [Net.IPAddress]::Loopback
+$dinleyici = New-Object Net.Sockets.TcpListener($adres, $Port)
+$dinleyici.ExclusiveAddressUse = $true
+$dinleyici.Start()
+$bitis = (Get-Date).AddSeconds($Sure)
+$satir = "{0} baslangic adres=127.0.0.1 tcp={1} sure={2}s" -f (Get-Date).ToUniversalTime().ToString('o'), $Port, $Sure
+[IO.File]::AppendAllText($kayit, "$satir`n", $Utf8)
+Write-Host $satir
+Write-Host "kayıt: <poc-kök>\kayit\$(Split-Path -Leaf $kayit)"
+try {
+    while ((Get-Date) -lt $bitis) {
+        if (-not $dinleyici.Pending()) { Start-Sleep -Milliseconds 200; continue }
+        $c = $dinleyici.AcceptTcpClient()
+        try {
+            $c.ReceiveTimeout = 5000
+            $uzak = "$($c.Client.RemoteEndPoint)"
+            $akim = $c.GetStream()
+            $tampon = New-Object byte[] 512
+            $n = 0
+            try { $n = $akim.Read($tampon, 0, $tampon.Length) } catch { $n = 0 }
+            $metin = $Utf8.GetString($tampon, 0, [Math]::Max($n, 0))
+            $ilk = (($metin -split "`n")[0] -replace '[^A-Za-z0-9._:/ -]', '')
+            if ($ilk.Length -gt 200) { $ilk = $ilk.Substring(0, 200) }
+            $s = "{0} tcp {1} {2}" -f (Get-Date).ToUniversalTime().ToString('o'), $uzak, $ilk
+            [IO.File]::AppendAllText($kayit, "$s`n", $Utf8)
+            Write-Host $s
+        }
+        finally { $c.Close() }
+    }
+}
+finally {
+    $dinleyici.Stop()
+    $s = "{0} bitis" -f (Get-Date).ToUniversalTime().ToString('o')
+    [IO.File]::AppendAllText($kayit, "$s`n", $Utf8)
+    Write-Host $s
+}

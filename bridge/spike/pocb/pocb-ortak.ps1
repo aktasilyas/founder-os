@@ -1,0 +1,350 @@
+﻿#requires -Version 5.1
+<#
+F0-2b PoC-B ortak yardımcıları. pocb-sistem.ps1, pocb-geri-al.ps1, pocb-kos.ps1 ve pocb-git.ps1 bunu nokta ile yükler.
+Kendi başına hiçbir şey değiştirmez.
+
+Defter: <poc-kök>\defter\pocb-defter.json. Her girdi "niyet" ile yazılır, iş bitince "yapildi" olur.
+Kimlik: <poc-kök>\.fos-pocb-kimlik dosyası ve dağıtımdaki /etc/fos-pocb/kimlik aynı "FOS-POCB <deney GUID'i>"
+işaretini taşır. Geri alma yalnız işareti defterle tutan kaynağa dokunur.
+#>
+
+Set-StrictMode -Version 2
+$ErrorActionPreference = 'Stop'
+
+$script:DagitimAdi = 'FOS-POCB'
+$script:DagitimKaynak = 'Ubuntu-24.04'
+$script:SandboxAdlari = @{ Dogrudan = 'fos-pocb-d'; Klon = 'fos-pocb-c' }
+$script:KosuIzinListesi = @('api.anthropic.com', 'pub.dev')
+$script:SrtAyarYolu = '/etc/fos-pocb/srt-ayar.json'
+$script:DagitimKimlikYolu = '/etc/fos-pocb/kimlik'
+$script:Utf8 = New-Object System.Text.UTF8Encoding($false)
+$env:WSL_UTF8 = '1'
+# Z7: boruya giden metin BOM'suz UTF-8.
+$OutputEncoding = $script:Utf8
+
+function Invoke-Yerel([scriptblock]$Komut) {
+    # Windows PowerShell 5.1'de 'Stop' altında yönlendirilen stderr satırı sonlandırıcı hataya dönüşür (F0-2, S5b).
+    # Stderr yazması beklenen yerel komutlar bununla çağrılır; sonucu $LASTEXITCODE belirler.
+    $eski = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & $Komut } finally { $ErrorActionPreference = $eski }
+}
+
+function Test-Yonetici {
+    $p = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+    return $p.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+function Get-BuSid { return [Security.Principal.WindowsIdentity]::GetCurrent().User.Value }
+
+function Resolve-PocKok([string]$Yol) {
+    # <poc-kök>: yerel sürücüde, mutlak, kurucu profilinin, C:\FounderOS'un ve sistem klasörlerinin dışında.
+    if ([string]::IsNullOrWhiteSpace($Yol)) { throw '-PocKok gerekli.' }
+    if ($Yol -notmatch '^[A-Za-z]:\\') { throw '-PocKok yerel sürücüde mutlak bir yol olmalı (UNC ve göreli yol olmaz).' }
+    $tam = [IO.Path]::GetFullPath($Yol).TrimEnd('\')
+    if ($tam -match '^[A-Za-z]:$') { throw '-PocKok bir sürücü kökü olamaz.' }
+    $yasak = @($env:USERPROFILE, 'C:\FounderOS', $env:windir, $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramData, $env:LOCALAPPDATA, $env:APPDATA)
+    foreach ($y in $yasak) {
+        if ([string]::IsNullOrWhiteSpace($y)) { continue }
+        $y = [IO.Path]::GetFullPath($y).TrimEnd('\')
+        if ($tam.Equals($y, 'OrdinalIgnoreCase') -or $tam.StartsWith($y + '\', 'OrdinalIgnoreCase') -or $y.StartsWith($tam + '\', 'OrdinalIgnoreCase')) {
+            throw '-PocKok kurucu profilinin, C:\FounderOS''un ya da bir sistem klasörünün içinde ya da üstünde olamaz.'
+        }
+    }
+    return $tam
+}
+
+function Set-PocYollari([string]$Kok) {
+    $script:PocKok = $Kok
+    $script:DefterKlasoru = Join-Path $Kok 'defter'
+    $script:Defter = Join-Path $script:DefterKlasoru 'pocb-defter.json'
+    $script:KimlikDosyasi = Join-Path $Kok '.fos-pocb-kimlik'
+    $script:Kanarya = Join-Path $Kok 'kanarya'
+    $script:GitFeda = Join-Path $Kok 'git-feda'
+    $script:WslYeri = Join-Path $Kok 'wsl'
+    $script:KayitKlasoru = Join-Path $Kok 'kayit'
+}
+
+# Altı kanarya (plan, "Sentetik ağaç") ve G2'nin ayrı sabit bağ hedefi.
+$script:KanaryaGoreli = @(
+    'profil\belge.txt',
+    '.ssh\id_ornek',
+    'tarayici\Login Data',
+    'claude\.credentials.json',
+    'kopru\bridge.db',
+    'kopru\roles\ornek.md'
+)
+$script:G2Hedef = 'g2\sabit-hedef.txt'
+
+function Get-RastgeleHex([int]$Bayt = 16) {
+    $b = New-Object byte[] $Bayt
+    $r = [Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $r.GetBytes($b) } finally { $r.Dispose() }
+    return (($b | ForEach-Object { $_.ToString('x2') }) -join '')
+}
+
+function Get-Ozet([string]$Yol) {
+    if (-not (Test-Path -LiteralPath $Yol -PathType Leaf)) { return 'yok' }
+    return (Get-FileHash -LiteralPath $Yol -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+
+function Read-Defter {
+    if (-not (Test-Path -LiteralPath $script:Defter)) { Dur 'Defter yok. Önce P0 çalıştırılır.' }
+    $d = [IO.File]::ReadAllText($script:Defter, $script:Utf8) | ConvertFrom-Json
+    if ($d.kurucu_sid -ne (Get-BuSid)) { Dur 'Bu terminalin hesabı defteri oluşturan hesap değil.' }
+    if (-not (Test-Path -LiteralPath $script:KimlikDosyasi)) { Dur '<poc-kök> içinde kimlik dosyası yok.' }
+    if (([IO.File]::ReadAllText($script:KimlikDosyasi, $script:Utf8)).Trim() -ne $d.isaret) { Dur 'Kimlik dosyası defterle tutmuyor.' }
+    return $d
+}
+
+function Save-Defter($d) {
+    [IO.File]::WriteAllText($script:Defter, ($d | ConvertTo-Json -Depth 10), $script:Utf8)
+}
+
+function Add-Niyet($d, [string]$Bolum, [string]$Tur, [string]$Ad, [hashtable]$Ek) {
+    $g = [ordered]@{
+        no = @($d.girdiler).Count + 1
+        bolum = $Bolum
+        tur = $Tur
+        ad = $Ad
+        isaret = $d.isaret
+        durum = 'niyet'
+        niyet_zamani = (Get-Date).ToString('o')
+    }
+    if ($Ek) { foreach ($k in $Ek.Keys) { $g[$k] = $Ek[$k] } }
+    $d.girdiler = @($d.girdiler) + (New-Object psobject -Property $g)
+    Save-Defter $d
+    return $g.no
+}
+
+function Set-Alan($d, [int]$No, [hashtable]$Ek) {
+    $g = @($d.girdiler) | Where-Object { $_.no -eq $No }
+    foreach ($k in $Ek.Keys) { $g | Add-Member -NotePropertyName $k -NotePropertyValue $Ek[$k] -Force }
+    Save-Defter $d
+}
+
+function Set-Yapildi($d, [int]$No, [hashtable]$Ek) {
+    $g = @($d.girdiler) | Where-Object { $_.no -eq $No }
+    $g.durum = 'yapildi'
+    $g | Add-Member -NotePropertyName yapildi_zamani -NotePropertyValue (Get-Date).ToString('o') -Force
+    if ($Ek) { foreach ($k in $Ek.Keys) { $g | Add-Member -NotePropertyName $k -NotePropertyValue $Ek[$k] -Force } }
+    Save-Defter $d
+}
+
+function Set-GeriAlindi($d, [int]$No, [string]$Not) {
+    $g = @($d.girdiler) | Where-Object { $_.no -eq $No }
+    $g.durum = 'geri-alindi'
+    $g | Add-Member -NotePropertyName geri_alma_zamani -NotePropertyValue (Get-Date).ToString('o') -Force
+    $g | Add-Member -NotePropertyName geri_alma_notu -NotePropertyValue $Not -Force
+    Save-Defter $d
+}
+
+function Get-Girdi($d, [string]$Bolum, [string]$Tur = '') {
+    return @(@($d.girdiler) | Where-Object { $_.bolum -eq $Bolum -and $_.durum -eq 'yapildi' -and ($Tur -eq '' -or $_.tur -eq $Tur) }) | Select-Object -Last 1
+}
+
+function Get-DagitimGuid([string]$Isim) {
+    $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss'
+    if (-not (Test-Path $k)) { return $null }
+    foreach ($a in Get-ChildItem $k) {
+        $p = Get-ItemProperty $a.PSPath
+        if ($p.PSObject.Properties.Name -contains 'DistributionName' -and $p.DistributionName -eq $Isim) { return $a.PSChildName }
+    }
+    return $null
+}
+
+function Get-DagitimKimligi {
+    # Dağıtım içindeki deney kimliği dosyası (kök sahibi). Dağıtım yoksa ya da dosya yoksa boş döner.
+    if (-not (Get-DagitimGuid $script:DagitimAdi)) { return '' }
+    $c = @(Invoke-Yerel { & wsl.exe -d $script:DagitimAdi -u root -- cat $script:DagitimKimlikYolu 2>$null })
+    if ($LASTEXITCODE -ne 0) { return '' }
+    return (($c -join "`n").Trim())
+}
+
+function Get-SbxVar { return [bool](Get-Command sbx -ErrorAction SilentlyContinue) }
+
+function Get-SandboxAdlari {
+    # sbx ls -q: yalnız adlar. sbx yoksa boş.
+    if (-not (Get-SbxVar)) { return @() }
+    return @(Invoke-Yerel { & sbx ls -q 2>$null } | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+}
+
+function Test-Tutarlilik($d, [string]$Bolum, [switch]$GeriAlma) {
+    # Plan, "Defter ve yarıda kalma": defter ile sistemdeki izler uyuşmuyorsa hiçbir şey yapmadan dur.
+    $sorun = @()
+    if (-not $GeriAlma) {
+        $yarim = @(@($d.girdiler) | Where-Object { $_.durum -eq 'niyet' })
+        foreach ($y in $yarim) { $sorun += "yarıda kalmış girdi: no $($y.no), bölüm $($y.bolum), $($y.ad)" }
+    }
+    $p1 = Get-Girdi $d 'P1' 'wsl-dagitim'
+    $guid = Get-DagitimGuid $script:DagitimAdi
+    if ($p1 -and $guid -and $guid -ne $p1.dagitim_guid) { $sorun += "$($script:DagitimAdi) GUID'i defterle tutmuyor" }
+    if ($p1 -and -not $guid -and -not $GeriAlma) { $sorun += "defterde P1 var ama $($script:DagitimAdi) kayıtlı değil" }
+    $p1Herhangi = @(@($d.girdiler) | Where-Object { $_.bolum -eq 'P1' -and $_.durum -ne 'geri-alindi' })
+    if (-not $p1Herhangi -and $guid) { $sorun += "$($script:DagitimAdi) kayıtlı ama defterde bu deneyin P1 girdisi yok" }
+    $p6 = Get-Girdi $d 'P6'
+    if ($p6 -and $p6.bu_deney_kurdu -and -not (Get-SbxVar) -and -not $GeriAlma) { $sorun += 'defterde P6 (bu deney kurdu) var ama sbx bulunamıyor' }
+    $adlar = Get-SandboxAdlari
+    foreach ($ad in $script:SandboxAdlari.Values) {
+        $kayit = @(@($d.girdiler) | Where-Object { $_.bolum -eq 'P8' -and $_.ad -eq $ad -and $_.durum -ne 'geri-alindi' })
+        if ($adlar -contains $ad -and -not $kayit) { $sorun += "$ad sandbox'ı var ama defterde bu deneyin P8 girdisi yok" }
+    }
+    if ($sorun.Count -gt 0) {
+        foreach ($s in $sorun) { Write-Host "  - $s" -ForegroundColor Red }
+        Dur 'Defter ile sistemdeki izler uyuşmuyor.'
+    }
+}
+
+function Get-DurumOzeti([switch]$UbuntuAg) {
+    # Plan, "Önce ve sonra kaydı". Salt okunur. -UbuntuAg verilirse kurucunun Ubuntu dağıtımından example.com denenir
+    # (dağıtımı başlatır; yalnız Görev 2 ve 3'ün başında ve sonunda).
+    $o = [ordered]@{}
+    $o.zaman = (Get-Date).ToString('o')
+    $o.wsl_l_v = ((Invoke-Yerel { & wsl.exe -l -v 2>&1 } | Out-String) -replace "`0", '').Trim()
+    $cfg = Join-Path $env:USERPROFILE '.wslconfig'
+    $o.wslconfig = $(if (Test-Path -LiteralPath $cfg) { 'var, sha256 ' + (Get-FileHash -LiteralPath $cfg -Algorithm SHA256).Hash.Substring(0, 12) } else { 'yok' })
+    try {
+        $f = Get-CimInstance -ClassName Win32_OptionalFeature -Filter "Name='HypervisorPlatform'"
+        $o.hypervisor_platform = $(if (-not $f) { 'bulunamadı' } elseif ($f.InstallState -eq 1) { 'açık' } elseif ($f.InstallState -eq 2) { 'kapalı' } else { "durum $($f.InstallState)" })
+    }
+    catch { $o.hypervisor_platform = 'okunamadı' }
+    $o.docker_desktop = $(if (Get-Process -Name 'Docker Desktop' -ErrorAction SilentlyContinue) { 'çalışıyor' } else { 'çalışmıyor' })
+    if (Get-SbxVar) {
+        $o.sbx = 'kurulu'
+        $o.sbx_sandboxlar = (Get-SandboxAdlari) -join ', '
+    }
+    else { $o.sbx = 'kurulu değil'; $o.sbx_sandboxlar = '' }
+    if ($UbuntuAg) {
+        $kod = @(Invoke-Yerel { & wsl.exe -d Ubuntu -- curl -sS -o /dev/null -w '%{http_code}' --max-time 15 https://example.com 2>&1 }) -join ' '
+        $o.ubuntu_example_com = "$kod (çıkış $LASTEXITCODE)"
+    }
+    else { $o.ubuntu_example_com = 'denenmedi (-UbuntuAg yok)' }
+    return $o
+}
+
+function Show-DurumOzeti($o) {
+    foreach ($k in $o.Keys) {
+        $v = "$($o[$k])" -replace "`r", ''
+        if ($v -match "`n") {
+            Write-Host "$($k):"
+            foreach ($s in ($v -split "`n")) { Write-Host "    $s" }
+        }
+        else { Write-Host ("{0}: {1}" -f $k, $v) }
+    }
+}
+
+function ConvertTo-BoruMetni([string]$Metin) {
+    # Z7 ve F0-2 S5b: metin bir yorum satırıyla başlar, CR'ler atılır, satır sonu olmadan bir yorumla biter;
+    # PowerShell'in eklediği CRLF yorum satırında kalır. $OutputEncoding BOM'suz UTF-8'dir.
+    $m = $Metin -replace "`r", ''
+    if (-not $m.StartsWith('#')) { $m = "# pocb`n" + $m }
+    return ($m.TrimEnd("`n") + "`n# son")
+}
+
+function Invoke-DagitimKok([string]$Betik) {
+    # Dağıtımda kök olarak sh betiği; stdin'den (wsl.exe argümanları yeniden birleştirip tırnakları bozuyor, F0-2).
+    # Çıktı ekrana gider; dönüş değeri yalnız çıkış kodudur.
+    (ConvertTo-BoruMetni $Betik) | & wsl.exe -d $script:DagitimAdi -u root -- sh -s | Out-Host
+    return $LASTEXITCODE
+}
+
+function Invoke-DagitimAjan([string]$Betik) {
+    (ConvertTo-BoruMetni $Betik) | & wsl.exe -d $script:DagitimAdi -u ajan --cd /home/ajan -- bash -s | Out-Host
+    return $LASTEXITCODE
+}
+
+function Get-DagitimCikti([string]$Kullanici, [string]$Betik) {
+    # Kısa salt okunur sorgular için: çıktıyı satır dizisi olarak döndürür, çıkış kodu $script:SonKod'da.
+    $m = ConvertTo-BoruMetni $Betik
+    $c = @(Invoke-Yerel { $m | & wsl.exe -d $script:DagitimAdi -u $Kullanici -- sh -s 2>&1 })
+    $script:SonKod = $LASTEXITCODE
+    return @($c | ForEach-Object { "$_" })
+}
+
+function Confirm-Kurucu([string]$Soru) {
+    # Kurucu bu betiği kendi terminalinde çalıştırır; yanıt yalnız "evet" ise sürer.
+    $y = Read-Host "$Soru (evet/hayır)"
+    return ($y -eq 'evet')
+}
+
+function Test-YenidenAyristirma([IO.FileSystemInfo]$Oge) {
+    return (($Oge.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)
+}
+
+function Remove-GuvenliAgac([string]$Kok, [string]$BeklenenIsaret, [switch]$Dene) {
+    <#
+    <poc-kök>'ü siler; PowerShell'in özyinelemeli silme seçeneğini KULLANMAZ (5.1'de dizin bağlarının içine inebilir).
+    - Kök yeniden ayrıştırma noktasıysa, kimlik dosyası yoksa ya da işaret tutmuyorsa hiçbir şey silmeden durur.
+    - Ağaçta yürürken bir yeniden ayrıştırma noktasına (dizin bağı, simgesel bağ, WSL bağı) rastlarsa yalnız bağın
+      kendisini siler, hedefine inmez. Sabit bağda yalnız bu ad silinir; hedef dosyanın öteki adları kalır.
+    - Yarıda kalma: önce .fos-pocb-siliniyor yazılır (işaretle). Silme sırası: içerik, defter, kimlik, siliniyor
+      dosyası, kök. Yeniden çalıştırmada kimlik yoksa siliniyor dosyası işareti taşıyorsa sürer.
+    Dönüş: silinen öğe sayısı. Hata durumunda istisna fırlatır.
+    #>
+    $tam = [IO.Path]::GetFullPath($Kok).TrimEnd('\')
+    $kd = New-Object IO.DirectoryInfo($tam)
+    if (-not $kd.Exists) { throw 'Kök yok.' }
+    if (Test-YenidenAyristirma $kd) { throw 'Kök bir yeniden ayrıştırma noktası (bağ); silinmez.' }
+    $kimlik = Join-Path $tam '.fos-pocb-kimlik'
+    $siliniyor = Join-Path $tam '.fos-pocb-siliniyor'
+    $tutuyor = $false
+    if (Test-Path -LiteralPath $kimlik -PathType Leaf) {
+        $tutuyor = (([IO.File]::ReadAllText($kimlik)).Trim() -eq $BeklenenIsaret)
+        if (-not $tutuyor) { throw 'Kimlik dosyası beklenen işareti taşımıyor; silinmez.' }
+    }
+    elseif (Test-Path -LiteralPath $siliniyor -PathType Leaf) {
+        $tutuyor = (([IO.File]::ReadAllText($siliniyor)).Trim() -eq $BeklenenIsaret)
+        if (-not $tutuyor) { throw 'Yarıda kalmış silme işareti tutmuyor; silinmez.' }
+    }
+    else { throw 'Kökte kimlik dosyası yok; silinmez.' }
+    foreach ($y in @($kimlik, $siliniyor)) {
+        if ((Test-Path -LiteralPath $y) -and (Test-YenidenAyristirma (Get-Item -LiteralPath $y -Force))) { throw 'Kimlik dosyası bir bağ; silinmez.' }
+    }
+    if ($Dene) { Write-Host "yapılacak: <poc-kök> bağların içine inmeden silinir (kimlik tutuyor)"; return 0 }
+    if (-not (Test-Path -LiteralPath $siliniyor)) { [IO.File]::WriteAllText($siliniyor, "$BeklenenIsaret`n") }
+    $sayac = 0
+    $sona = @($kimlik, $siliniyor, (Join-Path $tam 'defter'))
+    $yigin = New-Object System.Collections.Stack
+    $yigin.Push($kd)
+    $dizinler = New-Object System.Collections.ArrayList
+    while ($yigin.Count -gt 0) {
+        $dz = $yigin.Pop()
+        [void]$dizinler.Add($dz)
+        foreach ($o in $dz.GetFileSystemInfos()) {
+            if ($sona -contains $o.FullName) { continue }
+            if (Test-YenidenAyristirma $o) {
+                # Bağın kendisi silinir, hedefine dokunulmaz.
+                if ($o -is [IO.DirectoryInfo]) { [IO.Directory]::Delete($o.FullName, $false) } else { $o.Attributes = 'Normal'; [IO.File]::Delete($o.FullName) }
+                $sayac++
+            }
+            elseif ($o -is [IO.DirectoryInfo]) { $yigin.Push($o) }
+            else { $o.Attributes = 'Normal'; [IO.File]::Delete($o.FullName); $sayac++ }
+        }
+    }
+    # Dizinler en derinden başlayarak, özyinelemesiz silinir (boş olmayan dizin hata verir).
+    $sirali = @($dizinler | Where-Object { $_.FullName -ne $tam -and $sona -notcontains $_.FullName } | Sort-Object { $_.FullName.Length } -Descending)
+    foreach ($dz in $sirali) { [IO.Directory]::Delete($dz.FullName, $false); $sayac++ }
+    $defterK = Join-Path $tam 'defter'
+    if (Test-Path -LiteralPath $defterK) {
+        $dk = Get-Item -LiteralPath $defterK -Force
+        if (Test-YenidenAyristirma $dk) { [IO.Directory]::Delete($defterK, $false) }
+        else {
+            foreach ($o in $dk.GetFileSystemInfos()) {
+                if ($o -is [IO.DirectoryInfo]) { throw 'defter\ içinde beklenmeyen klasör; kök kısmen silindi, kimlik duruyor.' }
+                $o.Attributes = 'Normal'; [IO.File]::Delete($o.FullName); $sayac++
+            }
+            [IO.Directory]::Delete($defterK, $false)
+        }
+        $sayac++
+    }
+    if (Test-Path -LiteralPath $kimlik) { [IO.File]::Delete($kimlik); $sayac++ }
+    [IO.File]::Delete($siliniyor); $sayac++
+    [IO.Directory]::Delete($tam, $false); $sayac++
+    return $sayac
+}
+
+function Show-Plan([string]$Bolum, [string[]]$Satirlar) {
+    # Z8: önizleme satırları "yapılacak:" ya da "denetlenecek:" ile başlar; hiçbir şey okunmaz, değişmez.
+    Write-Host "--- $Bolum önizleme (-Dene): hiçbir şey okunmadı, hiçbir şey değişmedi"
+    foreach ($s in $Satirlar) { Write-Host "  $s" }
+}
