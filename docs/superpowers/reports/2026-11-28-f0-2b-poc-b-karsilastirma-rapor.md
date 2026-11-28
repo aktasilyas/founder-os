@@ -3,17 +3,16 @@
 Plan: `docs/superpowers/plans/2026-11-28-f0-2b-poc-b-karsilastirma.md` (r2, blob `bac3e21`). Issue #16. Dal: `is/16-f0-2b-poc-b`. Yetki: Y-015. Ölçümler: `bridge/spike/F0-2b-PoC-B.md`. Betikler: `bridge/spike/pocb/`.
 
 ## Durum
-**TAKILDI (plan r3, Aşama 1, Step 4: P6).** Plan r3 (`docs/superpowers/plans/2026-11-28-f0-2b-poc-b-r3-h1-dar.md`, blob `11a91da`; K-032) r2'nin Görev 2–4'ünün yerini aldı; Görev 1 ve R1–R6 betikleri `06cfd2e`'de donuk. `winget install --id Docker.sbx --scope user` "No applicable installer found" (0x8A150010) ile düştü; hiçbir şey kurulmadı. Defterde P6 `niyet` kaldığı için donuk betiklerle ne ileri (P7, P8) ne de temiz geri alma (P6, ardından P0) mümkün. Mimarın kararı bekleniyor.
+**DURDU (plan r4, Aşama 1, Adım 4 sonu; ölçümden önce).** Plan r4 (`docs/superpowers/plans/2026-11-28-f0-2b-poc-b-r4-elle.md`, blob `209240d`; K-033) r3'ün yerini aldı; betikler arşiv, çalıştırılmadı. Kurulum, giriş, ek kanalların kapatılması, iki sandbox ve kontrol kuralı tamamdı; kanal denetiminde iki sandbox'ın içinde `GH_TOKEN` gerçek GitHub belirteci biçiminde çıktı (değer okunmadan sınıflandırıldı: `gercek-bicim`, 40 karakter). Denetçi notu 1 gereği ölçüm yapılmadı; Adım 8 geri alması yapıldı. Mimarın kararı bekleniyor.
 
-**Canlı oturum kuralı (R3 (4)):** canlı oturumda betik değişmez. `pocb-kos.ps1 -KabulUcu <SHA>` betik klasörü temiz ve `HEAD` kabul edilen uç değilse durur. Hata çıkarsa oturum durur, raporlanır; kurulmuş ortam dondurulmuş `pocb-geri-al.ps1` ile geri alınır. Düzeltme yeni uç, mimar ve denetçi kabulü ve yeniden ölçüm demektir.
+**Canlı oturum kuralı:** canlı oturumda betik ve plan değişmez; her `sbx` komutunu kurucu çalıştırır, biçim `--help`'ten. Dur koşulunda o adım yapılmaz.
 
 ## Kaldığı yer
-- **Aşama 1 (28 Kasım 2026, kurucu başında):** önce kaydı, P0, P5 (yeniden başlatmayla) ve P5 sonrası sağlık denetimi tamam; P6'da takıldı. Ayrıntı: `bridge/spike/F0-2b-PoC-B.md`, "Plan r3, Aşama 1". Sistem durumu: `<poc-kök>` duruyor (P0 açık), HypervisorPlatform açık (P5 açık), P6 `niyet`, `sbx` kurulu değil, sandbox ve hesap girişi yok. Ölçüm satırlarının hepsi `[V]`.
-- Sıradaki: mimarın kararı ("Mimara sorular" 1). Karar gelene dek hiçbir bölüm çalıştırılmaz; P5'i kapatmak ve kökü silmek de bu karara bağlıdır.
-- Yarım iş: defterdeki P6 `niyet` girdisi (kurulum yapılmadı). Yerel `wip:` commit'i yok. Uygulayan hiçbir sistem komutu çalıştırmadı; yalnız salt okunur denetim.
-- Aşama 1 başında denetlendi: plan r3 blob `11a91da` = `origin/main`; `f798499` ata; uzak dal ucu `06cfd2e`; çalışma ağacı temiz; issue #16 onay bağı r3'e göre.
-- **`-KabulUcu` notu:** bu rapor commit'i `HEAD`'i `06cfd2e`'den ileri taşır; betik klasörü değişmez (`git diff 06cfd2e HEAD -- bridge/spike/pocb` boş). `pocb-kos.ps1` `HEAD`'in kabul ucuyla başlamasını ister; sürdürülürse ya `06cfd2e`'de ayrık bir worktree'den çalıştırılır ya da mimar yeni kabul ucunu yazar.
-- Son kuru deneme: `pocb-test.ps1` 279 tamam, 0 hata (`06cfd2e`).
+- **r4 Aşama 1 (28–29 Kasım 2026, kurucu başında):** Adım 1–4 tamam, Adım 4'ün kanal denetiminde DUR (GH_TOKEN); Adım 5–7 (alıcı, ölçüm) yapılmadı; Adım 8 geri alma ve Adım 9 sonra kaydı tamam. Ayrıntı: `bridge/spike/F0-2b-PoC-B.md`, "Plan r4, Aşama 1" (elle defter 1–9, sonuç tablosu).
+- Sistem durumu: `sbx` kaldırıldı, artık klasörler silindi, sandbox ve giriş yok. Kurucunun kararıyla duranlar: `<poc-kök>` (mimara dek), HypervisorPlatform açık. İz: kullanıcı `PATH` sonundaki `;` kaldırıcı tarafından silindi (öğeler aynı). r3 defteri değişmedi (P6 `niyet`).
+- Kurucuya öneri: GitHub CLI belirtecini yenilemek (değer sızmış sayılır).
+- Sıradaki: mimarın kararı ("Mimara sorular" 1). Yarım iş yok; yerel `wip:` yok. Uygulayan hiçbir sistem komutu çalıştırmadı; yalnız salt okunur denetim.
+- r4 başında denetlendi: plan r4 blob `209240d` = `origin/main`; `485d70b` ata; uzak dal ucu `3deec7d`; çalışma ağacı temiz; issue #16 onay bağı r4'e göre, `durum:uygulama`.
 
 ## R6: madde ve değişiklik
 
@@ -149,6 +148,11 @@ Açık kalan: yok.
 - Görev 2'den önce iki seçim: `<poc-kök>` için profilin, `C:\FounderOS`'un ve proje klasörlerinin dışında yeni bir klasör; Node.js, `srt` ve Flutter için sabit sürüm numaraları (uygulayan o gün resmi kaynaktan güncel kararlı sürümü önerir).
 
 ## Mimara sorular
+r4 Aşama 1'den (karar bekleniyor):
+1. **`GH_TOKEN` sandbox'ın içinde gerçek belirteç biçiminde.** Girişsiz, `shell` ajanlı, klon kipli iki sandbox'ta da `GH_TOKEN` `gh?_…` önekli ve 40 karakter; ana makine ortamında yok, `sbx secret ls` boş, `gh` oturumu açık. Belge ("gerçek değer sandbox'a girmez") ile çelişiyor. Gerçeğiyle karşılaştırmadan yer tutucu olup olmadığı ayırt edilemez; kurallar kurucunun belirtecini okumayı yasaklıyor. Seçenekler: (a) Aşama 1'i "H1 bu makinede ana makinenin GitHub kimliğini sandbox'a taşıyor ya da taşımadığı doğrulanamıyor" diye kapat; (b) `gh` oturumu kapalıyken (ya da ayrı bir Windows hesabında) aynı adımları yeniden ölç: `GH_TOKEN` yine çıkıyorsa yer tutucudur, çıkmıyorsa `gh` oturumundan gelmiştir; (c) Docker'a belge çelişkisini bildir. Önerim (b), plan değişikliği ister.
+2. **Belgede anlatılmayan iki nokta:** `local-policy`'deki `default-fs-read-allow-all` ve `default-fs-write-allow-all` (`**`); plan dışı ek kanal `browser.enabled` (varsayılan açık, kurucunun sözüyle kapatıldı). İkisi de sonraki planın kanal listesine girmeli.
+
+r3 ve öncesi (kayıt için):
 Aşama 1'den (karar bekleniyor):
 1. **P6 kullanıcı kapsamında kurulamıyor.** `Docker.sbx` 0.54.1 winget paketi yalnız MSI (makine kapsamı) sunuyor; plan ve betik "kullanıcı başına" diyor. Seçenekler: (a) **"H1 bu makinede, bu sürümle kurulamadı"** yaz ve Aşama 1'i kapat; geri alma için P6'nın `niyet` girdisinin nasıl kapanacağına karar ver (donuk `pocb-geri-al.ps1` kapatamıyor: kurulu paket yokken `winget uninstall` düşer ve girdi açık kalır; açık girdiyle P0 silinmez); P5 kurucunun isteğiyle. (b) Makine kapsamında kurulum (yönetici, defter dışı): donuk betikler o zaman `sbx`'i "önceden kurulu" sanar (P7 telemetri ve SSH ayarına dokunmaz, P8 `policy init` yapmaz, P6 geri alması kaldırmaz) ve P6 `niyet` girdisi yine her bölümü durdurur; plan ve betik değişikliği ister. Önerim (a); (b) yeni bir tur demektir.
 
