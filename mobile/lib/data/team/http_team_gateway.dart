@@ -103,7 +103,7 @@ class HttpTeamGateway implements TeamGateway {
     int? refSeq,
     String? overrideReason,
   }) async {
-    final body = await _call(
+    final bytes = await _callBytes(
       'POST',
       '/api/projects/${Uri.encodeComponent(projectId)}/requests',
       body: {
@@ -112,9 +112,10 @@ class HttpTeamGateway implements TeamGateway {
         'overrideReason': ?overrideReason,
       },
     );
-    // `201` geldi: istek köprüde. Gövde çözülemezse başarı bozulmaz.
+    // `201` geldi: istek köprüde. Gövde çözülemezse (geçersiz UTF-8 dahil)
+    // başarı bozulmaz.
     try {
-      return decodeFeature(_object(body));
+      return decodeFeature(_object(utf8.decode(bytes)));
     } on FormatException {
       return null;
     }
@@ -184,6 +185,13 @@ class HttpTeamGateway implements TeamGateway {
     String method,
     String path, {
     Map<String, Object?>? body,
+  }) async => _text(await _callBytes(method, path, body: body));
+
+  /// [_call]'ın ham gövdesi: `2xx` gövdesinin çözülmesi çağırana kalır.
+  Future<List<int>> _callBytes(
+    String method,
+    String path, {
+    Map<String, Object?>? body,
   }) async {
     final settings = await _store.read();
     if (settings == null) throw const TeamException(NotConfigured());
@@ -193,10 +201,16 @@ class HttpTeamGateway implements TeamGateway {
       request.headers.addAll(_json);
       request.body = jsonEncode(body);
     }
-    return _send(request);
+    return _sendBytes(request);
   }
 
-  Future<String> _send(http.Request request) async {
+  /// `2xx` gövdesi metin olarak; geçersiz UTF-8 `Unexpected('format')`.
+  String _text(List<int> bytes) => _decode(() => utf8.decode(bytes));
+
+  Future<String> _send(http.Request request) async =>
+      _text(await _sendBytes(request));
+
+  Future<List<int>> _sendBytes(http.Request request) async {
     final http.Response response;
     try {
       response = await http.Response.fromStream(
@@ -208,7 +222,7 @@ class HttpTeamGateway implements TeamGateway {
       throw const TeamException(Unreachable());
     }
     final code = response.statusCode;
-    if (code >= 200 && code < 300) return utf8.decode(response.bodyBytes);
+    if (code >= 200 && code < 300) return response.bodyBytes;
     throw TeamException(_failure(code, response.bodyBytes));
   }
 
@@ -221,9 +235,10 @@ class HttpTeamGateway implements TeamGateway {
       final parsed = _tryParse(bodyBytes);
       final error = parsed?['error'];
       final rule = parsed?['rule'];
-      if (error is! String && rule is! String) return Unexpected('$code');
+      final message = error is String && error.trim().isNotEmpty ? error : null;
+      if (message == null && rule is! String) return Unexpected('$code');
       return Rejected(
-        error is String ? error : '$code',
+        message ?? '$code',
         rule: rule is String ? rule : null,
         activeNames: [
           if (parsed?['active'] case final List<Object?> active)

@@ -214,6 +214,25 @@ void main() {
         }
       });
 
+      test(
+        'addRequest: 201 ve geçersiz UTF-8 gövde de başarıdır (R1)',
+        () async {
+          final g = build(
+            (_) async => http.Response.bytes([0xC3, 0x28, 0xFF], 201),
+          );
+          expect(await g.addRequest('p1', 'x'), isNull);
+          expect(requests, hasLength(1));
+        },
+      );
+
+      test('boş error metni Unexpected (R1)', () async {
+        for (final code in [400, 404, 409]) {
+          final g = build((_) async => json({'error': '  '}, code));
+          final f = await failureOf(() => g.addRequest('p1', 'x'));
+          expect(f, isA<Unexpected>(), reason: '$code');
+        }
+      });
+
       test('rule taşıyan gövde error yoksa da Rejected', () async {
         final g = build(
           (_) async => json({'rule': 'activeProjects', 'active': []}, 409),
