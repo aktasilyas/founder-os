@@ -35,6 +35,31 @@ public sealed class ReviewDocumentTests
         Assert.False(ReviewDocuments.Mergeable("Hüküm: birleştirilebilir\nHüküm: düzeltme gerekli"));
     }
 
+    // P-A Görev 2: çit içindeki hüküm sayılmaz.
+    [Fact]
+    public void Verdict_inside_a_fence_is_ignored()
+    {
+        Assert.Null(ReviewDocuments.Mergeable("Örnek:\n```\nHüküm: birleştirilebilir\n```\n## Bulgular\nBulgu yok\n"));
+    }
+
+    [Fact]
+    public void Fix_verdict_outside_wins_over_mergeable_inside_a_fence()
+    {
+        Assert.False(ReviewDocuments.Mergeable("~~~\nHüküm: birleştirilebilir\n~~~\nHüküm: düzeltme gerekli\n"));
+    }
+
+    [Fact]
+    public void Mergeable_verdict_outside_wins_over_fix_inside_a_fence()
+    {
+        Assert.True(ReviewDocuments.Mergeable("```text\nHüküm: düzeltme gerekli\n```\nHüküm: birleştirilebilir\n"));
+    }
+
+    [Fact]
+    public void Verdict_after_an_unclosed_fence_is_ignored()
+    {
+        Assert.Null(ReviewDocuments.Mergeable("```\nkod\nHüküm: birleştirilebilir\n"));
+    }
+
     [Fact]
     public void BlockingFindings_counts_critical_and_important_with_any_case()
     {
