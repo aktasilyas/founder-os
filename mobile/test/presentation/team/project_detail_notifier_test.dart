@@ -320,6 +320,22 @@ void main() {
       expect(read().busyAction, isNull);
     });
 
+    test('revise da yeniden okuma bitene dek meşgul kalır (R1)', () async {
+      team.details['not-defteri'] = planGateProject();
+      await open();
+      final reading = team.getGate = Completer<void>();
+      expect(await notifier().revise('a'), isA<ActionDone>());
+      expect(read().busyAction, DetailAction.revise);
+      expect(await notifier().revise('b'), isA<ActionIgnored>());
+      expect(await notifier().approve(), isA<ActionIgnored>());
+      expect(team.reviseCalls, [('j-plan', 'a')]);
+      expect(team.decideCalls, isEmpty);
+      team.getGate = null;
+      reading.complete();
+      await settle();
+      expect(read().busyAction, isNull);
+    });
+
     test('dropFeature da yeniden okuma bitene dek meşgul kalır', () async {
       team.details['not-defteri'] = buildingProject();
       await open();
