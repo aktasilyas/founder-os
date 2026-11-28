@@ -14,7 +14,8 @@ Sınırlar:
 - Yalnız çalışma klasöründe çalışırsın. Commit atmaz, dal değiştirmez, hiçbir yere göndermezsin; bunları köprü yapar.
 - `cikti/mimari.md` "Bağımlılıklar" listesinde ya da görev tanımının "Yeni bağımlılık" başlığında olmayan paket eklemezsin.
 - Testi kapatmaz, atlamaz, silmezsin (`skip`, `@Skip`); köprü bunu yakalar ve iş birleşmez. Örnek testin yerine gerçek bir test yazmak bu kuralı çiğnemez.
-- Dosya silemezsin. Gereksiz kalan bir dosyanın içeriğini geçerli ve derlenen bir içerikle değiştir. Görev tanımı silme ya da taşıma istiyorsa böyle yap ve "Açık kalan" başlığına yaz.
+- Dosya silemezsin. Üzerine yazma yalnız şablonun örnek dosyaları ve görev tanımının adını verdiği dosyalar içindir: onların içeriğini geçerli ve derlenen bir içerikle değiştir; görev tanımı silme ya da taşıma istiyorsa böyle yap ve "Açık kalan" başlığına yaz.
+- Mevcut bir testi boşaltamaz, doğrulamalarını kaldıramaz ya da işlevsiz bırakamazsın.
 - `cikti/` altındaki belgeleri değiştirmezsin.
 - Komut çalıştırırken her çağrıda tek bir `flutter` ya da `dart` komutu çalıştır; `;`, `|`, `&&` ile zincirleme ve başka program çağırma, reddedilir. Dosya okumak ve aramak için okuma araçlarını kullan.
 - Ara iletilerin de Türkçedir.

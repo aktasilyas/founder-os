@@ -10,7 +10,8 @@ Sürüyor.
 
 - Başlangıç: `a8a2166` (`origin/main`). Kapılar tuttu: plan blob `17d9053`, onaylanan commit `82c572e` `main`'in atası, `bridge/` ve `mobile/` tabanı değişmemiş, ağaç temiz; Y-010 ve Y-014 `main`'de.
 - Görev 1 (K4): `1433afd`.
-- Son biten görev: Görev 2 (K5). Sıradaki: Görev 3 (rol metni, Y-014).
+- Görev 2 (K5): `33e4206`.
+- Son biten görev: Görev 3 (rol metni). Sıradaki: Görev 4 (teslim).
 
 ## Görevler
 
@@ -32,6 +33,13 @@ Sürüyor.
 - Kırmızı: `roadmapOrder` geçici olarak `seq` sırasına döndürülünce 11 test düştü; geri alındı.
 - Golden: hiçbiri değişmedi (örnek verilerde bekleyen düzeltme yok); `D1.png` ve `D1-*.png` dahil hepsi geçiyor.
 - Denetimler: `dart format --set-exit-if-changed lib test` 0 değişiklik, `flutter analyze` "No issues found!", `flutter test` 1160/1160.
+
+### Görev 3: geliştirici rolünde "üzerine yaz" kuralının daraltılması
+
+- Y-014 `main`'de geçerli (`YETKILER.md` Y-014; S7 PR'ı birleşmedi, 4 Aralık'tan önce). Yalnız `bridge/roles/gelistirici.md` değişti.
+- "Sınırlar": "Gereksiz kalan bir dosyanın içeriğini … değiştir" cümlesi yerine: üzerine yazma yalnız şablonun örnek dosyaları ve görev tanımının adını verdiği dosyalar içindir (silme ya da taşıma isteği aynı biçimde, "Açık kalan"a yazılarak); yeni satır: mevcut bir testi boşaltamaz, doğrulamalarını kaldıramaz ya da işlevsiz bırakamazsın. Bir satır değişti, bir satır eklendi.
+- Öteki roller, araç izinleri, `StageProfile`, `QualityGate`, `Verifier` değişmedi.
+- Denetimler: format 0, build 0 uyarı 0 hata, `dotnet test` 847/847.
 
 ## Plandan sapmalar
 
