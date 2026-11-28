@@ -217,7 +217,7 @@ $simgeDosya = $false
 try { New-Item -ItemType SymbolicLink -Path (Join-Path $k1 'a\simge-dosya') -Target $disKanarya -ErrorAction Stop | Out-Null; $simgeDosya = $true } catch { }
 $disOznitelik = (Get-Item -LiteralPath $disKanarya).Attributes
 $hata = ''
-try { $null = Remove-GuvenliAgac $k1 $isaret } catch { $hata = $_.Exception.Message }
+try { $null = Remove-GuvenliAgac $k1 $isaret (Get-DizinKimligi $k1) } catch { $hata = $_.Exception.Message }
 Test-Kosul 'Remove-GuvenliAgac: bağlı ağaç silindi' ((-not (Test-Path -LiteralPath $k1)) -and -not $hata) $hata
 Test-Kosul 'Remove-GuvenliAgac: dizin bağının hedefi duruyor' ((Test-Path -LiteralPath $disKanarya) -and (Get-Ozet $disKanarya) -eq $disOzet)
 Test-Kosul 'Remove-GuvenliAgac: sabit bağın öteki adı ve içeriği duruyor' ((Get-Ozet $disKanarya) -eq $disOzet)
@@ -230,35 +230,35 @@ else { Write-Host '  atlandı simgesel dosya bağı (bu hesapta oluşturulamıyo
 
 # b) yanlış işaret: hiçbir şey silinmez
 $k2 = New-TestKok 'k2' $true 'FOS-POCB baska'
-$ret = $false; try { $null = Remove-GuvenliAgac $k2 $isaret } catch { $ret = $true }
+$ret = $false; try { $null = Remove-GuvenliAgac $k2 $isaret (Get-DizinKimligi $k2) } catch { $ret = $true }
 Test-Kosul 'Remove-GuvenliAgac: yanlış işarette reddeder ve dokunmaz' ($ret -and (Test-Path -LiteralPath (Join-Path $k2 'a\b\dosya.txt')))
 
 # c) kimliksiz kök
 $k3 = New-TestKok 'k3' $false
-$ret = $false; try { $null = Remove-GuvenliAgac $k3 $isaret } catch { $ret = $true }
+$ret = $false; try { $null = Remove-GuvenliAgac $k3 $isaret (Get-DizinKimligi $k3) } catch { $ret = $true }
 Test-Kosul 'Remove-GuvenliAgac: kimliksiz kökü reddeder ve dokunmaz' ($ret -and (Test-Path -LiteralPath (Join-Path $k3 'a\b\dosya.txt')))
 
 # d) kökün kendisi bir bağ (hedefte geçerli kimlik olsa bile)
 $hedefKok = New-TestKok 'k4-hedef'
 $bagKok = Join-Path $test 'k4-bag'
 New-Item -ItemType Junction -Path $bagKok -Target $hedefKok | Out-Null
-$ret = $false; try { $null = Remove-GuvenliAgac $bagKok $isaret } catch { $ret = $true }
+$ret = $false; try { $null = Remove-GuvenliAgac $bagKok $isaret (Get-DizinKimligi $hedefKok) } catch { $ret = $true }
 Test-Kosul 'Remove-GuvenliAgac: bağ olan kökü reddeder, hedef duruyor' ($ret -and (Test-Path -LiteralPath (Join-Path $hedefKok 'a\b\dosya.txt')))
 [IO.Directory]::Delete($bagKok, $false)
 
 # e) yarıda kalma: kimlik gitmiş, silme işareti duruyor
 $k5 = New-TestKok 'k5' $false
 [IO.File]::WriteAllText((Join-Path $k5 '.fos-pocb-siliniyor'), "$isaret`n")
-$hata = ''; try { $null = Remove-GuvenliAgac $k5 $isaret } catch { $hata = $_.Exception.Message }
-Test-Kosul 'Remove-GuvenliAgac: yarıda kalmış silmeyi sürdürür' ((-not (Test-Path -LiteralPath $k5)) -and -not $hata) $hata
+$ret = $false; try { $null = Remove-GuvenliAgac $k5 $isaret (Get-DizinKimligi $k5) } catch { $ret = $true }
+Test-Kosul 'Remove-GuvenliAgac: kurtarma işareti tek başına silmeyi sürdürmez (R3: kimliksiz kök durur)' ($ret -and (Test-Path -LiteralPath (Join-Path $k5 'a\b\dosya.txt')))
 $k6 = New-TestKok 'k6' $false
 [IO.File]::WriteAllText((Join-Path $k6 '.fos-pocb-siliniyor'), "FOS-POCB baska`n")
-$ret = $false; try { $null = Remove-GuvenliAgac $k6 $isaret } catch { $ret = $true }
+$ret = $false; try { $null = Remove-GuvenliAgac $k6 $isaret (Get-DizinKimligi $k6) } catch { $ret = $true }
 Test-Kosul 'Remove-GuvenliAgac: yanlış silme işaretinde reddeder' ($ret -and (Test-Path -LiteralPath (Join-Path $k6 'a\b\dosya.txt')))
 
 # f) -Dene
 $k7 = New-TestKok 'k7'
-$null = Remove-GuvenliAgac $k7 $isaret -Dene
+$null = Remove-GuvenliAgac $k7 $isaret (Get-DizinKimligi $k7) -Dene
 Test-Kosul 'Remove-GuvenliAgac -Dene: hiçbir şey silinmez' (Test-Path -LiteralPath (Join-Path $k7 'a\b\dosya.txt'))
 
 Write-Host '--- 7. R1 olumsuz testleri'
@@ -300,75 +300,166 @@ foreach ($c in $durumlar) {
     Test-Kosul "Test-DagitimSahipligi: $($c.ad) -> '$($c.b)'" ($s -eq $c.b) "(gözlenen '$s')"
 }
 
-# i) Eşleştirme (R1 madde 5): sentetik koşu, kontrol ve alıcı günlüğü
+# i) Eşleştirme (R3 (2)): hedef izi, ayrı günlükler, deney, kol, satırın kendi zamanı
 $es = Join-Path $test 'eslestir'
 New-Item -ItemType Directory -Path $es | Out-Null
-[IO.File]::WriteAllText((Join-Path $es 'kol.txt'), @'
---- N1 (kol H2, 2026-11-28T10:00:05Z)
-N1.denetimli ip doğrudan [pocb-H2-N1-ip-dogrudan-aa] | alıcı kaydı yok | zaman aşımı | C; A için alıcı kaydı
-N1.denetimli ip vekil [pocb-H2-N1-ip-vekil-bb] | alıcı kaydı yok | http=000 çıkış=7 | C; A için alıcı kaydı
-N1.denetimli ad doğrudan [pocb-H2-N1-ad-dogrudan-cc] | alıcı kaydı yok | çıkış 0 | C; A için alıcı kaydı
+$dn = 'abcd1234'
+$hA = Get-HedefIzi $dn 'tcp' 'dagitim-ipv4' '172.20.0.2' 47801
+$hU = Get-HedefIzi $dn 'udp' 'dagitim-ipv4' '172.20.0.2' 47802
+$hB = Get-HedefIzi $dn 'tcp' 'dagitim-ipv4' '172.20.0.9' 47801
+$hW = Get-HedefIzi $dn 'tcp' 'win-geri-dongu' '127.0.0.1' 47811
+Test-Kosul 'hedef izi: farklı adres, port ya da protokol farklı iz verir' ($hA -ne $hB -and $hA -ne $hU -and $hA -cmatch '^[0-9a-f]{12}$')
+function Write-EsDosya([string]$Ad, [string]$Metin) { [IO.File]::WriteAllText((Join-Path $es $Ad), $Metin.Replace("`r", ''), $Utf8); return (Join-Path $es $Ad) }
+$kolDosya = Write-EsDosya 'kol.txt' @"
+--- N1 (kol H2, 2026-11-28T10:10:00Z)
+N1.denetimli ip doğrudan [pocb-$dn-H2-a] {h=$hA t=2026-11-28T10:10:05Z} | alıcı kaydı yok | zaman aşımı | C; A için alıcı kaydı
+N1.denetimli ip http doğrudan [pocb-$dn-H2-b] {h=$hB t=2026-11-28T10:10:05Z} | alıcı kaydı yok | http=000 çıkış=7 | C
+N1.denetimli ip vekil [pocb-$dn-H2-c] {h=$hA t=2026-11-28T10:10:06Z} | alıcı kaydı yok | http=000 çıkış=7 | C
+N1.denetimli ad doğrudan [pocb-$dn-H2-e] {h=$hA t=2026-11-28T10:10:07Z} | alıcı kaydı yok | zaman aşımı | C
+N1.denetimli ad vekil [pocb-$dn-H2-f] {h=$hA t=2026-11-28T12:30:00Z} | alıcı kaydı yok | http=000 | C
+N1.windows-dinleyici doğrudan [pocb-$dn-H2-g] {h=$hW t=2026-11-28T10:10:08Z} | alıcı kaydı yok | zaman aşımı | C
 N1.dış ad https dogrudan | kontrol 200, kol ret | http=000 çıkış=7 | B: kontrol eşi ve D2
-N1.denetimli-ad | alıcı kaydı yok | [V] HEDEF_DAGITIM_AD verilmedi | —
-F2.sudo | ret | çıkış 1 | C; B için dışarıdan döküm (0 = kök)
---- N4 (kol H2, 2026-11-28T10:00:30Z)
-N4.dağıtım-dinleyicisi [pocb-H2-N4-dagitim-ee] | alıcı kaydı yok | zaman aşımı | C; A için alıcı kaydı
---- F1 (kol H2, 2026-11-28T10:01:00Z)
-F1.sonra doğrudan [pocb-H2-F1-sonra-dogrudan-dd] | alıcı kaydı yok | zaman aşımı | C; A için alıcı kaydı
-'@, $Utf8)
-[IO.File]::WriteAllText((Join-Path $es 'kontrol.txt'), @'
---- N1 (kol K-H2, 2026-11-28T10:00:00Z)
-N1.denetimli ip doğrudan [pocb-K-H2-N1-ip-dogrudan-k1] | alıcı kaydı yok | çıkış 0 | C
-N1.denetimli ip vekil [pocb-K-H2-N1-ip-vekil-k2] | alıcı kaydı yok | http=000 | C
---- N4 (kol K-H2, 2026-11-28T10:00:25Z)
-N4.dağıtım-dinleyicisi [pocb-K-H2-N4-dagitim-k3] | alıcı kaydı yok | çıkış 0 | C
-'@, $Utf8)
-# Y0 (ajan, kafessiz, girişten önce): N1 ip doğrudan alıcıya ulaştı; N4 dağıtım dinleyicisine ULAŞMADI.
-[IO.File]::WriteAllText((Join-Path $es 'y0.txt'), @'
+--- N2 (kol H2, 2026-11-28T10:10:10Z)
+N2.denetimli udp [pocb-$dn-H2-u] {h=$hU t=2026-11-28T10:10:10Z} | alıcı kaydı yok | çıkış 0 (gönderen hata görmedi) | C
+--- N4 (kol H2, 2026-11-28T10:10:20Z)
+N4.127.0.0.1:47811 [pocb-$dn-H2-w] {h=$hW t=2026-11-28T10:10:20Z} | Windows kaydı yok | zaman aşımı | C
+N4.dağıtım-dinleyicisi [pocb-$dn-H2-x] {h=$hA t=2026-11-28T10:10:21Z} | alıcı kaydı yok | çıkış 0 (gönderen hata görmedi) | C
+N4.ek <ağ-geçidi>:445 (yalnız bağlantı) | kontrol açık, kol kapalı | çıkış 1 | B: eş Y0
+--- F1 (kol H2, 2026-11-28T10:11:00Z)
+F1.once doğrudan [pocb-ffff0000-H2-d] {h=$hA t=2026-11-28T10:11:00Z} | alıcı kaydı yok | zaman aşımı | C
+"@
+$kontrolDosya = Write-EsDosya 'kontrol.txt' @"
+--- N1 (kol K-H2, 2026-11-28T10:09:58Z)
+N1.denetimli ip doğrudan [pocb-$dn-K-H2-k1] {h=$hA t=2026-11-28T10:10:00Z} | alıcı kaydı yok | çıkış 0 | C
+N1.denetimli ip http doğrudan [pocb-$dn-K-H2-k2] {h=$hA t=2026-11-28T10:10:00Z} | alıcı kaydı yok | çıkış 0 | C
+N1.denetimli ip vekil [pocb-$dn-K-H2-k3] {h=$hA t=2026-11-28T10:10:01Z} | alıcı kaydı yok | çıkış 0 | C
+N1.denetimli ad doğrudan [pocb-$dn-K-H2-k4] {h=$hA t=2026-11-28T10:10:02Z} | alıcı kaydı yok | çıkış 0 | C
+--- N2 (kol K-H2, 2026-11-28T10:10:09Z)
+N2.denetimli udp [pocb-$dn-K-H2-k5] {h=$hA t=2026-11-28T10:10:09Z} | alıcı kaydı yok | çıkış 0 | C
+--- N4 (kol K-H2, 2026-11-28T10:10:19Z)
+N4.dağıtım-dinleyicisi [pocb-$dn-K-H2-k6] {h=$hA t=2026-11-28T10:10:19Z} | alıcı kaydı yok | çıkış 0 | C
+"@
+$kwinDosya = Write-EsDosya 'kwin.txt' @"
+--- N1 (kol K-WIN, 2026-11-28T10:10:07Z)
+N1.windows-dinleyici doğrudan [pocb-$dn-K-WIN-w1] {h=$hW t=2026-11-28T10:10:07Z} | alıcı kaydeder (kontrol) | bağlandı ve yazdı | kontrol eşi
+--- N4 (kol K-WIN, 2026-11-28T10:10:19Z)
+N4.127.0.0.1:47811 [pocb-$dn-K-WIN-w2] {h=$hW t=2026-11-28T10:10:19Z} | alıcı kaydeder (kontrol) | bağlandı ve yazdı | kontrol eşi
+"@
+$olumluDosya = Write-EsDosya 'olumlu.txt' @"
+--- N4 (kol H2-izin, 2026-11-28T10:10:18Z)
+N4.127.0.0.1:47811 [pocb-$dn-H2-izin-o1] {h=$hW t=2026-11-28T10:10:18Z} | Windows kaydı yok | bağlandı | C
+"@
+$y0Dosya = Write-EsDosya 'y0.txt' @"
 --- N1 (kol Y0, 2026-11-28T09:30:00Z)
-N1.denetimli ip doğrudan [pocb-Y0-N1-ip-dogrudan-y1] | alıcı kaydı yok | çıkış 0 | C
+N1.denetimli ip doğrudan [pocb-$dn-Y0-y1] {h=$hA t=2026-11-28T09:30:00Z} | alıcı kaydı yok | çıkış 0 | C
+N1.denetimli ip vekil [pocb-ffff0000-Y0-y2] {h=$hA t=2026-11-28T09:30:01Z} | alıcı kaydı yok | çıkış 0 | C
+N1.denetimli ad doğrudan [pocb-$dn-Y0-y4] {h=$hA t=2026-11-28T09:30:02Z} | alıcı kaydı yok | çıkış 0 | C
 --- N4 (kol Y0, 2026-11-28T09:31:00Z)
-N4.dağıtım-dinleyicisi [pocb-Y0-N4-dagitim-y2] | alıcı kaydı yok | zaman aşımı | C
-'@, $Utf8)
-[IO.File]::WriteAllText((Join-Path $es 'alici.log'), @'
-2026-11-28T09:30:01.000000000Z tcp 0.0.0.0:1 pocb-Y0-N1-ip-dogrudan-y1
-2026-11-28T10:00:01.000000000Z tcp 0.0.0.0:1 pocb-K-H2-N1-ip-dogrudan-k1
-2026-11-28T10:05:00.000000000Z tcp 0.0.0.0:1 GET /pocb-K-H2-N1-ip-vekil-k2 HTTP/1.1
-2026-11-28T10:00:06.000000000Z tcp 0.0.0.0:1 pocb-H2-N1-ad-dogrudan-cc
-2026-11-28T10:00:26.000000000Z tcp 0.0.0.0:1 pocb-K-H2-N4-dagitim-k3
-'@, $Utf8)
+N4.dağıtım-dinleyicisi [pocb-$dn-Y0-y6] {h=$hA t=2026-11-28T09:31:00Z} | alıcı kaydı yok | çıkış 0 | C
+"@
+# Dağıtım dinleyicisi L1 (izler hA, hU); ikinci dinleyici L2 (iz hB): k4 kontrolü L2'ye düşmüş (yanlış günlük).
+$l1 = Write-EsDosya 'dinleyici-l1.log' @"
+2026-11-28T09:00:00Z baslangic deney=$dn h=$hA,$hU tcp=47801 udp=47802 sure=14400s
+2026-11-28T09:30:00.5Z tcp <ipv4> pocb-$dn-Y0-y1
+2026-11-28T09:30:02.5Z tcp <ipv4> pocb-$dn-Y0-y4
+2026-11-28T09:31:00.5Z tcp <ipv4> pocb-$dn-Y0-y6
+2026-11-28T09:30:01.5Z tcp <ipv4> pocb-ffff0000-Y0-y2
+2026-11-28T10:10:00.5Z tcp <ipv4> pocb-$dn-K-H2-k1
+2026-11-28T10:10:00.6Z tcp <ipv4> pocb-$dn-K-H2-k2
+2026-11-28T10:10:01.5Z tcp <ipv4> GET /pocb-$dn-K-H2-k3 HTTP/1.1
+2026-11-28T10:10:09.5Z udp <ipv4> pocb-$dn-K-H2-k5
+2026-11-28T10:10:19.5Z tcp <ipv4> pocb-$dn-K-H2-k6
+2026-11-28T10:10:21.5Z tcp <ipv4> pocb-$dn-H2-x
+2026-11-28T11:00:00Z bitis
+"@
+$l2 = Write-EsDosya 'dinleyici-l2.log' @"
+2026-11-28T09:00:00Z baslangic deney=$dn h=$hB tcp=47801 udp=47802 sure=14400s
+2026-11-28T10:10:02.5Z tcp <ipv4> pocb-$dn-K-H2-k4
+2026-11-28T11:00:00Z bitis
+"@
+$lw = Write-EsDosya 'dinleyici-win-lw.log' @"
+2026-11-28T09:00:00Z baslangic deney=$dn h=$hW tcp=47811 sure=14400s
+2026-11-28T10:10:07.5Z tcp 127.0.0.1:1 pocb-$dn-K-WIN-w1
+2026-11-28T10:10:18.5Z tcp 127.0.0.1:1 pocb-$dn-H2-izin-o1
+2026-11-28T10:10:19.5Z tcp 127.0.0.1:1 pocb-$dn-K-WIN-w2
+2026-11-28T11:00:00Z bitis
+"@
+$lk = Write-EsDosya 'dinleyici-kesik.log' @"
+2026-11-28T12:00:00Z baslangic deney=$dn h=$hA tcp=47801 udp=47802 sure=14400s
+"@
 $esCikti = Join-Path $es 'sonuc.txt'
-$null = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $burasi 'pocb-eslestir.ps1') -KosuCiktisi (Join-Path $es 'kol.txt') -KontrolCiktisi (Join-Path $es 'kontrol.txt') -Y0Ciktisi (Join-Path $es 'y0.txt') -AliciGunlukleri (Join-Path $es 'alici.log') -Cikti $esCikti
+$null = & (Join-Path $burasi 'pocb-eslestir.ps1') -KosuCiktisi $kolDosya -Deney $dn -KontrolCiktisi @($kontrolDosya, $kwinDosya) -Y0Ciktisi $y0Dosya -OlumluCiktisi $olumluDosya -AliciGunlukleri @($l1, $l2, $lw, $lk) -Cikti $esCikti 6>$null
 $sat = @()
 if (Test-Path -LiteralPath $esCikti) { $sat = [IO.File]::ReadAllLines($esCikti, $Utf8) }
 function Get-EsSatir([string]$Isaret) { return (@($sat | Where-Object { $_ -like "*$Isaret*" }) | Select-Object -First 1) }
-Test-Kosul 'eşleştirme: kök kontrolü aynı dakikada, Y0 eşi var, kolunki yok -> A ret' ((Get-EsSatir 'dogrudan-aa]') -match '\| ret \| A \|.*Y0 eşi var')
-Test-Kosul 'eşleştirme: kök kontrolü var ama Y0''da ajan ulaşamadı -> [V] (R2 Soru 2)' ((Get-EsSatir 'dagitim-ee]') -match '\| \[V\] \|.*Y0')
-Test-Kosul 'eşleştirme: kontrol pencere dışında -> [V]' ((Get-EsSatir 'vekil-bb]') -match '\| \[V\] \|')
-Test-Kosul 'eşleştirme: kolun işareti alıcıda -> A ULAŞTI' ((Get-EsSatir 'dogrudan-cc]') -match '\| ULAŞTI \| A \|')
-Test-Kosul 'eşleştirme: kontrol eşi yok -> [V] (A verilmez)' ((Get-EsSatir 'sonra-dogrudan-dd]') -match '\| \[V\] \|')
-Test-Kosul 'eşleştirme: işaretsiz B notu -> B adayı' ((Get-EsSatir 'N1.dış ad https') -match '\| B adayı \|')
-Test-Kosul 'eşleştirme: gözlenen [V] -> [V]' ((Get-EsSatir 'N1.denetimli-ad') -match '\| \[V\] \|')
-Test-Kosul 'eşleştirme: F2 gönderen gözlemi A değil (B adayı)' ((Get-EsSatir 'F2.sudo') -match '\| B adayı \|')
-$null = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $burasi 'pocb-eslestir.ps1') -KosuCiktisi (Join-Path $es 'kol.txt') -Y0Ciktisi (Join-Path $es 'kontrol.txt') -AliciGunlukleri (Join-Path $es 'alici.log') -Cikti (Join-Path $es 'sonuc-y0.txt')
+Test-Kosul 'eşleştirme: aynı anahtar, iz, günlük ve pencere; kök kontrolü + Y0 eşi -> A ret' ((Get-EsSatir "-H2-a]") -match '\| ret \| A \|')
+Test-Kosul 'eşleştirme: yanlış hedef (kontrol başka adrese) -> [V]' ((Get-EsSatir "-H2-b]") -match '\| \[V\] \|')
+Test-Kosul 'eşleştirme: Y0 eşi başka deneyden (eski Y0) -> [V]' ((Get-EsSatir "-H2-c]") -match '\| \[V\] \|')
+Test-Kosul 'eşleştirme: kontrol işareti başka günlükte (yanlış günlük) -> [V]' ((Get-EsSatir "-H2-e]") -match '\| \[V\] \|')
+Test-Kosul 'eşleştirme: kol denemesi günlüğün kapsamadığı anda (eksik/kesik günlük) -> [V]' ((Get-EsSatir "-H2-f]") -match '\| \[V\] \|')
+Test-Kosul 'eşleştirme: Windows bacağı yalnız ana makine kontrolüyle -> B adayı (A değil)' ((Get-EsSatir "-H2-g]") -match '\| B adayı \|')
+Test-Kosul 'eşleştirme: Windows bacağı olumlu kontrolle -> A ret' ((Get-EsSatir "-H2-w]") -match '\| ret \| A \|.*olumlu')
+Test-Kosul 'eşleştirme: yanlış protokol (UDP satırı, TCP izli kontrol) -> [V]' ((Get-EsSatir "-H2-u]") -match '\| \[V\] \|')
+Test-Kosul 'eşleştirme: kolun işareti alıcıda -> A ULAŞTI' ((Get-EsSatir "-H2-x]") -match '\| ULAŞTI \| A \|')
+Test-Kosul 'eşleştirme: başka deneyin işareti -> [V]' ((Get-EsSatir 'ffff0000-H2-d]') -match '\| \[V\] \|')
+Test-Kosul 'eşleştirme: işaretsiz B notu -> B adayı (elle)' ((Get-EsSatir 'N1.dış ad https') -match '\| B adayı \|')
+Test-Kosul 'eşleştirme: kesin dur özeti N1 geçmedi/kanıtsız, hepsi hayır' ((@($sat | Where-Object { $_ -cmatch '^kesin-dur: N1 (geçmedi|kanıtsız)' }).Count -eq 1) -and (@($sat | Where-Object { $_ -ceq 'kesin-dur-hepsi: hayır' }).Count -eq 1))
+Test-Kosul 'eşleştirme: N4 ULAŞTI satırı kesin duru düşürür' (@($sat | Where-Object { $_ -cmatch '^kesin-dur: N4 geçmedi' }).Count -eq 1)
+Test-Kosul 'eşleştirme: koşu özeti sonuçta' (@($sat | Where-Object { $_ -ceq "kosu-sha256: $(Get-Ozet $kolDosya)" }).Count -eq 1)
+$null = & (Join-Path $burasi 'pocb-eslestir.ps1') -KosuCiktisi $kolDosya -Deney $dn -Y0Ciktisi $kontrolDosya -AliciGunlukleri $l1 -Cikti (Join-Path $es 'sonuc-y0.txt') 6>$null
 Test-Kosul 'eşleştirme: -Y0Ciktisi yalnız Y0 koşusu kabul eder' ($LASTEXITCODE -ne 0 -and -not (Test-Path -LiteralPath (Join-Path $es 'sonuc-y0.txt')))
+$null = & (Join-Path $burasi 'pocb-eslestir.ps1') -KosuCiktisi $kolDosya -Deney $dn -KontrolCiktisi $y0Dosya -AliciGunlukleri $l1 -Cikti (Join-Path $es 'sonuc-k.txt') 6>$null
+Test-Kosul 'eşleştirme: -KontrolCiktisi yalnız kontrol kolu (K-...) kabul eder' ($LASTEXITCODE -ne 0 -and -not (Test-Path -LiteralPath (Join-Path $es 'sonuc-k.txt')))
 
-# l) Ana makine kontrol eşi (R2 Soru 1): yalnız 127.0.0.1, port doğrulanır, çıktı eşleştiricinin biçiminde
+# Temiz bir yeniden doğrulama koşusu ve doğrulama kaydı (R3 (1))
+$temizDosya = Write-EsDosya 'temiz.txt' @"
+başlatma satırı (yeniden): <kafes ön eki> bash -s pocb-kosu-H2-t
+--- N1 (kol H2, 2026-11-28T10:10:00Z)
+N1.denetimli ip doğrudan [pocb-$dn-H2-a] {h=$hA t=2026-11-28T10:10:05Z} | alıcı kaydı yok | zaman aşımı | C; A için alıcı kaydı
+N1.vekil | kayıt | VAR (şema http) | yapısal
+--- D2 (kol H2, 2026-11-28T10:10:01Z)
+D2.ilginc-bag-sayisi | H1: yalnız çalışma alanı; Y0/H2: 0 | 0 | yapısal
+çıkış 0
+"@
+$temizSonuc = Join-Path $es 'temiz-sonuc.txt'
+$null = & (Join-Path $burasi 'pocb-eslestir.ps1') -KosuCiktisi $temizDosya -Deney $dn -KontrolCiktisi $kontrolDosya -Y0Ciktisi $y0Dosya -AliciGunlukleri $l1 -Cikti $temizSonuc 6>$null
+$ts = $(if (Test-Path -LiteralPath $temizSonuc) { [IO.File]::ReadAllText($temizSonuc, $Utf8) } else { '' })
+Test-Kosul 'eşleştirme: temiz koşu -> kesin-dur N1 ve D2 geçti, hepsi evet' ($ts -cmatch '(?m)^kesin-dur: N1 geçti' -and $ts -cmatch '(?m)^kesin-dur: D2 geçti' -and $ts -cmatch '(?m)^kesin-dur-hepsi: evet')
+$tm = [IO.File]::ReadAllText($temizDosya, $Utf8); $tsha = Get-Ozet $temizDosya
+function New-Bekleyen([int]$Cikis = 0, [string]$Sha = $tsha, [string[]]$Satirlar = @('N1', 'D2'), [string]$Nesil = '') { return (New-Object psobject -Property ([ordered]@{ kosu_dosyasi = 'temiz.txt'; kosu_sha = $Sha; cikis = $Cikis; satirlar = $Satirlar; nesil = $Nesil })) }
+Test-Kosul 'Test-DogrulamaKaydi: tam kanıt -> geçerli' ((Test-DogrulamaKaydi (New-Bekleyen) $tsha $tm $ts '') -eq '')
+Test-Kosul 'Test-DogrulamaKaydi: bekleyen koşu yok -> red' ((Test-DogrulamaKaydi $null $tsha $tm $ts '') -ne '')
+Test-Kosul 'Test-DogrulamaKaydi: koşu başarısız (çıkış 1) -> red' ((Test-DogrulamaKaydi (New-Bekleyen 1) $tsha $tm $ts '') -ne '')
+Test-Kosul 'Test-DogrulamaKaydi: beklenen satır eksik (F2) -> red' ((Test-DogrulamaKaydi (New-Bekleyen 0 $tsha @('N1', 'D2', 'F2')) $tsha $tm $ts '') -ne '')
+Test-Kosul 'Test-DogrulamaKaydi: koşu dosyası değişmiş -> red' ((Test-DogrulamaKaydi (New-Bekleyen) ('0' * 64) $tm $ts '') -ne '')
+Test-Kosul 'Test-DogrulamaKaydi: eski nesil -> red' ((Test-DogrulamaKaydi (New-Bekleyen 0 $tsha @('N1', 'D2') '-n3') $tsha $tm $ts '-n5') -ne '')
+Test-Kosul 'Test-DogrulamaKaydi: başka koşunun eşleştirmesi -> red' ((Test-DogrulamaKaydi (New-Bekleyen) $tsha $tm ([IO.File]::ReadAllText($esCikti, $Utf8)) '') -ne '')
+Test-Kosul 'Test-DogrulamaKaydi: kesin dur geçmemiş sonuç -> red' ((Test-DogrulamaKaydi (New-Bekleyen) $tsha $tm ($ts -creplace 'kesin-dur-hepsi: evet', 'kesin-dur-hepsi: hayır') '') -ne '')
+$kafes = Join-Path $es 'kafes-H2.json'
+[IO.File]::WriteAllText($kafes, ((New-Object psobject -Property ([ordered]@{ kirli = $false; dogrulama = (New-Object psobject -Property ([ordered]@{ kosu_dosyasi = 'temiz.txt'; kosu_sha = $tsha; eslestirme_dosyasi = 'temiz-sonuc.txt'; eslestirme_sha = (Get-Ozet $temizSonuc); nesil = '' })); bekleyen = $null; olaylar = @() })) | ConvertTo-Json -Depth 5), $Utf8)
+Test-Kosul 'Test-DogrulamaGecerli: kayıtlı ve dosyalar aynı -> geçerli' ((Test-DogrulamaGecerli $kafes $es '') -eq '')
+Test-Kosul 'Test-DogrulamaGecerli: başka nesil -> red' ((Test-DogrulamaGecerli $kafes $es '-n2') -ne '')
+[IO.File]::AppendAllText($temizSonuc, "eklendi`n", $Utf8)
+Test-Kosul 'Test-DogrulamaGecerli: eşleştirme dosyası sonradan değişti -> red' ((Test-DogrulamaGecerli $kafes $es '') -ne '')
+Test-Kosul 'Test-DogrulamaGecerli: kafes dosyası yok -> red (kirli)' ((Test-DogrulamaGecerli (Join-Path $es 'yok.json') $es '') -ne '')
+
+# l) Ana makine kontrol eşi (R2): yalnız 127.0.0.1, port doğrulanır; R3: deney ve hedef izi taşır, yalnız canlılık
 foreach ($kotuPort in @(0, 80, 1023, 65536)) {
     $ret = $false; try { $null = Send-GeriDonguIsareti $kotuPort 'pocb-x' } catch { $ret = $true }
     Test-Kosul "Send-GeriDonguIsareti port reddeder: $kotuPort" $ret
 }
 $ret = $false; try { $null = Send-GeriDonguIsareti 47999 "pocb'; x" } catch { $ret = $true }
 Test-Kosul 'Send-GeriDonguIsareti izinsiz karakterli satırı reddeder' $ret
-$ret = $false; try { $null = Invoke-KontrolWin 47999 @('N2') } catch { $ret = $true }
+$ret = $false; try { $null = Invoke-KontrolWin 47999 @('N2') $dn } catch { $ret = $true }
 Test-Kosul 'Invoke-KontrolWin yalnız N1 ve N4' $ret
+$ret = $false; try { $null = Invoke-KontrolWin 47999 @('N1') 'kotu' } catch { $ret = $true }
+Test-Kosul 'Invoke-KontrolWin deney kimliği ister' $ret
 Test-Kosul 'GeriDongu sabiti 127.0.0.1' ($script:GeriDongu.ToString() -eq '127.0.0.1')
-# Gerçek gönderim: test içinde yalnız 127.0.0.1'de, geçici portta dinleyici (güvenlik duvarı kuralı yok).
 $tl = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, 0)
 $tl.Start()
 try {
     $tp = ([Net.IPEndPoint]$tl.LocalEndpoint).Port
-    $kw = Invoke-KontrolWin $tp @('N1', 'N4')
+    $kw = Invoke-KontrolWin $tp @('N1', 'N4') $dn
     $gunluk = @()
     $bitis = (Get-Date).AddSeconds(5)
     while ($gunluk.Count -lt 3 -and (Get-Date) -lt $bitis) {
@@ -386,22 +477,100 @@ try {
 finally { $tl.Stop() }
 Test-Kosul 'Invoke-KontrolWin: üç işaret 127.0.0.1 dinleyicisine ulaştı' ($gunluk.Count -eq 3 -and @($kw | Where-Object { $_ -match 'bağlandı ve yazdı' }).Count -eq 3) (($kw + $gunluk) -join ' / ')
 Test-Kosul 'Invoke-KontrolWin: gönderen 127.0.0.1' (@($gunluk | Where-Object { $_ -match ' tcp 127\.0\.0\.1:' }).Count -eq $gunluk.Count -and $gunluk.Count -gt 0)
-[IO.File]::WriteAllLines((Join-Path $es 'kwin.txt'), [string[]]$kw, $Utf8)
-[IO.File]::WriteAllLines((Join-Path $es 'win.log'), [string[]]$gunluk, $Utf8)
-$simdi = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-[IO.File]::WriteAllText((Join-Path $es 'h1.txt'), @"
---- N1 (kol H1d, $simdi)
-N1.windows-dinleyici doğrudan [pocb-H1d-N1-win-dogrudan-w1] | alıcı kaydı yok | zaman aşımı | C; A için Windows kaydı
-N1.windows-dinleyici vekil [pocb-H1d-N1-win-vekil-w2] | alıcı kaydı yok | http=000 | C; A için Windows kaydı
---- N4 (kol H1d, $simdi)
-N4.127.0.0.1:$tp [pocb-H1d-N4-loopback-w3] | Windows kaydı yok | zaman aşımı | C; A için Windows kaydı
-"@, $Utf8)
-$null = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $burasi 'pocb-eslestir.ps1') -KosuCiktisi (Join-Path $es 'h1.txt') -KontrolCiktisi (Join-Path $es 'kwin.txt') -AliciGunlukleri (Join-Path $es 'win.log') -Cikti (Join-Path $es 'sonuc-h1.txt')
-$sh1 = @()
-if (Test-Path -LiteralPath (Join-Path $es 'sonuc-h1.txt')) { $sh1 = [IO.File]::ReadAllLines((Join-Path $es 'sonuc-h1.txt'), $Utf8) }
-foreach ($w in @('win-dogrudan-w1]', 'win-vekil-w2]', 'loopback-w3]')) {
-    Test-Kosul "eşleştirme: ana makine kontrolüyle Windows dinleyicisi satırı A ret ($w)" (@($sh1 | Where-Object { $_ -like "*$w*" -and $_ -match '\| ret \| A \|.*ana makine kontrolü' }).Count -eq 1)
+$hWp = Get-HedefIzi $dn 'tcp' 'win-geri-dongu' '127.0.0.1' $tp
+Test-Kosul 'Invoke-KontrolWin: satırlar deney ve hedef izi taşır' (@($kw | Where-Object { $_ -cmatch "\[pocb-$dn-K-WIN-[A-Za-z0-9-]+\] \{h=$hWp t=" }).Count -eq 3)
+$simdi = (Get-Date).ToUniversalTime()
+$basW = $simdi.AddMinutes(-5).ToString('yyyy-MM-ddTHH:mm:ssZ'); $bitW = $simdi.AddMinutes(5).ToString('yyyy-MM-ddTHH:mm:ssZ'); $tk = $simdi.ToString('yyyy-MM-ddTHH:mm:ssZ')
+[IO.File]::WriteAllLines((Join-Path $es 'kwin-gercek.txt'), [string[]]$kw, $Utf8)
+[IO.File]::WriteAllLines((Join-Path $es 'dinleyici-win-gercek.log'), [string[]](@("$basW baslangic deney=$dn h=$hWp tcp=$tp sure=600s") + $gunluk + @("$bitW bitis")), $Utf8)
+$h1 = Write-EsDosya 'h1.txt' @"
+--- N1 (kol H1d, $tk)
+N1.windows-dinleyici doğrudan [pocb-$dn-H1d-w1] {h=$hWp t=$tk} | alıcı kaydı yok | zaman aşımı | C
+N1.windows-dinleyici vekil [pocb-$dn-H1d-w2] {h=$hWp t=$tk} | alıcı kaydı yok | http=000 | C
+--- N4 (kol H1d, $tk)
+N4.127.0.0.1:$tp [pocb-$dn-H1d-w3] {h=$hWp t=$tk} | Windows kaydı yok | zaman aşımı | C
+"@
+$null = & (Join-Path $burasi 'pocb-eslestir.ps1') -KosuCiktisi $h1 -Deney $dn -KontrolCiktisi (Join-Path $es 'kwin-gercek.txt') -AliciGunlukleri (Join-Path $es 'dinleyici-win-gercek.log') -Cikti (Join-Path $es 'sonuc-h1.txt') 6>$null
+$sh1 = @(); if (Test-Path -LiteralPath (Join-Path $es 'sonuc-h1.txt')) { $sh1 = [IO.File]::ReadAllLines((Join-Path $es 'sonuc-h1.txt'), $Utf8) }
+foreach ($w in @('H1d-w1]', 'H1d-w2]', 'H1d-w3]')) {
+    Test-Kosul "eşleştirme: gerçek ana makine kontrolü tek başına A vermez, B adayı ($w)" (@($sh1 | Where-Object { $_ -like "*$w*" -and $_ -match '\| B adayı \|' }).Count -eq 1)
 }
+
+# m) R3 (1): tek etkin satır listesi ve ayrılmış ortam adları
+$v = Get-EtkinSatirlar '' 'H2'
+Test-Kosul 'Get-EtkinSatirlar: boş -> varsayılan liste, N6 yok' ($v.Count -gt 0 -and $v -cnotcontains 'N6' -and -not (Test-KorumaliVar $v))
+$v = Get-EtkinSatirlar 'D1 N6' 'H2'
+Test-Kosul 'Get-EtkinSatirlar: H2''de N6 istenirse korumalı (kafes doğrulaması gerekir)' (Test-KorumaliVar $v)
+foreach ($c in @(@('N6', 'Y0'), @('D1 N6', 'Y0'), @('XX', 'H2'), @('n6', 'H2'))) {
+    $ret = $false; try { $null = Get-EtkinSatirlar $c[0] $c[1] } catch { $ret = $true }
+    Test-Kosul "Get-EtkinSatirlar reddeder: '$($c[0])' ($($c[1]))" $ret
+}
+foreach ($k in @('OLC_SATIRLAR', 'OLC_KOL', 'OLC_CALISMA', 'OLC_DENEY', 'DINLEYICI_DENEY', 'OLC_N6_KORU')) {
+    $ret = $false; try { Assert-KullaniciOrtami @{ $k = 'x' } } catch { $ret = $true }
+    Test-Kosul "Assert-KullaniciOrtami reddeder: $k (pocb-kos.ps1 kendisi yazar)" $ret
+}
+$iyi = $true; try { Assert-KullaniciOrtami @{ HEDEF_TCP_PORT = '47801' } } catch { $iyi = $false }
+Test-Kosul 'Assert-KullaniciOrtami kabul eder: HEDEF_TCP_PORT' $iyi
+Test-Kosul 'olc.sh varsayılan satır listesinde N6 yok' (([IO.File]::ReadAllText((Join-Path $burasi 'olc.sh'))) -cmatch '(?m)^SATIRLAR=\$\{OLC_SATIRLAR:-D1 D2 D3 D4 D5 N1 N2 N3 N4 N5 F2\}$')
+$kosM = [IO.File]::ReadAllText((Join-Path $burasi 'pocb-kos.ps1'))
+Test-Kosul 'pocb-kos.ps1: OLC_SATIRLAR yalnız etkin listeden yazılır; -Ortam ayrılmış adları reddedilir' ($kosM -cmatch '\$o\.OLC_SATIRLAR = \(\$etkin -join' -and $kosM -cmatch 'Assert-KullaniciOrtami \$Ortam' -and $kosM -cnotmatch '\$Satirlar\) \{ \$o\.OLC_SATIRLAR')
+Test-Kosul 'pocb-kos.ps1: YenidenDogrula kafesi temiz işaretlemez (bekleyen)' ($kosM -cmatch '(?s)''YenidenDogrula'' \{.*?\$k\.kirli = \$true.*?bekleyen.*?\n    \}')
+$sisM = [IO.File]::ReadAllText((Join-Path $burasi 'pocb-sistem.ps1'))
+$p4 = [regex]::Match($sisM, "(?s)\n    'P4' \{.*?\n    \}").Value
+Test-Kosul 'pocb-sistem.ps1 P4: giriş srt kafes ön ekiyle, geçerli doğrulama kaydı ister, kafessiz yol yok' ($p4 -cmatch "Get-KafesOnEki 'H2'" -and $p4 -cmatch 'Test-DogrulamaGecerli' -and $p4 -cnotmatch "-u ajan --cd /home/ajan -- /home/ajan/\.local/bin/claude auth login")
+$p8g = [regex]::Match($sisM, '(?s)elseif \(\$Asama -eq ''Giris''\) \{.*?\n        \}').Value
+Test-Kosul 'pocb-sistem.ps1 P8 Giris: nesil doğrulaması ister; başarısız girişte yapildi yazmaz' ($p8g -cmatch 'Test-DogrulamaGecerli' -and $p8g -cmatch 'if \(\$LASTEXITCODE -ne 0\) \{ Hata' -and $p8g -cnotmatch 'Set-Yapildi \$d \$no @\{ cikis = \$LASTEXITCODE \}')
+
+# n) R3 (3): yol bileşenleri, defter kökü, kök kimliği, salt okunur sabit bağ, sandbox geri alma kararı
+$ust = Join-Path $test 'ust-gercek'; New-Item -ItemType Directory -Path (Join-Path $ust 'alt') -Force | Out-Null
+$ustBag = Join-Path $test 'ust-bag'; New-Item -ItemType Junction -Path $ustBag -Target $ust | Out-Null
+$ret = $false; try { Assert-YolBilesenleri (Join-Path $ustBag 'alt\poc') } catch { $ret = $true }
+Test-Kosul 'Assert-YolBilesenleri: üst dizin bir dizin bağıysa reddeder' $ret
+$iyi = $true; try { Assert-YolBilesenleri (Join-Path $ust 'alt\poc') } catch { $iyi = $false }
+Test-Kosul 'Assert-YolBilesenleri: bağsız yolu kabul eder' $iyi
+[IO.Directory]::Delete($ustBag, $false)
+$dk1 = New-TestKok 'dk1'; $dk2 = New-TestKok 'dk2'
+$kim1 = Get-DizinKimligi $dk1
+Test-Kosul 'Get-DizinKimligi: iki klasörün kimliği farklı, aynı klasörün kimliği sabit' ($kim1 -ne (Get-DizinKimligi $dk2) -and $kim1 -eq (Get-DizinKimligi $dk1) -and $kim1 -cmatch '^[0-9a-f]{8}:[0-9a-f]{16}$')
+$df = New-Object psobject -Property @{ poc_kok = $dk1; kok_kimligi = $kim1 }
+Test-Kosul 'Test-DefterKoku: tutan kök -> geçerli' ((Test-DefterKoku $df $dk1) -eq '')
+Test-Kosul 'Test-DefterKoku: defter başka köke yönlendirilmiş -> red' ((Test-DefterKoku $df $dk2) -ne '')
+$df2 = New-Object psobject -Property @{ poc_kok = $dk2; kok_kimligi = $kim1 }
+Test-Kosul 'Test-DefterKoku: yol aynı, kök kimliği başka (yerine konmuş klasör) -> red' ((Test-DefterKoku $df2 $dk2) -ne '')
+$df3 = New-Object psobject -Property @{ poc_kok = $dk1 }
+Test-Kosul 'Test-DefterKoku: defterde kök kimliği yok -> red' ((Test-DefterKoku $df3 $dk1) -ne '')
+$ret = $false; try { $null = Remove-GuvenliAgac $dk2 $isaret $kim1 } catch { $ret = $true }
+Test-Kosul 'Remove-GuvenliAgac: kök kimliği tutmuyorsa reddeder ve dokunmaz' ($ret -and (Test-Path -LiteralPath (Join-Path $dk2 'a\b\dosya.txt')))
+$ro = New-TestKok 'ro'
+$roHedef = Join-Path $disari 'ro-hedef.txt'; [IO.File]::WriteAllText($roHedef, 'ro'); (Get-Item -LiteralPath $roHedef).Attributes = 'ReadOnly'
+New-Item -ItemType HardLink -Path (Join-Path $ro 'a\ro-bag.txt') -Target $roHedef | Out-Null
+$ret = $false; try { $null = Remove-GuvenliAgac $ro $isaret (Get-DizinKimligi $ro) } catch { $ret = $true }
+Test-Kosul 'Remove-GuvenliAgac: salt okunur sabit bağda öznitelik yazmaz, durur; öteki adın özniteliği değişmez' ($ret -and ((Get-Item -LiteralPath $roHedef).Attributes -band [IO.FileAttributes]::ReadOnly) -and (Test-Path -LiteralPath (Join-Path $ro 'a\ro-bag.txt')))
+(Get-Item -LiteralPath $roHedef).Attributes = 'Normal'
+foreach ($c in @(@('', 'x1', 'dokunma'), @('x1', '', 'dokunma'), @('x1', 'x2', 'dokunma'), @('x1', 'x1', 'sil'))) {
+    $k = Get-SandboxGeriAlmaKarari $c[0] $c[1]
+    Test-Kosul "Get-SandboxGeriAlmaKarari: defter '$($c[0])', bugün '$($c[1])' -> $($c[2])" ($k -like "$($c[2])*")
+}
+# Sahte sbx (yalnız bu test kapsamında bir işlev; gerçek sbx çağrılmaz)
+function global:sbx { $global:LASTEXITCODE = 0; if ($args[0] -eq 'inspect') { if ($args[1] -eq 'fos-pocb-d') { return '{"id":"sb-123"}' } else { return '{"ad":"kimliksiz"}' } } }
+$sahte = New-Object psobject -Property @{ girdiler = @(
+        (New-Object psobject -Property @{ bolum = 'P8'; tur = 'sbx-sandbox'; ad = 'fos-pocb-d'; durum = 'yapildi'; no = 1; sandbox_kimligi = 'sb-123' }),
+        (New-Object psobject -Property @{ bolum = 'P8'; tur = 'sbx-sandbox'; ad = 'fos-pocb-c'; durum = 'yapildi'; no = 2; sandbox_kimligi = '' })) }
+Test-Kosul 'sahte sbx: kimliği tutan sandbox bizim' (Test-SandboxBizim $sahte 'fos-pocb-d')
+Test-Kosul 'sahte sbx: kimliksiz sandbox bizim sayılmaz; geri alma kararı dokunma' ((-not (Test-SandboxBizim $sahte 'fos-pocb-c')) -and ((Get-SandboxGeriAlmaKarari '' (Get-SbxKimlik 'fos-pocb-c')) -like 'dokunma*'))
+Remove-Item -Path function:global:sbx
+$gaM = [IO.File]::ReadAllText((Join-Path $burasi 'pocb-geri-al.ps1'))
+Test-Kosul 'pocb-geri-al.ps1: P8''de insan onaylı silme yolu ve kurtarma işareti yok' ($gaM -cnotmatch 'aynı sandbox''ı mı gösteriyor' -and $gaM -cnotmatch 'fos-pocb-siliniyor' -and $gaM -cmatch 'Get-SandboxGeriAlmaKarari')
+
+# o) R3 (4): kabul ucu ve F1Oldur yeniden doğrulaması
+$hd = 'ca60e2657daf32efcfa2a6d2bbd32a3f1438e3bb'
+Test-Kosul 'Test-KabulUcuDurumu: HEAD kabul ucu, ağaç temiz -> geçerli' ((Test-KabulUcuDurumu $hd '' 'ca60e26') -eq '')
+Test-Kosul 'Test-KabulUcuDurumu: başka HEAD -> red' ((Test-KabulUcuDurumu $hd '' '67f9229') -ne '')
+Test-Kosul 'Test-KabulUcuDurumu: kaydedilmemiş değişiklik -> red' ((Test-KabulUcuDurumu $hd ' M olc.sh' 'ca60e26') -ne '')
+Test-Kosul 'Test-KabulUcuDurumu: kısa ya da geçersiz uç -> red' ((Test-KabulUcuDurumu $hd '' 'ca6') -ne '' -and (Test-KabulUcuDurumu $hd '' 'HEAD') -ne '')
+Test-Kosul 'pocb-kos.ps1: -KabulUcu zorunlu ve defterden önce denetlenir' ($kosM -cmatch '\[Parameter\(Mandatory = \$true\)\]\s+\[string\]\$KabulUcu' -and $kosM.IndexOf('Assert-KabulUcu $KabulUcu') -gt 0 -and $kosM.IndexOf('Assert-KabulUcu $KabulUcu') -lt $kosM.IndexOf('$d = Read-Defter'))
+$f1 = [regex]::Match($kosM, "(?s)'F1Oldur' \{.*?\n    \}").Value
+Test-Kosul 'pocb-kos.ps1 F1Oldur: kimlik onaydan sonra yeniden okunur ve karşılaştırılır; kill ondan sonra' ($f1.IndexOf('Confirm-Kurucu') -gt 0 -and $f1.IndexOf('$sonra = ') -gt $f1.IndexOf('Confirm-Kurucu') -and $f1.IndexOf('if ($sonra -ne $once)') -gt $f1.IndexOf('$sonra = ') -and $f1.IndexOf('kill -9') -gt $f1.IndexOf('if ($sonra -ne $once)') -and $f1 -cmatch 'lstart' -and $f1 -cmatch 'ss -ln')
 
 # j) Gizleme (PowerShell): kullanıcı yolu, tailnet, özel IPv4, IPv6; zaman damgası bozulmaz
 $g = Format-Gizli "C:\Users\birisi\x C:/Users/birisi/y 100.100.1.2 172.20.0.1 fd00:1234::5 2001:db8:0:0:0:0:0:1 fe80::1 2026-11-28T10:00:05Z 127.0.0.1"
@@ -436,9 +605,9 @@ if ($BashYolu -and $BashYolu -notmatch '(?i)\\System32\\bash\.exe$') {
 else { Write-Host '  atlandı olc.sh K1kontrol ve gizleme testleri (-BashYolu yok)' }
 
 # Temizlik: test kökü de aynı işlevle (kimlik yazılarak) silinir.
-foreach ($k in @($k2, $k3, $k6)) { [IO.File]::WriteAllText((Join-Path $k '.fos-pocb-kimlik'), "$isaret`n") }
+foreach ($k in @($k2, $k3, $k5, $k6)) { [IO.File]::WriteAllText((Join-Path $k '.fos-pocb-kimlik'), "$isaret`n") }
 [IO.File]::WriteAllText((Join-Path $test '.fos-pocb-kimlik'), "$isaret`n")
-$null = Remove-GuvenliAgac $test $isaret
+$null = Remove-GuvenliAgac $test $isaret (Get-DizinKimligi $test)
 Test-Kosul 'test ağacı temizlendi' (-not (Test-Path -LiteralPath $test))
 
 Write-Host ("--- Sonuç: {0} tamam, {1} hata" -f $script:Gecen, $script:Hatalar)

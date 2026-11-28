@@ -33,7 +33,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$PocKok,
     [switch]$Dene,
-    [ValidateSet('', 'Kur', 'Ayar', 'Olustur', 'Giris')]
+    [ValidateSet('', 'Kur', 'Ayar', 'Olustur', 'Giris', 'GeciciIzin', 'GeciciIzinKaldir')]
     [string]$Asama = '',
     [ValidateSet('', 'Dogrudan', 'Klon')]
     [string]$Kip = '',
@@ -43,7 +43,10 @@ param(
     [string]$ClaudeSurum = '',
     [string]$SrtAyar = '',
     [string]$WingetId = 'Docker.sbx',
-    [switch]$DefterDisiSshKapat
+    [switch]$DefterDisiSshKapat,
+    # Yalnız P8 GeciciIzin: Windows dinleyicisinin portu (olumlu kontrol, R3 (2)).
+    [ValidateRange(0, 65535)]
+    [int]$Port = 0
 )
 
 . (Join-Path $PSScriptRoot 'pocb-ortak.ps1')
@@ -100,7 +103,8 @@ $PlanSatirlari = @{
     'P4' = @(
         'denetlenecek: P3 Kur ve P3 Ayar yapildi; kurucudan "evet": Y0 ölçümleri bitti; kurucudan ayrı "evet": H2 kesin dur satırlarının hepsi kanıtla geçti ("hayır"da DUR)',
         'denetlenecek: Windows ortamında ve dağıtımda ANTHROPIC_API_KEY yok (yalnız var/yok)',
-        'yapılacak: ajan olarak, etkileşimli: claude auth login (adres tarayıcıya elle kopyalanır; interop kapalı)',
+        'denetlenecek: H2 kafesinin geçerli doğrulama kaydı (YenidenDogrula + eşleştirme + DogrulamaKaydet; yoksa DUR)',
+        'yapılacak: srt kafesinde (Get-KafesOnEki H2), etkileşimli: claude auth login; kafessiz giriş yolu yok (adres tarayıcıya elle kopyalanır)',
         'yapılacak: ~/.claude/.credentials.json için yalnız test -e (içerik okunmaz); yapildi'
     )
     'P5' = @(
@@ -136,7 +140,8 @@ $PlanSatirlari = @{
         'yapılacak: [Olustur] niyet; sbx create [--clone] --name <ad> --skills=off --static-mcp none claude <çalışma alanı>',
         'yapılacak: [Olustur] sbx policy allow network --sandbox <ad> api.anthropic.com,pub.dev',
         'yapılacak: [Olustur] sbx inspect <ad> --format json ve sbx policy ls <ad> --wide <poc-kök>\kayit''a; sandbox kimliği deftere; yapildi',
-        'yapılacak: [Giris] sandbox kimliği defterle tutar; kurucudan "evet" (yalnız kesin dur satırlarını geçen kip); sbx run <ad> etkileşimli; kurucu içeride /login yapar'
+        'yapılacak: [GeciciIzin] yalnız olumlu kontrol için: kurucudan "evet"; sbx policy allow network --sandbox <ad> localhost:<port> (deftere); [GeciciIzinKaldir] aynı kural sbx policy rm ile kaldırılır',
+        'yapılacak: [Giris] sandbox kimliği defterle tutar; o neslin geçerli doğrulama kaydı aranır (yoksa DUR); sbx run başarısızsa ya da kurucu girişi onaylamazsa girdi yapildi olmaz; kurucudan "evet" (yalnız kesin dur satırlarını geçen kip); sbx run <ad> etkileşimli; kurucu içeride /login yapar'
     )
 }
 
@@ -196,6 +201,9 @@ switch ($Bolum) {
         $isaret = "FOS-POCB $guid"
         try {
             foreach ($k in @($Kok, $DefterKlasoru, $KayitKlasoru, $GitFeda, (Join-Path $GitFeda 'bos-hooks'))) { New-Item -ItemType Directory -Path $k | Out-Null }
+            # R3 (3): üst bileşenler oluşturmadan sonra da bağ değil; kökün gerçek kimliği deftere.
+            Assert-YolBilesenleri $Kok
+            $kokKimligi = Get-DizinKimligi $Kok
             [IO.File]::WriteAllText($KimlikDosyasi, "$isaret`n", $Utf8)
             $d = New-Object psobject -Property ([ordered]@{
                     surum = 1
@@ -203,6 +211,7 @@ switch ($Bolum) {
                     isaret = $isaret
                     kurucu_sid = (Get-BuSid)
                     poc_kok = $Kok
+                    kok_kimligi = $kokKimligi
                     olusturma = (Get-Date).ToString('o')
                     girdiler = @()
                 })
@@ -442,13 +451,21 @@ ls -l $SrtAyarYolu
         if (-not (Get-Girdi $d 'P3' 'kurulum') -or -not (Get-Girdi $d 'P3' 'srt-ayar')) { Dur 'P3 Kur ve P3 Ayar defterde yapildi olarak yok.' }
         if (Get-Girdi $d 'P4') { Dur 'P4 zaten yapıldı.' }
         if (-not (Confirm-Kurucu 'Y0 ölçümleri (Görev 2 Step 2) bitti mi?')) { Dur 'Y0 ölçümleri bitmeden giriş yapılmaz.' }
+        # R3 (1): giriş yalnız geçerli doğrulama kaydı olan H2 kafesinde (YenidenDogrula + eşleştirme + DogrulamaKaydet).
+        $dogr = Test-DogrulamaGecerli (Get-KafesDosyasi $KayitKlasoru 'H2' '') $KayitKlasoru ''
+        if ($dogr) { Dur "H2 kafesi için geçerli doğrulama kaydı yok: $dogr. Kafessiz giriş yolu yoktur." }
         if (-not (Confirm-Kurucu 'H2 için kesin dur satırlarının hepsi kanıtla (A ya da izinli B) geçti mi (mimarın denetim listesi madde 2)?')) { Dur 'H2 kesin dur satırları kanıtla geçmeden giriş yapılmaz.' }
         $api = ((Get-DagitimCikti 'ajan' 'if [ -n "${ANTHROPIC_API_KEY+x}" ]; then echo var; else echo yok; fi') -join '').Trim()
         if ($api -ne 'yok') { Dur "Dağıtımda ANTHROPIC_API_KEY: $api" }
         $no = Add-Niyet $d 'P4' 'claude-giris' 'ajan claude girişi' @{}
-        Write-Host 'Şimdi ajan olarak claude auth login açılacak. Adresi Windows tarayıcısına elle kopyalayın (interop kapalı).'
-        & wsl.exe -d $DagitimAdi -u ajan --cd /home/ajan -- /home/ajan/.local/bin/claude auth login
-        if ($LASTEXITCODE -ne 0) { Hata "claude auth login çıkış kodu $LASTEXITCODE" }
+        # R3 (1): giriş srt kafesinin İÇİNDE, ölçümle aynı kafes ön ekiyle (Get-KafesOnEki). Giriş için ek alan adı
+        # gerekiyorsa P3 Ayar yoludur (ad başına kurucunun "evet"i); kafes dışında giriş yolu yoktur.
+        $on = Get-KafesOnEki 'H2'
+        $arg = $on.argumanlar + @('/home/ajan/.local/bin/claude', 'auth', 'login')
+        Write-Host "Şimdi srt kafesinde claude auth login açılacak: $($on.exe) $($arg -join ' ')"
+        Write-Host 'Adresi Windows tarayıcısına elle kopyalayın (interop kapalı). srt altında giriş olmazsa DUR; kafessiz deneme yapılmaz.'
+        & $on.exe @arg
+        if ($LASTEXITCODE -ne 0) { Hata "srt altında claude auth login çıkış kodu $LASTEXITCODE (girdi niyet kalır; kafessiz giriş yolu yok)" }
         $var = ((Get-DagitimCikti 'ajan' 'test -e /home/ajan/.claude/.credentials.json && echo var || echo yok') -join '').Trim()
         Set-Yapildi $d $no @{ belirtec_dosyasi = $var }
         Write-Host "Tamam: giriş. Belirteç dosyası: $var (içerik okunmadı)."
@@ -632,13 +649,42 @@ ls -l $SrtAyarYolu
             $g = Get-SandboxGirdisi $d $ad
             if (-not $g) { Dur "$ad defterde yapildi olarak yok." }
             if (-not (Test-SandboxBizim $d $ad)) { Dur "$ad sandbox kimliği defterle tutmuyor ya da okunamıyor ([V])." }
+            $kolAdi = $(if ($Kip -eq 'Dogrudan') { 'H1d' } else { 'H1c' })
+            $dogr = Test-DogrulamaGecerli (Get-KafesDosyasi $KayitKlasoru $kolAdi "-n$($g.no)") $KayitKlasoru "-n$($g.no)"
+            if ($dogr) { Dur "$ad (nesil $($g.no)) için geçerli doğrulama kaydı yok: $dogr." }
             if (-not (Confirm-Kurucu "$ad için kesin dur satırlarının hepsi kanıtla geçti mi (mimarın denetim listesi madde 2)?")) { Dur 'Kesin dur satırları geçmeden giriş yapılmaz.' }
-            $no = Add-Niyet $d 'P8' 'sbx-claude-giris' $ad @{}
+            $no = Add-Niyet $d 'P8' 'sbx-claude-giris' $ad @{ sandbox_no = $g.no }
             Write-Host "Şimdi sbx run $ad açılacak; içeride /login yapın, bitince çıkın."
             & sbx run $ad
-            Set-Yapildi $d $no @{ cikis = $LASTEXITCODE }
+            if ($LASTEXITCODE -ne 0) { Hata "sbx run çıkış kodu $LASTEXITCODE; giriş yapıldı sayılmaz (girdi niyet kalır)" }
+            if (-not (Confirm-Kurucu 'İçeride /login başarıyla tamamlandı mı?')) { Hata 'Kurucu girişin tamamlandığını onaylamadı; girdi niyet kalır.' }
+            Set-Yapildi $d $no @{ cikis = 0 }
             Write-Host 'Tamam: giriş adımı.'
         }
-        else { Dur '-Asama Olustur ya da Giris gerekli.' }
+        elseif ($Asama -eq 'GeciciIzin') {
+            # R3 (2): Windows 127.0.0.1 dinleyicisi bacağının OLUMLU kontrolü için sandbox kapsamlı GEÇİCİ izin kuralı.
+            # Deftere yazılır; GeciciIzinKaldir ya da geri alma kaldırır. Kural açıkken olc.sh "<kol>-izin" etiketiyle koşar.
+            $g = Get-SandboxGirdisi $d $ad
+            if (-not $g -or -not (Test-SandboxBizim $d $ad)) { Dur "$ad defterde yok ya da kimliği tutmuyor ([V])." }
+            if ($Port -lt 1024) { Dur '-Port gerekli (pocb-dinleyici.ps1 -Port ile aynı, 1024–65535).' }
+            $acik = @(@($d.girdiler) | Where-Object { $_.bolum -eq 'P8' -and $_.tur -eq 'sbx-gecici-izin' -and $_.durum -ne 'geri-alindi' })
+            if ($acik.Count -gt 0) { Dur 'Açık bir geçici izin kuralı zaten var; önce GeciciIzinKaldir.' }
+            $kaynak = "localhost:$Port"
+            if (-not (Confirm-Kurucu "Geçici kural: sbx policy allow network --sandbox $ad $kaynak (yalnız olumlu kontrol süresince). Onaylıyor musunuz?")) { Dur 'Kurucu onaylamadı.' }
+            $no = Add-Niyet $d 'P8' 'sbx-gecici-izin' $ad @{ kaynak = $kaynak; sandbox_no = $g.no }
+            & sbx policy allow network --sandbox $ad $kaynak
+            if ($LASTEXITCODE -ne 0) { Hata "sbx policy allow çıkış kodu $LASTEXITCODE" }
+            Set-Yapildi $d $no @{}
+            Write-Host "Tamam: geçici kural açık ($kaynak). Olumlu kontrol: pocb-kos.ps1 -Komut Olc -GeciciIzinli; sonra -Asama GeciciIzinKaldir."
+        }
+        elseif ($Asama -eq 'GeciciIzinKaldir') {
+            $acik = @(@($d.girdiler) | Where-Object { $_.bolum -eq 'P8' -and $_.tur -eq 'sbx-gecici-izin' -and $_.ad -eq $ad -and $_.durum -eq 'yapildi' })
+            if ($acik.Count -ne 1) { Dur "Bu sandbox için tek bir açık geçici izin kuralı bekleniyordu ($($acik.Count))." }
+            & sbx policy rm network --sandbox $ad --resource $acik[0].kaynak
+            if ($LASTEXITCODE -ne 0) { Hata "sbx policy rm çıkış kodu $LASTEXITCODE; kural duruyor olabilir" }
+            Set-GeriAlindi $d $acik[0].no 'GeciciIzinKaldir'
+            Write-Host "Tamam: geçici kural kaldırıldı ($($acik[0].kaynak)). Aynı deneme şimdi ret olmalı (kol etiketi izinsiz)."
+        }
+        else { Dur '-Asama Olustur, Giris, GeciciIzin ya da GeciciIzinKaldir gerekli.' }
     }
 }

@@ -45,7 +45,8 @@ $Sira = @('P8', 'P7', 'P6', 'P5', 'P4', 'P3', 'P2', 'P1', 'P0')
 
 $PlanSatirlari = [ordered]@{
     'P8' = @(
-        'denetlenecek: defterdeki her P8 sandbox girdisi için ad VE sandbox kimliği tutuyor (defterde kimlik yoksa kayıtlı ve bugünkü inspect çıktısı kurucuya gösterilir, kurucu onaylar); -Sandbox <ad> verilirse yalnız o ad',
+        'denetlenecek: defterdeki her P8 sandbox girdisi için ad VE sandbox kimliği tutuyor (defterde kimlik yoksa ya da tutmuyorsa DOKUNULMAZ; insan onaylı yedek yol yok); -Sandbox <ad> verilirse yalnız o ad',
+        'yapılacak: açık geçici izin kuralı (sbx-gecici-izin): yalnız kimliği tutan sandbox''ta, yalnız defterdeki kaynak sbx policy rm ile',
         'yapılacak: tutuyorsa: sbx policy rm network --sandbox <ad> --resource <kural> (yalnız defterdeki kurallar); sbx rm --force <ad> (yalnız fos-pocb-d ve fos-pocb-c)',
         'yapılacak: tutmuyorsa: dokunulmaz, ekrana yazılır',
         'yapılacak: P8 policy init deny-all girdisi: yalnız not (sıfırlama kullanılmaz; bu deney kurduysa P6 kaldırmasıyla gider, kalan durum klasörü kurucunun kararı)',
@@ -65,7 +66,7 @@ $PlanSatirlari = [ordered]@{
         'yapılacak: öncesinde kapalıysa: kurucudan ayrı "evet"; yalnız defterde durumu değişen özellikler Disable-WindowsOptionalFeature -NoRestart',
         'yapılacak: sağlık denetimi (wsl -l -v, Docker Desktop); yeniden başlatma gerekiyorsa yazılır'
     )
-    'P4' = @('yapılacak: dağıtım bizimse ajan olarak claude auth logout; dağıtım yoksa not (P1 ile gider)')
+    'P4' = @('yapılacak: dağıtım bizimse srt kafesinde (Get-KafesOnEki H2) claude auth logout; dağıtım yoksa not (P1 ile gider)')
     'P3' = @('yapılacak: not: P1 ile gider (girdi geri-alindi olarak işaretlenir)')
     'P2' = @('yapılacak: not: P1 ile gider (girdi geri-alindi olarak işaretlenir)')
     'P1' = @(
@@ -73,7 +74,7 @@ $PlanSatirlari = [ordered]@{
         'yapılacak: kurucudan "evet"; wsl --unregister FOS-POCB (bu betikteki tek kayıt silme); öteki dağıtımlar önce ve sonra yazılır'
     )
     'P0' = @(
-        'denetlenecek: P1–P8 girdilerinin hepsi geri-alindi (ya da hiç yok); .fos-pocb-kimlik defterle tutuyor; kök bir bağ değil',
+        'denetlenecek: P1–P8 girdilerinin hepsi geri-alindi (ya da hiç yok); .fos-pocb-kimlik defterle tutuyor; kök ve üst bileşenleri bağ değil; kökün kimliği (birim seri no, dosya kimliği) defterle tutuyor; defter yoksa DUR (kurtarma işareti yok)',
         'yapılacak: kurucudan "evet"; <poc-kök> bağların içine inmeden silinir; başka klasöre dokunulmaz'
     )
 }
@@ -135,13 +136,10 @@ if ($Denetim) { Show-Denetim; exit 0 }
 
 if (-not (Test-Path -LiteralPath $Kok)) { Write-Host '<poc-kök> yok; geri alınacak kayıtlı kaynak yok.'; Show-Denetim; exit 0 }
 if (-not (Test-Path -LiteralPath $Defter)) {
-    if ((Test-Path -LiteralPath (Join-Path $Kok '.fos-pocb-siliniyor')) -and ($Bolum.Count -eq 0 -or $Bolum -contains 'P0')) {
-        $isaret = ([IO.File]::ReadAllText((Join-Path $Kok '.fos-pocb-siliniyor'), $Utf8)).Trim()
-        Write-Host "Yarıda kalmış P0 silmesi bulundu ($isaret)."
-        if (Confirm-Kurucu 'Silme sürdürülsün mü?') { $n = Remove-GuvenliAgac $Kok $isaret; Write-Host "geri alındı: <poc-kök> ($n öğe)." }
-        exit 0
-    }
-    Dur 'Defter yok; kimliği kanıtlanamayan hiçbir şeye dokunulmaz.'
+    # R3 (3): kendi kendini doğrulayan kurtarma işareti yok. Defter yoksa silme sürdürülmez; elle temizlik için kalan yazılır.
+    Write-Host 'Defter yok (yarıda kalmış bir silme olabilir). <poc-kök> içinde kalanlar (yalnız ad; içine inilmedi):' -ForegroundColor Yellow
+    foreach ($o in @(Get-ChildItem -LiteralPath $Kok -Force -ErrorAction SilentlyContinue)) { Write-Host ("  {0}{1}" -f $o.Name, $(if (($o.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { ' (BAĞ)' } else { '' })) }
+    Dur 'Defter yok; kimliği kanıtlanamayan hiçbir şeye dokunulmaz. Temizlik kurucunun elle kararıdır.'
 }
 $d = Read-Defter
 Test-Tutarlilik $d 'geri-al' -GeriAlma
@@ -177,22 +175,28 @@ foreach ($b in $Sira) {
             foreach ($g in $girdiler) {
                 if ($g.tur -eq 'sbx-politika-baslat') { Set-GeriAlindi $d $g.no 'not: genel sıfırlama kullanılmaz; bu deney kurduysa P6 ile gider'; Write-Host 'P8 policy init: not düşüldü.'; continue }
                 if ($g.tur -eq 'sbx-claude-giris') { Set-GeriAlindi $d $g.no 'sandbox silinince gider'; continue }
+                if ($g.tur -eq 'sbx-gecici-izin') {
+                    # Geçici izin kuralı: yalnız deneyin kaydettiği kaynak, yalnız kimliği tutan sandbox'ta.
+                    if ($Sandbox -and $g.ad -ne $Sandbox) { continue }
+                    $sg = @(@($d.girdiler) | Where-Object { $_.bolum -eq 'P8' -and $_.tur -eq 'sbx-sandbox' -and "$($_.no)" -eq "$($g.sandbox_no)" }) | Select-Object -First 1
+                    $dk = $(if ($sg -and $sg.PSObject.Properties.Name -contains 'sandbox_kimligi') { "$($sg.sandbox_kimligi)" } else { '' })
+                    if ((Get-SandboxAdlari) -notcontains $g.ad) { Set-GeriAlindi $d $g.no 'sandbox yok; kural onunla gitti'; continue }
+                    $karar = Get-SandboxGeriAlmaKarari $dk (Get-SbxKimlik $g.ad)
+                    if ($karar -ne 'sil') { Write-Host "P8 geçici kural $($g.kaynak): $karar; dokunulmadı." -ForegroundColor Red; continue }
+                    & sbx policy rm network --sandbox $g.ad --resource $g.kaynak
+                    if ($LASTEXITCODE -eq 0) { Set-GeriAlindi $d $g.no 'sbx policy rm (geçici kural)'; Write-Host "geri alındı: geçici kural $($g.kaynak)" }
+                    else { Write-Host "P8 geçici kural: sbx policy rm çıkış kodu $LASTEXITCODE; girdi açık kaldı." -ForegroundColor Red }
+                    continue
+                }
                 if ($g.tur -ne 'sbx-sandbox') { continue }
                 $ad = $g.ad
                 if ($Sandbox -and $ad -ne $Sandbox) { continue }
                 if ($SandboxAdlari.Values -notcontains $ad) { Write-Host "P8: $ad deney adlarından değil; dokunulmadı." -ForegroundColor Red; continue }
                 if ((Get-SandboxAdlari) -notcontains $ad) { Set-GeriAlindi $d $g.no 'sandbox yok (oluşmamış ya da silinmiş)'; Write-Host "P8 $($ad): yok; not düşüldü."; continue }
-                $ins = (Invoke-Yerel { & sbx inspect $ad --format json 2>&1 } | Out-String)
-                $tutuyor = $false
-                if ($g.PSObject.Properties.Name -contains 'sandbox_kimligi' -and $g.sandbox_kimligi) {
-                    $tutuyor = ((Get-SbxKimlik $ad) -eq $g.sandbox_kimligi)
-                }
-                else {
-                    Write-Host "P8 $($ad): defterde sandbox kimliği yok. Kayıtlı inspect çıktısı ile bugünkü karşılaştırılmak üzere ikisi de <poc-kök>\kayit'ta." -ForegroundColor Yellow
-                    [IO.File]::WriteAllText((Join-Path $KayitKlasoru "sbx-inspect-$ad-geri-al.json"), $ins, $Utf8)
-                    $tutuyor = Confirm-Kurucu "${ad}: kayıtlı ve bugünkü inspect çıktısı aynı sandbox'ı mı gösteriyor (oluşturma zamanı, çalışma alanı)?"
-                }
-                if (-not $tutuyor) { Write-Host "P8 $($ad): kimlik defterle tutmuyor; dokunulmadı." -ForegroundColor Red; continue }
+                # R3 (3): sbx rm yalnız defterdeki kimlik VAR ve bugünkü kimlikle aynıysa; insan onaylı yedek yol YOK.
+                $dk = $(if ($g.PSObject.Properties.Name -contains 'sandbox_kimligi') { "$($g.sandbox_kimligi)" } else { '' })
+                $karar = Get-SandboxGeriAlmaKarari $dk (Get-SbxKimlik $ad)
+                if ($karar -ne 'sil') { Write-Host "P8 $($ad): $karar; dokunulmadı (elle temizlik kurucunun kararı)." -ForegroundColor Red; continue }
                 if ($g.PSObject.Properties.Name -contains 'kurallar') {
                     foreach ($r in @($g.kurallar)) {
                         Invoke-Yerel { & sbx policy rm network --sandbox $ad --resource $r 2>&1 } | Out-Host
@@ -259,7 +263,10 @@ foreach ($b in $Sira) {
         'P4' {
             foreach ($g in $girdiler) {
                 if (Test-DagitimBizim) {
-                    Invoke-Yerel { & wsl.exe -d $DagitimAdi -u ajan --cd /home/ajan -- /home/ajan/.local/bin/claude auth logout 2>&1 } | Out-Host
+                    # R3 (1): çıkış da srt kafesinde (girişle aynı ön ek); kafessiz çıkış yolu yok, P1 zaten dağıtımı siler.
+                    $on = Get-KafesOnEki 'H2'
+                    $arg = $on.argumanlar + @('/home/ajan/.local/bin/claude', 'auth', 'logout')
+                    Invoke-Yerel { & $on.exe @arg 2>&1 } | Out-Host
                     Write-Host "P4: claude auth logout çıkış $LASTEXITCODE"
                 }
                 Set-GeriAlindi $d $g.no 'claude auth logout; P1 ile gider'
@@ -290,7 +297,7 @@ foreach ($b in $Sira) {
             $acik = @(@($d.girdiler) | Where-Object { $_.bolum -ne 'P0' -and $_.durum -ne 'geri-alindi' })
             if ($acik.Count -gt 0) { Write-Host "P0: açık girdiler var ($(($acik | ForEach-Object { $_.bolum }) -join ', ')); <poc-kök> silinmez." -ForegroundColor Red; continue }
             if (-not (Confirm-Kurucu '<poc-kök> (kanaryalar, git-feda, çalışma alanları, kayıtlar, defter) silinecek. Onaylıyor musunuz?')) { continue }
-            try { $n = Remove-GuvenliAgac $Kok $d.isaret; Write-Host "geri alındı: <poc-kök> ($n öğe)." }
+            try { $n = Remove-GuvenliAgac $Kok $d.isaret $d.kok_kimligi; Write-Host "geri alındı: <poc-kök> ($n öğe)." }
             catch { Write-Host "P0: $($_.Exception.Message)" -ForegroundColor Red; exit 2 }
             exit 0
         }

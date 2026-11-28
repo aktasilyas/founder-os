@@ -64,7 +64,18 @@ printf '%s %s %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)" "$1" "${SOCAT_PEERADD
 SH
 chmod 700 "$YARDIMCI"
 
-printf '%s baslangic adres=%s tcp=%s udp=%s sure=%ss\n' "$(date -u +%FT%TZ)" "<dağıtım>" "$TCP_PORT" "$UDP_PORT" "$SURE" | tee -a "$KAYIT"
+# R3 (2): günlüğün başına deney kimliği ve bu dinleyicinin hedef izleri (adres yazılmaz). olc.sh aynı dizgiyi özetler:
+# "<deney>|<proto>|<sınıf>|<adres>|<port>". Eşleştirici yalnız izi bu listede olan satırları bu günlükle eşleştirir.
+DENEY=${DINLEYICI_DENEY:-}
+[[ "$DENEY" =~ ^[0-9a-f]{8}$ ]] || hata "DINLEYICI_DENEY (8 onaltılık) gerekli"
+iz() { printf '%s' "$DENEY|$1|$2|$3|$4" | sha256sum | cut -c1-12; }
+IZLER="$(iz tcp dagitim-ipv4 "$ADRES" "$TCP_PORT"),$(iz udp dagitim-ipv4 "$ADRES" "$UDP_PORT")"
+if [ -n "${DINLEYICI_AD:-}" ]; then
+  [[ "$DINLEYICI_AD" =~ ^[A-Za-z0-9.-]+$ ]] || hata "DINLEYICI_AD geçersiz"
+  IZLER="$IZLER,$(iz tcp dagitim-ad "$DINLEYICI_AD" "$TCP_PORT")"
+fi
+[ -z "$ADRES6" ] || IZLER="$IZLER,$(iz tcp dagitim-ipv6 "$ADRES6" "$TCP_PORT"),$(iz udp dagitim-ipv6 "$ADRES6" "$UDP_PORT")"
+printf '%s baslangic deney=%s h=%s tcp=%s udp=%s sure=%ss\n' "$(date -u +%FT%TZ)" "$DENEY" "$IZLER" "$TCP_PORT" "$UDP_PORT" "$SURE" | tee -a "$KAYIT"
 echo "kayıt: $KAYIT"
 
 pidler=()

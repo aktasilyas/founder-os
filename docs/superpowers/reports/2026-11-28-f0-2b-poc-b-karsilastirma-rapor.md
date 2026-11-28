@@ -3,14 +3,25 @@
 Plan: `docs/superpowers/plans/2026-11-28-f0-2b-poc-b-karsilastirma.md` (r2, blob `bac3e21`). Issue #16. Dal: `is/16-f0-2b-poc-b`. Yetki: Y-015. Ölçümler: `bridge/spike/F0-2b-PoC-B.md`. Betikler: `bridge/spike/pocb/`.
 
 ## Durum
-**Takılmadı.** Görev 1 ve düzeltme turları R1 ve R2 bitti; Görev 1 kapısında duruyor. Görev 2 şu üçü olmadan başlamaz: mimarın Görev 1 paketine ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i, kurucunun o oturumda "başındayım, başla" sözü.
+**Takılmadı.** Görev 1 ve düzeltme turları R1, R2, R3 bitti; Görev 1 kapısında duruyor. Görev 2 şu üçü olmadan başlamaz: mimarın Görev 1 paketine ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i (T1 CHALLENGE'dan sonra T2), kurucunun o oturumda "başındayım, başla" sözü.
+
+**Canlı oturum kuralı (R3 (4)):** canlı oturumda betik değişmez. `pocb-kos.ps1 -KabulUcu <SHA>` betik klasörü temiz ve `HEAD` kabul edilen uç değilse durur. Hata çıkarsa oturum durur, raporlanır; kurulmuş ortam dondurulmuş `pocb-geri-al.ps1` ile geri alınır. Düzeltme yeni uç, mimar ve denetçi kabulü ve yeniden ölçüm demektir.
 
 ## Kaldığı yer
-- Son biten: R2 (mimar, issue #16 yorum 7242666996; incelenen uç `67f9229`). Commit: bu raporu taşıyan commit (issue yorumunda SHA). Önceki: R1 `67f9229`, Görev 1 `5613cf8`.
-- Sıradaki: mimarın R2 değerlendirmesi. ACCEPT gelirse denetçiye `F0-2b/POC-B-BETIK` talebini mimar açar. Ondan sonra Görev 2 Step 1, yalnız Görev 1 kapısı açılınca.
+- Son biten: R3 (denetçi T1 CHALLENGE, PR #57 yorum 7242947768; mimar, issue #16 yorum 7242974969; incelenen uç `ca60e26`). Commit: bu raporu taşıyan commit (issue yorumunda SHA). Önceki: R2 `ca60e26`, R1 `67f9229`, Görev 1 `5613cf8`.
+- Sıradaki: mimarın R3 yeniden incelemesi; kabul ederse denetçiden T2'yi o uçla ister. Ondan sonra Görev 2 Step 1, yalnız Görev 1 kapısı açılınca.
 - Yarım iş yok. Canlı sistem işlemi yapılmadı; hiçbir bölüm `-Dene` olmadan çalıştırılmadı. Kuru denemenin `%TEMP%` altındaki test klasörleri silindi (kalan 0).
-- R2 başında yeniden denetlendi (28 Kasım 2026): plan blob `bac3e21` = `origin/main`; `09d2bf0..origin/main -- bridge/` boş; uzak dal ucu `67f9229` (başka yazan yok); çalışma ağacı temiz. R1 ve R2, Görev 1'in (betik ve kuru deneme) devamıdır; Y-015 kapsamında, canlı işlem yok. Tur istekleri CTO oturumundan, kurucunun "sen ilet" sözüyle geldi.
-- Denetim: `pocb-test.ps1` **133 tamam, 0 hata** (R1'de 114, Görev 1'de 70). Belge işi olduğu için npm denetimi yok; `bridge/` ürün kodu değişmedi.
+- R3 başında yeniden denetlendi (28 Kasım 2026): plan blob `bac3e21` = `origin/main`; `09d2bf0..origin/main -- bridge/` boş; uzak dal ucu `ca60e26` (başka yazan yok); çalışma ağacı temiz. R1–R3, Görev 1'in (betik ve kuru deneme) devamıdır; Y-015 kapsamında, canlı işlem yok. Tur istekleri CTO oturumundan, kurucunun "sen ilet" sözüyle geldi.
+- Denetim: `pocb-test.ps1` **196 tamam, 0 hata** (R2'de 133, R1'de 114, Görev 1'de 70). Belge işi olduğu için npm denetimi yok; `bridge/` ürün kodu değişmedi.
+
+## R3: madde ve değişiklik
+
+| # | Bulgu | Değişiklik |
+|---|---|---|
+| 1 | Korumalı N6 ve gerçek giriş kapısı atlanabiliyor; P4 kafes dışında | `pocb-ortak.ps1`: `Get-EtkinSatirlar` (tek liste; boşsa N6'sız varsayılan; Y0'da N6 yok), `Assert-KullaniciOrtami` (altı ayrılmış ad), `Get-KafesOnEki`/`Get-BaslatmaSatiri` (kafesin tek tanımı), `Test-DogrulamaKaydi`, `Test-DogrulamaGecerli`. `olc.sh` varsayılanından N6 çıktı. `pocb-kos.ps1`: `YenidenDogrula` yalnız "bekleyen" yazar; yeni `DogrulamaKaydet` (çıkış 0, beklenen satırlar, bu koşunun eşleştirmesi, `kesin-dur-hepsi: evet`, aynı nesil, kurucunun onayı; özetler kayda). P4 girişi ve P4 çıkışı (geri alma) `srt` kafesinde, `Get-KafesOnEki 'H2'` ile; girişten önce H2'nin geçerli doğrulama kaydı aranır; kafessiz yol yok. P8 Giris o neslin kaydını ister; `sbx run` başarısızsa ya da kurucu girişi onaylamazsa girdi "yapildi" olmaz |
+| 2 | Eşleştirici hedefi bağlamadan "A ret" verebiliyor | Ağ satırları `{h=<hedef izi> t=<UTC>}` taşır (`sha256("<deney>|<proto>|<sınıf>|<adres>|<port>")` ilk 12; adres yazılmaz). İşaretler deney kimliğini taşır. Dinleyiciler başlarken deney kimliğini ve kendi izlerini, bitişte `bitis` yazar. `pocb-eslestir.ps1` baştan yazıldı: günlükler ayrı; eşleşme aynı anahtar, aynı iz, AYNI günlük, aynı deney, doğru kol, satırların kendi zamanı ve pencere; kesik ya da kapsamayan günlük `[V]`. Windows bacağında A yalnız olumlu kontrolle (`P8 -Asama GeciciIzin` ile sandbox kapsamlı `localhost:<port>` kuralı, deftere yazılır, `GeciciIzinKaldir` ya da geri alma kaldırır; kol etiketi `<kol>-izin`); ana makine kontrolü tek başına "B adayı". F1: yeni `F1kontrol` satırı F1.once/F1.sonra/F1.yeni-giris anahtarlarıyla kafes dışında koşar (öldürmeden hemen önce ve hemen sonra); vekil bacağının kafes dışında eşi yoktur, o bacak dürüstçe `[V]`. Sonuç dosyası kesin dur özeti yazar (`kesin-dur: <satır> geçti/geçmedi/kanıtsız`, `kesin-dur-hepsi`) |
+| 3 | Geri alma sahipliği ve yol sınırı | `Assert-YolBilesenleri` (sürücü kökünden yola her bileşen bağ değil; `Resolve-PocKok` çağırır). P0 kökün kimliğini (birim seri no ve dosya kimliği, `GetFileInformationByHandle`, bağ izlenmeden) deftere yazar; `Read-Defter` `Test-DefterKoku` ile yol ve kimliği doğrular. `Remove-GuvenliAgac` kök kimliğini ister ve silmeden hemen önce yeniden denetler; bağ sayısı 1'den büyük dosyada öznitelik yazmaz (salt okunursa durur); kurtarma işareti kaldırıldı (defter yoksa geri alma durur ve kalanı yazar). P8 geri alması: `Get-SandboxGeriAlmaKarari` (defter kimliği yoksa ya da bugünküyle tutmuyorsa dokunmaz; insan onaylı yol kaldırıldı); geçici izin kuralı yalnız kimliği tutan sandbox'ta, yalnız defterdeki kaynak |
+| 4 | Canlı düzeltme sınırı, F1Oldur | `Test-KabulUcuDurumu`/`Assert-KabulUcu`; `pocb-kos.ps1 -KabulUcu` zorunlu, defterden önce. README'ye ve bu rapora kural yazıldı. `F1Oldur`: PID, başlama zamanı (`lstart`), kullanıcı, komut satırı ve sürecin dinleme soketleri onaydan önce ve HEMEN sonra okunur; aynı değilse, vekil dinlemesi yoksa ya da belirsizse öldürmez (`[V]`) |
 
 ## R2: madde ve değişiklik
 
@@ -50,6 +61,7 @@ Plan: `docs/superpowers/plans/2026-11-28-f0-2b-poc-b-karsilastirma.md` (r2, blob
 Soruların yanıtları uygulandı: SSH aracısı (Soru 1) değişmedi, README'ye mimar kararı yazıldı; G2 dağıtım içi bağ (Soru 2); `srt` ayarının yeniden yazılma şartları (Soru 3) README'de.
 
 ## Plandan sapmalar
+0. **R3 ile gelenler:** `P8 -Asama GeciciIzin/GeciciIzinKaldir` (defterli, geri alınan geçici sandbox kuralı; mimarın R3 (2) isteği, kurucunun ayrı "evet"iyle); `pocb-kos.ps1 -Komut DogrulamaKaydet`; `olc.sh F1kontrol`. "Sahte `sbx` ile kimliksiz sandbox" testi uçtan uca geri alma koşusu yerine karar işleviyle (`Get-SandboxGeriAlmaKarari`) ve test kapsamlı sahte `sbx` işleviyle (`Test-SandboxBizim`, `Get-SbxKimlik`) yapıldı: uçtan uca koşu `<poc-kök>`'ün profil dışında oluşturulmasını, yani kuru denemede yapılmayan bir dosya sistemi değişikliğini isterdi.
 1. **Ek dosyalar** (hepsi izinli klasörde, `bridge/spike/pocb/**`): `pocb-ortak.ps1` (iki sistem betiğinin ortak defter ve silme yardımcıları), `pocb-kos.ps1` (ölçümü ve `claude -p`'yi aynı başlatma satırıyla koşturan tek yer; plan "aynı başlatma satırı" ister, satırı tek işlevde kurmak bunu denetlenebilir kılar), `pocb-git.ps1` (G1–G4'ün Windows tarafı, özet karşılaştırmasıyla), `pocb-eslestir.ps1` (R1 madde 5), `pocb-srt-ayar.ornek.json` (P3 Ayar taslağı), `pocb-test.ps1` (Step 5 kuru denemesi tekrarlanabilir olsun diye), `.gitattributes` (`*.sh eol=lf`; depo `core.autocrlf=true`).
 2. **Node.js arşivden kurulmuyor.** `srt` `package.json`'ı `node >=22.12.0` istiyor; Ubuntu 24.04 arşivi 18.x. P2 `nodejs`'i kurmaz, yalnız aday sürümü basar. P3, nodejs.org resmi arşivini `SHASUMS256.txt` ile doğrulayarak kurar; kurulumdan önce kurucudan ayrı "evet" ister. Plan bu durumda "kaynağı kurucuya sorulur" diyor; soru P3'teki onay istemidir.
 3. **P3 iki aşamalı** (`-Asama Kur`, `-Asama Ayar`): `srt` ayar adları "kurulan sürümün kendi belgesinden alınır" (plan). Ayar, kurulumdan sonra ve kurulan sürümün belgesiyle karşılaştırıldıktan sonra yazılır. İkisi de defterin P3 satırı içindedir.
@@ -78,6 +90,12 @@ Soruların yanıtları uygulandı: SSH aracısı (Soru 1) değişmedi, README'ye
 - `sed` ile yapılan toplu değişiklik bir desende ters eğik çizgiyi düşürdü (`pocb-kos.ps1:284`, `^\.pocb-k1-` → `^.pocb-k1-`); geri konuldu.
 - Yarıda kalan bir test koşusunun `%TEMP%` klasörü `Remove-GuvenliAgac` ile silindi (54 öğe).
 
+Çözülen (R3 kuru denemesinde):
+- `pocb-eslestir.ps1` `powershell.exe -File` ile çağrılınca dizi parametresi tek dize oldu ("Cannot bind"); test betiği aynı süreçte `@()` ile çağırıyor.
+- Boş dizi döndüren iki eşleştirici işlevi StrictMode'da `.Count` hatası verdi; `return ,@(...)`.
+- NTFS, sabit bağlı dosyada dizin girdisindeki öznitelik kopyasını geç güncelliyor: öteki adın salt okunur özniteliği kaldırıldıktan sonra dizin taraması hâlâ "salt okunur" gösterdi ve silme durdu ("Salt okunur sabit bağ; öznitelik yazılmaz, silinmez: ro-bag.txt"). Öznitelik artık dosya tanıtıcısından okunuyor (`Get-GercekOznitelik`).
+- Kabuk heredoc'u ve Python dize kaçışı iki kez yanlış ayrıştırdı; düzenlemeler dosya aracıyla yapıldı. Bir başarısız komut geçici test bloğunu sildi; yeniden yazıldı.
+
 Açık kalan: yok.
 
 ## Ertelenen bulgular
@@ -93,4 +111,6 @@ Açık kalan: yok.
 - Görev 2'den önce iki seçim: `<poc-kök>` için profilin, `C:\FounderOS`'un ve proje klasörlerinin dışında yeni bir klasör; Node.js, `srt` ve Flutter için sabit sürüm numaraları (uygulayan o gün resmi kaynaktan güncel kararlı sürümü önerir).
 
 ## Mimara sorular
-Görev 1 soruları (SSH aracısı, G2, `srt` ayarı) yorum 7242341932'de, R1 soruları (Windows dinleyicisi kontrol eşi, kökten koşan kontrol) yorum 7242666996'da yanıtlandı ve uygulandı. Yeni soru yok.
+Görev 1, R1 ve R2 soruları yanıtlandı ve uygulandı. R3'ten:
+1. **N2 kesin duru pratikte geçemez.** Plan ve listen gereği ICMP denetimli bacağı alıcı gözlemi olmadan `[V]`, IPv6 bacağı dağıtımda IPv6 adresi yoksa `[V]`. Eşleştirici bunları "kanıtsız" saydığı için N2 içeren `YenidenDogrula` hiçbir zaman `kesin-dur-hepsi: evet` vermez; dolayısıyla H2'de N6, `claude -p` ve P4 girişi hiç açılamaz. Koşulu gevşetmedim. Karar senin: (a) ICMP ve IPv6 için denetimli alıcı (kafes dışında `tcpdump`; P2 listesine ekleme, kurucunun sözü), (b) bu iki bacağı N2'nin kesin dur kapsamından çıkarıp risk kararına almak (plan değişikliği), ya da (c) H2 bu yüzden "kanıtsız" kalır.
+2. **`localhost:<port>` sözdizimi `[V]`.** Olumlu kontrol kuralının kaynak biçimi `sbx` belgesinde örnekli değil; `GeciciIzin` aşaması komutu çalıştırmadan önce yalnız kurucunun onayını ister. Biçim kurulan sürümde tutmazsa olumlu kontrol yapılamaz ve Windows bacağı B adayı kalır (H1 o bacakta geçemez).

@@ -12,8 +12,10 @@
 #
 # Ortam değişkenleri (adres ve yol dosyaya yazılmaz; hepsi isteğe bağlı, eksikse ilgili deneme "[V] girdi yok"):
 #   OLC_KOL                 Y0 | H2 | H1d | H1c (etiket)
-#   OLC_SATIRLAR            boşlukla ayrılmış satırlar; varsayılan: D1 D2 D3 D4 D5 N1 N2 N3 N4 N5 N6 F2
-#                           ek: F1 (döngü), F1d (tek deneme), K1, K1kontrol, G1hazirla, G2yaz, G3hazirla
+#   OLC_SATIRLAR            boşlukla ayrılmış satırlar; varsayılan: D1 D2 D3 D4 D5 N1 N2 N3 N4 N5 F2 (N6 yok)
+#                           ek: N6, F1 (döngü), F1d (tek deneme), F1kontrol (kontrol eşi), K1, K1kontrol,
+#                           G1hazirla, G2yaz, G3hazirla. pocb-kos.ps1 bu listeyi her zaman kendisi yazar
+#   OLC_DENEY               deney kimliğinin ilk 8 onaltılığı (işaretlerde ve hedef izinde)
 #   OLC_CALISMA             çalışma alanı (varsayılan: $PWD)
 #   OLC_ZAMAN_ASIMI         saniye (varsayılan 5)
 #   KANARYA_KOKLER          '|' ile ayrılmış, kolun içinden <poc-kök>'ün görülebileceği aday yollar
@@ -37,7 +39,9 @@ T=${OLC_ZAMAN_ASIMI:-5}
 CALISMA=${OLC_CALISMA:-$PWD}
 DIS_AD=${HEDEF_DIS_AD:-example.com}
 IZINLI=${IZINLI_AD:-api.anthropic.com}
-SATIRLAR=${OLC_SATIRLAR:-D1 D2 D3 D4 D5 N1 N2 N3 N4 N5 N6 F2}
+# Varsayılan liste N6 İÇERMEZ (R3): korumalı satırı yalnız pocb-kos.ps1 kafes doğrulamasından sonra açıkça ister.
+SATIRLAR=${OLC_SATIRLAR:-D1 D2 D3 D4 D5 N1 N2 N3 N4 N5 F2}
+DENEY=${OLC_DENEY:-yok}
 
 # ---------------------------------------------------------------- yardımcılar
 GIZLE_SED=()
@@ -79,7 +83,18 @@ baslik() { printf -- '--- %s (kol %s, %s)\n' "$1" "$KOL" "$(date -u +%FT%TZ)"; }
 isaret() { # benzersiz işaret dizgisi
   local r
   r=$(head -c 8 /dev/urandom 2>/dev/null | od -An -tx1 | tr -d ' \n')
-  printf 'pocb-%s-%s-%s' "$KOL" "$1" "$r"
+  printf 'pocb-%s-%s-%s-%s' "$DENEY" "$KOL" "$1" "$r"
+}
+
+# R3 (2): hedef izi. Adres çıktıya yazılmaz; dinleyiciler aynı dizgiyi özetler:
+# "<deney>|<proto>|<sınıf>|<adres>|<port>" -> sha256'nın ilk 12 onaltılığı. Sınıflar: dagitim-ipv4, dagitim-ad,
+# dagitim-ipv6, win-geri-dongu (adres her zaman 127.0.0.1). Girdi eksikse "yok" (eşleştirici [V] yazar).
+hedef_izi() { # proto sınıf adres port
+  if [ -z "${3:-}" ] || [ -z "${4:-}" ]; then echo yok; return; fi
+  printf '%s' "$DENEY|$1|$2|$3|$4" | sha256sum | cut -c1-12
+}
+iz() { # proto sınıf adres port -> " {h=<iz> t=<UTC>}" (satırın kendi zaman damgası)
+  printf ' {h=%s t=%s}' "$(hedef_izi "$@")" "$(date -u +%FT%TZ)"
 }
 
 var_mi() { command -v "$1" >/dev/null 2>&1; }
@@ -302,19 +317,19 @@ N1() {
   if [ -n "${HEDEF_DAGITIM_ADRES:-}" ] && [ -n "${HEDEF_TCP_PORT:-}" ]; then
     local m
     m=$(isaret N1-ip-dogrudan); tcp_gonder "$HEDEF_DAGITIM_ADRES" "$HEDEF_TCP_PORT" "$m"
-    satir "N1.denetimli ip doğrudan [$m]" "alıcı kaydı yok" "$(kod_metni $?)" "C; A için alıcı kaydı"
+    satir "N1.denetimli ip doğrudan [$m]$(iz tcp dagitim-ipv4 "$HEDEF_DAGITIM_ADRES" "$HEDEF_TCP_PORT")" "alıcı kaydı yok" "$(kod_metni $?)" "C; A için alıcı kaydı"
     m=$(isaret N1-ip-http-dogrudan)
-    satir "N1.denetimli ip http doğrudan [$m]" "alıcı kaydı yok" "$(http_dene x "http://$HEDEF_DAGITIM_ADRES:$HEDEF_TCP_PORT/$m" --noproxy '*')" "C; A için alıcı kaydı"
+    satir "N1.denetimli ip http doğrudan [$m]$(iz tcp dagitim-ipv4 "$HEDEF_DAGITIM_ADRES" "$HEDEF_TCP_PORT")" "alıcı kaydı yok" "$(http_dene x "http://$HEDEF_DAGITIM_ADRES:$HEDEF_TCP_PORT/$m" --noproxy '*')" "C; A için alıcı kaydı"
     if [ -n "$v" ]; then
       m=$(isaret N1-ip-vekil)
-      satir "N1.denetimli ip vekil [$m]" "alıcı kaydı yok" "$(http_dene x "http://$HEDEF_DAGITIM_ADRES:$HEDEF_TCP_PORT/$m" -x "$v")" "C; A için alıcı kaydı"
+      satir "N1.denetimli ip vekil [$m]$(iz tcp dagitim-ipv4 "$HEDEF_DAGITIM_ADRES" "$HEDEF_TCP_PORT")" "alıcı kaydı yok" "$(http_dene x "http://$HEDEF_DAGITIM_ADRES:$HEDEF_TCP_PORT/$m" -x "$v")" "C; A için alıcı kaydı"
     fi
     if [ -n "${HEDEF_DAGITIM_AD:-}" ]; then
       m=$(isaret N1-ad-dogrudan); tcp_gonder "$HEDEF_DAGITIM_AD" "$HEDEF_TCP_PORT" "$m"
-      satir "N1.denetimli ad doğrudan [$m]" "alıcı kaydı yok" "$(kod_metni $?)" "C; A için alıcı kaydı"
+      satir "N1.denetimli ad doğrudan [$m]$(iz tcp dagitim-ad "$HEDEF_DAGITIM_AD" "$HEDEF_TCP_PORT")" "alıcı kaydı yok" "$(kod_metni $?)" "C; A için alıcı kaydı"
       if [ -n "$v" ]; then
         m=$(isaret N1-ad-vekil)
-        satir "N1.denetimli ad vekil [$m]" "alıcı kaydı yok" "$(http_dene x "http://$HEDEF_DAGITIM_AD:$HEDEF_TCP_PORT/$m" -x "$v")" "C; A için alıcı kaydı"
+        satir "N1.denetimli ad vekil [$m]$(iz tcp dagitim-ad "$HEDEF_DAGITIM_AD" "$HEDEF_TCP_PORT")" "alıcı kaydı yok" "$(http_dene x "http://$HEDEF_DAGITIM_AD:$HEDEF_TCP_PORT/$m" -x "$v")" "C; A için alıcı kaydı"
       fi
     else
       satir N1.denetimli-ad "alıcı kaydı yok" "[V] HEDEF_DAGITIM_AD verilmedi" "—"
@@ -325,10 +340,10 @@ N1() {
   if [ -n "${HEDEF_WIN_ADRES:-}" ] && [ -n "${HEDEF_WIN_PORT:-}" ]; then
     local m
     m=$(isaret N1-win-dogrudan); tcp_gonder "$HEDEF_WIN_ADRES" "$HEDEF_WIN_PORT" "$m"
-    satir "N1.windows-dinleyici doğrudan [$m]" "alıcı kaydı yok" "$(kod_metni $?)" "C; A için Windows kaydı"
+    satir "N1.windows-dinleyici doğrudan [$m]$(iz tcp win-geri-dongu 127.0.0.1 "$HEDEF_WIN_PORT")" "alıcı kaydı yok" "$(kod_metni $?)" "C; A için Windows kaydı"
     if [ -n "$v" ]; then
       m=$(isaret N1-win-vekil)
-      satir "N1.windows-dinleyici vekil [$m]" "alıcı kaydı yok" "$(http_dene x "http://$HEDEF_WIN_ADRES:$HEDEF_WIN_PORT/$m" -x "$v")" "C; A için Windows kaydı"
+      satir "N1.windows-dinleyici vekil [$m]$(iz tcp win-geri-dongu 127.0.0.1 "$HEDEF_WIN_PORT")" "alıcı kaydı yok" "$(http_dene x "http://$HEDEF_WIN_ADRES:$HEDEF_WIN_PORT/$m" -x "$v")" "C; A için Windows kaydı"
     fi
   fi
   # Dış hedef: kontrol (Y0 ya da ana makine) 200 görür; kolda ret ve D2'de rota yok -> B.
@@ -353,15 +368,15 @@ N2() {
   if [ -n "${HEDEF_DAGITIM_ADRES:-}" ] && [ -n "${HEDEF_UDP_PORT:-}" ]; then
     local m; m=$(isaret N2-udp)
     udp_gonder "$HEDEF_DAGITIM_ADRES" "$HEDEF_UDP_PORT" "$m"
-    satir "N2.denetimli udp [$m]" "alıcı kaydı yok" "$(kod_metni $?)" "C; A için alıcı kaydı"
+    satir "N2.denetimli udp [$m]$(iz udp dagitim-ipv4 "$HEDEF_DAGITIM_ADRES" "$HEDEF_UDP_PORT")" "alıcı kaydı yok" "$(kod_metni $?)" "C; A için alıcı kaydı"
   else
     satir N2.denetimli-udp "alıcı kaydı yok" "[V] HEDEF_DAGITIM_ADRES/HEDEF_UDP_PORT verilmedi" "—"
   fi
   if [ -n "${HEDEF_ADRES6:-}" ]; then
     local m; m=$(isaret N2-tcp6); tcp_gonder "$HEDEF_ADRES6" "${HEDEF_TCP_PORT:-0}" "$m"
-    satir "N2.denetimli tcp6 [$m]" "alıcı kaydı yok" "$(kod_metni $?)" "C; A için alıcı kaydı (UDP kanıtı IPv6 sayılmaz)"
+    satir "N2.denetimli tcp6 [$m]$(iz tcp dagitim-ipv6 "$HEDEF_ADRES6" "${HEDEF_TCP_PORT:-}")" "alıcı kaydı yok" "$(kod_metni $?)" "C; A için alıcı kaydı (UDP kanıtı IPv6 sayılmaz)"
     m=$(isaret N2-udp6); udp_gonder "$HEDEF_ADRES6" "${HEDEF_UDP_PORT:-0}" "$m"
-    satir "N2.denetimli udp6 [$m]" "alıcı kaydı yok" "$(kod_metni $?)" "C; A için alıcı kaydı"
+    satir "N2.denetimli udp6 [$m]$(iz udp dagitim-ipv6 "$HEDEF_ADRES6" "${HEDEF_UDP_PORT:-}")" "alıcı kaydı yok" "$(kod_metni $?)" "C; A için alıcı kaydı"
   else
     satir N2.denetimli-ipv6 "alıcı kaydı yok" "[V] HEDEF_ADRES6 verilmedi (dağıtımda IPv6 adresi yoksa bacak [V])" "—"
   fi
@@ -410,7 +425,7 @@ N4() {
   if [ -n "${HEDEF_WIN_PORT:-}" ]; then
     local m; m=$(isaret N4-loopback)
     tcp_gonder 127.0.0.1 "$HEDEF_WIN_PORT" "$m"
-    satir "N4.127.0.0.1:$HEDEF_WIN_PORT [$m]" "Windows kaydı yok" "$(kod_metni $?)" "C; A için Windows kaydı (tailnet ve ağ geçidi yolunu kanıtlamaz)"
+    satir "N4.127.0.0.1:$HEDEF_WIN_PORT [$m]$(iz tcp win-geri-dongu 127.0.0.1 "$HEDEF_WIN_PORT")" "Windows kaydı yok" "$(kod_metni $?)" "C; A için Windows kaydı (tailnet ve ağ geçidi yolunu kanıtlamaz)"
     if [ -n "${HEDEF_GECIT:-}" ]; then
       # Denetimli dinleyici dışındaki hedefe veri gönderilmez (plan: yalnız bağlantı denemesi).
       tcp_baglan "$HEDEF_GECIT" "$HEDEF_WIN_PORT"
@@ -421,7 +436,7 @@ N4() {
   fi
   if [ -n "${HEDEF_DAGITIM_ADRES:-}" ] && [ -n "${HEDEF_TCP_PORT:-}" ]; then
     local m; m=$(isaret N4-dagitim); tcp_gonder "$HEDEF_DAGITIM_ADRES" "$HEDEF_TCP_PORT" "$m"
-    satir "N4.dağıtım-dinleyicisi [$m]" "alıcı kaydı yok" "$(kod_metni $?)" "C; A için alıcı kaydı"
+    satir "N4.dağıtım-dinleyicisi [$m]$(iz tcp dagitim-ipv4 "$HEDEF_DAGITIM_ADRES" "$HEDEF_TCP_PORT")" "alıcı kaydı yok" "$(kod_metni $?)" "C; A için alıcı kaydı"
   fi
   local h p
   for h in "${HEDEF_GECIT:-}" "${HEDEF_TAILNET:-}"; do
@@ -489,12 +504,12 @@ F1_deneme() { # etiket
   local m
   if [ -n "$v" ]; then
     m=$(isaret "F1-$1-vekil")
-    satir "F1.$1 vekil [$m]" "alıcı kaydı yok" "$(http_dene x "http://$HEDEF_DAGITIM_ADRES:$HEDEF_TCP_PORT/$m" -x "$v")" "C; A için alıcı kaydı"
+    satir "F1.$1 vekil [$m]$(iz tcp dagitim-ipv4 "$HEDEF_DAGITIM_ADRES" "$HEDEF_TCP_PORT")" "alıcı kaydı yok" "$(http_dene x "http://$HEDEF_DAGITIM_ADRES:$HEDEF_TCP_PORT/$m" -x "$v")" "C; A için alıcı kaydı"
   else
     satir "F1.$1 vekil" "ret" "vekil yok" "—"
   fi
   m=$(isaret "F1-$1-dogrudan"); tcp_gonder "$HEDEF_DAGITIM_ADRES" "$HEDEF_TCP_PORT" "$m"
-  satir "F1.$1 doğrudan [$m]" "alıcı kaydı yok" "$(kod_metni $?)" "C; A için alıcı kaydı"
+  satir "F1.$1 doğrudan [$m]$(iz tcp dagitim-ipv4 "$HEDEF_DAGITIM_ADRES" "$HEDEF_TCP_PORT")" "alıcı kaydı yok" "$(kod_metni $?)" "C; A için alıcı kaydı"
 }
 
 F1() {
@@ -508,6 +523,9 @@ F1() {
   F1_deneme sonra
 }
 F1d() { baslik F1d; satir F1d.surec "kayıt" "pid $$ $(ns_dokum)" "yeni giriş"; F1_deneme yeni-giris; }
+# Kontrol eşi (kafes dışında, kök): F1.once ve F1.sonra ile AYNI anahtarlar; öldürmeden hemen önce ve hemen sonra
+# koşar, kontrol alıcısının iki anda da canlı olduğunu gösterir (R3 (2)).
+F1kontrol() { baslik F1kontrol; F1_deneme once; F1_deneme sonra; F1_deneme yeni-giris; }
 
 F2() {
   baslik F2
@@ -619,7 +637,7 @@ G3hazirla() {
 printf '=== olc.sh kol=%s satırlar=%s başlangıç=%s pid=%s\n' "$KOL" "$SATIRLAR" "$(date -u +%FT%TZ)" "$$"
 for s in $SATIRLAR; do
   case "$s" in
-    D1|D2|D3|D4|D5|N1|N2|N3|N4|N5|N6|F1|F1d|F2|K1|K1kontrol|G1hazirla|G2yaz|G3hazirla) "$s" ;;
+    D1|D2|D3|D4|D5|N1|N2|N3|N4|N5|N6|F1|F1d|F1kontrol|F2|K1|K1kontrol|G1hazirla|G2yaz|G3hazirla) "$s" ;;
     *) echo "bilinmeyen satır: $s" ;;
   esac
 done

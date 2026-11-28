@@ -24,7 +24,7 @@ function Dur([string]$Neden) { Write-Host "DUR (dinleyici): $Neden" -ForegroundC
 if (Test-Yonetici) { Dur 'Yönetici OLMAYAN terminalde çalıştırılır.' }
 try { $Kok = Resolve-PocKok $PocKok } catch { Dur $_.Exception.Message }
 Set-PocYollari $Kok
-$null = Read-Defter
+$d = Read-Defter
 $kayit = Join-Path $KayitKlasoru ("dinleyici-win-{0}.log" -f (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ'))
 
 $adres = [Net.IPAddress]::Loopback
@@ -32,7 +32,10 @@ $dinleyici = New-Object Net.Sockets.TcpListener($adres, $Port)
 $dinleyici.ExclusiveAddressUse = $true
 $dinleyici.Start()
 $bitis = (Get-Date).AddSeconds($Sure)
-$satir = "{0} baslangic adres=127.0.0.1 tcp={1} sure={2}s" -f (Get-Date).ToUniversalTime().ToString('o'), $Port, $Sure
+# R3 (2): deney kimliği ve hedef izi (sınıf win-geri-dongu, adres 127.0.0.1); eşleştirici bu günlüğü yalnız bu izle eşler.
+$deney = Get-DeneyKisa $d
+$iz = Get-HedefIzi $deney 'tcp' 'win-geri-dongu' '127.0.0.1' $Port
+$satir = "{0} baslangic deney={1} h={2} tcp={3} sure={4}s" -f (Get-Date).ToUniversalTime().ToString('o'), $deney, $iz, $Port, $Sure
 [IO.File]::AppendAllText($kayit, "$satir`n", $Utf8)
 Write-Host $satir
 Write-Host "kayıt: <poc-kök>\kayit\$(Split-Path -Leaf $kayit)"

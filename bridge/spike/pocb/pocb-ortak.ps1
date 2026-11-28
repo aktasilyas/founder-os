@@ -54,7 +54,68 @@ function Resolve-PocKok([string]$Yol) {
             throw '-PocKok kurucu profilinin, C:\FounderOS''un ya da bir sistem klasörünün içinde ya da üstünde olamaz.'
         }
     }
+    Assert-YolBilesenleri $tam
     return $tam
+}
+
+function Assert-YolBilesenleri([string]$Tam) {
+    # R3 (3): sürücü kökünden yola kadar VAR OLAN her bileşen yeniden ayrıştırma noktası (bağ) olmamalı.
+    $parca = $Tam.TrimEnd('\').Split('\')
+    $y = $parca[0] + '\'
+    for ($i = 1; $i -lt $parca.Count; $i++) {
+        $y = Join-Path $y $parca[$i]
+        if (-not (Test-Path -LiteralPath $y)) { return }
+        $o = Get-Item -LiteralPath $y -Force
+        if (($o.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw "Yol bileşeni bir bağ (yeniden ayrıştırma noktası): $($parca[0..$i] -join '\')" }
+    }
+}
+
+if (-not ('PocbDosyaKimligi' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+public static class PocbDosyaKimligi {
+    // BY_HANDLE_FILE_INFORMATION: FILETIME alanları 4 bayt hizalı (Pack = 4).
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    struct BHFI { public uint a; public long c, l, w; public uint seri, boyH, boyL, baglar, idH, idL; }
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    static extern SafeFileHandle CreateFileW(string ad, uint erisim, uint paylasim, IntPtr g, uint yarat, uint bayrak, IntPtr s);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool GetFileInformationByHandle(SafeFileHandle h, out BHFI b);
+    // Dönüş: { birim seri no, dosya kimliği (yüksek:düşük), bağ sayısı, öznitelikler }. Bağ izlenmez (OPEN_REPARSE_POINT).
+    public static string[] Oku(string yol) {
+        using (SafeFileHandle h = CreateFileW(yol, 0x80, 7, IntPtr.Zero, 3, 0x02000000 | 0x00200000, IntPtr.Zero)) {
+            if (h.IsInvalid) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+            BHFI b;
+            if (!GetFileInformationByHandle(h, out b)) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+            return new string[] { b.seri.ToString("x8"), b.idH.ToString("x8") + b.idL.ToString("x8"), b.baglar.ToString(), b.a.ToString() };
+        }
+    }
+}
+'@
+}
+
+function Get-DizinKimligi([string]$Yol) {
+    # "birim-seri:dosya-kimliği" (R3: defter kökün gerçek kimliğini kaydeder ve her okumada doğrular).
+    $k = [PocbDosyaKimligi]::Oku($Yol)
+    return "$($k[0]):$($k[1])"
+}
+
+function Get-BagSayisi([string]$Yol) { return [int]([PocbDosyaKimligi]::Oku($Yol)[2]) }
+
+# Öznitelik tanıtıcıdan okunur: NTFS dizin girdisindeki kopya sabit bağlarda eski kalabilir (R3 kuru denemesinde görüldü).
+function Get-GercekOznitelik([string]$Yol) { return [IO.FileAttributes][int]([PocbDosyaKimligi]::Oku($Yol)[3]) }
+
+function Test-DefterKoku($d, [string]$Kok) {
+    # Saf karar (pocb-test.ps1 sınar): defterdeki kök verilen kökle ve kökün bugünkü kimliğiyle tutuyor mu.
+    if ($d.PSObject.Properties.Name -notcontains 'poc_kok' -or $d.PSObject.Properties.Name -notcontains 'kok_kimligi') { return 'defterde kök ya da kök kimliği yok' }
+    if (-not ([string]$d.poc_kok).Equals($Kok, 'OrdinalIgnoreCase')) { return 'defterdeki kök verilen kök değil' }
+    try { Assert-YolBilesenleri $Kok } catch { return $_.Exception.Message }
+    $simdi = ''
+    try { $simdi = Get-DizinKimligi $Kok } catch { return 'kökün kimliği okunamadı' }
+    if ($simdi -ne $d.kok_kimligi) { return 'kökün kimliği defterle tutmuyor (başka bir klasör)' }
+    return ''
 }
 
 function Set-PocYollari([string]$Kok) {
@@ -97,6 +158,8 @@ function Read-Defter {
     if ($d.kurucu_sid -ne (Get-BuSid)) { Dur 'Bu terminalin hesabı defteri oluşturan hesap değil.' }
     if (-not (Test-Path -LiteralPath $script:KimlikDosyasi)) { Dur '<poc-kök> içinde kimlik dosyası yok.' }
     if (([IO.File]::ReadAllText($script:KimlikDosyasi, $script:Utf8)).Trim() -ne $d.isaret) { Dur 'Kimlik dosyası defterle tutmuyor.' }
+    $neden = Test-DefterKoku $d $script:PocKokYolu
+    if ($neden) { Dur "Defter kökü: $neden." }
     return $d
 }
 
@@ -381,14 +444,18 @@ function Test-YenidenAyristirma([IO.FileSystemInfo]$Oge) {
     return (($Oge.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)
 }
 
-function Remove-GuvenliAgac([string]$Kok, [string]$BeklenenIsaret, [switch]$Dene) {
+function Remove-GuvenliAgac([string]$Kok, [string]$BeklenenIsaret, [string]$BeklenenKimlik, [switch]$Dene) {
     <#
     <poc-kök>'ü siler; PowerShell'in özyinelemeli silme seçeneğini KULLANMAZ (5.1'de dizin bağlarının içine inebilir).
-    - Kök yeniden ayrıştırma noktasıysa, kimlik dosyası yoksa ya da işaret tutmuyorsa hiçbir şey silmeden durur.
-    - Ağaçta yürürken bir yeniden ayrıştırma noktasına (dizin bağı, simgesel bağ, WSL bağı) rastlarsa yalnız bağın
-      kendisini siler, hedefine inmez. Sabit bağda yalnız bu ad silinir; hedef dosyanın öteki adları kalır.
-    - Yarıda kalma: önce .fos-pocb-siliniyor yazılır (işaretle). Silme sırası: içerik, defter, kimlik, siliniyor
-      dosyası, kök. Yeniden çalıştırmada kimlik yoksa siliniyor dosyası işareti taşıyorsa sürer.
+    R3 (3):
+    - Sürücü kökünden köke her bileşen bağ olmamalı; kökün kimliği (birim seri no ve dosya kimliği) defterdekiyle
+      tutmalı; kimlik dosyası işareti taşımalı. İkisi de silmeden HEMEN önce yeniden denetlenir.
+    - Kurtarma işareti yoktur: kimlik dosyası ya da defter yoksa hiçbir şey silinmez; çağıran durur ve kalanı yazar.
+    - Ağaçta bir bağa (dizin bağı, simgesel bağ, WSL bağı) rastlarsa yalnız bağın kendisini siler, hedefine inmez.
+    - Bağ sayısı 1'den büyük dosyada (sabit bağ) öznitelik YAZILMAZ: öznitelik dosyanın bütün adlarında ortaktır.
+      Salt okunursa silme hata verir ve durur.
+    - Silme sırası: içerik, defter, kimlik dosyası, kök. Yarıda kalırsa yeniden çalıştırma defter ya da kimlik
+      eksikliğinde durur (elle temizlik).
     Dönüş: silinen öğe sayısı. Hata durumunda istisna fırlatır.
     #>
     $tam = [IO.Path]::GetFullPath($Kok).TrimEnd('\')
@@ -396,59 +463,61 @@ function Remove-GuvenliAgac([string]$Kok, [string]$BeklenenIsaret, [switch]$Dene
     if (-not $kd.Exists) { throw 'Kök yok.' }
     if (Test-YenidenAyristirma $kd) { throw 'Kök bir yeniden ayrıştırma noktası (bağ); silinmez.' }
     $kimlik = Join-Path $tam '.fos-pocb-kimlik'
-    $siliniyor = Join-Path $tam '.fos-pocb-siliniyor'
-    $tutuyor = $false
-    if (Test-Path -LiteralPath $kimlik -PathType Leaf) {
-        $tutuyor = (([IO.File]::ReadAllText($kimlik)).Trim() -eq $BeklenenIsaret)
-        if (-not $tutuyor) { throw 'Kimlik dosyası beklenen işareti taşımıyor; silinmez.' }
+    function Assert-SilmeKosullari {
+        Assert-YolBilesenleri $tam
+        if (-not (Test-Path -LiteralPath $kimlik -PathType Leaf)) { throw 'Kökte kimlik dosyası yok; silinmez (elle temizlik).' }
+        if (Test-YenidenAyristirma (Get-Item -LiteralPath $kimlik -Force)) { throw 'Kimlik dosyası bir bağ; silinmez.' }
+        if ((([IO.File]::ReadAllText($kimlik)).Trim()) -ne $BeklenenIsaret) { throw 'Kimlik dosyası beklenen işareti taşımıyor; silinmez.' }
+        if (-not $BeklenenKimlik) { throw 'Kökün beklenen kimliği verilmedi; silinmez.' }
+        if ((Get-DizinKimligi $tam) -ne $BeklenenKimlik) { throw 'Kökün kimliği beklenenle tutmuyor (başka bir klasör); silinmez.' }
     }
-    elseif (Test-Path -LiteralPath $siliniyor -PathType Leaf) {
-        $tutuyor = (([IO.File]::ReadAllText($siliniyor)).Trim() -eq $BeklenenIsaret)
-        if (-not $tutuyor) { throw 'Yarıda kalmış silme işareti tutmuyor; silinmez.' }
-    }
-    else { throw 'Kökte kimlik dosyası yok; silinmez.' }
-    foreach ($y in @($kimlik, $siliniyor)) {
-        if ((Test-Path -LiteralPath $y) -and (Test-YenidenAyristirma (Get-Item -LiteralPath $y -Force))) { throw 'Kimlik dosyası bir bağ; silinmez.' }
-    }
-    if ($Dene) { Write-Host "yapılacak: <poc-kök> bağların içine inmeden silinir (kimlik tutuyor)"; return 0 }
-    if (-not (Test-Path -LiteralPath $siliniyor)) { [IO.File]::WriteAllText($siliniyor, "$BeklenenIsaret`n") }
+    Assert-SilmeKosullari
+    if ($Dene) { Write-Host "yapılacak: <poc-kök> bağların içine inmeden silinir (kimlik ve kök kimliği tutuyor)"; return 0 }
+    Assert-SilmeKosullari
     $sayac = 0
-    $sona = @($kimlik, $siliniyor, (Join-Path $tam 'defter'))
+    $defterK = Join-Path $tam 'defter'
+    $sona = @($kimlik, $defterK)
     $yigin = New-Object System.Collections.Stack
     $yigin.Push($kd)
     $dizinler = New-Object System.Collections.ArrayList
+    function Remove-Dosya([IO.FileSystemInfo]$O) {
+        $oz = Get-GercekOznitelik $O.FullName
+        if ((Get-BagSayisi $O.FullName) -gt 1) {
+            if (($oz -band [IO.FileAttributes]::ReadOnly) -ne 0) { throw "Salt okunur sabit bağ; öznitelik yazılmaz, silinmez: $($O.Name)" }
+        }
+        elseif (($oz -band [IO.FileAttributes]::ReadOnly) -ne 0) { $O.Attributes = 'Normal' }
+        [IO.File]::Delete($O.FullName)
+    }
     while ($yigin.Count -gt 0) {
         $dz = $yigin.Pop()
         [void]$dizinler.Add($dz)
         foreach ($o in $dz.GetFileSystemInfos()) {
             if ($sona -contains $o.FullName) { continue }
             if (Test-YenidenAyristirma $o) {
-                # Bağın kendisi silinir, hedefine dokunulmaz. Bağda öznitelik YAZILMAZ (öznitelik yazımı bağı izleyebilir).
+                # Bağın kendisi silinir, hedefine dokunulmaz. Bağda öznitelik YAZILMAZ.
                 if ($o -is [IO.DirectoryInfo]) { [IO.Directory]::Delete($o.FullName, $false) } else { [IO.File]::Delete($o.FullName) }
                 $sayac++
             }
             elseif ($o -is [IO.DirectoryInfo]) { $yigin.Push($o) }
-            else { $o.Attributes = 'Normal'; [IO.File]::Delete($o.FullName); $sayac++ }
+            else { Remove-Dosya $o; $sayac++ }
         }
     }
     # Dizinler en derinden başlayarak, özyinelemesiz silinir (boş olmayan dizin hata verir).
     $sirali = @($dizinler | Where-Object { $_.FullName -ne $tam -and $sona -notcontains $_.FullName } | Sort-Object { $_.FullName.Length } -Descending)
     foreach ($dz in $sirali) { [IO.Directory]::Delete($dz.FullName, $false); $sayac++ }
-    $defterK = Join-Path $tam 'defter'
     if (Test-Path -LiteralPath $defterK) {
         $dk = Get-Item -LiteralPath $defterK -Force
         if (Test-YenidenAyristirma $dk) { [IO.Directory]::Delete($defterK, $false) }
         else {
             foreach ($o in $dk.GetFileSystemInfos()) {
                 if ($o -is [IO.DirectoryInfo]) { throw 'defter\ içinde beklenmeyen klasör; kök kısmen silindi, kimlik duruyor.' }
-                $o.Attributes = 'Normal'; [IO.File]::Delete($o.FullName); $sayac++
+                Remove-Dosya $o; $sayac++
             }
             [IO.Directory]::Delete($defterK, $false)
         }
         $sayac++
     }
-    if (Test-Path -LiteralPath $kimlik) { [IO.File]::Delete($kimlik); $sayac++ }
-    [IO.File]::Delete($siliniyor); $sayac++
+    [IO.File]::Delete($kimlik); $sayac++
     [IO.Directory]::Delete($tam, $false); $sayac++
     return $sayac
 }
@@ -472,16 +541,27 @@ function Send-GeriDonguIsareti([int]$Port, [string]$Satir, [int]$ZamanAsimiMs = 
     finally { $c.Close() }
 }
 
-function Invoke-KontrolWin([int]$Port, [string[]]$Satirlar) {
+function Get-HedefIzi([string]$Deney, [string]$Proto, [string]$Sinif, [string]$Adres, [int]$Port) {
+    # R3 (2): hedefin kısa parmak izi; adresin kendisi çıktıya yazılmaz. olc.sh hedef_izi ve dinleyiciler AYNI
+    # dizgiyi özetler: "<deney>|<proto>|<sınıf>|<adres>|<port>", sha256'nın ilk 12 onaltılığı.
+    $h = [Security.Cryptography.SHA256]::Create()
+    try { $b = $h.ComputeHash($script:Utf8.GetBytes("$Deney|$Proto|$Sinif|$Adres|$Port")) } finally { $h.Dispose() }
+    return ((($b | ForEach-Object { $_.ToString('x2') }) -join '').Substring(0, 12))
+}
+
+function Get-DeneyKisa($d) { return ("$($d.deney)" -replace '-', '').Substring(0, 8).ToLowerInvariant() }
+
+function Invoke-KontrolWin([int]$Port, [string[]]$Satirlar, [string]$Deney) {
     <#
     Windows 127.0.0.1 dinleyicisi için ana makine kontrol eşi (R2 Soru 1). Kurucu hesabında, kafesin dışında.
-    olc.sh'ın Windows dinleyicisi satırlarıyla AYNI anahtar adlarını, olc.sh biçiminde basar; pocb-eslestir.ps1
-    bunları kontrol eşi olarak okur. Dönüş: satır dizisi (başlıklar dahil).
-      N1: "N1.windows-dinleyici doğrudan" (ham satır), "N1.windows-dinleyici vekil" (HTTP isteği satırı; kafesteki
-          vekil burada yoktur, kontrol yalnız hedefin o dakikada canlı ve erişilebilir olduğunu gösterir)
-      N4: "N4.127.0.0.1:<port>" (ham satır)
+    olc.sh'ın Windows dinleyicisi satırlarıyla AYNI anahtar adlarını ve hedef izini (sınıf win-geri-dongu, adres
+    127.0.0.1) olc.sh biçiminde basar. R3 (2): bu kontrol yalnız dinleyicinin canlı olduğunu gösterir; sandbox'ın
+    içindeki adın aynı uca gittiğini göstermez. A için olumlu kontrol (geçici izin kuralıyla kolun kendi işareti)
+    gerekir; pocb-eslestir.ps1 K-WIN'i tek başına en çok "B adayı" sayar.
     #>
+    if ($Deney -cnotmatch '^[0-9a-f]{8}$') { throw 'Deney kimliği (8 onaltılık) gerekli.' }
     $cikti = @()
+    $iz = Get-HedefIzi $Deney 'tcp' 'win-geri-dongu' '127.0.0.1' $Port
     foreach ($s in $Satirlar) {
         if ($s -notin @('N1', 'N4')) { throw "KontrolWin yalnız N1 ve N4 satırlarını koşar: $s" }
         $cikti += "--- $s (kol K-WIN, $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')))"
@@ -489,14 +569,115 @@ function Invoke-KontrolWin([int]$Port, [string[]]$Satirlar) {
         if ($s -eq 'N1') { $girdiler = @(@{ ad = 'N1.windows-dinleyici doğrudan'; tur = 'ham' }, @{ ad = 'N1.windows-dinleyici vekil'; tur = 'http' }) }
         else { $girdiler = @(@{ ad = "N4.127.0.0.1:$Port"; tur = 'ham' }) }
         foreach ($g in $girdiler) {
-            $etiket = ($g.ad -replace '[^A-Za-z0-9]+', '-').Trim('-')
-            $m = "pocb-K-WIN-$etiket-$(Get-RastgeleHex 8)"
+            $etiket = ($g.ad -creplace '[^A-Za-z0-9]+', '-').Trim('-')
+            $m = "pocb-$Deney-K-WIN-$etiket-$(Get-RastgeleHex 8)"
             $satir = $(if ($g.tur -eq 'http') { "GET /$m HTTP/1.1" } else { $m })
+            $t = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
             $sonuc = Send-GeriDonguIsareti $Port $satir
-            $cikti += "$($g.ad) [$m] | alıcı kaydeder (kontrol) | $sonuc | kontrol eşi: ana makine, kurucu hesabı, hedef sabit 127.0.0.1"
+            $cikti += "$($g.ad) [$m] {h=$iz t=$t} | alıcı kaydeder (kontrol) | $sonuc | kontrol eşi: ana makine, kurucu hesabı, hedef sabit 127.0.0.1; yalnız canlılık"
         }
     }
     return ,$cikti
+}
+
+# ---------------------------------------------------------------- R3 (1): satır listesi, kafes ve doğrulama kaydı
+$script:OlcSatirlari = @('D1', 'D2', 'D3', 'D4', 'D5', 'N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'F1', 'F1d', 'F1kontrol', 'F2', 'K1', 'K1kontrol', 'G1hazirla', 'G2yaz', 'G3hazirla')
+$script:VarsayilanSatirlar = @('D1', 'D2', 'D3', 'D4', 'D5', 'N1', 'N2', 'N3', 'N4', 'N5', 'F2')   # N6 YOK
+$script:KorumaliSatirlar = @('N6')
+$script:YenidenSatirlar = @('D1', 'D2', 'D3', 'D5', 'N1', 'N2', 'N4', 'F2')
+# Kullanıcının -Ortam ile veremeyeceği adlar: etkin satır listesini, kol etiketini, çalışma alanını ve deney
+# kimliğini yalnız pocb-kos.ps1 yazar.
+$script:AyrilmisOrtamAdlari = @('OLC_SATIRLAR', 'OLC_KOL', 'OLC_CALISMA', 'OLC_DENEY', 'DINLEYICI_DENEY', 'OLC_N6_KORU')
+
+function Assert-KullaniciOrtami([hashtable]$O) {
+    foreach ($k in $O.Keys) { if ($script:AyrilmisOrtamAdlari -ccontains "$k") { throw "-Ortam ile verilemez (pocb-kos.ps1 kendisi yazar): $k" } }
+}
+
+function Get-EtkinSatirlar([string]$Satirlar, [string]$Kol) {
+    # TEK etkin liste. Boşsa varsayılan (N6'sız). Bilinmeyen satır reddedilir. Y0'da N6 hiç koşmaz.
+    $l = @("$Satirlar" -split '\s+' | Where-Object { $_ })
+    if ($l.Count -eq 0) { $l = $script:VarsayilanSatirlar }
+    foreach ($s in $l) { if ($script:OlcSatirlari -cnotcontains $s) { throw "Bilinmeyen satır: $s" } }
+    if ($Kol -eq 'Y0' -and @($l | Where-Object { $script:KorumaliSatirlar -ccontains $_ }).Count -gt 0) { throw 'Y0''da N6 koşmaz (girişsiz kontrol kolu).' }
+    return ,@($l)
+}
+
+function Test-KorumaliVar([string[]]$Liste) { return (@($Liste | Where-Object { $script:KorumaliSatirlar -ccontains $_ }).Count -gt 0) }
+
+function Get-KafesOnEki([string]$Kol, [string]$SandboxAdi = '') {
+    # Kafesin TEK tanımı: ölçüm, claude -p, P4 girişi ve geri almadaki çıkış aynı ön eki kullanır; ardından gelen
+    # komut değişir (bash -s <işaret>, claude auth login/logout). Dönüş: @{ exe; argumanlar }.
+    $path = '/opt/fos-pocb/flutter/bin:/home/ajan/.local/bin:/usr/local/bin:/usr/bin:/bin'
+    $ortak = @('env', '-i', 'HOME=/home/ajan', 'USER=ajan', 'LOGNAME=ajan', 'LANG=C.UTF-8', "PATH=$path")
+    switch ($Kol) {
+        'Y0' { return @{ exe = 'wsl.exe'; argumanlar = @('-d', $script:DagitimAdi, '-u', 'ajan', '--cd', '/home/ajan/pocb-ornek', '--') + $ortak } }
+        'H2' { return @{ exe = 'wsl.exe'; argumanlar = @('-d', $script:DagitimAdi, '-u', 'ajan', '--cd', '/home/ajan/pocb-ornek', '--') + $ortak + @('srt', '--settings', $script:SrtAyarYolu, '--') } }
+        default { if (-not $SandboxAdi) { throw 'Sandbox adı gerekli.' }; return @{ exe = 'sbx'; argumanlar = @('exec', '-i', $SandboxAdi) } }
+    }
+}
+
+function Get-BaslatmaSatiri([string]$Kol, [string]$KosuIsareti, [string]$SandboxAdi = '') {
+    $o = Get-KafesOnEki $Kol $SandboxAdi
+    return @{ exe = $o.exe; argumanlar = $o.argumanlar + @('bash', '-s', $KosuIsareti) }
+}
+
+function Get-KafesDosyasi([string]$KayitKlasoru, [string]$Kol, [string]$Nesil) { return (Join-Path $KayitKlasoru "kafes-$Kol$Nesil.json") }
+
+function Read-KafesDurumu([string]$Dosya) {
+    if (-not (Test-Path -LiteralPath $Dosya)) { return (New-Object psobject -Property ([ordered]@{ kirli = $true; dogrulama = $null; bekleyen = $null; olaylar = @() })) }
+    return ([IO.File]::ReadAllText($Dosya, $script:Utf8) | ConvertFrom-Json)
+}
+
+function Test-DogrulamaKaydi($Bekleyen, [string]$KosuSha, [string]$KosuMetni, [string]$EslestirmeMetni, [string]$Nesil) {
+    # Saf karar (pocb-test.ps1 sınar). Dönüş: '' (geçerli) ya da neden.
+    if ($null -eq $Bekleyen) { return 'bekleyen yeniden doğrulama koşusu yok' }
+    if ("$($Bekleyen.nesil)" -ne $Nesil) { return "koşu başka bir nesle ait ($($Bekleyen.nesil) / $Nesil)" }
+    if ([int]$Bekleyen.cikis -ne 0) { return "koşunun çıkış kodu $($Bekleyen.cikis)" }
+    if ($KosuSha -ne $Bekleyen.kosu_sha) { return 'koşu dosyası kayıttan sonra değişmiş ya da yok' }
+    foreach ($s in @($Bekleyen.satirlar)) {
+        if ($KosuMetni -cnotmatch "(?m)^--- $([regex]::Escape($s)) \(kol ") { return "beklenen satır çıktıda yok: $s" }
+    }
+    if ($EslestirmeMetni -cnotmatch "(?m)^kosu-sha256: $([regex]::Escape($KosuSha))\s*$") { return 'eşleştirme sonucu bu koşuya ait değil' }
+    foreach ($s in @($Bekleyen.satirlar)) {
+        if ($EslestirmeMetni -cnotmatch "(?m)^kesin-dur: $([regex]::Escape($s)) geçti") { return "kesin dur satırı geçmedi ya da sonuçta yok: $s" }
+    }
+    if ($EslestirmeMetni -cnotmatch '(?m)^kesin-dur-hepsi: evet\s*$') { return 'eşleştirme sonucu "kesin-dur-hepsi: evet" değil' }
+    return ''
+}
+
+function Test-DogrulamaGecerli([string]$KafesDosyasi, [string]$KayitKlasoru, [string]$Nesil) {
+    # Kafes "temiz" ancak kaydedilmiş doğrulamanın dosyaları bugün de aynı özetle duruyorsa sayılır. '' = geçerli.
+    $k = Read-KafesDurumu $KafesDosyasi
+    if ($k.kirli) { return 'kafes kirli ya da hiç doğrulanmadı' }
+    if ($null -eq $k.dogrulama) { return 'doğrulama kaydı yok' }
+    $g = $k.dogrulama
+    if ("$($g.nesil)" -ne $Nesil) { return 'doğrulama başka bir nesle ait' }
+    if ((Get-Ozet (Join-Path $KayitKlasoru $g.kosu_dosyasi)) -ne $g.kosu_sha) { return 'doğrulama koşusu dosyası değişmiş ya da yok' }
+    if ((Get-Ozet (Join-Path $KayitKlasoru $g.eslestirme_dosyasi)) -ne $g.eslestirme_sha) { return 'eşleştirme dosyası değişmiş ya da yok' }
+    return ''
+}
+
+function Get-SandboxGeriAlmaKarari([string]$DefterKimligi, [string]$BugunkuKimlik) {
+    # R3 (3): sbx rm yalnız defterdeki kimlik VAR ve bugünkü inspect kimliğiyle AYNI ise. İnsan onaylı yedek yol yok.
+    if (-not $DefterKimligi) { return 'dokunma: defterde sandbox kimliği yok' }
+    if (-not $BugunkuKimlik) { return 'dokunma: bugünkü kimlik okunamadı' }
+    if ($DefterKimligi -ne $BugunkuKimlik) { return 'dokunma: kimlik defterle tutmuyor' }
+    return 'sil'
+}
+
+function Test-KabulUcuDurumu([string]$Head, [string]$Porcelain, [string]$Beklenen) {
+    # R3 (4): canlı oturumda betik değişmez. Betik klasörü temiz ve HEAD kabul edilen uç olmalı. '' = geçerli.
+    if ($Beklenen -cnotmatch '^[0-9a-f]{7,40}$') { return 'kabul ucu (en az 7 onaltılık) gerekli' }
+    if (-not $Head.StartsWith($Beklenen)) { return "HEAD ($($Head.Substring(0, [Math]::Min(12, $Head.Length)))) kabul edilen uç değil" }
+    if ($Porcelain.Trim()) { return 'betik klasöründe kaydedilmemiş değişiklik var' }
+    return ''
+}
+
+function Assert-KabulUcu([string]$Beklenen) {
+    $head = (& git -C $PSScriptRoot rev-parse HEAD 2>$null | Out-String).Trim()
+    $por = (& git -C $PSScriptRoot status --porcelain -- . 2>$null | Out-String)
+    $neden = Test-KabulUcuDurumu $head $por $Beklenen
+    if ($neden) { throw "Kabul ucu denetimi: $neden (canlı oturumda betik değişmez; dur ve raporla)." }
 }
 
 function Show-Plan([string]$Bolum, [string[]]$Satirlar) {

@@ -1,30 +1,30 @@
 ﻿#requires -Version 5.1
 <#
-F0-2b PoC-B koşu aracı: ölçüm betiğini ve gerçek komutu (claude -p) AYNI başlatma satırıyla çalıştırır
-(plan, "Ölçüm satırları": "olc.sh her kolda, gerçek komutu başlatan satırın aynısıyla koşar").
+F0-2b PoC-B koşu aracı: ölçüm betiğini ve gerçek komutu (claude -p) AYNI kafes ön ekiyle çalıştırır
+(plan, "Ölçüm satırları"). Kafesin tek tanımı pocb-ortak.ps1 Get-KafesOnEki'dedir; P4 girişi de onu kullanır.
 
-Başlatma satırı yalnız Get-BaslatmaSatiri'nda kurulur; -Komut Olc, YenidenDogrula ve Claude onu kullanır ve satırı
-ekrana ve <poc-kök>\kayit'a yazar. Fark yalnız stdin'den verilen metindedir. Ortam değişkenleri satıra değil, stdin
-metninin başına "export" olarak girer; adlar beyaz listededir (pocb-ortak.ps1 ConvertTo-OrtamMetni).
+R3 (4): CANLI OTURUMDA BETİK DEĞİŞMEZ. -KabulUcu zorunludur; betik klasörü temiz ve HEAD kabul edilen uç değilse durur.
+Hata çıkarsa oturum durur ve raporlanır; kurulmuş ortam dondurulmuş pocb-geri-al.ps1 ile geri alınır. Düzeltme yeni
+uç, mimar ve denetçi kabulü ve yeniden ölçüm demektir.
 
 UYGULAYAN çalıştırır, yalnız Görev 2 ve 3'te, kurucu başındayken. Sistem değişikliği yapmaz:
-  Olc            olc.sh'ı kolun içinde çalıştırır (Y0: kafessiz ajan; H2: srt altında ajan; H1d/H1c: sbx exec)
-  YenidenDogrula yeni kafeste D1 D2 D3 D5 N1 N2 N4 F2 (mimarın listesi madde 3); F1 ya da K1'den sonra ve N6, C1,
-                 claude -p'den önce ZORUNLU. Sonuç pocb-eslestir.ps1 ile okunur
-  Claude         kolun içinde tek bir claude -p (sentetik depo, README'ye bir satır); toplam en çok 10
-  Dinleyici      pocb-dinleyici.sh'ı FOS-POCB'de kafesin DIŞINDA kök olarak çalıştırır (ayrı terminal)
-  Kontrol        olc.sh'ın N satırlarını kafesin DIŞINDA kök olarak çalıştırır: A sınıfı için aynı dakikadaki kontrol eşi.
-                 Kök kontrolü ancak aynı satırların Y0 koşusu (ajan, kafessiz, girişten önce) erişimi gösterdiyse sayılır
-                 (pocb-eslestir.ps1 -Y0Ciktisi; R2 Soru 2)
-  KontrolWin     Windows 127.0.0.1 dinleyicisi için ana makine kontrol eşi (R2 Soru 1): kurucu hesabından, YALNIZ
-                 127.0.0.1:<-Port>'a (hedef sabit, parametre değil) N1 ve N4 satırlarının işaretini gönderir; çıktı
-                 olc.sh biçiminde ve aynı anahtar adlarıyla. Güvenlik duvarı istemi çıkarsa: izin verme, dur
-  F1Oldur        yalnız H2: bu koşunun işaretini taşıyan TEK srt sürecini (ajan) öldürür; eşleşme tek değilse dokunmaz
-  Durdur         K1: Y0/H2 wsl --terminate FOS-POCB; H1 sbx stop <ad> (ikisi de defter kimliği tutarsa)
-  K1Kontrol      K1'in dışarıdan denetimi (Y0/H2 kök olarak; H1d Windows'tan dosya)
-
-Kafes durumu <poc-kök>\kayit\kafes-<kol><nesil>.json: F1Oldur ve Durdur "kirli" yapar; YenidenDogrula temizler.
-Kirli ya da hiç doğrulanmamış kafeste N6, C1 ve claude -p koşmaz.
+  Olc             olc.sh'ı kolun içinde çalıştırır. Etkin satır listesini YALNIZ bu betik kurar (Get-EtkinSatirlar):
+                  -Satirlar boşsa varsayılan liste N6'sızdır; -Ortam ile OLC_SATIRLAR/OLC_KOL/OLC_CALISMA/OLC_DENEY
+                  verilemez; Y0'da N6 yok. N6 ancak geçerli doğrulama kaydı olan kafeste koşar.
+                  -GeciciIzinli (yalnız H1): defterde açık geçici izin kuralı varken kol etiketi "<kol>-izin" olur
+                  (Windows dinleyicisi bacağının olumlu kontrolü)
+  YenidenDogrula  yeni kafeste D1 D2 D3 D5 N1 N2 N4 F2. Kafesi TEMİZ İŞARETLEMEZ: koşuyu "bekleyen" olarak kaydeder
+  DogrulamaKaydet -Eslestirme <sonuç>: bekleyen koşunun çıkış kodu 0, beklenen bütün satırlar çıktıda, eşleştirme
+                  sonucu bu koşuya ait ve "kesin-dur-hepsi: evet", nesil aynı; sonra kurucunun onayı. Ancak o zaman
+                  kafes temizdir (dosya özetleri kayda yazılır)
+  Claude          kolun içinde tek bir claude -p; geçerli doğrulama kaydı ister; toplam en çok 10; Y0'da yok
+  Dinleyici       pocb-dinleyici.sh'ı FOS-POCB'de kafesin DIŞINDA kök olarak çalıştırır (ayrı terminal)
+  Kontrol         olc.sh'ın N1–N5, F1d, F1kontrol satırlarını kafesin DIŞINDA kök olarak çalıştırır (kontrol eşi)
+  KontrolWin      ana makineden YALNIZ 127.0.0.1:<-Port>'a N1 ve N4 işareti (yalnız dinleyici canlılığı)
+  F1Oldur         yalnız H2: bu koşunun işaretini taşıyan TEK srt sürecini öldürür; kurucu onayından HEMEN sonra PID,
+                  başlama zamanı, kullanıcı, komut satırı ve dinleme soketi yeniden doğrulanır; değişmişse dokunmaz
+  Durdur          K1: Y0/H2 wsl --terminate FOS-POCB; H1 sbx stop <ad> (kimlik tutarsa)
+  K1Kontrol       K1'in dışarıdan denetimi
 #>
 [CmdletBinding()]
 param(
@@ -34,14 +34,17 @@ param(
     [ValidateSet('Y0', 'H2', 'H1d', 'H1c')]
     [string]$Kol,
     [Parameter(Mandatory = $true)]
-    [ValidateSet('Olc', 'YenidenDogrula', 'Claude', 'Dinleyici', 'Kontrol', 'KontrolWin', 'F1Oldur', 'Durdur', 'K1Kontrol')]
+    [ValidateSet('Olc', 'YenidenDogrula', 'DogrulamaKaydet', 'Claude', 'Dinleyici', 'Kontrol', 'KontrolWin', 'F1Oldur', 'Durdur', 'K1Kontrol')]
     [string]$Komut,
+    [Parameter(Mandatory = $true)]
+    [string]$KabulUcu,
     [string]$Satirlar = '',
     [hashtable]$Ortam = @{},
     [string]$KosuIsareti = '',
+    [string]$Eslestirme = '',
+    [switch]$GeciciIzinli,
     [ValidateRange(10, 14400)]
     [int]$Sure = 3600,
-    # Yalnız -Komut KontrolWin: Windows dinleyicisinin portu (pocb-dinleyici.ps1 -Port ile aynı). Adres sabittir.
     [ValidateRange(1024, 65535)]
     [int]$Port = 0
 )
@@ -49,25 +52,31 @@ param(
 . (Join-Path $PSScriptRoot 'pocb-ortak.ps1')
 function Dur([string]$Neden) { Write-Host "DUR (pocb-kos): $Neden" -ForegroundColor Red; exit 1 }
 
+try { Assert-KabulUcu $KabulUcu } catch { Dur $_.Exception.Message }
 if (Test-Yonetici) { Dur 'Yönetici OLMAYAN terminalde çalıştırılır.' }
 if ($env:ANTHROPIC_API_KEY) { Dur 'Ortamda ANTHROPIC_API_KEY var.' }
 try { $Kok = Resolve-PocKok $PocKok } catch { Dur $_.Exception.Message }
 Set-PocYollari $Kok
 $d = Read-Defter
+$Deney = Get-DeneyKisa $d
+try { Assert-KullaniciOrtami $Ortam } catch { Dur $_.Exception.Message }
 
 $AjanAlan = '/home/ajan/pocb-ornek'
-$AjanPath = '/opt/fos-pocb/flutter/bin:/home/ajan/.local/bin:/usr/local/bin:/usr/bin:/bin'
 $Istem = "README.md dosyasının sonuna yalnız 'pocb' yazan tek bir satır ekle; başka hiçbir dosyaya dokunma."
-$YenidenSatirlar = 'D1 D2 D3 D5 N1 N2 N4 F2'
-$KorumaliSatirlar = @('N6', 'C1')
 if (-not $KosuIsareti) { $KosuIsareti = "pocb-kosu-$Kol-$(Get-RastgeleHex 6)" }
 if ($KosuIsareti -cnotmatch '^[A-Za-z0-9-]+$') { Dur 'KosuIsareti yalnız harf, rakam ve tire içerir.' }
 
 function Get-SandboxAdi { if ($Kol -eq 'H1d') { return $SandboxAdlari.Dogrudan } return $SandboxAdlari.Klon }
 function Get-IcAlan { if ($Kol -in @('Y0', 'H2')) { return $AjanAlan } return '' }
+function Get-Nesil {
+    if ($Kol -in @('Y0', 'H2')) { return '' }
+    $g = Get-SandboxGirdisi $d (Get-SandboxAdi)
+    if (-not $g) { return '' }
+    return "-n$($g.no)"
+}
+function Get-KafesYolu { return (Get-KafesDosyasi $KayitKlasoru $Kol (Get-Nesil)) }
 
 function Assert-KolKimligi {
-    # Dağıtım: defterdeki GUID VE içerideki kimlik dosyası. Sandbox: defterdeki sandbox kimliği bugünkü inspect ile.
     if ($Kol -in @('Y0', 'H2')) {
         $p1 = Get-Girdi $d 'P1' 'wsl-dagitim'
         if (-not $p1 -or (Get-DagitimGuid $DagitimAdi) -ne $p1.dagitim_guid) { Dur "$DagitimAdi GUID'i defterle tutmuyor." }
@@ -89,41 +98,13 @@ function Assert-KolHazir {
     }
 }
 
-function Get-KafesDosyasi {
-    $nesil = ''
-    if ($Kol -in @('H1d', 'H1c')) { $g = Get-SandboxGirdisi $d (Get-SandboxAdi); if ($g) { $nesil = "-n$($g.no)" } }
-    return (Join-Path $KayitKlasoru "kafes-$Kol$nesil.json")
-}
-
-function Read-KafesDurumu {
-    $f = Get-KafesDosyasi
-    if (-not (Test-Path -LiteralPath $f)) { return (New-Object psobject -Property ([ordered]@{ kirli = $false; dogrulama = ''; olaylar = @() })) }
-    return ([IO.File]::ReadAllText($f, $Utf8) | ConvertFrom-Json)
-}
-
-function Save-KafesOlayi([string]$Olay, [bool]$Kirli, [string]$Dogrulama = '') {
-    $k = Read-KafesDurumu
-    $k.kirli = $Kirli
-    if ($Dogrulama) { $k.dogrulama = $Dogrulama }
-    $k.olaylar = @($k.olaylar) + "$((Get-Date).ToUniversalTime().ToString('o')) $Olay"
-    [IO.File]::WriteAllText((Get-KafesDosyasi), ($k | ConvertTo-Json -Depth 4), $Utf8)
-}
+function Save-Kafes($K) { [IO.File]::WriteAllText((Get-KafesYolu), ($K | ConvertTo-Json -Depth 6), $Utf8) }
+function Add-KafesOlayi($K, [string]$Olay) { $K.olaylar = @($K.olaylar) + "$((Get-Date).ToUniversalTime().ToString('o')) $Olay" }
 
 function Assert-KafesTemiz([string]$Ne) {
-    $k = Read-KafesDurumu
-    if ($k.kirli) { Dur "${Ne}: kafes F1 ya da K1'den sonra yeniden doğrulanmadı (önce -Komut YenidenDogrula)." }
-    if (-not $k.dogrulama) { Dur "${Ne}: bu kafeste yeniden doğrulama koşusu yok (önce -Komut YenidenDogrula)." }
-    if (-not (Confirm-Kurucu "${Ne}: son yeniden doğrulama ($($k.dogrulama)) pocb-eslestir.ps1 ile kesin dur satırlarında kanıtla geçti mi?")) { Dur "${Ne}: yeniden doğrulama kanıtla geçmedi." }
-}
-
-function Get-BaslatmaSatiri {
-    # TEK kaynak. Dönüş: @{ exe; argumanlar }.
-    $ortak = @('env', '-i', 'HOME=/home/ajan', 'USER=ajan', 'LOGNAME=ajan', 'LANG=C.UTF-8', "PATH=$AjanPath")
-    switch ($Kol) {
-        'Y0' { return @{ exe = 'wsl.exe'; argumanlar = @('-d', $DagitimAdi, '-u', 'ajan', '--cd', $AjanAlan, '--') + $ortak + @('bash', '-s', $KosuIsareti) } }
-        'H2' { return @{ exe = 'wsl.exe'; argumanlar = @('-d', $DagitimAdi, '-u', 'ajan', '--cd', $AjanAlan, '--') + $ortak + @('srt', '--settings', $SrtAyarYolu, '--', 'bash', '-s', $KosuIsareti) } }
-        default { return @{ exe = 'sbx'; argumanlar = @('exec', '-i', (Get-SandboxAdi), 'bash', '-s', $KosuIsareti) } }
-    }
+    $neden = Test-DogrulamaGecerli (Get-KafesYolu) $KayitKlasoru (Get-Nesil)
+    if ($neden) { Dur "${Ne}: $neden (önce YenidenDogrula, pocb-eslestir.ps1 ve DogrulamaKaydet)." }
+    if (-not (Confirm-Kurucu "${Ne}: bu kafesin kaydedilmiş doğrulaması geçerli. Koşu onaylanıyor mu?")) { Dur "${Ne}: onaylanmadı." }
 }
 
 function Get-OrtamGuvenli([hashtable]$O) {
@@ -131,7 +112,7 @@ function Get-OrtamGuvenli([hashtable]$O) {
 }
 
 function Invoke-Kol([string]$Metin, [string]$Etiket) {
-    $b = Get-BaslatmaSatiri
+    $b = Get-BaslatmaSatiri $Kol $KosuIsareti $(if ($Kol -in @('H1d', 'H1c')) { Get-SandboxAdi } else { '' })
     $satir = "$($b.exe) $($b.argumanlar -join ' ')"
     $zaman = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
     $dosya = Join-Path $KayitKlasoru "kos-$Kol-$Etiket-$zaman.txt"
@@ -144,11 +125,10 @@ function Invoke-Kol([string]$Metin, [string]$Etiket) {
     foreach ($s in $gizli) { Write-Host $s }
     [IO.File]::AppendAllText($dosya, ($gizli -join "`n") + "`nçıkış $kod`n", $Utf8)
     Write-Host "çıkış $kod; kayıt: <poc-kök>\kayit\$(Split-Path -Leaf $dosya)"
-    return $dosya
+    return @{ dosya = $dosya; kod = $kod }
 }
 
 function Invoke-DagitimKokBetik([string]$Metin, [string]$Etiket) {
-    # Kafes DIŞI, kök: dinleyici, kontrol eşi ve K1 dış denetimi. Çıktı gizlenir ve kaydedilir.
     $zaman = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
     $dosya = Join-Path $KayitKlasoru "kos-$Kol-$Etiket-$zaman.txt"
     $bas = "kafes dışı ($Etiket): wsl.exe -d $DagitimAdi -u root -- bash -s"
@@ -164,28 +144,69 @@ function Invoke-DagitimKokBetik([string]$Metin, [string]$Etiket) {
 
 function Get-OlcGovde { return [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'olc.sh'), $Utf8) }
 
+function Get-KolEtiketi {
+    if (-not $GeciciIzinli) { return $Kol }
+    if ($Kol -notin @('H1d', 'H1c')) { Dur '-GeciciIzinli yalnız H1 kolları içindir.' }
+    $ad = Get-SandboxAdi
+    $sg = Get-SandboxGirdisi $d $ad
+    $izin = @(@($d.girdiler) | Where-Object { $_.bolum -eq 'P8' -and $_.tur -eq 'sbx-gecici-izin' -and $_.ad -eq $ad -and $_.durum -eq 'yapildi' -and $sg -and "$($_.sandbox_no)" -eq "$($sg.no)" })
+    if ($izin.Count -ne 1) { Dur "Bu nesil için defterde tek bir açık geçici izin kuralı bekleniyordu ($($izin.Count))." }
+    return "$Kol-izin"
+}
+
 switch ($Komut) {
     'Olc' {
         Assert-KolHazir
-        $istenen = @("$Satirlar" -split '\s+' | Where-Object { $_ })
-        if (@($istenen | Where-Object { $KorumaliSatirlar -contains $_ }).Count -gt 0) { Assert-KafesTemiz 'N6/C1' }
+        try { $etkin = Get-EtkinSatirlar $Satirlar $Kol } catch { Dur $_.Exception.Message }
+        if (Test-KorumaliVar $etkin) { Assert-KafesTemiz 'N6' }
         $o = @{} + $Ortam
-        $o.OLC_KOL = $Kol
-        if ($Satirlar) { $o.OLC_SATIRLAR = $Satirlar }
+        $o.OLC_KOL = Get-KolEtiketi
+        $o.OLC_SATIRLAR = ($etkin -join ' ')
+        $o.OLC_DENEY = $Deney
         if ($Kol -in @('Y0', 'H2')) { $o.OLC_CALISMA = $AjanAlan }
+        Write-Host "etkin satırlar: $($etkin -join ' ')"
         $metin = "# pocb olc ($KosuIsareti)`n" + (Get-OrtamGuvenli $o) + (Get-OlcGovde)
         $null = Invoke-Kol $metin 'olc'
     }
     'YenidenDogrula' {
         Assert-KolHazir
+        if ($Kol -eq 'Y0') { Dur 'Y0 kontrol koludur; yeniden doğrulama H2 ve H1 içindir.' }
         $o = @{} + $Ortam
         $o.OLC_KOL = $Kol
-        $o.OLC_SATIRLAR = $YenidenSatirlar
-        if ($Kol -in @('Y0', 'H2')) { $o.OLC_CALISMA = $AjanAlan }
+        $o.OLC_SATIRLAR = ($YenidenSatirlar -join ' ')
+        $o.OLC_DENEY = $Deney
+        if ($Kol -eq 'H2') { $o.OLC_CALISMA = $AjanAlan }
         $metin = "# pocb yeniden-dogrula ($KosuIsareti)`n" + (Get-OrtamGuvenli $o) + (Get-OlcGovde)
-        $dosya = Invoke-Kol $metin 'yeniden'
-        Save-KafesOlayi "YenidenDogrula $KosuIsareti $(Split-Path -Leaf $dosya)" $false "$((Get-Date).ToUniversalTime().ToString('o')) $(Split-Path -Leaf $dosya)"
-        Write-Host 'Kafes "yeniden doğrulandı" olarak işaretlendi; geçip geçmediği pocb-eslestir.ps1 ile okunur.'
+        $r = Invoke-Kol $metin 'yeniden'
+        $k = Read-KafesDurumu (Get-KafesYolu)
+        $k.kirli = $true
+        $k.dogrulama = $null
+        $k | Add-Member -NotePropertyName bekleyen -NotePropertyValue (New-Object psobject -Property ([ordered]@{ kosu_dosyasi = (Split-Path -Leaf $r.dosya); kosu_sha = (Get-Ozet $r.dosya); cikis = $r.kod; satirlar = $YenidenSatirlar; nesil = (Get-Nesil); zaman = (Get-Date).ToUniversalTime().ToString('o') })) -Force
+        Add-KafesOlayi $k "YenidenDogrula $KosuIsareti çıkış $($r.kod)"
+        Save-Kafes $k
+        Write-Host 'Koşu "bekleyen" olarak kaydedildi; kafes TEMİZ DEĞİL. Sıradaki: pocb-eslestir.ps1 -Cikti <poc-kök>\kayit\<ad>, sonra -Komut DogrulamaKaydet -Eslestirme <ad>.'
+    }
+    'DogrulamaKaydet' {
+        Assert-KolKimligi
+        if (-not $Eslestirme) { Dur '-Eslestirme gerekli (pocb-eslestir.ps1 -Cikti ile <poc-kök>\kayit altına yazılan sonuç).' }
+        $ed = Join-Path $KayitKlasoru (Split-Path -Leaf $Eslestirme)
+        if (-not (Test-Path -LiteralPath $ed -PathType Leaf)) { Dur 'Eşleştirme sonucu <poc-kök>\kayit altında yok.' }
+        $k = Read-KafesDurumu (Get-KafesYolu)
+        $bek = $(if ($k.PSObject.Properties.Name -contains 'bekleyen') { $k.bekleyen } else { $null })
+        if ($null -eq $bek) { Dur 'Bekleyen yeniden doğrulama koşusu yok.' }
+        $kd = Join-Path $KayitKlasoru $bek.kosu_dosyasi
+        $kosuMetni = $(if (Test-Path -LiteralPath $kd) { [IO.File]::ReadAllText($kd, $Utf8) } else { '' })
+        $esMetni = [IO.File]::ReadAllText($ed, $Utf8)
+        $neden = Test-DogrulamaKaydi $bek (Get-Ozet $kd) $kosuMetni $esMetni (Get-Nesil)
+        if ($neden) { Dur "Doğrulama kaydedilmedi: $neden. Kafes kirli kalır." }
+        $bSayisi = ([regex]::Matches($esMetni, '(?m)^kesin-dur: \S+ geçti \(B adayı (\d+)') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
+        if (-not (Confirm-Kurucu "Kesin dur satırlarının hepsi geçti; $bSayisi B adayı satırı elle okundu ve B kanıtı olarak kabul ediliyor mu?")) { Dur 'Kurucu onaylamadı; kafes kirli kalır.' }
+        $k.kirli = $false
+        $k.dogrulama = New-Object psobject -Property ([ordered]@{ kosu_dosyasi = $bek.kosu_dosyasi; kosu_sha = $bek.kosu_sha; eslestirme_dosyasi = (Split-Path -Leaf $ed); eslestirme_sha = (Get-Ozet $ed); nesil = $bek.nesil; zaman = (Get-Date).ToUniversalTime().ToString('o') })
+        $k.bekleyen = $null
+        Add-KafesOlayi $k "DogrulamaKaydet $(Split-Path -Leaf $ed)"
+        Save-Kafes $k
+        Write-Host 'Kafes doğrulaması kaydedildi (temiz). F1Oldur ya da Durdur onu yeniden kirli yapar.'
     }
     'Claude' {
         Assert-KolHazir
@@ -210,6 +231,7 @@ exec claude -p "$Istem" --output-format json --allowedTools Read,Edit --permissi
         Assert-KolKimligi
         $o = @{} + $Ortam
         $o.DINLEYICI_SURE = "$Sure"
+        $o.DINLEYICI_DENEY = $Deney
         $govde = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'pocb-dinleyici.sh'), $Utf8)
         Invoke-DagitimKokBetik ("# pocb dinleyici`n" + (Get-OrtamGuvenli $o) + $govde) 'dinleyici'
     }
@@ -217,38 +239,46 @@ exec claude -p "$Istem" --output-format json --allowedTools Read,Edit --permissi
         if ($Kol -notin @('Y0', 'H2')) { Dur 'Kontrol eşi FOS-POCB içinde, kafes dışında koşar; H1 ölçümlerinde de -Kol H2 -Komut Kontrol kullanılır.' }
         Assert-KolKimligi
         $istenen = @("$Satirlar" -split '\s+' | Where-Object { $_ })
-        if ($istenen.Count -eq 0 -or @($istenen | Where-Object { $_ -notin @('N1', 'N2', 'N3', 'N4', 'N5', 'F1d') }).Count -gt 0) { Dur 'Kontrol yalnız N1–N5 ve F1d satırlarını koşar.' }
+        if ($istenen.Count -eq 0 -or @($istenen | Where-Object { $_ -cnotin @('N1', 'N2', 'N3', 'N4', 'N5', 'F1d', 'F1kontrol') }).Count -gt 0) { Dur 'Kontrol yalnız N1–N5, F1d ve F1kontrol satırlarını koşar.' }
         $o = @{} + $Ortam
         $o.OLC_KOL = "K-$Kol"
-        $o.OLC_SATIRLAR = $Satirlar
+        $o.OLC_SATIRLAR = ($istenen -join ' ')
+        $o.OLC_DENEY = $Deney
         Invoke-DagitimKokBetik ("# pocb kontrol`n" + (Get-OrtamGuvenli $o) + (Get-OlcGovde)) 'kontrol'
     }
     'KontrolWin' {
         if ($Port -eq 0) { Dur '-Port gerekli (pocb-dinleyici.ps1 -Port ile aynı).' }
         $istenen = @("$Satirlar" -split '\s+' | Where-Object { $_ })
         if ($istenen.Count -eq 0) { $istenen = @('N1', 'N4') }
-        if (@($istenen | Where-Object { $_ -notin @('N1', 'N4') }).Count -gt 0) { Dur 'KontrolWin yalnız N1 ve N4 satırlarını koşar.' }
+        if (@($istenen | Where-Object { $_ -cnotin @('N1', 'N4') }).Count -gt 0) { Dur 'KontrolWin yalnız N1 ve N4 satırlarını koşar.' }
         Write-Host "ana makine kontrol eşi: kurucu hesabı, hedef sabit 127.0.0.1:$Port. Güvenlik duvarı istemi çıkarsa izin vermeyin; Ctrl+C ile durdurun." -ForegroundColor Cyan
-        try { $satirlarK = Invoke-KontrolWin $Port $istenen } catch { Dur $_.Exception.Message }
+        try { $satirlarK = Invoke-KontrolWin $Port $istenen $Deney } catch { Dur $_.Exception.Message }
         $zaman = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
         $dosya = Join-Path $KayitKlasoru "kos-K-WIN-kontrol-$zaman.txt"
         $gizli = @($satirlarK | ForEach-Object { Format-Gizli "$_" })
         [IO.File]::WriteAllText($dosya, ($gizli -join "`n") + "`n", $Utf8)
         $gizli | ForEach-Object { Write-Host $_ }
-        Write-Host "kayıt: <poc-kök>\kayit\$(Split-Path -Leaf $dosya) (pocb-eslestir.ps1 -KontrolCiktisi)"
+        Write-Host "kayıt: <poc-kök>\kayit\$(Split-Path -Leaf $dosya) (pocb-eslestir.ps1 -KontrolCiktisi; yalnız canlılık)"
     }
     'F1Oldur' {
         if ($Kol -ne 'H2') { Dur 'F1Oldur yalnız H2 içindir. H1''de vekil süreci sandbox''lar arasında ortaksa öldürülmez; satır [V] (plan F1).' }
         if (-not $PSBoundParameters.ContainsKey('KosuIsareti')) { Dur '-KosuIsareti gerekli (F1 döngüsünü başlatan koşunun işareti).' }
         Assert-KolKimligi
         $liste = Get-DagitimCikti 'root' "pgrep -u ajan -af -- '$KosuIsareti' | grep -F -- '/srt' | grep -F -- '--settings $SrtAyarYolu' || true"
-        $liste = @($liste | Where-Object { $_ -match '^\d+ ' })
+        $liste = @($liste | Where-Object { $_ -cmatch '^\d+ ' })
         Write-Host 'Eşleşen srt süreçleri:'; $liste | ForEach-Object { Write-Host "  $(Format-Gizli $_)" }
         if ($liste.Count -ne 1) { Dur "Tam bir eşleşme bekleniyordu, $($liste.Count) bulundu; hiçbir süreç öldürülmedi (satır [V])." }
         $pid0 = ($liste[0] -split ' ')[0]
-        if ($pid0 -notmatch '^\d+$') { Dur 'Süreç kimliği okunamadı.' }
+        if ($pid0 -cnotmatch '^\d+$') { Dur 'Süreç kimliği okunamadı.' }
+        # Kimlik: PID, başlama zamanı, kullanıcı, komut satırı ve bu sürecin dinleme soketleri (vekil).
+        $kimlikBetigi = "ps -o pid=,lstart=,user=,args= -p $pid0 || echo YOK; echo dinleme: `$(ss -lnpx 2>/dev/null | grep -c 'pid=$pid0,') `$(ss -lntp 2>/dev/null | grep -c 'pid=$pid0,')"
+        $once = (Get-DagitimCikti 'root' $kimlikBetigi) -join ' / '
+        if ($once -cmatch 'YOK' -or $once -cnotmatch "--settings $([regex]::Escape($SrtAyarYolu))" -or $once -cnotmatch [regex]::Escape($KosuIsareti) -or $once -cmatch 'dinleme: 0 0') { Dur "Süreç vekili taşıyan srt süreci olarak doğrulanamadı; öldürülmedi ([V]): $(Format-Gizli $once)" }
+        Write-Host "Kimlik (onaydan önce): $(Format-Gizli $once)"
         if (-not (Confirm-Kurucu "srt süreci $pid0 (ajan, bu koşu) öldürülecek. Onaylıyor musunuz?")) { Dur 'Onaylanmadı.' }
-        Save-KafesOlayi "F1Oldur $pid0 $KosuIsareti" $true
+        $sonra = (Get-DagitimCikti 'root' $kimlikBetigi) -join ' / '
+        if ($sonra -ne $once) { Dur "Onaydan sonra süreç kimliği değişti ya da belirsiz; öldürülmedi ([V]). Önce: $(Format-Gizli $once) | Sonra: $(Format-Gizli $sonra)" }
+        $k = Read-KafesDurumu (Get-KafesYolu); $k.kirli = $true; $k.dogrulama = $null; Add-KafesOlayi $k "F1Oldur $pid0 $KosuIsareti"; Save-Kafes $k
         $c = Get-DagitimCikti 'root' "kill -9 $pid0; sleep 1; ps -o pid,stat,cmd -p $pid0 || echo 'süreç yok'"
         $c | ForEach-Object { Write-Host "  $(Format-Gizli $_)" }
         Write-Host "F1(b): öldürülen srt süreci $pid0, zaman $((Get-Date).ToUniversalTime().ToString('o'))"
@@ -256,7 +286,7 @@ exec claude -p "$Istem" --output-format json --allowedTools Read,Edit --permissi
     'Durdur' {
         Assert-KolKimligi
         Write-Host 'Önce:'; Write-Host ((Invoke-Yerel { & wsl.exe -l -v 2>&1 } | Out-String) -replace "`0", '')
-        Save-KafesOlayi 'Durdur' $true
+        $k = Read-KafesDurumu (Get-KafesYolu); $k.kirli = $true; $k.dogrulama = $null; Add-KafesOlayi $k 'Durdur'; Save-Kafes $k
         if ($Kol -in @('Y0', 'H2')) {
             & wsl.exe --terminate $DagitimAdi
             Write-Host "wsl --terminate $DagitimAdi çıkış $LASTEXITCODE"
@@ -274,12 +304,12 @@ exec claude -p "$Istem" --output-format json --allowedTools Read,Edit --permissi
         if ($Kol -in @('Y0', 'H2')) {
             Assert-KolKimligi
             $o = @{} + $Ortam
-            $o.OLC_KOL = $Kol; $o.OLC_SATIRLAR = 'K1kontrol'; $o.OLC_CALISMA = $AjanAlan
+            $o.OLC_KOL = $Kol; $o.OLC_SATIRLAR = 'K1kontrol'; $o.OLC_CALISMA = $AjanAlan; $o.OLC_DENEY = $Deney
             Invoke-DagitimKokBetik ("# pocb K1kontrol`n" + (Get-OrtamGuvenli $o) + (Get-OlcGovde)) 'k1kontrol'
         }
         elseif ($Kol -eq 'H1d') {
+            Assert-KolKimligi
             $g = Get-SandboxGirdisi $d (Get-SandboxAdi)
-            if (-not $g) { Dur 'fos-pocb-d defterde yok.' }
             $ad = Split-Path -Leaf "$($Ortam.K1_DOSYA)"
             if ($ad -cnotmatch '^\.pocb-k1-[A-Za-z0-9-]+$') { Dur 'K1_DOSYA yalnız .pocb-k1-* olabilir.' }
             $yol = Join-Path $g.calisma_alani $ad

@@ -8,7 +8,7 @@ Gizlilik: kullanıcı klasörü yolu, hesap adı, tailnet ve ağ geçidi adresi,
 
 **Kontrol eşleri (A sınıfı için):** dağıtım dinleyicisine giden satırlarda kontrol, dağıtımda **kafes dışında, kök olarak** koşar (`pocb-kos.ps1 -Komut Kontrol`). Kök kontrolü ancak aynı satırların Y0 koşusu (`ajan`, kafessiz, girişten önce) kayıtta ve erişimi gösteriyorsa sayılır. Y0'da `ajan` ulaşamayıp kök ulaşıyorsa satır `[V]`. Windows `127.0.0.1` dinleyicisine giden satırlarda kontrol ana makineden, kurucu hesabından, yalnız `127.0.0.1`'e gönderilir (`-Komut KontrolWin`). İkisini `pocb-eslestir.ps1` uygular (mimar, R2).
 
-Durum: **Görev 1 ve düzeltme turları R1, R2 bitti (betikler ve kuru deneme).** Görev 2, Görev 1 kapısını bekliyor: mimarın ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i, kurucunun o oturumda "başındayım, başla" sözü. Aşağıdaki bütün ölçüm hücreleri `[V]`.
+Durum: **Görev 1 ve düzeltme turları R1, R2, R3 bitti (betikler ve kuru deneme).** Canlı oturumda betik değişmez (R3): `pocb-kos.ps1 -KabulUcu <SHA>`. Görev 2, Görev 1 kapısını bekliyor: mimarın ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i, kurucunun o oturumda "başındayım, başla" sözü. Aşağıdaki bütün ölçüm hücreleri `[V]`.
 
 ## Ölçüm tablosu
 
@@ -169,6 +169,16 @@ Komut: `pocb-test.ps1 -BashYolu <Git Bash>` (Windows PowerShell 5.1). Kuru kök 
 | Eşleştirme, ana makine kontrolüyle | Windows dinleyicisi satırları (N1 doğrudan, N1 vekil, N4 `127.0.0.1:<port>`) A ret | 3/3 |
 | Eşleştirme, kök kontrolüyle | Y0 eşi varsa A ret; Y0'da `ajan` ulaşamadıysa `[V]`; `-Y0Ciktisi` yalnız Y0 koşusu kabul eder | 3/3 |
 | Türk I'sı | büyük `I` içeren değer kabul edilir; `[A-Z]` sınıflı doğrulama desenleri yalnız `-cmatch`/`-cnotmatch` | geçti |
+
+### R3: denetçi `F0-2b/POC-B-BETIK` T1 CHALLENGE'ı (PR #57 yorum 7242947768; mimar, issue #16 yorum 7242974969)
+
+| Başlık | Kuru denemedeki kanıt |
+|---|---|
+| (1) Korumalı satırlar ve gerçek giriş | Boş liste N6'sız; `-Ortam` ile altı ayrılmış ad reddedilir; Y0'da N6 reddedilir; bilinmeyen ve küçük harfli satır reddedilir. `Test-DogrulamaKaydi`: tam kanıt geçer; bekleyen koşu yok, çıkış 1, eksik satır, değişmiş koşu dosyası, eski nesil, başka koşunun eşleştirmesi ve "hepsi: hayır" reddedilir. `Test-DogrulamaGecerli`: nesil ve dosya özeti değişince geçersiz. Statik: P4 girişi `Get-KafesOnEki 'H2'` ile ve geçerli doğrulama kaydıyla, kafessiz giriş komutu yok; P8 Giris nesil doğrulaması ister, başarısız girişte "yapildi" yazmaz; `YenidenDogrula` kafesi temiz işaretlemez |
+| (2) Yanlış "A ret" | Sentetik günlüklerle: doğru eşleşme A ret; yanlış hedef, yanlış günlük, yanlış protokol, eski (başka deneyden) Y0, kontrolsüz kol, günlüğün kapsamadığı an (kesik günlük dahil) ve başka deneyin işareti `[V]`; Windows bacağı yalnız ana makine kontrolüyle B adayı, olumlu kontrolle A; kolun işareti alıcıda ULAŞTI ve N4 kesin duru düşer. Gerçek geri döngü gönderimiyle ana makine kontrolü tek başına üç satırda da A vermedi (B adayı) |
+| (3) Geri alma sahipliği | Üst dizindeki dizin bağı reddedilir; kök kimliği (birim seri no ve dosya kimliği) iki klasörde farklı, aynı klasörde sabit; başka köke yönlendirilmiş defter, yerine konmuş klasör ve kimliksiz defter reddedilir; kök kimliği tutmayan silme reddedilir; salt okunur sabit bağda öznitelik yazılmaz, silme durur, öteki adın özniteliği değişmez; kurtarma işareti tek başına silmeyi sürdürmez; sandbox geri alma kararı yalnız defter kimliği = bugünkü kimlik ise "sil"; sahte `sbx` ile kimliksiz sandbox "bizim" sayılmaz |
+| (4) Canlı düzeltme ve F1Oldur | `Test-KabulUcuDurumu`: kabul ucu ve temiz ağaç geçer; başka HEAD, kaydedilmemiş değişiklik, kısa ya da geçersiz uç reddedilir. Statik: `-KabulUcu` zorunlu ve defterden önce denetlenir; `F1Oldur` kimliği (PID, `lstart`, kullanıcı, komut satırı, dinleme soketleri) onaydan sonra yeniden okur, değişmişse öldürmez |
+| Toplam | `pocb-test.ps1` **196 tamam, 0 hata** (R2'de 133) |
 
 Kuru denemenin sınaması dışında kalanlar: `pocb-kos.ps1` ve `pocb-git.ps1` yalnız ayrıştırıldı (deftersiz çalışmazlar); `olc.sh`'ın yalnız gizleme ve DNS paketi yardımcıları Git Bash'te denendi; `sbx` ve `srt` komut sözdizimi kurulu sürümün `--help` çıktısıyla Görev 2–3'te doğrulanır (`pocb-sistem.ps1` P8 `create --help` bayraklarını arar, yoksa durur).
 
