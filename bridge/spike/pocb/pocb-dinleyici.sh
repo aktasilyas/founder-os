@@ -85,7 +85,9 @@ trap 'rm -f "$YARDIMCI" "$YARDIMCI_ICMP"' EXIT
 cat > "$YARDIMCI_ICMP" <<'SH'
 #!/bin/bash
 y=$(dd bs=2048 count=1 2>/dev/null | LC_ALL=C grep -aoE 'pq[0-9a-f]{14}' | head -n 1)
-printf '%s %s %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)" icmp "${SOCAT_PEERADDR:-?}" "${y:+pocb-icmp-$y}${y:-yuk-yok}" >> "$KAYIT"
+# R5 (2): iki dallı; eski tek satırlık parametre açılımı, y doluyken belirteci iki kez yazıyordu.
+if [ -n "$y" ]; then k="pocb-icmp-$y"; else k="yuk-yok"; fi
+printf '%s %s %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)" icmp "${SOCAT_PEERADDR:-?}" "$k" >> "$KAYIT"
 SH
 chmod 700 "$YARDIMCI_ICMP"
 

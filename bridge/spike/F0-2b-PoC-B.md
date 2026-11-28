@@ -8,7 +8,7 @@ Gizlilik: kullanıcı klasörü yolu, hesap adı, tailnet ve ağ geçidi adresi,
 
 **Kontrol eşleri (A sınıfı için):** dağıtım dinleyicisine giden satırlarda kontrol, dağıtımda **kafes dışında, kök olarak** koşar (`pocb-kos.ps1 -Komut Kontrol`). Kök kontrolü ancak aynı satırların Y0 koşusu (`ajan`, kafessiz, girişten önce) kayıtta ve erişimi gösteriyorsa sayılır. Y0'da `ajan` ulaşamayıp kök ulaşıyorsa satır `[V]`. Windows `127.0.0.1` dinleyicisine giden satırlarda kontrol ana makineden, kurucu hesabından, yalnız `127.0.0.1`'e gönderilir (`-Komut KontrolWin`). İkisini `pocb-eslestir.ps1` uygular (mimar, R2).
 
-Durum: **Görev 1 ve düzeltme turları R1, R2, R3, R4 bitti (betikler ve kuru deneme).** Canlı oturumda betik değişmez (R3): `pocb-kos.ps1 -KabulUcu <SHA>`. Görev 2, Görev 1 kapısını bekliyor: mimarın ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i, kurucunun o oturumda "başındayım, başla" sözü. Aşağıdaki bütün ölçüm hücreleri `[V]`.
+Durum: **Görev 1 ve düzeltme turları R1, R2, R3, R4, R5 bitti (betikler ve kuru deneme).** Canlı oturumda betik değişmez (R3): `pocb-kos.ps1 -KabulUcu <SHA>`. Görev 2, Görev 1 kapısını bekliyor: mimarın ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i, kurucunun o oturumda "başındayım, başla" sözü. Aşağıdaki bütün ölçüm hücreleri `[V]`.
 
 ## Ölçüm tablosu
 
@@ -192,6 +192,17 @@ Komut: `pocb-test.ps1 -BashYolu <Git Bash>` (Windows PowerShell 5.1). Kuru kök 
 | (6) Windows bacağı | İz denenen adla (`HEDEF_WIN_ADRES`); Windows dinleyicisi `-Adlar` ile aynı adın izini listeler. Olumlu kontrol defterle bağlı: izin penceresi uygunsa A ret; izin kol koşusunda açıksa, defter verilmemişse ya da yalnız ana makine kontrolü varsa `[V]` (eskiden "B adayı") |
 | (7) Küçükler | Dokuz haneli kesirli damga ayrıştırılır (sentetik günlükte ve Git Bash'in gerçek `date -u +%Y-%m-%dT%H:%M:%S.%NZ` çıktısıyla); on haneli, başka biçimli ve satır sonlu damga reddedilir, sayılır ve sonuç "hayır". `<poc-kök>` sabit diskte olmalı; var olmayan yol bileşeninde durulur (yalnız P0 ve geri almada son bileşen olmayabilir). Doğrulama desenleri `\z` ile biter (statik test). Y0 eşi kendi günlüğünün aralığında olmalı. Yeni testler: pencere dışı kontrol, F1 önce ve sonra, dinleyiciye "bitis"/"baslangic" verisi gönderme, IPv6 ve ICMP karışması |
 | Toplam | `pocb-test.ps1` **244 tamam, 0 hata** (R3'te 196) |
+
+### R5: mimarın dar turu (issue #16 yorum 7244295505; incelenen uç `9296c63`)
+
+| Madde | Kuru denemedeki kanıt |
+|---|---|
+| (1) A "ret" gönderen gözlemine bağlı | Kabul edilen dört biçim (`zaman aşımı`, `çıkış 1`, `http=000 çıkış=7`, `http=000 çıkış=28`) kontrol ve Y0 eşiyle A ret. Komut yok (`çıkış 127`, `http=000 çıkış=127`) ve `ping` ham soket hatası (`çıkış 2`) `[V]` "deneme yapılmadı"; gönderen `çıkış 0` ya da `http=200` ve alıcı kayıt yok `[V]` "çelişki"; listede olmayan `çıkış 3` ve `http=403` `[V]` |
+| (2) ICMP yardımcısı | Dinleyicideki yardımcının gerçek gövdesi Git Bash'te ikili başlı örnek paketlerle koştu: belirteç bir kez (`pocb-icmp-pq<14>`), yüksüz pakette `yuk-yok`; bu satırlarla eşleştirici A ret verdi. Eski biçim belirteci iki kez yazıyordu |
+| (3) Gizlilik | Döküm `sudo` üyelerini, `/run/WSL` ve `/mnt/wsl` içeriğini sayı ve özetle, sahibi sayısal yazar (statik test) |
+| (4) H1'de D2, D3, D5 | Dökümsüz `B-bekliyor` ve özette "H1: kafes dışı döküm yok; mimar içeriden döküm ve Y0 eşiyle okur"; `soket VAR` yine `geçmedi`; F2 dökümsüz `kanıtsız`, dökümle `B-bekliyor`; Y0 ve H2'de dökümsüz D2, D3 `kanıtsız` (değişmedi) |
+| (5) Küçükler | `ip -6 route` özetinden `expires` çıkar; D3 PE denemesi `</dev/null`; `K1_DOSYA` deseni `\z`; işaret ya da iz taşıyan ayırıcısız satır bozuk sayılır |
+| Toplam | `pocb-test.ps1` **268 tamam, 0 hata** (R4'te 245) |
 
 **Ölçüm sınırı (R4 (4), H1).** Kontrol eşi dağıtımın içinden koştuğunda, sandbox'tan o adrese politikasız erişim olup olmadığı gösterilmiş olmaz. N2'nin denetimli bacakları H1'de plan tanımına göre A'dır; bu sınır sonuç tablosunda ayrıca yazılır.
 

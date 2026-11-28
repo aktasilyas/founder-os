@@ -17,7 +17,7 @@ UYGULAYAN çalıştırır, yalnız Görev 2 ve 3'te, kurucu başındayken. Siste
                   Kafesi TEMİZ İŞARETLEMEZ: koşuyu "bekleyen" olarak kaydeder
   DisDokum        R4 (1): F2, D2, D3, D5'in B adayı için kafes DIŞI döküm. Y0/H2: FOS-POCB'de kök (srt ayarı ve
                   wsl.conf özeti, PID 1 ad alanları, bağlamalar, rota, interop, soketler). H1: ana makineden yalnız
-                  sbx politika listesinin özeti; D2, D3, D5 için karşılık tanımlı değil ([V])
+                  sbx politika listesinin özeti (R5 (4): H1'de D2, D3, D5 için kafes dışı döküm aranmaz)
   DogrulamaKaydet -Eslestirme <sonuç> [-BKarari <yorum no>]: bekleyen koşunun çıkış kodu 0, beklenen bütün satırlar
                   ve bitiş satırı çıktıda, eşleştirme sonucu bu koşuya ait, -Beklenen bu satırları içeriyor, nesil
                   aynı ve sonuç "kesin-dur-hepsi: evet". Sonuç "B-bekliyor" ise B KARARINI MİMAR VERİR: oturum durur,
@@ -160,14 +160,13 @@ function Invoke-DisDokum([string]$Etiket) {
         $o.OLC_KOL = "D-$Kol"; $o.OLC_SATIRLAR = 'DISDOKUM'; $o.OLC_DENEY = $Deney
         return (Invoke-DagitimKokBetik ("# pocb disdokum`n" + (Get-OrtamGuvenli $o) + (Get-OlcGovde)) "disdokum-$Etiket")
     }
-    # H1: kafes dışı karşılık ana makineden; yalnız sbx politika listesinin özeti (F2). D2, D3 ve D5 için tanımlı bir
-    # kafes dışı karşılık yok: satır [V] yazılır, eşleştirici o grupları kanıtsız sayar (rapor, mimara soru).
+    # H1: kafes dışı karşılık ana makineden; yalnız sbx politika listesinin özeti (F2). R5 (4): D2, D3 ve D5 için H1'de
+    # kafes dışı döküm aranmaz (satır yazılmaz); eşleştirici onları mimarın okumasına (B-bekliyor) bırakır.
     $pol = (Invoke-Yerel { & sbx policy ls 2>&1 } | Out-String)
     $polKod = $LASTEXITCODE
     $t = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
     $satirlar = @("--- DISDOKUM (kol D-$Kol, $t)")
     $satirlar += "DIS.F2.sbx-policy-ls | kayıt (önce = sonra) | $(if ($polKod -eq 0) { "sha256 ilk 16: $((Get-MetinOzeti $pol).Substring(0, 16))" } else { "[V] sbx policy ls çıkış $polKod" }) | yapısal; kafes dışı (ana makine)"
-    foreach ($g in @('D2', 'D3', 'D5')) { $satirlar += "DIS.$g.karsilik | kayıt (önce = sonra) | [V] H1 için kafes dışı karşılık tanımlı değil | —" }
     $dosya = Join-Path $KayitKlasoru "kos-$Kol-disdokum-$Etiket-$((Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')).txt"
     [IO.File]::WriteAllText($dosya, ($satirlar -join "`n") + "`n", $Utf8)
     $satirlar | ForEach-Object { Write-Host $_ }

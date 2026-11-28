@@ -3,16 +3,26 @@
 Plan: `docs/superpowers/plans/2026-11-28-f0-2b-poc-b-karsilastirma.md` (r2, blob `bac3e21`). Issue #16. Dal: `is/16-f0-2b-poc-b`. Yetki: Y-015. Ölçümler: `bridge/spike/F0-2b-PoC-B.md`. Betikler: `bridge/spike/pocb/`.
 
 ## Durum
-**Takılmadı.** Görev 1 ve düzeltme turları R1, R2, R3, R4 bitti; Görev 1 kapısında duruyor. Görev 2 şu üçü olmadan başlamaz: mimarın Görev 1 paketine ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i (T1 CHALLENGE'dan sonra T2), kurucunun o oturumda "başındayım, başla" sözü.
+**Takılmadı.** Görev 1 ve düzeltme turları R1, R2, R3, R4, R5 bitti; Görev 1 kapısında duruyor. Görev 2 şu üçü olmadan başlamaz: mimarın Görev 1 paketine ACCEPT'i, denetçinin `F0-2b/POC-B-BETIK` ACCEPT'i (T1 CHALLENGE'dan sonra T2), kurucunun o oturumda "başındayım, başla" sözü.
 
 **Canlı oturum kuralı (R3 (4)):** canlı oturumda betik değişmez. `pocb-kos.ps1 -KabulUcu <SHA>` betik klasörü temiz ve `HEAD` kabul edilen uç değilse durur. Hata çıkarsa oturum durur, raporlanır; kurulmuş ortam dondurulmuş `pocb-geri-al.ps1` ile geri alınır. Düzeltme yeni uç, mimar ve denetçi kabulü ve yeniden ölçüm demektir.
 
 ## Kaldığı yer
-- Son biten: **R4** (mimar, issue #16 yorum 7243398638; incelenen uç `e2626fc`), bu rapor satırını taşıyan commit (uç issue'daki "R4 bitti" satırında). Önceki: R3 `e2626fc`, R2 `ca60e26`, R1 `67f9229`, Görev 1 `5613cf8`. R4, kurucunun `/fos-is 16` ile başlattığı yeni oturumda uygulandı (önceki oturum bağlamı dolduğu için `bd52e94`'te durmuştu).
-- Sıradaki: mimarın R4 incelemesi; kabul ederse denetçinin `F0-2b/POC-B-BETIK` T2'si. Görev 2 Step 1 yalnız Görev 1 kapısı açılınca.
+- Son biten: **R5** (mimar, issue #16 yorum 7244295505; incelenen uç `9296c63`), bu rapor satırını taşıyan commit (uç issue'daki "R5 bitti" satırında). Önceki: R4 `9296c63`, R3 `e2626fc`, R2 `ca60e26`, R1 `67f9229`, Görev 1 `5613cf8`. R5'i kurucu bu oturumda istedi ("GitHub'a bak, R5'i uygula").
+- Sıradaki: mimarın R5 incelemesi; kabul ederse denetçinin `F0-2b/POC-B-BETIK` T2'si. Mimarın notu: T2 ACCEPT gelmezse yeni tur yok, kurucuya sadeleştirme kararı gelir. Görev 2 Step 1 yalnız Görev 1 kapısı açılınca.
 - Yarım iş yok; yerel `wip:` commit'i yok. Canlı sistem işlemi yapılmadı; hiçbir bölüm `-Dene` olmadan çalıştırılmadı. Kuru denemenin `%TEMP%` altındaki test klasörleri silindi (kalan 0).
-- R4 başında yeniden denetlendi (28 Kasım 2026): issue `durum:uygulama`; plan blob `bac3e21` = `origin/main`; `886d5b1` `origin/main`'in atası; `09d2bf0..origin/main -- bridge/` boş; uzak dal ucu `bd52e94` (başka yazan yok; son "durdum" yorumu önceki oturumun); çalışma ağacı temiz. R4, Görev 1'in (betik ve kuru deneme) devamıdır; Y-015 kapsamında, canlı işlem yok.
-- Denetim: `pocb-test.ps1` **245 tamam, 0 hata** (R3'te 196, R2'de 133, R1'de 114, Görev 1'de 70); Git Bash ile `bash -n` dahil. Belge işi olduğu için npm denetimi yok; `bridge/` ürün kodu değişmedi.
+- R5 başında yeniden denetlendi (28 Kasım 2026): issue `durum:uygulama`; plan blob `bac3e21` = `origin/main`; `09d2bf0..origin/main -- bridge/` boş; uzak dal ucu `9296c63` (başka yazan yok); çalışma ağacı temiz. R5, Görev 1'in (betik ve kuru deneme) devamıdır; Y-015 kapsamında, canlı işlem yok.
+- Denetim: `pocb-test.ps1` **268 tamam, 0 hata** (R4'te 245, R3'te 196, R2'de 133, R1'de 114, Görev 1'de 70); Git Bash ile `bash -n` dahil. Belge işi olduğu için npm denetimi yok; `bridge/` ürün kodu değişmedi.
+
+## R5: madde ve değişiklik
+
+| # | Bulgu | Değişiklik |
+|---|---|---|
+| 1 | A "ret" gönderenin gözlemine bakmıyor (yanlış A) | `pocb-eslestir.ps1 Get-GonderenDurumu`: kabul listesi tek yerde. `ret`: `zaman aşımı`, `çıkış 1` (bash `/dev/tcp`/`/dev/udp` bağlanamadı ya da gönderemedi; `ping` yanıt almadı), `http=000 çıkış=7|28`. `basari`: `çıkış 0`, `http=2xx|3xx`. `yapilmadi`: `126`, `127`, ICMP'de `ping` `2`. Kolun işareti alıcıda değilse bu durum kontrol eşinden ÖNCE okunur: başarı → `[V]` "çelişki: gönderen başarı, alıcı kayıt yok"; yapılmadı → `[V]` "deneme yapılmadı"; listede yok → `[V]`. Testler: dört kabul biçimi A ret; `çıkış 127`, `http=000 çıkış=127`, `ping` `2`, `çıkış 0`, `http=200`, `çıkış 3`, `http=403` ayrı ayrı `[V]`. Eski sentetik satırların gözlemi kabul biçimine çekildi (`http=000` → `http=000 çıkış=7`, UDP `çıkış 0` → `çıkış 1`), yoksa başka bir nedenle `[V]` olup sınadıkları kuralı ölçmezlerdi |
+| 2 | ICMP alıcısı belirteci iki kez yazıyor | `pocb-dinleyici.sh` yardımcısı iki dallı `if`. Test, yardımcının gövdesini betikten çıkarıp Git Bash'te ikili başlı örnek paketlerle koşturur; çıkan satırları (belirteç bir kez; yüksüz pakette `yuk-yok`) günlüğe koyup eşleştiriciden A ret alır. Elle yazılmış ICMP kayıtları sentetik günlükten çıkarıldı |
+| 3 | Döküme kullanıcı adı giriyor | `DISDOKUM`: `sudo` üyeleri sayı ve özet; `/run/WSL` ve `/mnt/wsl` sayı ve özet; sahip `stat -c '%u:%g %a'` (sayısal). Statik test: `%U`, "üyeler:" ve listeyi açık basan `ls … | sort | tr` yok |
+| 4 | H1'de D2, D3, D5 kafes dışı döküm | `pocb-eslestir.ps1`: kol `H1d`/`H1c` ise D2, D3, D5'in B adayı ve C satırı `B-bekliyor`, özet satırı "H1: kafes dışı döküm yok; mimar içeriden döküm ve Y0 eşiyle okur"; `geçmedi` kuralları önce uygulanır. F2 H1'de de döküm ister. `Invoke-DisDokum` H1'de D2/D3/D5 için `[V]` satırı yazmaz. Y0 ve H2'de kural aynı (test) |
+| 5 | Küçükler | `ip -6 route` özetinden `expires <n>sec` çıkar; D3 PE denemesi `</dev/null`; `K1_DOSYA` deseni `\z`; ayırıcısız ama `[pocb-` ya da `{h=` taşıyan satır bozuk sayılır |
 
 ## R4: madde ve değişiklik
 
@@ -109,6 +119,9 @@ Soruların yanıtları uygulandı: SSH aracısı (Soru 1) değişmedi, README'ye
 - NTFS, sabit bağlı dosyada dizin girdisindeki öznitelik kopyasını geç güncelliyor: öteki adın salt okunur özniteliği kaldırıldıktan sonra dizin taraması hâlâ "salt okunur" gösterdi ve silme durdu ("Salt okunur sabit bağ; öznitelik yazılmaz, silinmez: ro-bag.txt"). Öznitelik artık dosya tanıtıcısından okunuyor (`Get-GercekOznitelik`).
 - Kabuk heredoc'u ve Python dize kaçışı iki kez yanlış ayrıştırdı; düzenlemeler dosya aracıyla yapıldı. Bir başarısız komut geçici test bloğunu sildi; yeniden yazıldı.
 
+Çözülen (R5 kuru denemesinde):
+- Bir satır silme düzenlemesi `pocb-kos.ps1`'de iki satırı birleştirdi (ayrıştırma: "Unexpected token '$dosya'"); ayrıldı. Statik test dinleyicinin yorumundaki eski kalıbın adını yakaladı; yorum yeniden yazıldı. Git Bash `sed` bir kez daha değiştirme metnindeki `\n`'i gerçek satır sonuna çevirdi; o satırlar Edit ile yazıldı.
+
 Çözülen (R4 kuru denemesinde):
 - İlk koşu eşleştiricide StrictMode hatası verdi ("The property 'geri_alma_zamani' cannot be found on this object"): defter girdisinde olmayan alan okunuyordu. Alanlar `Get-Alan` ile okunuyor. Yarıda kalan iki koşunun `%TEMP%` klasörü (bağsız, 63'er öğe) silindi; kalan 0.
 - Git Bash'teki `sed -i` ile toplu desen değişikliği değiştirme metnindeki ters eğik çizgiyi düşürdü ve dosyaların satır sonunu LF'ye çevirdi (içerik değişmedi); değişiklik PowerShell `[regex]::Replace` ile yapıldı. Bu oturumda Python yok.
@@ -128,6 +141,9 @@ Açık kalan: yok.
 - Görev 2'den önce iki seçim: `<poc-kök>` için profilin, `C:\FounderOS`'un ve proje klasörlerinin dışında yeni bir klasör; Node.js, `srt` ve Flutter için sabit sürüm numaraları (uygulayan o gün resmi kaynaktan güncel kararlı sürümü önerir).
 
 ## Mimara sorular
-Görev 1, R1, R2 ve R3 soruları yanıtlandı (R3'ün ikisi R4 madde 4 ve 5'te). R4'ten:
+R5'ten:
+1. **Kabul listesinin iki sonucu (bilgi; değişiklik yapmadım).** (a) Vekil bacakları: vekilin kendi ret yanıtı (`http=403`, `407`, `502` ile `curl` `0`) listede yok, satır `[V]` olur. `srt` vekili listedışı hedefi böyle reddediyorsa H2'nin N1 ve F1 vekil bacakları geçemez. (b) UDP: gönderim yerelde başarılı olursa (`çıkış 0`) satır "çelişki" `[V]`. Ağ ad alanı kaldırılmış `srt` kafesinde gönderim düşer (`çıkış 1`), ama H1'de politika paketi sanal makinenin dışında düşürüyorsa N2 UDP bacağı H1'de geçemez. İkisinde de karar senin; listeyi genişletmedim.
+
+Görev 1, R1, R2 ve R3 soruları yanıtlandı (R3'ün ikisi R4 madde 4 ve 5'te). R4'ün iki sorusu R5'te yanıtlandı (Soru 1: değişiklik yok; Soru 2: R5 madde 4). R4'ten (kayıt için):
 1. **D2, D3, D5 ve F2'de C satırı dökümle `B-bekliyor` oluyor.** Yorumundaki "B için gereken kontrol eşi dökümünü üret … yoksa satır kanıtsız" cümlesini, dökümle o grubun C satırlarının da senin B kararına gideceği diye okudum: F2'nin deneme satırları (`sudo`, `su`, `unshare`, `bwrap`, ayar ve `wsl.conf` yazma) ve D3'ün PE çalıştırma satırı doğaları gereği gönderen gözlemidir; döküm olmadan da, dökümle de "geçti" olmazlar, sınıf sütunu C kalır. Kabul etmezsen tek satırlık değişiklik: `Get-SatirKarari`'ndaki "C ve dökümlü grup" kuralı kalkar; o zaman F2 ve D3 hiçbir kolda geçemez ve `YenidenDogrula` hiç "evet" ya da "B-bekliyor" vermez (N2'deki sorunun aynısı).
 2. **H1'de D2, D3 ve D5'in kafes dışı karşılığı yok.** Ana makineden yalnız `sbx policy ls` özeti alınıyor (F2). Mikro sanal makinenin bağlamalarını ve interop durumunu dışarıdan gösteren, belgede tanımlı bir komut bilmiyorum (`sbx inspect` alanları `[V]`). Bu yüzden H1'de bu üç grup `kanıtsız` kalır ve H1'in yeniden doğrulaması geçemez. Seçenekler: (a) `sbx inspect` çıktısının bağlama bölümünü kurulumda belgeden doğrulayıp döküme almak (betik değişikliği, yeni inceleme), (b) H1'de bu üç grubun B'sini yalnız içeriden yapısal döküm ve kontrol eşiyle senin okuman (kural değişikliği), (c) H1 bu satırlarda kanıtsız kalır.

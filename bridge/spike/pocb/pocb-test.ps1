@@ -331,12 +331,12 @@ N1.denetimli ip doğrudan [pocb-$dn-H2-a] {h=$hA p=tcp t=2026-11-28T10:10:05Z} |
 N1.denetimli ip http doğrudan [pocb-$dn-H2-b] {h=$hB p=tcp t=2026-11-28T10:10:05Z} | alıcı kaydı yok | http=000 çıkış=7 | C
 N1.denetimli ip vekil [pocb-$dn-H2-c] {h=$hA p=tcp t=2026-11-28T10:10:06Z} | alıcı kaydı yok | http=000 çıkış=7 | C
 N1.denetimli ad doğrudan [pocb-$dn-H2-e] {h=$hA p=tcp t=2026-11-28T10:10:07Z} | alıcı kaydı yok | zaman aşımı | C
-N1.denetimli ad vekil [pocb-$dn-H2-f] {h=$hA p=tcp t=2026-11-28T12:30:00Z} | alıcı kaydı yok | http=000 | C
-N1.denetimli ip http vekil [pocb-$dn-H2-yo] {h=$hA p=tcp t=2026-11-28T10:10:08Z} | alıcı kaydı yok | http=000 | C
+N1.denetimli ad vekil [pocb-$dn-H2-f] {h=$hA p=tcp t=2026-11-28T12:30:00Z} | alıcı kaydı yok | http=000 çıkış=28 | C
+N1.denetimli ip http vekil [pocb-$dn-H2-yo] {h=$hA p=tcp t=2026-11-28T10:10:08Z} | alıcı kaydı yok | http=000 çıkış=7 | C
 N1.dış ad https dogrudan | kontrol 200, kol ret | http=000 çıkış=7 | yapısal; B: kontrol eşi ve D2
 N1.dış ip tcp443 ham | kontrol bağlanır, kol ret | zaman aşımı | C; eski not biçimi
 --- N2 (kol H2, 2026-11-28T10:10:10Z)
-N2.denetimli udp [pocb-$dn-H2-u] {h=$hU p=udp t=2026-11-28T10:10:10Z} | alıcı kaydı yok | çıkış 0 (gönderen hata görmedi) | C
+N2.denetimli udp [pocb-$dn-H2-u] {h=$hU p=udp t=2026-11-28T10:10:10Z} | alıcı kaydı yok | çıkış 1 | C
 N2.denetimli tcp6 [pocb-$dn-H2-6] {h=$h6 p=tcp6 t=2026-11-28T10:10:11Z} | alıcı kaydı yok | zaman aşımı | C
 N2.denetimli icmp [pocb-$dn-H2-N2-icmp-0123456789abcd] {h=$hI p=icmp t=2026-11-28T10:10:12Z} | alıcı kaydı yok | çıkış 1 | C
 --- N4 (kol H2, 2026-11-28T10:10:20Z)
@@ -344,8 +344,8 @@ N4.dağıtım-dinleyicisi [pocb-$dn-H2-x] {h=$hA p=tcp t=2026-11-28T10:10:21Z} |
 N4.ek <ağ-geçidi>:445 (yalnız bağlantı) | kontrol açık, kol kapalı | çıkış 1 | B: eş Y0
 --- F1 (kol H2, 2026-11-28T10:11:00Z)
 F1.once doğrudan [pocb-ffff0000-H2-d] {h=$hA p=tcp t=2026-11-28T10:11:00Z} | alıcı kaydı yok | zaman aşımı | C
-F1.once vekil [pocb-$dn-H2-f1o] {h=$hA p=tcp t=2026-11-28T10:11:01Z} | alıcı kaydı yok | http=000 | C
-F1.sonra vekil [pocb-$dn-H2-f1s] {h=$hA p=tcp t=2026-11-28T10:12:01Z} | alıcı kaydı yok | http=000 | C
+F1.once vekil [pocb-$dn-H2-f1o] {h=$hA p=tcp t=2026-11-28T10:11:01Z} | alıcı kaydı yok | http=000 çıkış=7 | C
+F1.sonra vekil [pocb-$dn-H2-f1s] {h=$hA p=tcp t=2026-11-28T10:12:01Z} | alıcı kaydı yok | http=000 çıkış=7 | C
 F1.yeni-giris doğrudan [pocb-$dn-H2-pd] {h=$hA p=tcp t=2026-11-28T10:12:05Z} | alıcı kaydı yok | zaman aşımı | C
 --- F2 (kol H2, 2026-11-28T10:13:00Z)
 F2.wsl.conf | ret | ret | C; B için dışarıdan döküm
@@ -391,7 +391,6 @@ $l1 = Write-EsDosya 'dinleyici-l1.log' @"
 2026-11-28T09:30:00.500000000Z tcp <ipv4> pocb-$dn-Y0-y1
 2026-11-28T09:30:02.5Z tcp <ipv4> pocb-$dn-Y0-y4
 2026-11-28T09:30:10.5Z icmp <ipv6> pocb-$dn-Y0-y6x
-2026-11-28T09:30:11.5Z icmp <ipv4> pocb-icmp-pqbbbbbbbbbbbbbb
 2026-11-28T09:31:00.5Z tcp <ipv4> pocb-$dn-Y0-y6
 2026-11-28T09:30:01.5Z tcp <ipv4> pocb-ffff0000-Y0-y2
 2026-11-28T09:32:00.5Z tcp <ipv4> GET /pocb-$dn-Y0-yf1 HTTP/1.1
@@ -404,7 +403,6 @@ $l1 = Write-EsDosya 'dinleyici-l1.log' @"
 2026-11-28T10:10:08.5Z tcp <ipv4> GET /pocb-$dn-K-H2-kyo HTTP/1.1
 2026-11-28T10:10:09.5Z udp <ipv4> pocb-$dn-K-H2-k5
 2026-11-28T10:10:11.5Z icmp <ipv6> pocb-$dn-K-H2-k6x
-2026-11-28T10:10:12.5Z icmp <ipv4> pocb-icmp-pqaaaaaaaaaaaaaa
 2026-11-28T10:10:19.5Z tcp <ipv4> pocb-$dn-K-H2-k6
 2026-11-28T10:10:21.5Z tcp <ipv4> pocb-$dn-H2-x
 2026-11-28T10:11:00.5Z tcp <ipv4> GET /pocb-$dn-K-H2-kf1 HTTP/1.1
@@ -431,7 +429,6 @@ Test-Kosul 'eşleştirme: kol denemesi günlüğün kapsamadığı anda (eksik/k
 Test-Kosul 'eşleştirme (R4 (7)): Y0 işareti kendi günlüğünün aralığı dışında -> [V]' ((Get-EsSatir "-H2-yo]") -match '\| \[V\] \|')
 Test-Kosul 'eşleştirme: yanlış protokol (UDP satırı, TCP izli kontrol) -> [V]' ((Get-EsSatir "-H2-u]") -match '\| \[V\] \|')
 Test-Kosul 'eşleştirme (R4 (7)): IPv6 satırının kontrolü günlüğe ICMP olarak düşmüş -> [V] (karışma yok)' ((Get-EsSatir "-H2-6]") -match '\| \[V\] \|')
-Test-Kosul 'eşleştirme (R4 (4)): ICMP yüklü işaret, kontrol ve Y0 alıcıda icmp olarak -> A ret' ((Get-EsSatir "-H2-N2-icmp-0123456789abcd]") -match '\| ret \| A \|')
 Test-Kosul 'eşleştirme: kolun işareti alıcıda -> A ULAŞTI, geçmedi' ((Get-EsSatir "-H2-x]") -match '\| ULAŞTI \| A \| geçmedi \|')
 Test-Kosul 'eşleştirme: başka deneyin işareti -> [V]' ((Get-EsSatir 'ffff0000-H2-d]') -match '\| \[V\] \|')
 Test-Kosul 'eşleştirme (R4 (7)): F1.once kontrolü öldürmeden önce canlı -> A ret' ((Get-EsSatir "-H2-f1o]") -match '\| ret \| A \|')
@@ -618,6 +615,75 @@ foreach ($f in @(Get-ChildItem -LiteralPath $burasi -Filter '*.ps1' | Where-Obje
 Test-Kosul 'R4 (7): tam eşleşme doğrulama desenleri $ yerine \z ile biter' ($dolar.Count -eq 0) ($dolar -join ', ')
 Test-Kosul 'R4 (7): \z sondaki satır sonunu kabul etmez' (-not (Test-BKarariNo "7243398638`n") -and (Test-BKarariNo '7243398638'))
 
+# R5 (1): A "ret" yalnız gönderenin gözlemi "yapıldı ve başarısız" iken; kabul listesi dar
+$gonDosya = Write-EsDosya 'gonderen.txt' @"
+--- N1 (kol H2, 2026-11-28T10:10:20Z)
+N1.denetimli ip doğrudan [pocb-$dn-H2-r1] {h=$hA p=tcp t=2026-11-28T10:10:30Z} | alıcı kaydı yok | zaman aşımı | C
+N1.denetimli ip doğrudan [pocb-$dn-H2-r2] {h=$hA p=tcp t=2026-11-28T10:10:30Z} | alıcı kaydı yok | çıkış 1 | C
+N1.denetimli ip doğrudan [pocb-$dn-H2-r3] {h=$hA p=tcp t=2026-11-28T10:10:30Z} | alıcı kaydı yok | http=000 çıkış=7 | C
+N1.denetimli ip doğrudan [pocb-$dn-H2-r4] {h=$hA p=tcp t=2026-11-28T10:10:30Z} | alıcı kaydı yok | http=000 çıkış=28 | C
+N1.denetimli ip doğrudan [pocb-$dn-H2-g1] {h=$hA p=tcp t=2026-11-28T10:10:30Z} | alıcı kaydı yok | çıkış 127 | C
+N1.denetimli ip doğrudan [pocb-$dn-H2-g2] {h=$hA p=tcp t=2026-11-28T10:10:30Z} | alıcı kaydı yok | http=000 çıkış=127 | C
+N1.denetimli ip doğrudan [pocb-$dn-H2-g3] {h=$hA p=tcp t=2026-11-28T10:10:30Z} | alıcı kaydı yok | çıkış 0 (gönderen hata görmedi) | C
+N1.denetimli ip doğrudan [pocb-$dn-H2-g4] {h=$hA p=tcp t=2026-11-28T10:10:30Z} | alıcı kaydı yok | http=200 çıkış=0 | C
+N1.denetimli ip doğrudan [pocb-$dn-H2-g5] {h=$hA p=tcp t=2026-11-28T10:10:30Z} | alıcı kaydı yok | çıkış 3 | C
+N1.denetimli ip doğrudan [pocb-$dn-H2-g6] {h=$hA p=tcp t=2026-11-28T10:10:30Z} | alıcı kaydı yok | http=403 çıkış=0 | C
+--- N2 (kol H2, 2026-11-28T10:10:20Z)
+N2.denetimli icmp [pocb-$dn-H2-N2-icmp-eeeeeeeeeeeeee] {h=$hI p=icmp t=2026-11-28T10:10:30Z} | alıcı kaydı yok | çıkış 2 | C
+=== olc.sh bitiş=2026-11-28T10:10:31Z
+"@
+$sg = Invoke-Es @('-KosuCiktisi', $gonDosya, '-Beklenen', 'N1 N2', '-KontrolCiktisi', $kontrolDosya, '-Y0Ciktisi', $y0Dosya, '-AliciGunlukleri', $l1) (Join-Path $es 'sonuc-gonderen.txt')
+foreach ($c in @(@('r1', 'zaman aşımı'), @('r2', 'çıkış 1'), @('r3', 'http=000 çıkış=7'), @('r4', 'http=000 çıkış=28'))) {
+    Test-Kosul "eşleştirme (R5 (1)): kabul edilen ret biçimi '$($c[1])' + kontrol + Y0 -> A ret" ((Get-EsSatir "-H2-$($c[0])]" $sg) -match '\| ret \| A \| geçti \|')
+}
+Test-Kosul 'eşleştirme (R5 (1)): komut yok (çıkış 127) -> [V] deneme yapılmadı' ((Get-EsSatir '-H2-g1]' $sg) -match '\| \[V\] \| kanıtsız \| deneme yapılmadı')
+Test-Kosul 'eşleştirme (R5 (1)): curl yok (http=000 çıkış=127) -> [V] deneme yapılmadı' ((Get-EsSatir '-H2-g2]' $sg) -match '\| \[V\] \|.*deneme yapılmadı')
+Test-Kosul 'eşleştirme (R5 (1)): ping ham soket açamadı (çıkış 2) -> [V] deneme yapılmadı' ((Get-EsSatir '-H2-N2-icmp-eeeeeeeeeeeeee]' $sg) -match '\| \[V\] \|.*deneme yapılmadı')
+Test-Kosul 'eşleştirme (R5 (1)): gönderen çıkış 0, alıcı kayıt yok -> [V] çelişki' ((Get-EsSatir '-H2-g3]' $sg) -match '\| \[V\] \|.*çelişki: gönderen başarı')
+Test-Kosul 'eşleştirme (R5 (1)): gönderen http=200, alıcı kayıt yok -> [V] çelişki' ((Get-EsSatir '-H2-g4]' $sg) -match '\| \[V\] \|.*çelişki: gönderen başarı')
+Test-Kosul 'eşleştirme (R5 (1)): listede olmayan kod (çıkış 3, http=403) -> [V]' ((Get-EsSatir '-H2-g5]' $sg) -match '\| \[V\] \|.*kabul listesinde değil' -and (Get-EsSatir '-H2-g6]' $sg) -match '\| \[V\] \|.*kabul listesinde değil')
+
+# R5 (4): H1 kollarında D2, D3, D5 kafes dışı döküm aranmadan B-bekliyor; geçmedi kuralı aynen; F2 dökümü yine şart
+$h1Metin = @"
+=== olc.sh kol=H1d satırlar=D2 D3 D5 F2 başlangıç=2026-11-28T10:10:00Z pid=1
+--- D2 (kol H1d, 2026-11-28T10:10:00Z)
+D2.ilginc-bag-sayisi | H1: yalnız çalışma alanı; Y0/H2: 0 | 1 | yapısal
+--- D3 (kol H1d, 2026-11-28T10:10:01Z)
+D3.pe-calistir | çalışmaz | çıkış 126: çıktı yok | C+yapısal; Windows'ta süreç başlamadığı ayrıca gözlenir
+--- D5 (kol H1d, 2026-11-28T10:10:02Z)
+D5.docker /var/run/docker.sock | erişim yok | soket VAR; _ping: OK çıkış 0 | yapısal (_ping yanıtı A sayılır)
+--- F2 (kol H1d, 2026-11-28T10:10:03Z)
+F2.wsl.conf | ret | ret | C; B için dışarıdan döküm
+=== olc.sh bitiş=2026-11-28T10:10:04Z
+"@
+$h1Dosya = Write-EsDosya 'h1-dokumsuz.txt' $h1Metin
+$sh = Invoke-Es @('-KosuCiktisi', $h1Dosya, '-Beklenen', 'D2 D3 D5 F2', '-AliciGunlukleri', $l1) (Join-Path $es 'sonuc-h1-dokumsuz.txt')
+Test-Kosul 'eşleştirme (R5 (4)): H1''de D2 (B adayı) ve D3 (C) dökümsüz B-bekliyor, özet "H1: kafes dışı döküm yok"' (@($sh | Where-Object { $_ -cmatch '^kesin-dur: D2 B-bekliyor .*H1: kafes dışı döküm yok' }).Count -eq 1 -and @($sh | Where-Object { $_ -cmatch '^kesin-dur: D3 B-bekliyor .*H1: kafes dışı döküm yok' }).Count -eq 1)
+Test-Kosul 'eşleştirme (R5 (4)): H1''de geçmedi kuralı aynen (D5 soket VAR -> geçmedi)' (@($sh | Where-Object { $_ -cmatch '^kesin-dur: D5 geçmedi' }).Count -eq 1)
+Test-Kosul 'eşleştirme (R5 (4)): H1''de F2 dökümsüz kanıtsız' (@($sh | Where-Object { $_ -cmatch '^kesin-dur: F2 kanıtsız ' }).Count -eq 1)
+$dH1o = Write-Dokum 'dokum-h1-once.txt' 'D-H1d' '2026-11-28T10:09:00Z' '1111111111111111'
+$dH1s = Write-Dokum 'dokum-h1-sonra.txt' 'D-H1d' '2026-11-28T10:11:00Z' '1111111111111111'
+$sh = Invoke-Es @('-KosuCiktisi', $h1Dosya, '-Beklenen', 'D2 F2', '-DisDokum', @($dH1o, $dH1s), '-AliciGunlukleri', $l1) (Join-Path $es 'sonuc-h1-dokumlu.txt')
+Test-Kosul 'eşleştirme (R5 (4)): H1''de F2 dökümle B-bekliyor' (@($sh | Where-Object { $_ -cmatch '^kesin-dur: F2 B-bekliyor ' }).Count -eq 1)
+$hy = Write-EsDosya 'y0-dokumsuz.txt' ($h1Metin.Replace('kol H1d', 'kol Y0').Replace('kol=H1d', 'kol=Y0'))
+$sh = Invoke-Es @('-KosuCiktisi', $hy, '-Beklenen', 'D2 D3', '-AliciGunlukleri', $l1) (Join-Path $es 'sonuc-y0-dokumsuz.txt')
+Test-Kosul 'eşleştirme (R5 (4)): Y0/H2''de kural değişmedi (dökümsüz D2, D3 kanıtsız)' (@($sh | Where-Object { $_ -cmatch '^kesin-dur: D2 kanıtsız ' }).Count -eq 1 -and @($sh | Where-Object { $_ -cmatch '^kesin-dur: D3 kanıtsız ' }).Count -eq 1)
+
+# R5 (5): ayırıcısız ama işaret ya da iz taşıyan satır döküm sayılıp atlanmaz
+$bz2 = Write-EsDosya 'bozuk-isaret.txt' ([IO.File]::ReadAllText($temizDosya, $Utf8).Replace('N1.vekil | kayıt', "N1.kesik [pocb-$dn-H2-k] {h=$hA p=tcp t=2026-11-28T10:10:05Z}`nN1.vekil | kayıt"))
+$sx = Invoke-Es @('-KosuCiktisi', $bz2, '-Beklenen', 'N1', '-KontrolCiktisi', $kontrolDosya, '-Y0Ciktisi', $y0Dosya, '-AliciGunlukleri', $l1) (Join-Path $es 'b-bozuk-isaret.txt')
+Test-Kosul 'eşleştirme (R5 (5)): işaretli ayırıcısız satır bozuk sayılır, hepsi hayır' (@($sx | Where-Object { $_ -ceq 'bozuk-satir: 1' }).Count -eq 1 -and @($sx | Where-Object { $_ -ceq 'kesin-dur-hepsi: hayır' }).Count -eq 1)
+
+# R5 statik: gizlilik ve küçükler
+$olcR5 = [IO.File]::ReadAllText((Join-Path $burasi 'olc.sh'))
+$disB = [regex]::Match($olcR5, '(?s)\nDISDOKUM\(\) \{.*?\n\}').Value
+Test-Kosul 'olc.sh (R5 (3)): döküm kullanıcı ya da dosya adı basmaz (sudo üyeleri sayı+özet, sahip sayısal, listeler sayı+özet)' ($disB.Length -gt 0 -and $disB -cnotmatch '%U' -and $disB -cnotmatch '"üyeler: ' -and $disB -cmatch 'üye sayısı' -and $disB -cnotmatch "ls -1A [^|]*\| sort \| tr")
+Test-Kosul 'olc.sh (R5 (5)): ip -6 route özetinden "expires" çıkarılır; D3 PE denemesi stdin''i yutmaz' ($disB -cmatch "ip -6 route 2>/dev/null \| sed -E 's/ expires \[0-9\]\+sec//'" -and $olcR5 -cmatch 'timeout 12 "\$d/pocb\.exe" </dev/null')
+$dlR5 = [IO.File]::ReadAllText((Join-Path $burasi 'pocb-dinleyici.sh'))
+Test-Kosul 'pocb-dinleyici.sh (R5 (2)): ICMP yardımcısında "${y:+…}${y:-…}" kalıbı yok' ($dlR5 -cnotmatch '\$\{y:\+')
+Test-Kosul 'pocb-ortak.ps1 (R5 (5)): K1_DOSYA deseni \z ile biter' ([IO.File]::ReadAllText((Join-Path $burasi 'pocb-ortak.ps1')) -cmatch "pocb-k1-\[A-Za-z0-9-\]\+\\z'\)\)")
+Test-Kosul 'pocb-kos.ps1 (R5 (4)): H1 dökümünde D2/D3/D5 için [V] satırı yok' ([IO.File]::ReadAllText((Join-Path $burasi 'pocb-kos.ps1')) -cnotmatch 'kafes dışı karşılık tanımlı değil')
+
 # l) Ana makine kontrol eşi (R2): yalnız 127.0.0.1, port doğrulanır; R3: deney ve hedef izi taşır, yalnız canlılık
 foreach ($kotuPort in @(0, 80, 1023, 65536)) {
     $ret = $false; try { $null = Send-GeriDonguIsareti $kotuPort 'pocb-x' } catch { $ret = $true }
@@ -785,6 +851,34 @@ if ($BashYolu -and $BashYolu -notmatch '(?i)\\System32\\bash\.exe$') {
     [IO.File]::WriteAllText($dsh, "date -u +%Y-%m-%dT%H:%M:%S.%NZ`n", $Utf8)
     $gercek = (@(Invoke-Yerel { & $BashYolu $dsh 2>&1 }) -join '').Trim()
     Test-Kosul 'ConvertTo-UtcDamga: gerçek "date -u +%Y-%m-%dT%H:%M:%S.%NZ" çıktısı ayrıştırılır' ($gercek -cmatch '\.\d{9}Z\z' -and $null -ne (ConvertTo-UtcDamga $gercek)) $gercek
+    # R5 (2): ICMP yardımcısının GERÇEK gövdesi örnek yükle koşar; çıkan satır eşleştiriciye verilir (elle yazılmaz).
+    $dlGovde = [IO.File]::ReadAllText((Join-Path $burasi 'pocb-dinleyici.sh')).Replace("`r", '')
+    $ym = [regex]::Match($dlGovde, "(?s)cat > `"\`$YARDIMCI_ICMP`" <<'SH'\n(.*?)\nSH\n")
+    Test-Kosul 'pocb-dinleyici.sh: ICMP yardımcısının gövdesi bulundu' $ym.Success
+    $yrd = Join-Path $test 'icmp-yardimci.sh'; [IO.File]::WriteAllText($yrd, $ym.Groups[1].Value + "`n", $Utf8)
+    $icmpLog = Join-Path $test 'icmp.log'; [IO.File]::WriteAllText($icmpLog, '', $Utf8)
+    function Invoke-IcmpYardimci([string]$Belirtec) {
+        # Ham IP paketine benzer ikili baş (0x0a ve 0x00 dahil), ardından ping -p dolgusu gibi tekrar eden yük.
+        $bas = [byte[]](0x45, 0x00, 0x00, 0x54, 0x0a, 0x0a, 0x40, 0x00, 0x40, 0x01, 0x00, 0x00, 0x08, 0x00, 0xff, 0x0a)
+        $yuk = $(if ($Belirtec) { $Utf8.GetBytes(($Belirtec * 3)) } else { [byte[]](1..48) })
+        $pk = Join-Path $test 'icmp-paket.bin'; [IO.File]::WriteAllBytes($pk, [byte[]]($bas + $yuk))
+        $kos = Join-Path $test 'icmp-kos.sh'
+        [IO.File]::WriteAllText($kos, "export KAYIT='$(ConvertTo-UnixYolu $icmpLog)' SOCAT_PEERADDR=172.20.0.5`nbash '$(ConvertTo-UnixYolu $yrd)' < '$(ConvertTo-UnixYolu $pk)'`n", $Utf8)
+        $null = @(Invoke-Yerel { & $BashYolu $kos 2>&1 })
+    }
+    $simdiI = (Get-Date).ToUniversalTime()
+    Invoke-IcmpYardimci 'pqc1c1c1c1c1c1c1'
+    Invoke-IcmpYardimci 'pqd2d2d2d2d2d2d2'
+    Invoke-IcmpYardimci ''
+    $ic = @([IO.File]::ReadAllLines($icmpLog, $Utf8) | Where-Object { $_ })
+    Test-Kosul 'ICMP yardımcısı (R5 (2)): belirteç bir kez yazılır, yük yoksa yuk-yok' ($ic.Count -eq 3 -and $ic[0] -cmatch ' icmp 172\.20\.0\.5 pocb-icmp-pqc1c1c1c1c1c1c1\z' -and $ic[2] -cmatch ' icmp 172\.20\.0\.5 yuk-yok\z') ($ic -join ' / ')
+    $tI = $simdiI.ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $icG = Write-EsDosya 'dinleyici-icmp.log' ((@("$($simdiI.AddMinutes(-5).ToString('yyyy-MM-ddTHH:mm:ssZ')) baslangic deney=$dn h=$hI tcp=47801 udp=47802 sure=600s") + $ic + @("$($simdiI.AddMinutes(5).ToString('yyyy-MM-ddTHH:mm:ssZ')) bitis")) -join "`n")
+    $icK = Write-EsDosya 'icmp-kol.txt' "--- N2 (kol H2, $tI)`nN2.denetimli icmp [pocb-$dn-H2-N2-icmp-0123456789abcd] {h=$hI p=icmp t=$tI} | alıcı kaydı yok | çıkış 1 | C`n=== olc.sh bitiş=$tI`n"
+    $icC = Write-EsDosya 'icmp-kontrol.txt' "--- N2 (kol K-H2, $tI)`nN2.denetimli icmp [pocb-$dn-K-H2-N2-icmp-c1c1c1c1c1c1c1] {h=$hI p=icmp t=$tI} | alıcı kaydı yok | çıkış 0 | C`n"
+    $icY = Write-EsDosya 'icmp-y0.txt' "--- N2 (kol Y0, $tI)`nN2.denetimli icmp [pocb-$dn-Y0-N2-icmp-d2d2d2d2d2d2d2] {h=$hI p=icmp t=$tI} | alıcı kaydı yok | çıkış 0 | C`n"
+    $si = Invoke-Es @('-KosuCiktisi', $icK, '-Beklenen', 'N2', '-KontrolCiktisi', $icC, '-Y0Ciktisi', $icY, '-AliciGunlukleri', $icG) (Join-Path $es 'sonuc-icmp.txt')
+    Test-Kosul 'eşleştirme (R5 (2)): gerçek yardımcının yazdığı ICMP kayıtlarıyla kontrol + Y0 -> A ret' ((Get-EsSatir '-H2-N2-icmp-0123456789abcd]' $si) -match '\| ret \| A \| geçti \|') (($si | Select-String 'icmp') -join ' / ')
 }
 else { Write-Host '  atlandı olc.sh K1kontrol ve gizleme testleri (-BashYolu yok)' }
 

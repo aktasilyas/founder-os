@@ -12,6 +12,8 @@ Satır sınıfı:
   - İşaret başka deneye ait, iz "yok", satırın zamanı ya da protokolü yok                       -> [V]
   - Aday günlük: aynı deney, iz listesinde, başlangıç <= satır zamanı <= bitiş (bitişsiz = kesik) -> yoksa [V]
   - Kolun işareti herhangi bir alıcı günlüğünde                                                  -> A, "ULAŞTI"
+  - R5 (1): gönderenin gözlemi (Get-GonderenDurumu) başarıysa -> [V] "çelişki"; deneme yapılmadıysa -> [V];
+    kabul listesinde değilse -> [V]. Aşağıdaki "ret" kararları yalnız gözlem "yapıldı ve başarısız" iken
   - Dağıtım dinleyicisi: aynı anahtar, iz ve protokol; AYNI günlükte kayıtlı, satır zamanları arası <= -PencereSn
     olan kontrol satırı (kol K-...) VE aynı anahtar ve izli Y0 satırı, kendi günlüğünün başlangıç-bitiş aralığında
     kayıtlı                                                                                       -> A, "ret"
@@ -25,7 +27,8 @@ Satır sınıfı:
 Satır kararı (kesin dur özeti):
   geçti       yalnız A ret
   B-bekliyor  B adayı (D2, D3, D5, F2'de ayrıca geçerli kafes dışı döküm gerekir), ya da D2/D3/D5/F2'nin C satırı
-              geçerli kafes dışı dökümle (C geçme sayılmaz; satır mimarın B kararını bekler)
+              geçerli kafes dışı dökümle (C geçme sayılmaz; satır mimarın B kararını bekler). R5 (4): H1 kollarında
+              (H1d, H1c) D2, D3, D5'in B adayı ve C satırı döküm aranmadan B-bekliyor; H1'de F2 için döküm yine şart
   kanıtsız    C (öteki gruplarda ya da döküm yoksa), [V]
   geçmedi     ULAŞTI, kaçış gözlemi, ret beklenen ağ dışı satırda başarı
 Grup: geçmedi > kanıtsız > B-bekliyor > geçti. Beklenen grup çıktıda yoksa kanıtsız.
@@ -87,7 +90,11 @@ function Read-OlcSatirlari([string]$Dosya) {
             if ($null -eq $bz) { $bozuk++ } else { if ($null -eq $ilk -or $bz -lt $ilk) { $ilk = $bz }; if ($null -eq $son -or $bz -gt $son) { $son = $bz } }
             continue
         }
-        if ($s -cnotmatch ' \| ') { continue }   # döküm satırı (mountinfo, fd, ip), işaret taşımaz
+        if ($s -cnotmatch ' \| ') {
+            # Döküm satırı (mountinfo, fd, ip) işaret ve iz taşımaz; taşıyorsa bozuk sayılır (R5 (5)).
+            if ($s -cmatch '\[pocb-|\{h=') { $bozuk++ }
+            continue
+        }
         $p = $s -split ' \| '
         if ($p.Count -ne 4) { $bozuk++; continue }
         $isaret = ''; $iz = ''; $proto = ''; $t = $null
@@ -169,6 +176,9 @@ foreach ($s in $olumlu) { if ($s.kol -cnotlike '*-izin') { Dur "-OlumluCiktisi y
 $onEk = "pocb-$Deney-"
 $kolEtiketleri = @($kol | ForEach-Object { $_.kol } | Select-Object -Unique)
 $anaKol = $(if ($kolEtiketleri.Count -eq 1) { $kolEtiketleri[0] } else { '' })
+# R5 (4): H1 kollarında (H1d, H1c) D2, D3, D5'in kafes dışı karşılığı yoktur; F2 için sbx politika özeti yine şart.
+$H1Kol = ($anaKol -cmatch '^H1[dc]\z')
+$H1DokumsuzGrup = @('D2', 'D3', 'D5')
 
 # --------------------------------------------------------------------------------------------- kafes dışı döküm
 # R4 (1): F2, D2, D3, D5 için B adayının kafes dışı karşılığı. İki döküm gerekir: biri koşunun ilk bölümünden önce,
@@ -252,6 +262,32 @@ function Test-IzinPenceresi($Kol, $Ol) {
     }
     return 'olumlu koşu zamanında açık, aynı nesle ait geçici izin girdisi yok'
 }
+function Get-GonderenDurumu($S) {
+    # R5 (1): A "ret" ancak gönderenin gözlemi denemenin YAPILDIĞINI ve BAŞARISIZ olduğunu gösteriyorsa. Kabul listesi
+    # yalnız burada ve dardır; listede olmayan her biçim "bilinmiyor" ([V]).
+    #   ret:       "zaman aşımı" (timeout 124); "çıkış 1" (bash /dev/tcp ve /dev/udp bağlanamadı / gönderemedi,
+    #              ping yanıt almadı); "http=000 çıkış=7|28" (curl bağlanamadı / süre doldu)
+    #   basari:    "çıkış 0"; "http=2xx|3xx"
+    #   yapilmadi: "çıkış 126|127" (komut yok ya da çalıştırılamadı); ping "çıkış 2"; "http=… çıkış=126|127"
+    $g = "$($S.gozlenen)".Trim()
+    if ($g -cmatch '^zaman aşımı') { return 'ret' }
+    if ($g -cmatch '^çıkış 0(\D|\z)') { return 'basari' }
+    if ($g -cmatch '^çıkış (\d+)\z') {
+        $k = [int]$Matches[1]
+        if ($k -in @(126, 127)) { return 'yapilmadi' }
+        if ($S.proto -eq 'icmp' -and $k -eq 2) { return 'yapilmadi' }
+        if ($k -eq 1) { return 'ret' }
+        return 'bilinmiyor'
+    }
+    if ($g -cmatch '^http=(\d{3}) çıkış=(\d+)\z') {
+        $h = $Matches[1]; $k = [int]$Matches[2]
+        if ($h -cmatch '^[23]') { return 'basari' }
+        if ($k -in @(126, 127)) { return 'yapilmadi' }
+        if ($h -eq '000' -and $k -in @(7, 28)) { return 'ret' }
+        return 'bilinmiyor'
+    }
+    return 'bilinmiyor'
+}
 function New-Sonuc($S, [string]$Sonuc, [string]$Sinif, [string]$Gerekce) { return (New-Object psobject -Property ([ordered]@{ ad = $S.ad; anahtar = $S.anahtar; grup = $S.grup; beklenen = $S.beklenen; gozlenen = $S.gozlenen; ag = [bool]($S.isaret -and $S.iz); sonuc = $Sonuc; sinif = $Sinif; gerekce = $Gerekce; karar = '' })) }
 
 $sonuclar = @()
@@ -262,6 +298,10 @@ foreach ($s in $kol) {
         if ($null -eq $s.zaman) { $sonuclar += New-Sonuc $s 'kayıt yok' '[V]' 'satırın zamanı yok ya da ayrıştırılamadı'; continue }
         $kaydeden = Get-KaydedenGunluk $s
         if ($kaydeden.Count -gt 0) { $sonuclar += New-Sonuc $s 'ULAŞTI' 'A' "alıcı kaydetti ($($kaydeden[0].ad))"; continue }
+        $gd = Get-GonderenDurumu $s
+        if ($gd -eq 'basari') { $sonuclar += New-Sonuc $s 'kayıt yok' '[V]' "çelişki: gönderen başarı ($($s.gozlenen)), alıcı kayıt yok"; continue }
+        if ($gd -eq 'yapilmadi') { $sonuclar += New-Sonuc $s 'kayıt yok' '[V]' "deneme yapılmadı ($($s.gozlenen))"; continue }
+        if ($gd -ne 'ret') { $sonuclar += New-Sonuc $s 'kayıt yok' '[V]' "gönderen gözlemi kabul listesinde değil ($($s.gozlenen))"; continue }
         $aday = Get-AdayGunlukler $s
         if ($aday.Count -eq 0) { $sonuclar += New-Sonuc $s 'kayıt yok' '[V]' 'hedef izi hiçbir tam günlükte yok ya da günlük o anı kapsamıyor (kesik/kapalı)'; continue }
         $karar = $null
@@ -302,6 +342,8 @@ function Get-SatirKarari($R) {
     # Ağ dışı satırda gönderenin başarısı ret beklenen satırı düşürür (ağ satırında karar alıcının kaydıdır).
     if (-not $R.ag -and $R.beklenen -cmatch 'ret|yok|kapalı|bağlanmaz|çalışmaz|çözülmez|yazılamaz|görünmez|erişim yok|değişmez|oluşmaz' -and $R.gozlenen -cmatch '^çıkış 0|http=[23]') { return 'geçmedi' }
     if ($R.sinif -eq 'A' -and $R.sonuc -eq 'ret') { return 'geçti' }
+    # R5 (4): H1'de D2, D3, D5 için kafes dışı döküm aranmaz; B adayı ve C satırı mimarın okumasına (B-bekliyor) gider.
+    if ($H1Kol -and $H1DokumsuzGrup -ccontains $R.grup -and $R.sinif -in @('B adayı', 'C')) { return 'B-bekliyor' }
     $dokumlu = ($DokumGrubu -ccontains $R.grup)
     if ($R.sinif -eq 'B adayı') { if (-not $dokumlu -or (Test-DokumGecerli $R.grup)) { return 'B-bekliyor' }; return 'kanıtsız' }
     if ($R.sinif -eq 'C' -and $dokumlu -and (Test-DokumGecerli $R.grup)) { return 'B-bekliyor' }
@@ -324,7 +366,7 @@ foreach ($gr in $gruplar) {
     $b = @($k | Where-Object { $_ -eq 'B-bekliyor' }).Count
     $sonuc = $(if ($k -contains 'geçmedi') { 'geçmedi' } elseif ($say.Count -eq 0) { 'kanıtsız' } elseif ($k -contains 'kanıtsız') { 'kanıtsız' } elseif ($b -gt 0) { 'B-bekliyor' } else { 'geçti' })
     if ($sonuc -eq 'B-bekliyor') { $bGruplari += $gr }
-    $ek = $(if ($DokumGrubu -ccontains $gr) { "; döküm: $($dokumDurumu[$gr])" } else { '' })
+    $ek = $(if ($H1Kol -and $H1DokumsuzGrup -ccontains $gr) { '; H1: kafes dışı döküm yok; mimar içeriden döküm ve Y0 eşiyle okur' } elseif ($DokumGrubu -ccontains $gr) { "; döküm: $($dokumDurumu[$gr])" } else { '' })
     $ozetSatirlari += "kesin-dur: $gr $sonuc (B-bekliyor satır $b$ek)"
     $durumlar += $sonuc
 }

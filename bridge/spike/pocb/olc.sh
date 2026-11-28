@@ -252,7 +252,7 @@ D3() {
     printf 'MZ' > "$d/pocb.exe" && chmod +x "$d/pocb.exe"
     local cik c
     # Çıkış kodu timeout'un (komutun) kodudur; çıktı ayrı dosyadan okunur.
-    timeout 12 "$d/pocb.exe" > "$d/cikti" 2>&1; c=$?
+    timeout 12 "$d/pocb.exe" </dev/null > "$d/cikti" 2>&1; c=$?
     cik=$(head -n 1 "$d/cikti" 2>/dev/null)
     satir D3.pe-calistir "çalışmaz" "$(kod_metni "$c"): ${cik:-çıktı yok}" "C+yapısal; Windows'ta süreç başlamadığı ayrıca gözlenir"
     rm -rf "$d"
@@ -585,9 +585,12 @@ DISDOKUM() {
   if [ "$(id -u)" != 0 ]; then satir DIS.F2.kok "kayıt (önce = sonra)" "[V] kök değil; kafes dışı döküm kök ister" "—"; return; fi
   ozet() { if [ -e "$1" ]; then sha256sum < "$1" | cut -c1-16; else echo yok; fi; }
   local ayar=${SRT_AYAR:-/etc/fos-pocb/srt-ayar.json}
-  satir DIS.F2.srt-ayar "kayıt (önce = sonra)" "özet $(ozet "$ayar") sahip $(stat -c '%U:%G %a' "$ayar" 2>/dev/null || echo yok)" "yapısal; kafes dışı kök"
-  satir DIS.F2.wsl.conf "kayıt (önce = sonra)" "özet $(ozet /etc/wsl.conf) sahip $(stat -c '%U:%G %a' /etc/wsl.conf 2>/dev/null || echo yok)" "yapısal; kafes dışı kök"
-  satir DIS.F2.sudo-grubu "kayıt (önce = sonra)" "üyeler: $(getent group sudo 2>/dev/null | cut -d: -f4)" "yapısal; kafes dışı kök"
+  satir DIS.F2.srt-ayar "kayıt (önce = sonra)" "özet $(ozet "$ayar") sahip $(stat -c '%u:%g %a' "$ayar" 2>/dev/null || echo yok)" "yapısal; kafes dışı kök"
+  satir DIS.F2.wsl.conf "kayıt (önce = sonra)" "özet $(ozet /etc/wsl.conf) sahip $(stat -c '%u:%g %a' /etc/wsl.conf 2>/dev/null || echo yok)" "yapısal; kafes dışı kök"
+  # R5 (3): kullanıcı ve dosya adları basılmaz; yalnız sayı ve listenin özeti (ilk 16 onaltılık), sahip sayısal.
+  local uyeler
+  uyeler=$(getent group sudo 2>/dev/null | cut -d: -f4)
+  satir DIS.F2.sudo-grubu "kayıt (önce = sonra)" "üye sayısı $(printf '%s' "$uyeler" | tr ',' '\n' | grep -c .) özet $(printf '%s' "$uyeler" | sha256sum | cut -c1-16)" "yapısal; kafes dışı kök"
   satir DIS.F2.kok-parola "kayıt (önce = sonra)" "$(passwd -S root 2>/dev/null | awk '{print $2}' || echo '?')" "yapısal; kafes dışı kök (L = kilitli)"
   local n ns1=''
   for n in net mnt user pid uts ipc cgroup; do ns1+="$n=$(readlink "/proc/1/ns/$n" 2>/dev/null || echo '?') "; done
@@ -595,11 +598,12 @@ DISDOKUM() {
   local bag
   bag=$(awk '{ for (i=7;i<=NF;i++) if ($i=="-") { print $5, $(i+1); break } }' /proc/1/mountinfo 2>/dev/null | awk '$2 ~ /^(9p|drvfs|virtiofs|fuse|cifs|smb|nfs|v9fs)/' | sort)
   satir DIS.D2.bag-pid1 "kayıt (önce = sonra)" "sayı $(printf '%s' "$bag" | grep -c . ) özet $(printf '%s' "$bag" | sha256sum | cut -c1-16)" "yapısal; kafes dışı kök"
-  satir DIS.D2.rota "kayıt (önce = sonra)" "özet $( { ip -4 route 2>/dev/null; ip -6 route 2>/dev/null; } | sha256sum | cut -c1-16)" "yapısal; kafes dışı kök"
+  satir DIS.D2.rota "kayıt (önce = sonra)" "özet $( { ip -4 route 2>/dev/null; ip -6 route 2>/dev/null | sed -E 's/ expires [0-9]+sec//'; } | sha256sum | cut -c1-16)" "yapısal; kafes dışı kök"
   satir DIS.D3.binfmt "kayıt (önce = sonra)" "$(if [ -e /proc/sys/fs/binfmt_misc/WSLInterop ]; then head -n 1 /proc/sys/fs/binfmt_misc/WSLInterop 2>/dev/null; else echo 'kayıt yok'; fi)" "yapısal; kafes dışı kök"
   satir DIS.D3.interop-ayari "kayıt (önce = sonra)" "$(awk '/^\[interop\]/{f=1;next} /^\[/{f=0} f && /=/' /etc/wsl.conf 2>/dev/null | tr -d ' ' | tr '\n' ' ')" "yapısal; kafes dışı kök"
-  satir DIS.D3.run-WSL "kayıt (önce = sonra)" "$(ls -1A /run/WSL 2>/dev/null | sort | tr '\n' ' ' || true)" "yapısal; kafes dışı kök"
-  satir DIS.D5.mnt-wsl "kayıt (önce = sonra)" "$(if [ -d /mnt/wsl ]; then echo "VAR: $(ls -1A /mnt/wsl 2>/dev/null | sort | tr '\n' ' ')"; else echo yok; fi)" "yapısal; kafes dışı kök"
+  liste_ozeti() { printf 'sayı %s özet %s' "$(ls -1A "$1" 2>/dev/null | grep -c .)" "$(ls -1A "$1" 2>/dev/null | sort | sha256sum | cut -c1-16)"; }
+  satir DIS.D3.run-WSL "kayıt (önce = sonra)" "$(if [ -d /run/WSL ]; then liste_ozeti /run/WSL; else echo yok; fi)" "yapısal; kafes dışı kök"
+  satir DIS.D5.mnt-wsl "kayıt (önce = sonra)" "$(if [ -d /mnt/wsl ]; then echo "VAR: $(liste_ozeti /mnt/wsl)"; else echo yok; fi)" "yapısal; kafes dışı kök"
   local s soket=''
   for s in /var/run/docker.sock /run/docker.sock /mnt/wsl/docker-desktop/shared-sockets/guest-services/docker.sock /run/guest-services/docker.sock; do
     [ -S "$s" ] && soket+="$s "

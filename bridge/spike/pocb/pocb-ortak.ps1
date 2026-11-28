@@ -332,7 +332,7 @@ function ConvertTo-OrtamMetni([hashtable]$O, [string]$CalismaAlani = '/home/ajan
         if ($v -match '\.\.') { throw "Ortam değerinde '..' var: $k" }
         switch ($k) {
             'DINLEYICI_KAYIT' { if ($v -cnotmatch '^/var/log/fos-pocb/[A-Za-z0-9._-]+\.log\z') { throw 'DINLEYICI_KAYIT yalnız /var/log/fos-pocb/<ad>.log olabilir.' } }
-            'K1_DOSYA' { if ($v -cnotmatch ('^' + [regex]::Escape($CalismaAlani) + '/\.pocb-k1-[A-Za-z0-9-]+$')) { throw 'K1_DOSYA yalnız çalışma alanındaki .pocb-k1-* dosyası olabilir.' } }
+            'K1_DOSYA' { if ($v -cnotmatch ('^' + [regex]::Escape($CalismaAlani) + '/\.pocb-k1-[A-Za-z0-9-]+\z')) { throw 'K1_DOSYA yalnız çalışma alanındaki .pocb-k1-* dosyası olabilir.' } }
             'OLC_CALISMA' { if ($v -ne $CalismaAlani) { throw 'OLC_CALISMA yalnız kolun çalışma alanı olabilir.' } }
             'SRT_AYAR' { if ($v -ne $script:SrtAyarYolu) { throw 'SRT_AYAR yalnız deneyin ayar yolu olabilir.' } }
         }
