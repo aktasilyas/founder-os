@@ -543,20 +543,23 @@ public sealed class ProjectEndpointsTests : IDisposable
         Assert.Equal("Bu kimlikle bir proje zaten var.", await Error(again));
     }
 
-    private static async Task<JsonElement> WaitForGate(HttpClient client, string gate, string id)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(20);
-        while (true)
-        {
-            var project = await GetProject(client, id);
-            if (project.GetProperty("gate").GetString() == gate)
-            {
-                return project;
-            }
-            Assert.True(DateTime.UtcNow < deadline, $"Proje {gate} kapısına gelmedi: {project}");
-            await Task.Delay(20);
-        }
-    }
+    /// <summary>
+    /// Proje <paramref name="gate"/> kapısına gelene dek bekler; kapı, aşama, evre ya da işlerin durumu değiştikçe süre yenilenir
+    /// (<see cref="ProgressWait"/>).
+    /// </summary>
+    private static Task<JsonElement> WaitForGate(HttpClient client, string gate, string id) =>
+        ProgressWait.UntilAsync(
+            () => GetProject(client, id),
+            project => project.GetProperty("gate").GetString() == gate,
+            Progress,
+            project => $"Proje {gate} kapısına gelmedi: {project}");
+
+    /// <summary>Projenin ilerleme izi: kapı, aşama, evre ve her işin kimliği ile durumu.</summary>
+    private static string Progress(JsonElement project) =>
+        string.Join("|", project.GetProperty("gate").GetRawText(), project.GetProperty("stage").GetRawText(),
+            project.GetProperty("phase").GetRawText(),
+            string.Join(",", project.GetProperty("jobs").EnumerateArray()
+                .Select(j => j.GetProperty("id").GetRawText() + ":" + j.GetProperty("status").GetRawText())));
 
     private static Task<HttpResponseMessage> PostWithOverride(HttpClient client, string id, string? reason) =>
         client.PostAsJsonAsync("/api/projects", new { id, name = id, idea = Idea, overrideReason = reason });

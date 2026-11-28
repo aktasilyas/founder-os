@@ -3,6 +3,7 @@ import 'package:founder_os/domain/team/activity_text.dart';
 import 'package:founder_os/domain/team/merge_gate.dart';
 import 'package:founder_os/domain/team/office_state.dart';
 import 'package:founder_os/domain/team/team_event.dart';
+import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/team/activity_l10n.dart';
@@ -28,19 +29,23 @@ import 'package:founder_os/presentation/theme/app_text_styles.dart';
       final bubble = desk?.bubble;
       return (
         l.nowWorking(agentName(l, role ?? '')),
-        withName(bubble == null ? null : activityClause(l, bubble)),
+        withName(bubble == null ? _stage(l, focus) : activityClause(l, bubble)),
       );
     case OfficeMood.bridgeWorking:
       final activity = focus == null ? null : _bridgeActivity(focus, events);
       return (
         l.nowWorking(l.teamAgentBridge),
-        withName(activity == null ? null : activityClause(l, activity)),
+        withName(
+          activity == null ? _stage(l, focus) : activityClause(l, activity),
+        ),
       );
     case OfficeMood.awaitingDecision:
+      // Plan kapısında bekleyen mimardır (ofiste masası yok).
+      final waiting = focus != null && _isPlanGate(focus) ? 'mimar' : role;
       return (
-        role == null
+        waiting == null
             ? l.teamPhaseAwaitingDecision
-            : l.officeAwaiting(agentName(l, role)),
+            : l.officeAwaiting(agentName(l, waiting)),
         withName(focus == null ? null : _gateLabel(l, focus)),
       );
     case OfficeMood.stuck:
@@ -48,6 +53,13 @@ import 'package:founder_os/presentation/theme/app_text_styles.dart';
     case OfficeMood.idle:
       return (l.officeIdle, l.officeIdleHint);
   }
+}
+
+/// Etkinlik yokken alt yazının ikinci yarısı: koşan işin aşamasının adı
+/// (A38 madde 3); alt yazı yalnız addan ibaret kalmaz.
+String? _stage(AppLocalizations l, TeamProject? focus) {
+  if (focus == null) return null;
+  return stageName(l, runningJob(focus)?.stage ?? focus.stage);
 }
 
 /// Köprünün koşan işinin (doğrulama, birleştirme) son araç olayı, şimdiki
@@ -59,9 +71,16 @@ ActivityText? _bridgeActivity(TeamProject focus, List<TeamEvent> events) {
   return last == null ? null : activityText(last, tense: ActivityTense.present);
 }
 
+TeamStage _gateStage(TeamProject focus) =>
+    focus.jobs.isEmpty ? focus.stage : focus.jobs.last.stage;
+
+bool _isPlanGate(TeamProject focus) =>
+    isPlanGate(focus.gate, _gateStage(focus));
+
+/// Plan önce denetlenir (`decisionKind` ile aynı sıra).
 String _gateLabel(AppLocalizations l, TeamProject focus) {
-  final stage = focus.jobs.isEmpty ? focus.stage : focus.jobs.last.stage;
-  return isMergeGate(focus.gate, stage)
+  if (_isPlanGate(focus)) return l.teamPhaseGatePlan;
+  return isMergeGate(focus.gate, _gateStage(focus))
       ? l.teamPhaseGateMerge
       : l.teamPhaseGateScope;
 }
