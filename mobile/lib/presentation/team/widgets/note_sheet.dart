@@ -125,6 +125,27 @@ class _NoteSheetState extends State<NoteSheet> {
     final l = AppLocalizations.of(context);
     final error = _error;
     final agent = widget.hintAgent;
+    // İstek sürerken sayfa kapanmaz: geri tuşu ve dışarı dokunma
+    // (`PopScope`) ile aşağı sürükleme (sayfanın sürükleme tanıyıcısından
+    // önce davranan boş tanıyıcı) yutulur; sonuç kullanıcıya ulaşır.
+    return PopScope(
+      canPop: !_busy,
+      child: GestureDetector(
+        onVerticalDragStart: _busy ? (_) {} : null,
+        onVerticalDragUpdate: _busy ? (_) {} : null,
+        onVerticalDragEnd: _busy ? (_) {} : null,
+        child: _content(context, c, l, error, agent),
+      ),
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    AppColors c,
+    AppLocalizations l,
+    String? error,
+    String? agent,
+  ) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.screen,

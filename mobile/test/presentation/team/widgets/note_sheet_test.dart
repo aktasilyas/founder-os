@@ -202,4 +202,37 @@ void main() {
       greaterThanOrEqualTo(kMinInteractiveDimension),
     );
   });
+
+  testWidgets('istek sürerken sayfa kapanmaz (dışarı, sürükleme, geri)', (
+    t,
+  ) async {
+    final gate = Completer<String?>();
+    final results = await open(t, onSubmit: (_) => gate.future);
+    await t.enterText(field, 'not');
+    await t.pump();
+    await t.tap(submit);
+    await t.pump();
+    await t.tapAt(const Offset(10, 10));
+    await t.pumpAndSettle();
+    expect(field, findsOneWidget);
+    await t.drag(find.text('Planı düzelt'), const Offset(0, 600));
+    await t.pumpAndSettle();
+    expect(field, findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(field, findsOneWidget);
+    expect(results, isEmpty);
+    gate.complete(null);
+    await t.pumpAndSettle();
+    expect(field, findsNothing);
+    expect(results, [true]);
+  });
+
+  testWidgets('istek yokken sürükleyerek kapanır', (t) async {
+    final results = await open(t, onSubmit: (_) async => null);
+    await t.drag(find.text('Planı düzelt'), const Offset(0, 600));
+    await t.pumpAndSettle();
+    expect(field, findsNothing);
+    expect(results, [false]);
+  });
 }
