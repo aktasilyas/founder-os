@@ -10,7 +10,8 @@ Sürüyor. Başlangıç 22:40 (UTC+3).
 
 - Başlangıç: `6bb03fd` (`origin/main`). Kapılar tuttu: plan blob `de93b9d`, onaylanan commit `551301f` `main`'in atası, `bridge/src` ve `bridge/tests` tabanı değişmemiş, ağaç temiz.
 - Görev 1: `bff8d1a`. Taslak PR #60.
-- Son biten: Görev 2. Sıradaki: Görev 3.
+- Görev 2: `30bd33b`.
+- Son biten: Görev 3. Sıradaki: Görev 4 (teslim).
 
 ## Görevler
 
@@ -31,9 +32,23 @@ Sürüyor. Başlangıç 22:40 (UTC+3).
 - Kırmızı: 9 test başarısız (iki test eski davranışla zaten geçiyordu: çit dışı "düzeltme gerekli" çelişkide zaten `false`; `# Mimari` olmayan çıktı eski davranışı sabitler).
 - Denetimler: format 0, `build -warnaserror` 0 uyarı 0 hata, `dotnet test` 873/873.
 
+### Görev 3: görev tanımında `## Kabul ölçütleri` zorunlu
+
+- `TaskDocument.Extract`: başlık satırından sonra, çit dışında tam `## Kabul ölçütleri` satırı (sondaki boşluk yok sayılır) ve altında, bir sonraki çit dışı `## ` satırına ya da metnin sonuna dek en az bir boş olmayan satır aranır; yoksa `null`. Başlıktan önceki bölüm sayılmaz. Yeni sabit `TaskDocument.AcceptanceHeading`.
+- `JobWorker.SpecFormatMessage`: "Görev tanımı beklenen biçimde değil. Belgede içi dolu bir \"## Kabul ölçütleri\" bölümü bulunmalı." (tek cümle eklendi; başka satır değişmedi).
+- `TaskDocumentTests` yeni: bölüm yok; bölüm yalnız çit içinde; bölüm yalnız başlıktan önce; boş bölüm (üç biçim: ardından `## `, yalnız boşluk satırları, metnin sonu); dolu bölüm kabul; belgenin sonunda dolu bölüm kabul.
+- `TaskDocumentTests` mevcut örnekleri: ret nedeni değişmesin diye bölüm eklenenler: `Document_without_heading_is_rejected`, `Heading_without_a_name_is_rejected` (dört örnek), `Shorter_fence_inside_a_longer_one_does_not_close_it`; pozitif `Well_closed_fence_with_info_string_in_the_body_is_kept`. `Heading_without_a_body_is_rejected` değişmedi (gövdesi boş belgede bölüm olamaz; ret nedeni hâlâ boş gövde).
+- Bu şart yüzünden kırılan öteki testler (36 test; kırmızı koşuda görüldü) ve eklenen bölüm:
+  - `Application/JobWorkerFeatureLoopTests.cs`: `Team.Task` örnek görev metni (özellik döngüsü testlerinin hepsi bunu kullanır).
+  - `Api/ProjectEndpointsTests.cs`: `OneTask` örnek görev metni.
+  - `Application/JobWorkerTests.cs` `Spec_without_a_task_heading_outside_a_fence_fails`: çit içindeki örneğe bölüm eklendi (ret çitten gelsin).
+  - `gorev-ornek.md` zaten bölüm taşıyordu; değişmedi.
+- Kırmızı: yeni 6 test başarısız, sonra kod; kod sonrası 36 entegrasyon testi kırıldı, örnekler düzeltilince yeşil.
+- Denetimler: format 0, `build -warnaserror` 0 uyarı 0 hata, `dotnet test` 881/881.
+
 ## Plandan sapmalar
 
-Yok.
+- `JobWorkerTests.Spec_without_a_task_heading_outside_a_fence_fails` içindeki beklenen hata metni, yeni `SpecFormatMessage` ile güncellendi. Plan, kırılan testlerde yalnız örnek görev metinlerinin değişmesini söylüyor; ama bu test iletinin eski metnini harfiyen sınıyordu ve planın istediği ileti değişikliği bunu kaçınılmaz kılıyor. Beklenen davranış (iş `failed`, klasör yok) aynı.
 
 ## Sorunlar
 

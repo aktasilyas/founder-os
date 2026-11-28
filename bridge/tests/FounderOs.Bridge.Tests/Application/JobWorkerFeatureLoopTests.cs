@@ -33,7 +33,7 @@ public sealed partial class JobWorkerTests
             + string.Join("\n", Titles.Select((t, i) => $"{i + 1}. {t}: {t} yapılır.")) + "\n";
 
         private string Task =>
-            $"# Görev: iş\n\n## Amaç\nx\n\n## Dokunulacak yerler\n{Places}\n\n## Yeni bağımlılık\n{NewDeps}\n\n## Notlar\nYok\n\n## Kararlar\nYok\n\n## İtirazlar\nYok\n";
+            $"# Görev: iş\n\n## Amaç\nx\n\n## Kabul ölçütleri\n1. x çalışır.\n\n## Dokunulacak yerler\n{Places}\n\n## Yeni bağımlılık\n{NewDeps}\n\n## Notlar\nYok\n\n## Kararlar\nYok\n\n## İtirazlar\nYok\n";
 
         public RunScript? Script(AgentRunSpec spec) => FakeAgentRunner.RoleOf(spec) switch
         {

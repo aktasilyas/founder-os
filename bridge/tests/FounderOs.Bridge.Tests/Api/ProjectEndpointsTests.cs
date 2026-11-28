@@ -56,6 +56,9 @@ public sealed class ProjectEndpointsTests : IDisposable
         ## Amaç
         Uygulama açılınca ilk ekran görünür.
 
+        ## Kabul ölçütleri
+        1. Uygulama açılınca ilk ekran görünür.
+
         ## Dokunulacak yerler
         - `lib/`
         - `pubspec.yaml`

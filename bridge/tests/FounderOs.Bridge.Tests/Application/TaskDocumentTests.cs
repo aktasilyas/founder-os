@@ -22,7 +22,7 @@ public class TaskDocumentTests
     [Fact]
     public void Document_without_heading_is_rejected()
     {
-        Assert.Null(TaskDocument.Extract("Görev tanımı:\n\n## Amaç\nx\n"));
+        Assert.Null(TaskDocument.Extract("Görev tanımı:\n\n## Amaç\nx\n\n## Kabul ölçütleri\n1. a\n"));
     }
 
     [Fact]
@@ -69,10 +69,10 @@ public class TaskDocumentTests
     }
 
     [Theory]
-    [InlineData("# Görev: \n\n## Amaç\nx\n")]
-    [InlineData("# Görev:\n\n## Amaç\nx\n")]
-    [InlineData("Giriş.\n# Görev:   \n## Amaç\nx\n")]
-    [InlineData("Giriş.\n# Görevler\n## Amaç\nx\n")]
+    [InlineData("# Görev: \n\n## Amaç\nx\n\n## Kabul ölçütleri\n1. a\n")]
+    [InlineData("# Görev:\n\n## Amaç\nx\n\n## Kabul ölçütleri\n1. a\n")]
+    [InlineData("Giriş.\n# Görev:   \n## Amaç\nx\n\n## Kabul ölçütleri\n1. a\n")]
+    [InlineData("Giriş.\n# Görevler\n## Amaç\nx\n\n## Kabul ölçütleri\n1. a\n")]
     public void Heading_without_a_name_is_rejected(string text)
     {
         Assert.Null(TaskDocument.Extract(text));
@@ -96,7 +96,7 @@ public class TaskDocumentTests
     [Fact]
     public void Shorter_fence_inside_a_longer_one_does_not_close_it()
     {
-        Assert.Null(TaskDocument.Extract("Örnek:\n````\n```\n# Görev: Örnek\n\n## Amaç\nx\n````\n"));
+        Assert.Null(TaskDocument.Extract("Örnek:\n````\n```\n# Görev: Örnek\n\n## Amaç\nx\n\n## Kabul ölçütleri\n1. a\n````\n"));
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class TaskDocumentTests
     [Fact]
     public void Well_closed_fence_with_info_string_in_the_body_is_kept()
     {
-        var doc = "# Görev: Not silme\n\n## Notlar\n```dart\nvoid main() {}\n```\n\n~~~\n# Görev: örnek\n~~~\n";
+        var doc = "# Görev: Not silme\n\n## Kabul ölçütleri\n1. a\n\n## Notlar\n```dart\nvoid main() {}\n```\n\n~~~\n# Görev: örnek\n~~~\n";
         Assert.Equal(doc, TaskDocument.Extract("Gerekli dosyaları okudum; görev tanımı aşağıda.\n\n" + doc));
     }
 
@@ -143,5 +143,46 @@ public class TaskDocumentTests
     {
         var crlf = Doc.Replace("\n", "\r\n");
         Assert.Equal(crlf, TaskDocument.Extract("Giriş.\r\n\r\n" + crlf));
+    }
+
+    // P-A Görev 3: çit dışında dolu bir `## Kabul ölçütleri` bölümü zorunlu.
+    [Fact]
+    public void Document_without_acceptance_criteria_is_rejected()
+    {
+        Assert.Null(TaskDocument.Extract("Giriş.\n# Görev: Not silme\n\n## Amaç\nx\n\n## Notlar\nYok\n"));
+    }
+
+    [Fact]
+    public void Acceptance_criteria_only_inside_a_fence_is_rejected()
+    {
+        Assert.Null(TaskDocument.Extract("# Görev: Not silme\n\n## Amaç\nx\n```markdown\n## Kabul ölçütleri\n1. a\n```\n"));
+    }
+
+    [Fact]
+    public void Acceptance_criteria_only_before_the_heading_is_rejected()
+    {
+        Assert.Null(TaskDocument.Extract("## Kabul ölçütleri\n1. a\n\n# Görev: Not silme\n\n## Amaç\nx\n"));
+    }
+
+    [Theory]
+    [InlineData("# Görev: Not silme\n\n## Kabul ölçütleri\n\n  \n## Notlar\nYok\n")]
+    [InlineData("# Görev: Not silme\n\n## Amaç\nx\n\n## Kabul ölçütleri\n\n\t\n")]
+    [InlineData("# Görev: Not silme\n\n## Amaç\nx\n\n## Kabul ölçütleri")]
+    public void Empty_acceptance_criteria_is_rejected(string text)
+    {
+        Assert.Null(TaskDocument.Extract(text));
+    }
+
+    [Fact]
+    public void Filled_acceptance_criteria_is_accepted()
+    {
+        Assert.Equal(Doc, TaskDocument.Extract("Giriş.\n" + Doc));
+    }
+
+    [Fact]
+    public void Filled_acceptance_criteria_at_the_end_is_accepted()
+    {
+        var doc = "# Görev: Not silme\n\n## Amaç\nx\n\n## Kabul ölçütleri\n1. a";
+        Assert.Equal(doc, TaskDocument.Extract(doc));
     }
 }

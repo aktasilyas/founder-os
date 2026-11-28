@@ -1260,7 +1260,7 @@ public sealed partial class JobWorkerTests : IDisposable
     public async Task Spec_without_a_task_heading_outside_a_fence_fails()
     {
         _runner.Lines = Samples.Lines("basit");
-        _runner.Script = Mimar(gorev: "Tamam, görevi yazdım.\n## Amaç\nx\n\n```\n# Görev: x\n```\n");
+        _runner.Script = Mimar(gorev: "Tamam, görevi yazdım.\n## Amaç\nx\n\n```\n# Görev: x\n\n## Kabul ölçütleri\n1. a\n```\n");
         var worker = CreateWorker();
         await worker.StartAsync(Ct);
         try
@@ -1272,7 +1272,7 @@ public sealed partial class JobWorkerTests : IDisposable
             spec = await WaitForStatus(spec.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
 
             Assert.Equal(JobStatus.Failed, spec.Status);
-            Assert.Equal("Görev tanımı beklenen biçimde değil.", spec.Error);
+            Assert.Equal("Görev tanımı beklenen biçimde değil. Belgede içi dolu bir \"## Kabul ölçütleri\" bölümü bulunmalı.", spec.Error);
             Assert.False(Directory.Exists(Path.Combine(Dir("not-defteri"), "cikti", "ozellikler")));
             Assert.Null(await _pipeline.AdvanceAsync("not-defteri", Ct));
         }

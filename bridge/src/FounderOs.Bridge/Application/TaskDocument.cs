@@ -6,12 +6,13 @@ namespace FounderOs.Bridge.Application;
 /// Mimarın görev tanımı iletisinden <c>gorev.md</c>'ye yazılacak belgeyi ayırır. Belge, kod çiti dışında, satır başında
 /// <c>"# Görev: "</c> ve bir adla başlayan <b>tek</b> satırdan çıktının sonuna dek uzanır; öncesindeki giriş metni atılır.
 /// Çit kuralı <see cref="Markdown.Fences"/> içindedir.
-/// Sıfır ya da birden çok başlık, yalnız çit içindeki başlık, adı boş başlık, boş gövde ve metin biterken açık kalan çit
-/// reddedilir (<c>null</c>): sınır belirsizse belge yoktur.
+/// Sıfır ya da birden çok başlık, yalnız çit içindeki başlık, adı boş başlık, boş gövde, metin biterken açık kalan çit ve
+/// başlıktan sonra çit dışında dolu bir <c>## Kabul ölçütleri</c> bölümü olmayan belge reddedilir (<c>null</c>): sınır belirsizse belge yoktur.
 /// </summary>
 public static class TaskDocument
 {
     public const string Heading = "# Görev: ";
+    public const string AcceptanceHeading = "## Kabul ölçütleri";
 
     public static string? Extract(string result)
     {
@@ -52,11 +53,43 @@ public static class TaskDocument
             return null;
         }
         var bodyStart = at + 1 < starts.Count ? starts[at + 1] : text.Length;
-        if (string.IsNullOrWhiteSpace(text[bodyStart..]))
+        if (string.IsNullOrWhiteSpace(text[bodyStart..]) || !HasAcceptanceCriteria(lines, inside, at + 1))
         {
             return null;
         }
         return text[starts[at]..];
+    }
+
+    /// <summary>
+    /// <paramref name="from"/> satırından sonra çit dışında tam <c>## Kabul ölçütleri</c> satırı ve altında, bir sonraki çit dışı
+    /// <c>## </c> satırına ya da metnin sonuna dek en az bir boş olmayan satır.
+    /// </summary>
+    private static bool HasAcceptanceCriteria(List<string> lines, IReadOnlyList<bool> inside, int from)
+    {
+        var inSection = false;
+        for (var i = from; i < lines.Count; i++)
+        {
+            var outside = !inside[i];
+            if (outside && lines[i].TrimEnd() == AcceptanceHeading)
+            {
+                inSection = true;
+                continue;
+            }
+            if (!inSection)
+            {
+                continue;
+            }
+            if (outside && lines[i].StartsWith("## ", StringComparison.Ordinal))
+            {
+                inSection = false;
+                continue;
+            }
+            if (!string.IsNullOrWhiteSpace(lines[i]))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static bool IsHeading(string line) =>
