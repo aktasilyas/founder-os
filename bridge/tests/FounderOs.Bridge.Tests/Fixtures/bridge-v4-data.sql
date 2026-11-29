@@ -1,0 +1,11 @@
+BEGIN;
+INSERT INTO projects VALUES ('kafe-defteri', 'Kafe defteri', 'Kafeler için günlük sipariş defteri: ğüşıöç', 1798000000000, NULL);
+INSERT INTO jobs (id, project_id, stage, input, status, session_id, result, error, decision_note, created_at, updated_at, feature_seq, reason, note, branch, model, usage, quality) VALUES ('ccccccc1-1111-4111-8111-111111111111', 'kafe-defteri', 'plan', 'Kafeler için günlük sipariş defteri: ğüşıöç', 'approved', 'oturum-c1', 'Yol haritası.', NULL, 'tamam', 1798000000000, 1798000060000, NULL, 'initial', NULL, NULL, 'sonnet', NULL, NULL);
+INSERT INTO events VALUES ('ccccccc1-1111-4111-8111-111111111111', 1, 1798000000000, 'kopru', 'status', 'Sıraya alındı');
+INSERT INTO events VALUES ('ccccccc1-1111-4111-8111-111111111111', 2, 1798000060000, 'kullanici', 'status', 'Onaylandı: tamam');
+INSERT INTO jobs (id, project_id, stage, input, status, session_id, result, error, decision_note, created_at, updated_at, feature_seq, reason, note, branch, model, usage, quality) VALUES ('ccccccc2-2222-4222-8222-222222222222', 'kafe-defteri', 'develop', 'Sipariş listesi', 'running', 'oturum-c2', NULL, NULL, NULL, 1798000100000, 1798000100000, 1, 'initial', NULL, 'ozellik/1-siparis-listesi', 'sonnet', NULL, NULL);
+INSERT INTO events VALUES ('ccccccc2-2222-4222-8222-222222222222', 1, 1798000100000, 'kopru', 'status', 'Sıraya alındı');
+INSERT INTO features VALUES ('kafe-defteri', 1, 'feature', 'Sipariş listesi', 'Günün siparişleri tek ekranda.', NULL, 1798000060000, NULL);
+INSERT INTO features VALUES ('kafe-defteri', 2, 'feature', 'Günlük toplam', 'Kasa kapanışı: ğüşıöç', NULL, 1798000060000, 1798000090000);
+INSERT INTO projects VALUES ('eski-proje', 'Eski proje', 'Arşivlenmiş fikir', 1798100000000, 1798100500000);
+COMMIT;
