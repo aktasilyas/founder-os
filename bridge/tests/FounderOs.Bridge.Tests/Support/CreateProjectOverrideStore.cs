@@ -29,6 +29,9 @@ public sealed class CreateProjectOverrideStore(IJobStore inner, Func<(Project Pr
     public Task<IReadOnlyList<Job>> ListByStatusAsync(JobStatus status, CancellationToken ct) =>
         inner.ListByStatusAsync(status, ct);
 
+    public Task<int> CountMovedToAsync(JobStatus status, DateTimeOffset since, DateTimeOffset until, CancellationToken ct) =>
+        inner.CountMovedToAsync(status, since, until, ct);
+
     public Task<Project?> GetProjectAsync(string id, CancellationToken ct) => inner.GetProjectAsync(id, ct);
 
     public Task<IReadOnlyList<Project>> ListProjectsAsync(CancellationToken ct) => inner.ListProjectsAsync(ct);

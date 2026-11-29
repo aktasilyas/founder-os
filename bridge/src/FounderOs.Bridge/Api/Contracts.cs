@@ -128,6 +128,18 @@ public sealed record GoalView(string Id, string Title, string Horizon, long Crea
 /// <summary><c>GET /api/goals</c> yanıtı.</summary>
 public sealed record GoalList(IReadOnlyList<GoalView> Goals);
 
+/// <summary><c>GET /api/digest</c> içindeki ufka göre etkin hedef sayıları.</summary>
+public sealed record DigestGoals(int Day, int Week, int Month, int Quarter);
+
+/// <summary><c>GET /api/digest</c> yanıtı. Zamanlar Unix ms (UTC).</summary>
+public sealed record DigestView(long Since, long Until, int Done, int WaitingGate, int Failed, int ActiveProjects, DigestGoals Goals,
+    IReadOnlyList<string> Lines)
+{
+    public static DigestView Of(Digest d) => new(d.Since.ToUnixTimeMilliseconds(), d.Until.ToUnixTimeMilliseconds(), d.Counts.Done,
+        d.Counts.WaitingGate, d.Counts.Failed, d.Counts.ActiveProjects,
+        new DigestGoals(d.Counts.GoalsDay, d.Counts.GoalsWeek, d.Counts.GoalsMonth, d.Counts.GoalsQuarter), d.Lines);
+}
+
 public static class ApiMessages
 {
     public const int MaxInputLength = 8000;
