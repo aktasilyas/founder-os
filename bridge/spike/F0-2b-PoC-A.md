@@ -62,8 +62,8 @@ Hiçbir mevcut dağıtıma `wsl -d` ile komut gitmedi.
 
 | Dağıtım | Kayıtlı kimlik | Konum | Zaman |
 |---|---|---|---|
-| `FOS-POCA-K` | `{18be0228-a8ec-4fa3-9860-25a58e19086e}` | `<deney-kök>\K` | 29 Kasım 2026 20:12:48 (+03) — kurucu "evet" 2 |
-| `FOS-POCA-D` | `{75954368-3647-4380-8ccb-f6f8edd87832}` | `<deney-kök>\D` | 29 Kasım 2026 20:14:06 (+03) — kurucu "evet" 3 |
+| `FOS-POCA-K` | `{18be0228-a8ec-4fa3-9860-25a58e19086e}` | `<deney-kök>\K` | içe aktarma 20:12:48, kaldırma 20:34:19 (+03) |
+| `FOS-POCA-D` | `{75954368-3647-4380-8ccb-f6f8edd87832}` | `<deney-kök>\D` | içe aktarma 20:14:06, kaldırma 20:34:44 (+03) |
 
 ## Kurulum (Görev 2)
 
@@ -170,10 +170,54 @@ Okuma: N3'ün sonucu dağıtımlar arası erişimin açık olduğunu gösterir. 
 
 `root`, otomatik bağlama kapalıyken de sürücüyü elle bağlayabilir; otomatik bağlamayı kapatmak güvenlik sınırı değildir, sınır `ajan`'ın ayrıcalıksızlığıdır (Microsoft WSL belgeleri: `learn.microsoft.com/en-us/windows/wsl/wsl-config`). Bu dilimde gerçek sürücü bilerek yeniden açılmadı.
 
-## Geri alma ve "sonra" kaydı
+## Geri alma ve "sonra" kaydı (Görev 4)
 
-_(Görev 4'te doldurulur.)_
+| Adım | Ön denetim | Sonuç | Kurucu |
+|---|---|---|---|
+| Dinleyiciler | süreç kimliği (Windows: kimlik ve başlangıç zamanı; Linux: kimlik, başlangıç tiki, `comm`) defterle eşleşti | ana makine ve K dinleyicileri kapandı; 47811/47812'de dinleyen 0; `wsl` süreci 0 | — |
+| `wsl --unregister FOS-POCA-K` | `Lxss` adı, kimliği, konumu defterle eşleşti; aynı adla tek kayıt | çıkış 0; kayıt yok; `<deney-kök>\K` yok | "evet" 4 |
+| `wsl --unregister FOS-POCA-D` | aynı | çıkış 0; kayıt yok; `<deney-kök>\D` yok | "evet" 5 |
+| `<deney-kök>` silme | kök ve içindekilerde bağ yok; içerik beklenen dokuz öğe; `Lxss`'te köke bağlı kayıt yok; `wsl` süreci yok | uygulayanın aracı sürücü kökündeki yolu silmeyi kendiliğinden engelledi ("This path is protected from removal"; komut yürütülmedi). Kurucu kendi kabuğunda sildi; uygulayan salt okunur doğruladı: yok | "evet" 6; silme kurucuda |
+
+### "Sonra" kaydı (29 Kasım 2026 20:35:58 +03, temiz kabuktan, salt okunur)
+
+| Konu | Önce | Sonra | Eşleşme |
+|---|---|---|---|
+| `wsl -l -v` | `* Ubuntu` (Stopped, 2), `docker-desktop` (Stopped, 2) | aynı | evet |
+| Varsayılan dağıtım | `Ubuntu` | `Ubuntu` | evet |
+| `.wslconfig` | yok | yok | evet |
+| `Lxss` alt anahtarları | `{0a6072df-…}` `Ubuntu`, `{784b83f1-…}` `docker-desktop`, `{3974dd0f-…}` adsız | aynı üçü | evet |
+| `<deney-kök>` | yok | yok | evet |
+| `powershell.exe` için gelen güvenlik duvarı kuralı | (ölçülmedi; istem öncesi yoktu, istemle 2 oluştu) | 0 | kurallar kaldırıldı |
+| 47811/47812'de dinleyen | — | 0 | — |
+
+### Kalan iz
+
+- Başlat menüsünde iki **boş** klasör: `FOS-POCA-K` (oluşturulma 20:13:08) ve `FOS-POCA-D` (20:14:08); WSL içe aktarmada açtı. Planın silme listesinde değiller; dokunulmadı. Kurucu isterse siler.
+- Güvenlik duvarı: N2 istemiyle oluşan iki kural kaldırıldı (yukarıda "Güvenlik duvarı").
+- Uygulayanın geçici kullanıcı klasöründeki komut yardımcı metni silindi (yalnız komut, sır yok).
+
+### Defter (asıl `<deney-kök>\defter.txt`; silinmeden önce alındı, yollar gizlendi)
+
+```
+FOS-POCA-K	{18be0228-a8ec-4fa3-9860-25a58e19086e}	<deney-kök>\K	2026-11-29 20:12:48 +03:00	import
+FOS-POCA-D	{75954368-3647-4380-8ccb-f6f8edd87832}	<deney-kök>\D	2026-11-29 20:14:06 +03:00	import
+FOS-POCA host-listener	pid=9028	start=2026-11-29T20:18:34.4553824+03:00	port=47811	bind=<wsl-arayuzu>
+FOS-POCA K-listener	winpid=12824	lpid=291 lstart=16364 comm=timeout listen=1	port=47812	bind=<K-eth0>
+FOS-POCA K-listener-N3	winpid=4656	winstart=2026-11-29T20:29:07.0068209+03:00	lpid= lstart= comm= child= listen=0	port=47812	bind=<K-eth0>
+FOS-POCA K-listener-N3 (duzeltme)	winpid=4656	lpid=294	lstart=311	comm=timeout	child=python3	port=47812	bind=<K-eth0>
+FOS-POCA-K	{18be0228-a8ec-4fa3-9860-25a58e19086e}	<deney-kök>\K	2026-11-29 20:34:19 +03:00	unregister
+FOS-POCA-D	{75954368-3647-4380-8ccb-f6f8edd87832}	<deney-kök>\D	2026-11-29 20:34:44 +03:00	unregister
+```
+
+(Çok satıra bölünmüş iki girdi okunabilirlik için tek satıra alındı.)
 
 ## Sonuç
 
-_(Görev 4'te, plandaki okuma kuralıyla yazılır; aday ilan edilmez.)_
+Plandaki okuma kuralıyla (öneri; karar kurucunun):
+
+- **D1–D5:** deneyde beşi de beklendiği gibi engellendi; kontrol satırları testlerin kör olmadığını gösterdi. D3 daraltılmış okunur: `cmd.exe` çağrısı başarısız oldu; `binfmt_misc` `WSLInterop` kaydı ve herkese yazılabilir `/run/WSL/1_interop` soketi duruyor, bu yoldan çağrı denenmedi.
+- **N3:** deney dağıtımı kontrol dağıtımındaki dinleyiciye erişti; iki dağıtımın ağ adresi aynı.
+- **N2:** ölçülemedi (güvenlik duvarı istemi).
+
+Kurala göre geçerli cümle: **"dosya ve program sınırı ölçüldü (D3 yukarıdaki sınırla); dağıtımlar arası ağ sınırı yok; ana makineye ağ erişimi ölçülemedi."** A, tam izolasyon adayı sayılmaz; ağ kısıtı ayrı karar ve ayrı plan ister. "Bu dar ölçümde sızıntı görülmedi" cümlesi **kullanılmaz** (N2 ölçülemedi). Ortak çekirdek, ortak ağ ad alanı, `/usr/lib/wsl/drivers` bağı, WSLg soketleri ve interop soketi sınır olarak kalır. D6 yalnız gözlenen ortam kanalının kanıtıdır. Gerçek giriş ve `claude` koşusu ayrı karardır. F0-2b BLOCKED, N1, B2, B4 ve gözetimsiz çalışma yasağı sürer.
