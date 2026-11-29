@@ -3021,6 +3021,78 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Gönderilemedi. Ekran güncellendi, yeniden dene.'**
   String get actionNotSent;
+
+  /// D1 "Hedefler" bölümünün başlığı (F1-3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedefler'**
+  String get goalsTitle;
+
+  /// D1 Hedefler: etkin hedef yokken (F1-3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz hedef yok'**
+  String get goalsEmpty;
+
+  /// D1 Hedefler: alt sayfayı açan düğme ve alt sayfanın başlığı (F1-3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedef ekle'**
+  String get goalsAdd;
+
+  /// Hedef ufku: day (F1-3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugün'**
+  String get goalHorizonDay;
+
+  /// Hedef ufku: week (F1-3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu hafta'**
+  String get goalHorizonWeek;
+
+  /// Hedef ufku: month (F1-3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu ay'**
+  String get goalHorizonMonth;
+
+  /// Hedef ufku: quarter (F1-3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Üç ay'**
+  String get goalHorizonQuarter;
+
+  /// D1 Hedefler: hedefi arşivleyen eylem; onay sorusu yok (F1-3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Tamamlandı'**
+  String get goalDone;
+
+  /// D1 Hedefler: "Tamamlandı" eyleminin ekran okuyucu etiketi (F1-3).
+  ///
+  /// In tr, this message translates to:
+  /// **'{title} hedefini tamamlandı olarak işaretle'**
+  String goalDoneSemantics(String title);
+
+  /// Hedef ekle alt sayfası: başlık alanının etiketi (F1-3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedef'**
+  String get goalAddField;
+
+  /// Hedef ekle alt sayfası: ufuk seçiminin etiketi (F1-3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Ufuk'**
+  String get goalAddHorizon;
+
+  /// Hedef ekle alt sayfası: gönder düğmesi (F1-3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Ekle'**
+  String get goalAddSubmit;
 }
 
 class _AppLocalizationsDelegate
