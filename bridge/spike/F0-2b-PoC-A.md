@@ -56,14 +56,34 @@ Hiçbir mevcut dağıtıma `wsl -d` ile komut gitmedi.
 |---|---|
 | Kaynak (resmi) | Canonical, `https://releases.ubuntu.com/noble/ubuntu-24.04.5-wsl-amd64.wsl` (388 975 696 bayt) |
 | Yayımlanan SHA-256 | `bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e` (aynı dizindeki `SHA256SUMS`, HTTPS) |
-| İndirilenin SHA-256 | — |
+| İndirilenin SHA-256 | `bb415d82…6039e`, eşleşti; boyut 388 975 696 bayt; `curl` çıkış 0 (kurucu "evet" 1) |
 
 ## Sahiplik defteri (özet; asıl defter `<deney-kök>\defter.txt`)
 
 | Dağıtım | Kayıtlı kimlik | Konum | Zaman |
 |---|---|---|---|
-| `FOS-POCA-K` | — | — | — |
-| `FOS-POCA-D` | — | — | — |
+| `FOS-POCA-K` | `{18be0228-a8ec-4fa3-9860-25a58e19086e}` | `<deney-kök>\K` | 29 Kasım 2026 20:12:48 (+03) — kurucu "evet" 2 |
+| `FOS-POCA-D` | `{75954368-3647-4380-8ccb-f6f8edd87832}` | `<deney-kök>\D` | 29 Kasım 2026 20:14:06 (+03) — kurucu "evet" 3 |
+
+## Kurulum (Görev 2)
+
+Her `wsl` çağrısı temiz kabuktan (`CLEAN-OK`); her içe aktarmadan önce adın yokluğu, hedef klasörün yokluğu, kökün bağ olmadığı ve imaj özeti yeniden denetlendi; her dağıtım komutundan önce `Lxss` kaydı (ad ve konum) defterle karşılaştırıldı.
+
+| Adım | Komut | Sonuç |
+|---|---|---|
+| K içe aktarma | `wsl --import FOS-POCA-K <deney-kök>\K <imaj> --version 2` | çıkış 0; varsayılan uid 0 |
+| K `ajan` | `-u root`: `useradd -m -s /bin/bash ajan`; `passwd -l ajan` | `uid=1000(ajan) gid=1000(ajan) groups=1000(ajan)`; `sudo:` boş; `adm:syslog`; `docker`, `wheel` grubu yok; `root` parolası kilitli (`L`) |
+| D içe aktarma | `wsl --import FOS-POCA-D <deney-kök>\D <imaj> --version 2` | çıkış 0 |
+| D `ajan` | K ile aynı | aynı |
+| D `wsl.conf` (1. deneme) | `printf "...
+..." > /etc/wsl.conf` | **bozuk**: `
+` kaçışları PowerShell → `wsl.exe` aktarımında düştü, dosya tek satır; `--terminate` sonrası kullanıcı `root`, `/mnt` altında 3 adet 9p/drvfs bağı, PATH'te 35 `/mnt/` girdisi. Hazırlık hatası; ölçüm değil |
+| D `wsl.conf` (2. deneme) | `{ echo [automount]; echo enabled=false; ... } > /etc/wsl.conf` | `cat -A` ile 10 satır doğru: `[automount] enabled=false mountFsTab=false`, `[interop] enabled=false appendWindowsPath=false`, `[user] default=ajan` |
+| D yeniden başlatma | `wsl --terminate FOS-POCA-D` | çıkış 0 |
+| D etkin durum | varsayılan kullanıcıyla: `id -un`, `/proc/mounts`, `binfmt_misc`, PATH | `ajan`; 9p/drvfs bağı 1 (D6'da adıyla); `WSLInterop` kaydı yok; PATH'te `/mnt/` girdisi 0; `/mnt` altında `c d wsl wslg` dizinleri |
+| Kanaryalar | `<deney-kök>\kanarya\oku.txt` (16 bayt rastgele, onaltılık; özet öneki `A835A8BA`), `yaz\` boş | içerik yazdırılmadı |
+
+Dinleyiciler, denetçinin r3 notu gereği D6'dan sonra kurulur.
 
 ## Ölçüm tablosu
 

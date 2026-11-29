@@ -4,26 +4,29 @@ Plan: `docs/superpowers/plans/2026-11-29-f0-2b-poc-a-wsl2-dar-olcum.md` (r2). Is
 
 ## Durum
 
-Sürüyor (plan r3) — Görev 1 bitti; Görev 2 (kurulum) kurucunun indirme onayını bekliyor.
+Sürüyor (plan r3) — Görev 2 bitti (dinleyiciler D6 sonrasına alındı); sıradaki Görev 3, D6.
 
 ## Kaldığı yer
 
-- Son biten: Görev 1 (ön koşullar r3, "önce" kaydı, `wsl --help` biçimleri, imaj kaynağı ve özeti).
-- Sıradaki: Görev 2 — indirme (kritik işlem, kurucu "evet"), özet doğrulama, iki `--import`.
+- Son biten: Görev 2 (indirme, iki içe aktarma, `ajan`, D `wsl.conf`, kanaryalar).
+- Sıradaki: Görev 3 — D6 (iki dağıtımda), sonra dinleyiciler, K ve D ölçümleri.
 - Yarım kalan: yok.
 
 ## Ölçüm
 
 - Başlangıç: 29 Kasım 2026.
-- Kurucu "evet" sayısı (kritik işlemler): 0.
+- Kurucu "evet" sayısı (kritik işlemler): 3 (indirme, K içe aktarma, D içe aktarma).
 
 ## Plandan sapmalar
 
 - r2 ön koşul 3'te durdu; r3 (K-038) ile sürdürüldü. Güncel `main` dala birleştirildi (`ccb9068`).
+- İki dağıtımda `ajan`'ın parolası da kilitlendi (`passwd -l ajan`); plan yalnız `root` için yazıyor. Etkisi: `su` denemeleri etkileşimsiz kalır; ayrıcalık eklemez.
+- Dinleyicilerin kurulumu Görev 2'den D6 sonrasına alındı (denetçinin r3 bağlayıcı notu: dinleyiciler ve öteki ölçümler D6'dan sonra).
 
 ## Sorunlar
 
 - Çözüldü: r2 ön koşul 3 (belirteç adları) — r3 temiz kabukla.
+- Çözüldü: D `wsl.conf` ilk denemede bozuk yazıldı (`printf` içindeki `\n` kaçışları PowerShell → `wsl.exe` aktarımında düştü; dosya tek satır, ayar etkisiz). Ters eğik çizgisiz `echo` satırlarıyla yeniden yazıldı; doğrulandı.
 - Çözüldü: temiz kabukta `Remove-Item Env:<ad>` üç adı bulamadı ("Cannot find path 'Env:\GIT_ASKPASS' because it does not exist"); denetim güvenli tarafta durdu, `wsl` çağrılmadı. `[Environment]::SetEnvironmentVariable(<ad>, $null, 'Process')` ile geçti.
 
 ## Ertelenen bulgular
