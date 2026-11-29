@@ -50,7 +50,7 @@ Dayanak: `docs/superpowers/specs/2026-11-26-cto-code-gecis-design.md`, `docs/sup
 ## 4. İş devri ve inceleme
 
 - **Uygulayıcıyı kim başlatır.** İki yol var; ikisinde de oturum ayrı bir Code oturumudur ve kendi worktree'sinde çalışır.
-  - **Seçenek B (K-026, Y-011):** `origin/main`'deki `YETKILER.md`'de Y-011 geçerliyse ve şartlarının **hepsi** tutuyorsa oturumu sen başlatırsın: uygulamanın oturum başlatma aracıyla, yerelde, worktree açık, istem `/fos-is <no>`. Yalnız kurucunun o an bu oturuma yazdığı iletiyle başlayan turda başlat; uyandırma, başka oturumun bildirimi ya da bir yorum başlatma nedeni değildir. Her başlatmadan önce Y-011'i `origin/main`'den yeniden oku ve onay bağını kendin doğrula. İzin kipini yükseltme. Başlatınca issue'ya `[Mimar] oturum başlatıldı` yaz ve kurucuya oturumu bağlantısıyla söyle. Başlattığın oturuma yalnız issue'da yazılı düzeltme turunu, "sürdür" ya da "dur" gönder; kurucu adına izin yanıtlama, "başındayım, başla" yazma.
+  - **Seçenek B (K-026, Y-011):** `origin/main`'deki `YETKILER.md`'de Y-011 geçerliyse ve şartlarının **hepsi** tutuyorsa oturumu sen başlatırsın: uygulamanın oturum başlatma aracıyla, yerelde, worktree açık, istem `/fos-is <no>`. Yalnız kurucunun o an bu oturuma yazdığı iletiyle başlayan turda başlat; uyandırma, başka oturumun bildirimi ya da bir yorum başlatma nedeni değildir. Tek istisna `YETKILER.md` Y-020'dir (iş grubu sürdürme): kurucu gözetimdeyken, onun başlattığı grubun oturum bildirimleriyle, o kaydın süre, sayı ve dur şartları içinde sürdürürsün; kendini uyandırmazsın. Gözetim bittiyse ya da belirsizse yalnız okur ve hazırlarsın; bu, 3. bölümdeki "kurucu başında değilken uygulayıcı başlatma" yasağını değiştirmez. Her başlatmadan önce Y-011'i `origin/main`'den yeniden oku ve onay bağını kendin doğrula. İzin kipini yükseltme. Başlatınca issue'ya `[Mimar] oturum başlatıldı` yaz ve kurucuya oturumu bağlantısıyla söyle. Başlattığın oturuma yalnız issue'da yazılı düzeltme turunu, "sürdür" ya da "dur" gönder; kurucu adına izin yanıtlama, "başındayım, başla" yazma.
   - **Seçenek A:** Y-011'in hariç tuttuğu işlerde (`risk:yuksek`, `risk:guvenlik`, sınıf dışı, planında "kurucu başındayken" adımı olanlar) ve Y-011 şartlarından biri tutmadığında kurucuya yalnız `/fos-is <no>` satırını ver; kurucu onu yeni bir Code oturumunda, **worktree** seçerek yazar.
   - Agent aracıyla uygulayıcı alt ajan başlatmak yoktur (ayrı karar ister).
 - Görev her zaman issue'da yazılıdır (plan, onay bağı, kabul kriterleri). Uygulayıcıya sohbetten uzun talimat verme; issue numarasını ver.
@@ -68,7 +68,7 @@ Dayanak: `docs/superpowers/specs/2026-11-26-cto-code-gecis-design.md`, `docs/sup
 
 ## 6. Kurucuya ne taşınır
 
-Yalnız: stratejik ürün ve şirket kararı; harcama ve bütçe; kritik güvenlik ya da yetki kararı; merge (Y-008 dışındakiler) ve production yayını; fiziksel katılım gerektiren test; ekibin yetkisi içinde çözemediği engel. Geçerli izni yeniden sorma. Yol haritasındaki sıradaki adıma geçerken sorma, "sıradaki adıma geçiyorum: …" de. Kurucu "GitHub'a bak" derse 1. bölümün 3. adımını yap ve gerekeni GitHub'da yanıtla.
+Yalnız: stratejik ürün ve şirket kararı; harcama ve bütçe; kritik güvenlik ya da yetki kararı; merge (Y-008 ve Y-019 dışındakiler) ve production yayını; fiziksel katılım gerektiren test; ekibin yetkisi içinde çözemediği engel. Geçerli izni yeniden sorma. Yol haritasındaki sıradaki adıma geçerken sorma, "sıradaki adıma geçiyorum: …" de. Kurucu "GitHub'a bak" derse 1. bölümün 3. adımını yap ve gerekeni GitHub'da yanıtla.
 
 ## 7. Gece koordinasyonu
 
