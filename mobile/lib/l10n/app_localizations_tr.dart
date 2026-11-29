@@ -1784,4 +1784,24 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get goalAddSubmit => 'Ekle';
+
+  @override
+  String get digestTitle => 'Son 24 saat';
+
+  @override
+  String get digestDone => 'Biten';
+
+  @override
+  String get digestWaiting => 'Bekleyen';
+
+  @override
+  String get digestFailed => 'Düşen';
+
+  @override
+  String get digestActiveProjects => 'Etkin proje';
+
+  @override
+  String digestStatSemantics(String label, int count) {
+    return '$label: $count';
+  }
 }
