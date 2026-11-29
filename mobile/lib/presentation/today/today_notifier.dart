@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/domain/team/activity_text.dart';
+import 'package:founder_os/domain/team/goal.dart';
 import 'package:founder_os/domain/team/office_state.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
@@ -22,6 +23,7 @@ class TodayState {
     this.focusId,
     this.details = const {},
     this.events = const [],
+    this.goals = const GoalsState(),
   });
 
   /// Köprüdeki projeler (`sortForList` sırasıyla); ilk okuma bitmeden null.
@@ -39,6 +41,9 @@ class TodayState {
   /// Odak projenin olayları, `globalId` sırasıyla, yinelemesiz.
   final List<TeamEvent> events;
 
+  /// Hedefler bölümünün durumu; projelerden bağımsız okunur.
+  final GoalsState goals;
+
   bool get loaded => projects != null;
 
   /// Arşivlenmemiş projeler (odak seçimiyle aynı kural); liste yoksa null.
@@ -48,6 +53,26 @@ class TodayState {
   TeamProject? get focus => focusId == null ? null : details[focusId];
 
   OfficeState get office => officeState(focus, events);
+}
+
+/// Bugün ekranındaki hedefler. Okuma düşerse projeler etkilenmez.
+@immutable
+class GoalsState {
+  const GoalsState({this.goals, this.unsupported = false, this.failure});
+
+  /// Etkin hedefler; ilk okuma bitmeden, köprü desteklemiyorsa ya da okuma
+  /// hiç başarmadıysa null.
+  final List<Goal>? goals;
+
+  /// Köprü `/api/goals` ucunu tanımıyor (`404`, eski köprü): bölüm gizlenir.
+  final bool unsupported;
+
+  /// Son okumanın hatası (açık yenilemede ya da hiç okunamadıysa).
+  final TeamFailure? failure;
+
+  /// Bölüm gösterilir mi: köprü destekliyor ve en az bir sonuç (liste ya da
+  /// hata) var.
+  bool get visible => !unsupported && (goals != null || failure != null);
 }
 
 /// D1'in durumu: proje listesini okur, odak projeyi seçer, onun ayrıntısını
@@ -123,6 +148,8 @@ class TodayNotifier extends Notifier<TodayState> {
   }
 
   Future<void> _loadOnce({required bool background}) async {
+    // Hedefler projelerle birlikte okunur; hatası yakalanır, projeleri düşürmez.
+    final goalsRead = _readGoals(background: background);
     try {
       final projects = sortForList(await _gateway.listProjects());
       final focusId = focusProjectId(projects);
@@ -142,12 +169,15 @@ class TodayNotifier extends Notifier<TodayState> {
         // Odak projenin ayrıntısı okunamadı: eski ayrıntı yoksa hata.
         throw const TeamException(Unreachable());
       }
+      final goals = await goalsRead;
+      if (!ref.mounted) return;
       final sameFocus = focusId == state.focusId;
       state = TodayState(
         projects: projects,
         focusId: focusId,
         details: details,
         events: sameFocus ? state.events : const [],
+        goals: goals,
       );
       _syncSubscription();
     } on TeamException catch (e) {
@@ -158,6 +188,52 @@ class TodayNotifier extends Notifier<TodayState> {
       if (kDebugMode) debugPrint('today load: $e');
       _fail(const Unexpected('today'), background: background);
     }
+  }
+
+  /// Hedefleri okur; hiçbir zaman atmaz. `null` yanıt desteklenmiyor
+  /// demektir. Arka plan okumasında geçici hata yüklü listeyi korur.
+  Future<GoalsState> _readGoals({required bool background}) async {
+    try {
+      final goals = await _gateway.listGoals();
+      return goals == null
+          ? const GoalsState(unsupported: true)
+          : GoalsState(goals: goals);
+    } on TeamException catch (e) {
+      final previous = state.goals;
+      if (background && previous.goals != null) return previous;
+      return GoalsState(goals: previous.goals, failure: e.failure);
+    } on Object catch (e) {
+      if (kDebugMode) debugPrint('today goals: $e');
+      final previous = state.goals;
+      if (background && previous.goals != null) return previous;
+      return GoalsState(
+        goals: previous.goals,
+        failure: const Unexpected('goals'),
+      );
+    }
+  }
+
+  /// Hedef ekler; başarıda listeyi yeniden okur ve null döner. Hatada
+  /// gösterilecek başarısızlığı döner (409 ve 400'de köprünün iletisi).
+  /// Yalnız kullanıcı dokunuşundan çağrılır; yinelenmez.
+  Future<TeamFailure?> addGoal(String title, GoalHorizon horizon) =>
+      _goalAction(() => _gateway.addGoal(title: title, horizon: horizon));
+
+  /// Hedefi arşivler ("Tamamlandı"); başarıda listeyi yeniden okur.
+  Future<TeamFailure?> archiveGoal(String id) =>
+      _goalAction(() => _gateway.archiveGoal(id));
+
+  Future<TeamFailure?> _goalAction(Future<Object?> Function() action) async {
+    try {
+      await action();
+    } on TeamException catch (e) {
+      return e.failure;
+    } on Object catch (e) {
+      if (kDebugMode) debugPrint('today goal action: $e');
+      return const Unexpected('goals');
+    }
+    if (ref.mounted) await refresh(background: true);
+    return null;
   }
 
   /// Ayrıntıyı okur; kalıcı olmayan hatada önceki ayrıntı kalır.
@@ -187,6 +263,7 @@ class TodayNotifier extends Notifier<TodayState> {
       focusId: state.focusId,
       details: state.details,
       events: state.events,
+      goals: state.goals,
     );
     _closeSubscription();
   }
@@ -233,6 +310,7 @@ class TodayNotifier extends Notifier<TodayState> {
       focusId: state.focusId,
       details: state.details,
       events: next,
+      goals: state.goals,
     );
     // Son maddenin otomatik birleştirmesi aynı aşamada tek bir köprü durum
     // olayıyla biter; ardından olay gelmez (`ProjectDetailNotifier` ile aynı
