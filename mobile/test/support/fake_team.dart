@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:founder_os/domain/team/bridge_settings.dart';
+import 'package:founder_os/domain/team/digest.dart';
 import 'package:founder_os/domain/team/goal.dart';
 import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
@@ -286,6 +287,21 @@ class FakeTeamGateway implements TeamGateway {
       for (final g in goals ?? const <Goal>[])
         if (g.id != id) g,
     ];
+  }
+
+  /// Köprünün özeti; null eski köprüdür (`404`, kart gizli). Varsayılan
+  /// null: özetten habersiz eski testler ve görüntüler değişmez.
+  Digest? digest;
+  int digestCalls = 0;
+
+  /// Doluysa `getDigest` bununla başarısız olur.
+  TeamFailure? digestFailure;
+
+  @override
+  Future<Digest?> getDigest() async {
+    digestCalls++;
+    if (digestFailure case final f?) throw TeamException(f);
+    return digest;
   }
 
   /// Akış açılınca önce bunlar verilir.

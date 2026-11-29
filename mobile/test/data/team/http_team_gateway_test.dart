@@ -11,6 +11,7 @@ import 'package:founder_os/domain/team/team_job.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../../support/digest_fixture.dart';
 import '../../support/team_fixture.dart';
 import '../../support/team_k5_fixture.dart';
 
@@ -195,6 +196,48 @@ void main() {
         expect(await failureOf(g.listGoals), isA<Unauthorized>());
         final none = build((_) async => json({}), settings: null);
         expect(await failureOf(none.listGoals), isA<NotConfigured>());
+        expect(requests, isEmpty);
+      });
+
+      test('getDigest: GET /api/digest, belirteç, çözülmüş özet', () async {
+        final g = build((_) async => json(digestJson()));
+        final d = await g.getDigest();
+        expect(d!.done, 3);
+        expect(d.lines, ['3 iş bitti.', '1 iş kararını bekliyor.']);
+        expect(requests.single.method, 'GET');
+        expect(requests.single.url.toString(), '$_base/api/digest');
+        expect(requests.single.headers['Authorization'], 'Bearer sir');
+      });
+
+      test('getDigest: 404 (eski köprü) null, gövdeden bağımsız', () async {
+        for (final body in ['', 'Not Found', '{"error":"Yok."}']) {
+          final g = build((_) async => http.Response(body, 404));
+          expect(await g.getDigest(), isNull);
+        }
+      });
+
+      test('getDigest: bozuk gövde Unexpected(format)', () async {
+        for (final body in [
+          digestJson(done: -1),
+          digestJson(lines: List.filled(6, 'x')),
+          digestJson(goals: null),
+        ]) {
+          final g = build((_) async => json(body));
+          final f = await failureOf(g.getDigest);
+          expect(f, isA<Unexpected>().having((u) => u.code, 'code', 'format'));
+        }
+      });
+
+      test('getDigest: 401 Unauthorized, 500 Unexpected, ayarsız', () async {
+        final g = build((_) async => json({}, 401));
+        expect(await failureOf(g.getDigest), isA<Unauthorized>());
+        final e = build((_) async => json({}, 500));
+        expect(
+          await failureOf(e.getDigest),
+          isA<Unexpected>().having((u) => u.code, 'code', '500'),
+        );
+        final none = build((_) async => json({}), settings: null);
+        expect(await failureOf(none.getDigest), isA<NotConfigured>());
         expect(requests, isEmpty);
       });
 

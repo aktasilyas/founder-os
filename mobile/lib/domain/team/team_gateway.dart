@@ -1,3 +1,4 @@
+import 'package:founder_os/domain/team/digest.dart';
 import 'package:founder_os/domain/team/goal.dart';
 import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_event.dart';
@@ -64,6 +65,10 @@ abstract interface class TeamGateway {
   /// Hedefi arşivler (`POST /api/goals/{id}/archive`); zaten arşivliyse de
   /// başarılıdır.
   Future<void> archiveGoal(String id);
+
+  /// Son 24 saat özeti (`GET /api/digest`, F1-2). Köprü uçu tanımıyorsa
+  /// (`404`, eski köprü) null döner: özet desteklenmiyor, kart gizlenir.
+  Future<Digest?> getDigest();
 
   Future<bool> health();
 
