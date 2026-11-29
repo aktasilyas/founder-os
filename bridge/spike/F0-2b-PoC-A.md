@@ -8,21 +8,36 @@ Bu belge "güvenli kafes" ya da izolasyon adayı kabulü **değildir**. F0-2b BL
 
 | # | Koşul | Durum |
 |---|---|---|
-| 1 | Kurucunun oturumdaki "bu makinede işveren verisi yok" beyanı | bekliyor |
-| 2 | Kurucunun "başındayım, başla" sözü | bekliyor |
-| 3 | Ortamda belirteç değişkeni adı yok (yalnız ad denetimi) | bekliyor |
-| 4 | `<deney-kök>` yeri (kurucu söyler; profil ve depo dışında, yeni ve boş) | bekliyor |
+| 1 | Kurucunun oturumdaki "bu makinede işveren verisi yok" beyanı | verildi (29 Kasım 2026, oturumda) |
+| 2 | Kurucunun "başındayım, başla" sözü | verildi (29 Kasım 2026, oturumda) |
+| 3 | Ortamda belirteç değişkeni adı yok (yalnız ad denetimi) | **TUTMADI — dur** (aşağıda) |
+| 4 | `<deney-kök>` yeri (kurucu söyler; profil ve depo dışında, yeni ve boş) | sorulmadı (3 tutmadığı için) |
 
 ## "Önce" kaydı
 
 | Konu | Değer |
 |---|---|
-| `wsl -l -v` | — |
-| Varsayılan dağıtım | — |
-| `.wslconfig` var mı (içerik okunmaz) | — |
-| WSL kayıt sayısı ve adları | — |
-| `FOS-POCA-D`, `FOS-POCA-K` adları yok | — |
-| `<deney-kök>` yok; üst yol bileşenleri gerçek dizin | — |
+| `wsl -l -v` | `Ubuntu` (Stopped, 2), `docker-desktop` (Stopped, 2) |
+| Varsayılan dağıtım | `Ubuntu` (`wsl --status`) |
+| `.wslconfig` var mı (içerik okunmaz) | yok |
+| WSL kayıt sayısı ve adları | `Lxss` altında 3 alt anahtar: `Ubuntu`, `docker-desktop` ve dağıtım olmayan bir Docker Desktop meta anahtarı (yalnız `DockerDesktopBuildNumber`) |
+| `FOS-POCA-D`, `FOS-POCA-K` adları yok | yok (doğrulandı) |
+| `<deney-kök>` yok; üst yol bileşenleri gerçek dizin | denetlenmedi (yer sorulmadı) |
+
+Kayıt zamanı: 29 Kasım 2026. Salt okunur; hiçbir dağıtıma `wsl -d` ile komut gitmedi.
+
+## Ön koşul 3: belirteç değişkenleri (yalnız ad; değer okunmadı)
+
+Uygulayanın oturum ortamında, ad deseni (token, key, secret, pass, cred, auth, proxy, mcp, gh) ile süzülen adlardan belirteç taşıyanlar:
+
+| Ad | Kaynak |
+|---|---|
+| `OPENAI_API_KEY` | kullanıcı ortamı (kalıcı) |
+| `STITCH_API_KEY` | kullanıcı ortamı (kalıcı) |
+| `Bridge__Token` | kullanıcı ortamı (kalıcı) |
+| `CLAUDE_CODE_MESSAGING_TOKEN` | yalnız süreç (Claude masaüstü uygulaması verir) |
+
+`ANTHROPIC_API_KEY` yok. `WSLENV` tanımlı değil (varsayılan durumda Windows değişkenleri dağıtıma aktarılmaz; bu ölçülmedi). Ön koşul 3 "varsa dur" der; ölçüm burada durdu. Kritik işlem yapılmadı, sistem değişmedi.
 
 ## Komut biçimleri (`wsl --help`)
 
