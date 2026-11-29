@@ -1,0 +1,45 @@
+# P-D F0-3 çalışma zamanı dilimi — rapor
+
+Plan: `docs/superpowers/plans/2026-11-29-pd-f0-3-calisma-zamani.md` · Issue: #72 · Dal: `is/72-pd-f0-3-calisma-zamani` · Uygulayan: Claude Code (Opus 5.5), CTO'nun başlattığı oturum (Y-011, Y-017).
+
+## Durum
+
+Sürüyor.
+
+## Kaldığı yer
+
+Son biten: Görev 1. Sıradaki: Görev 2 (kilit dosyası). Yarım iş yok.
+
+## Ölçüm
+
+- Başlangıç: 29 Kasım 2026, 18:17 (yerel saat).
+
+## Görev 1: SDK sabitleme ve hedef çerçeve
+
+- Önce (`net8.0`, SDK 10.0.404 ile): 888/888 başarılı.
+- `bridge/global.json`: `10.0.404`, `rollForward: latestPatch`.
+- İki proje `net10.0`.
+- `Microsoft.Data.Sqlite` 8.0.11 → 10.0.15, `Microsoft.AspNetCore.Mvc.Testing` 8.0.11 → 10.0.15 (nuget.org'daki son 10.0.x yaması, 29 Kasım okuması). Kurulu çalışma zamanı da 10.0.15.
+- `Microsoft.NET.Test.Sdk` 17.8.0, `xunit` 2.5.3, `xunit.runner.visualstudio` 2.5.3 değişmedi: `net10.0`'da çalışıyorlar.
+- Denetimler: `dotnet format --verify-no-changes` yeşil; `dotnet build -warnaserror` 0 uyarı, 0 hata; `dotnet test` 888/888. Yeni derleyici uyarısı çıkmadı; kod satırı değişmedi.
+
+## Plandan sapmalar
+
+Yok.
+
+## Sorunlar
+
+Yok.
+
+## Ertelenen bulgular
+
+- Makinenin NuGet kaynak listesinde nuget.org'un yanında Visual Studio'nun yerel çevrimdışı paket klasörü ("Microsoft Visual Studio Offline Packages") etkin. Makine düzeyinde ayar; bu iş değiştirmedi. Klasörde köprünün kullandığı paketlerin hiçbiri yok (yalnız eski `Microsoft.NETCore.*`, `Microsoft.CSharp` vb.). Kaynağı tek nuget.org'a sabitlemek (`bridge/nuget.config`, `<clear />`) kapsam dışı; mimara öneri.
+- `bridge/spike/**` çözüm dosyasında değil; `net8.0` kaldı (plan gereği dokunulmadı).
+
+## İlyas'tan beklenen
+
+Yok.
+
+## Mimara sorular
+
+Yok.
