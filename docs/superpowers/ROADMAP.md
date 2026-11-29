@@ -1,6 +1,6 @@
 # Founder OS — Stratejik ilerleme haritası
 
-> Kurucu görünümü · Son güncelleme: 29 Kasım 2026, ~03:55 (UTC+3) · Dayanak main: `bdaed94` · Bakım: mimar (CTO)
+> Kurucu görünümü · Son güncelleme: 29 Kasım 2026, ~18:00 (UTC+3) · Dayanak main: `bdaed94` · Bakım: mimar (CTO)
 >
 > Hedef: güvenli, düşük maliyetli, sürdürülebilir gelir üreten yarı otonom AI Venture Studio. Kurucu operasyonu değil önemli kararları yönetir.
 
