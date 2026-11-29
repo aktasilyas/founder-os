@@ -1,6 +1,6 @@
 # Founder OS — Stratejik ilerleme haritası
 
-> Kurucu görünümü · Son güncelleme: 29 Kasım 2026, ~23:55 (UTC+3) · Dayanak main: `ee106b0` · Bakım: mimar (CTO)
+> Kurucu görünümü · Son güncelleme: 30 Kasım 2026, ~01:55 (UTC+3) · Dayanak main: `647b645` · Bakım: mimar (CTO)
 >
 > Hedef: güvenli, düşük maliyetli, sürdürülebilir gelir üreten yarı otonom AI Venture Studio. Kurucu operasyonu değil önemli kararları yönetir.
 
@@ -12,7 +12,7 @@
 flowchart TD
   A["✅ Vizyon ve GitHub ekip protokolü"] --> B["🟡 F0 Güvenlik temeli (1/6)"]
   B --> C["⛔ Gözetimsiz çalışma kapısı"]
-  B --> D["⚪ F1 Company Core / Mission Control"]
+  B --> D["🟡 F1 Company Core / Mission Control (ilk dilim)"]
   C --> E["⚪ F2 Opportunity Radar"]
   D --> E
   E --> F["⚪ F3 Şirket hafızası ve şablonlar"]
@@ -27,9 +27,9 @@ flowchart TD
   classDef blocked fill:#fce0e0,stroke:#b42318,color:#111
   classDef pending fill:#eeeeee,stroke:#888,color:#111
   class A done
-  class B active
+  class B,D active
   class C blocked
-  class D,E,F,G,H,I,J,K pending
+  class E,F,G,H,I,J,K pending
 ```
 
 Faz sırası onaylı [revizyon kararları §7](specs/2026-11-26-revizyon-kararlari-design.md) ile uyumludur. F6 belge üretimi F1 sonrasında paralel olabilir. İlk gelir ticari kilometre taşıdır, yeni mühendislik fazı değildir.
@@ -49,6 +49,7 @@ Faz sırası onaylı [revizyon kararları §7](specs/2026-11-26-revizyon-kararla
 | İş grupları P-C…P-G (köprü; K-034, K-035) | ✅ | Beş paket 29 Kasım'da birleşti: P-C F0-5 negatif testleri ([#69](https://github.com/aktasilyas/founder-os/issues/69), [PR #70](https://github.com/aktasilyas/founder-os/pull/70), `78ef3a4`); P-D köprü `net10.0`, kilit dosyası, zafiyet denetimi ([#72](https://github.com/aktasilyas/founder-os/issues/72), [PR #73](https://github.com/aktasilyas/founder-os/pull/73), `2773e71`); P-E depo kapsamlı `nuget.config` ([#77](https://github.com/aktasilyas/founder-os/issues/77), [PR #80](https://github.com/aktasilyas/founder-os/pull/80), `31e7b16`); P-F test azalma kapısı (sınıf dışı, K-036; [#78](https://github.com/aktasilyas/founder-os/issues/78), [PR #83](https://github.com/aktasilyas/founder-os/pull/83), `537273e`); P-G B-1 bakımının kalanı ([#96](https://github.com/aktasilyas/founder-os/issues/96), [PR #98](https://github.com/aktasilyas/founder-os/pull/98), `f92eb7d`; [mimar ACCEPT](https://github.com/aktasilyas/founder-os/pull/98#issuecomment-7261317523), köprü 976/976). Beş issue `durum:bitti` ile kapalı. Bunlar dilimdir: F0-3 ve F0-5 kapanmadı |
 | SIR-1 sır envanteri (K-039, A54) | 🔵 | Salt okunur ad ve kapsam envanteri `main`'de ([belge](reports/2026-11-29-sir-envanteri.md), [PR #91](https://github.com/aktasilyas/founder-os/pull/91), `1a52ff8`). Kalıcı kullanıcı ortamında desene uyan üç ad var (köprü belirteci ve iki üçüncü taraf anahtarı); değer okunmadı. Yalnız envanterdir: taşıma, silme, iptal ve sır deposu ayrı karar ister. Gerçek ajan koşusundan önce çözülmeli |
 | Ticari koşullar özeti (K-030 karar 3) | 🔵 | Araştırma notu `main`'de ([belge](specs/2026-11-29-ticari-kosullar-ozeti.md), [PR #95](https://github.com/aktasilyas/founder-os/pull/95), `c228041`; [denetçi T2 ACCEPT](https://github.com/aktasilyas/founder-os/pull/95#issuecomment-7262250235)). Hukuki izin ya da karar değildir |
+| F1 ilk dilim (hedefler ve günlük özet) | ✅ | Dört iş 29–30 Kasım gecesi birleşti; hepsi tek teslim, düzeltme turu yok. F1-1 hedef kaydı, köprü, şema v5 ([#102](https://github.com/aktasilyas/founder-os/issues/102), [PR #106](https://github.com/aktasilyas/founder-os/pull/106), `cc1630c`; [mimar ACCEPT](https://github.com/aktasilyas/founder-os/pull/106#issuecomment-7262678159), [denetçi `F1-1/TESLIM` T1 ACCEPT](https://github.com/aktasilyas/founder-os/pull/106#issuecomment-7262763911)); F1-2 günlük özet, köprü ([#104](https://github.com/aktasilyas/founder-os/issues/104), [PR #108](https://github.com/aktasilyas/founder-os/pull/108), `b8db199`; [mimar ACCEPT](https://github.com/aktasilyas/founder-os/pull/108#issuecomment-7263094159)); F1-3 hedefler, telefon ([#103](https://github.com/aktasilyas/founder-os/issues/103), [PR #105](https://github.com/aktasilyas/founder-os/pull/105), `8c4bace`; [mimar ACCEPT](https://github.com/aktasilyas/founder-os/pull/105#issuecomment-7262670979)); F1-4 özet kartı, telefon ([#109](https://github.com/aktasilyas/founder-os/issues/109), [PR #110](https://github.com/aktasilyas/founder-os/pull/110), `647b645`; [mimar ACCEPT](https://github.com/aktasilyas/founder-os/pull/110#issuecomment-7263195583)). Mimarın koşusu: köprü 1056/1056, telefon 1237/1237. Birleştirme Y-019 ile. Bu, fazın kabulü değildir: kurucunun telefondaki geri bildirimi ve sonraki dilimlerin akıbeti devir notunda ([PR #92](https://github.com/aktasilyas/founder-os/pull/92)) kayıtlıdır, `KARARLAR.md`'de henüz karar yok |
 | Codex ikinci uygulayıcı (KOORD-2) | ⚪ | Pilot durduruldu (K-030, 28 Kasım). Neden: izolasyon olmadığı için Codex komut başına onay istiyor ve her duruşta yeniden başlatılması gerekiyor; kurucu yükü kazançtan büyük ([#18](https://github.com/aktasilyas/founder-os/issues/18)). İzole ortam (F0-2b) kurulunca yeniden değerlendirilir |
 | Gözetimsiz çalışma | ⛔ | F0-1…F0-6 bütün P0 testleri geçmeden açılmaz |
 
@@ -68,7 +69,7 @@ flowchart TD
   D --> G
   E --> G
   F --> G
-  D --> H["⚪ F1 Company Core"]
+  D --> H["🟡 F1 Company Core"]
   K --> H
   classDef done fill:#d7f0d7,stroke:#2e7d32,color:#111
   classDef active fill:#fff3c4,stroke:#b58900,color:#111
@@ -109,7 +110,7 @@ F0-1'in kapatmadıkları: N1 açık; depo kaynaklı çalıştırma yolları (`co
 
 | Faz | Durum | Hedef / önerilen ölçülebilir çıkış |
 |---|---|---|
-| F1 Company Core | ⚪ | Hedefler, karar kuyruğu, günlük plan ve özet; mobil/Bridge uyumu, K5b ve K6 kapsamı |
+| F1 Company Core | 🟡 | Hedefler, karar kuyruğu, günlük plan ve özet; mobil/Bridge uyumu, K5b ve K6 kapsamı. İlk dilim birleşti (hedefler ve günlük özet; PR #105, #106, #108, #110). Karar kuyruğu ve günlük plan başlamadı; faz kapanmadı |
 | F2 Opportunity Radar | ⚪ | İzinli 2–3 kaynaktan kanıtlı fırsat kartları; negatif kanıt, bütçe ve tekrar önleme |
 | F3 Şirket hafızası | ⚪ | Sürümlü dersler, karar ve kanıtlar; asgari şablon manifesti |
 | F4 Validation Engine | ⚪ | Küçük deney, ödeme isteği, edinim maliyeti ve devam/pivot/bırak kararı |
