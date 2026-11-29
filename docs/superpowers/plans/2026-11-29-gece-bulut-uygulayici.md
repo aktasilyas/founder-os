@@ -20,8 +20,8 @@ Sınıf: `risk:yuksek` (yeni yürütme yolu). Karar: K-042. Yetki: Y-025. Yazan:
 
 ## Belgede yazan ve bunun gerektirdiği önlemler
 
-- Bulut ortamının vekil sunucusu hangi dala push edildiğini sınırlamıyor. **Bu yüzden `main` için GitHub kural kümesi şart:** PR zorunlu, onay zorunlu, zorla push ve silme yasak. Atlama listesinde yalnız "Repository admin" rolü olur. Böylece kurucu ve mimar yerelden birleştirebilir (`gh pr merge --admin`), rutin birleştiremez.
-- Rutin, kurucunun yerel `gh` belirteciyle (`/web-setup`) değil, **Claude GitHub App** kimliğiyle çalışır. Belirteç kurucunundur ve kuralı atlar.
+- Bulut ortamının vekil sunucusu hangi dala push edildiğini sınırlamıyor. `main` için kural kümesi ya da dal koruması, **kişisel hesaptaki özel depoda GitHub Free ile uygulanmıyor** (`docs.github.com/.../about-rulesets`, `github.com/pricing`: "Repository rules" Free için yalnız açık depolar; 29 Kasım 2026'da okundu). Bu yüzden rutin **ayrı bir gece deposunda** çalışır: `founder-os-gece` (özel, kurucunun hesabında). Claude GitHub App yalnız o depoya kurulur, ana depoya kurulmaz. Rutin ana depoya hiçbir yolla yazamaz. Mimar her akşam `main`'i gece deposuna gönderir; sabah gece dallarını yerelde çeker, okur, ana depoya PR olarak açar ve Y-019 ile birleştirir. Ücretli seçenek (GitHub planı yükseltip ana depoda kural kümesi) harcamadır ve önerilmez.
+- Rutin, kurucunun yerel `gh` belirteciyle (`/web-setup`) değil, **yalnız gece deposuna kurulu Claude GitHub App** kimliğiyle çalışır. Kurucunun belirteci ana depoya da yazabilir.
 - Ortam değişkenleri, oturumun çalıştırdığı her komuta görünür. **Ortama hiçbir sır konmaz.** Ağ kipi "Limited", paket yöneticileri açık, ek alan adı yok.
 - Bulutta GraphQL kapalı (`gh pr`, `gh issue` çalışmaz); REST (`gh api`) kullanılır.
 - Koşu otomatik izin kipinde başlar. Sorulan bir izin koşuyu sabaha kadar bekletebilir; bu kabul edilir.
@@ -36,11 +36,11 @@ Sınıf: `risk:yuksek` (yeni yürütme yolu). Karar: K-042. Yetki: Y-025. Yazan:
 
 ## Görevler
 
-**Görev 1 (kurucu, ~5 dk, tek sefer):** `main` için GitHub kural kümesi (yukarıdaki şartlar). Deponun Claude GitHub App kurulumunu doğrulama. Mimar adım adım tarif eder ve sonucu salt okunur olarak `gh api` ile denetler.
+**Görev 1 (kurucu, ~5 dk, tek sefer):** özel `founder-os-gece` deposunu açmak (boş) ve Claude GitHub App'i **yalnız bu depoya** kurmak ("Only select repositories"). Hesap işlemi olduğu için kurucu yapar. Mimar App'in ana depoya erişmediğini salt okunur olarak doğrular ve `main`'i gece deposuna ilk kez gönderir.
 
 **Görev 2 (mimar, kurucu başındayken):** bulut ortamı ("FOS gece": Limited ağ, sır yok, kurulum betiği .NET 10 SDK ve Flutter kurar). Rutin önce **kapalı** kurulur. "Run now" ile tek deneme yapılır; deneme işi mimarın açtığı belge düzeyinde küçük bir `gece:uygun` işidir. Ölçülenler:
 - `dotnet test` ve `flutter test` Linux'ta koşuyor mu; Windows'a özgü testler atlanıyor mu, düşüyor mu?
-- Rutin `main`'e push edebiliyor mu? Bilerek denenmez; kural kümesinin varlığı `gh api` ile okunur.
+- Rutin ana depoya erişebiliyor mu? Bilerek yazılmaz. Rutin oturumunda ana depo için `gh api repos/<sahip>/founder-os` okuması denenir; erişim reddi beklenir.
 - Taslak PR açılıyor mu, etiket REST ile konabiliyor mu?
 - Döküm okunabilir mi?
 
@@ -56,4 +56,4 @@ Mimar her gece PR'ının **farkını yerelde test koşmadan önce okur**: kapsam
 
 ## Kabul
 
-Görev 1 ve 2'nin kanıtı issue'da. Denetçinin `GECE-1/PLAN` ACCEPT'i. Kurucunun birleştirmesi. İlk gerçek gece koşusunun sabah incelemesi temiz.
+Görev 1 ve 2'nin kanıtı issue'da. Sabah mimar, gece deposundaki dalı ana depoya PR olarak taşırken farkın gece deposundaki uçla aynı olduğunu SHA ile gösterir. Denetçinin `GECE-1/PLAN` ACCEPT'i. Kurucunun birleştirmesi. İlk gerçek gece koşusunun sabah incelemesi temiz.
