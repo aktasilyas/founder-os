@@ -8,8 +8,8 @@ Sürüyor. Başlangıç: 30 Kasım 2026 00:27.
 
 ## Kaldığı yer
 
-- Görev 1 (alan ve ağ geçidi) bitti.
-- Sıradaki: Görev 2 (durum).
+- Görev 2 (durum) bitti.
+- Sıradaki: Görev 3 (arayüz).
 
 ## Plandan sapmalar
 
@@ -35,4 +35,5 @@ Yok.
 
 | Görev | Commit | Denetim |
 |---|---|---|
-| 1 | (bu commit) | biçim temiz, analiz sıfır bulgu, `flutter test` 1221 (taban 1201) |
+| 1 | `3e77167` | biçim temiz, analiz sıfır bulgu, `flutter test` 1221 (taban 1201) |
+| 2 | (bu commit) | biçim temiz, analiz sıfır bulgu, `flutter test` 1229 |
