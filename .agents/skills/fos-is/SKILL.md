@@ -57,4 +57,4 @@ Oturumun sürmesine, sıkıştırılmasına ya da yenilenmesine mimar issue üze
 
 ## 6. Bitiş
 
-Bütün görevler bitince: rapor "Bitti — İlyas'ın kabulünü bekliyor", son push; PR taslak kalır (taslaktan çıkarmayı mimar incelemeden sonra ister), issue'ya `[Uygulayan] plan tamam — <SHA>` ve test özeti. Etiketi `durum:bitti` yapma ve birleştirme; ikisi de kurucunundur.
+Bütün görevler bitince: rapor "Bitti — İlyas'ın kabulünü bekliyor", son push; PR taslak kalır (taslaktan çıkarmayı mimar incelemeden sonra ister), issue'ya `[Uygulayan] plan tamam — <SHA>` ve test özeti. Etiketi `durum:bitti` yapma ve birleştirme; ikisi de senin işin değildir (kurucu; Y-008 ile denetçi; Y-019 ile mimar).
