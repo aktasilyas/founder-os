@@ -795,4 +795,128 @@ public sealed class GitCliClientTests : IDisposable
         await Assert.ThrowsAsync<GitException>(() => _git.CurrentBranchAsync(_tmp.Combine("yok"), Ct));
         await Assert.ThrowsAsync<GitException>(() => _git.IsCleanAsync(_tmp.Combine("yok"), Ct));
     }
+
+    private const string TestBranch = "ozellik/03-t";
+
+    /// <summary>
+    /// `main`'de üç test dosyası; dalda biri değişir, biri silinir, biri yeniden adlandırılır (içerik aynı) ve boşluklu, ASCII dışı
+    /// adlı yeni bir dosya eklenir. Dal ayrıldıktan sonra `main`'e giren dosya dalın farkına girmez.
+    /// </summary>
+    private async Task BranchWithTestChanges()
+    {
+        await InitWithFirstCommit();
+        Write("test/a_test.dart", "a\n");
+        Write("test/silinen_test.dart", "s\n");
+        Write("test/eski_test.dart", "test('e', () {});\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "chore: testler", Ct));
+        await _git.CreateBranchAsync(Repo, TestBranch, Ct);
+        Write("test/a_test.dart", "a2\n");
+        File.Delete(Path.Combine(Repo, "test", "silinen_test.dart"));
+        File.Move(Path.Combine(Repo, "test", "eski_test.dart"), Path.Combine(Repo, "test", "yeni_test.dart"));
+        Write("test/boşluklu ğ yol_test.dart", "b\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "feat: dal", Ct));
+        await _git.CheckoutAsync(Repo, "main", Ct);
+        Write("main.txt", "sonra\n");
+        Assert.True(await _git.CommitAllAsync(Repo, "chore: sonra", Ct));
+    }
+
+    [Fact]
+    public async Task Changed_paths_carry_status_and_a_rename_is_a_delete_plus_an_add()
+    {
+        await BranchWithTestChanges();
+
+        var changed = await _git.ChangedPathsAsync(Repo, "main", TestBranch, Ct);
+
+        Assert.Equal(
+            [
+                new ChangedPath('M', "test/a_test.dart"),
+                new ChangedPath('A', "test/boşluklu ğ yol_test.dart"),
+                new ChangedPath('D', "test/eski_test.dart"),
+                new ChangedPath('D', "test/silinen_test.dart"),
+                new ChangedPath('A', "test/yeni_test.dart"),
+            ],
+            changed.OrderBy(c => c.Path, StringComparer.Ordinal));
+        Assert.DoesNotContain(changed, c => c.Path == "main.txt");
+    }
+
+    [Fact]
+    public async Task Changed_paths_on_an_invalid_ref_is_a_git_exception()
+    {
+        await InitWithFirstCommit();
+
+        await Assert.ThrowsAsync<GitException>(() => _git.ChangedPathsAsync(Repo, "main", "yok-dal", Ct));
+        await Assert.ThrowsAsync<GitException>(() => _git.ChangedPathsAsync(Repo, "main", "-x", Ct));
+    }
+
+    [Fact]
+    public async Task Read_file_reads_git_objects_at_the_merge_base_and_the_branch_tip_not_the_working_folder()
+    {
+        await BranchWithTestChanges();
+        var mergeBase = await _git.MergeBaseAsync(Repo, "main", TestBranch, Ct);
+        // Çalışma klasörü `main`'de ve kirli: okuma ondan etkilenmez.
+        Write("test/a_test.dart", "çalışma klasörü\n");
+
+        Assert.Equal(GitRaw.Run(Repo, "rev-parse", "main~1").Trim(), mergeBase);
+        Assert.Equal(FileRead.Of("a\n"), await _git.ReadFileAsync(Repo, mergeBase, "test/a_test.dart", Ct));
+        Assert.Equal(FileRead.Of("a2\n"), await _git.ReadFileAsync(Repo, TestBranch, "test/a_test.dart", Ct));
+        Assert.Equal(FileRead.Of("test('e', () {});\n"), await _git.ReadFileAsync(Repo, mergeBase, "test/eski_test.dart", Ct));
+        Assert.Equal(FileRead.Of("b\n"), await _git.ReadFileAsync(Repo, TestBranch, "test/boşluklu ğ yol_test.dart", Ct));
+        Assert.Equal(FileRead.Missing, await _git.ReadFileAsync(Repo, TestBranch, "test/eski_test.dart", Ct));
+        Assert.Equal(FileRead.Missing, await _git.ReadFileAsync(Repo, mergeBase, "test/yeni_test.dart", Ct));
+        Assert.Equal(FileRead.Missing, await _git.ReadFileAsync(Repo, TestBranch, "test/a_test", Ct));
+    }
+
+    [Fact]
+    public async Task Read_file_of_a_folder_a_symlink_or_a_submodule_is_unreadable()
+    {
+        await InitWithFirstCommit();
+        var blob = GitRaw.Run(Repo, "rev-parse", "HEAD:README.md").Trim();
+        var commit = GitRaw.Run(Repo, "rev-parse", "HEAD").Trim();
+        // Dosya sistemine bağ yazmadan index'e bağ (120000) ve alt modül (160000) girdisi eklenir.
+        GitRaw.Run(Repo, "update-index", "--add", "--cacheinfo", $"120000,{blob},test/bag_test.dart");
+        GitRaw.Run(Repo, "update-index", "--add", "--cacheinfo", $"160000,{commit},test/alt_test.dart");
+        Write("test/ic/x_test.dart", "x\n");
+        GitRaw.Run(Repo, "add", "test/ic/x_test.dart");
+        GitRaw.Run(Repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "bag");
+
+        Assert.Equal(FileRead.Unreadable, await _git.ReadFileAsync(Repo, "HEAD", "test/bag_test.dart", Ct));
+        Assert.Equal(FileRead.Unreadable, await _git.ReadFileAsync(Repo, "HEAD", "test/alt_test.dart", Ct));
+        Assert.Equal(FileRead.Unreadable, await _git.ReadFileAsync(Repo, "HEAD", "test/ic", Ct));
+        Assert.Equal(FileRead.Of("x\n"), await _git.ReadFileAsync(Repo, "HEAD", "test/ic/x_test.dart", Ct));
+    }
+
+    [Fact]
+    public async Task Read_file_on_an_invalid_ref_or_path_is_a_git_exception()
+    {
+        await InitWithFirstCommit();
+
+        await Assert.ThrowsAsync<GitException>(() => _git.ReadFileAsync(Repo, "yok-dal", "README.md", Ct));
+        await Assert.ThrowsAsync<GitException>(() => _git.ReadFileAsync(Repo, "-x", "README.md", Ct));
+        await Assert.ThrowsAsync<GitException>(() => _git.ReadFileAsync(Repo, "HEAD", ":(glob)*", Ct));
+        await Assert.ThrowsAsync<GitException>(() => _git.ReadFileAsync(Repo, "HEAD", "-x", Ct));
+        await Assert.ThrowsAsync<GitException>(() => _git.MergeBaseAsync(Repo, "main", "yok-dal", Ct));
+    }
+
+    [Theory]
+    [InlineData("M\0test/a_test.dart")]
+    [InlineData("M\0test/a_test.dart\0A\0")]
+    [InlineData("R100\0test/a_test.dart\0test/b_test.dart\0")]
+    [InlineData("X\0test/a_test.dart\0")]
+    [InlineData("M\0\0")]
+    public async Task Unparsable_changed_path_list_is_a_git_exception_not_an_empty_list(string output)
+    {
+        using var git = new GitCliClient(TestJobs.Shared);
+        git.Exec = (_, _, _) => Task.FromResult((0, output, ""));
+
+        await Assert.ThrowsAsync<GitException>(() => git.ChangedPathsAsync(Repo, "main", "dal", Ct));
+    }
+
+    [Fact]
+    public async Task Changed_path_keeps_the_path_exactly_as_git_wrote_it()
+    {
+        using var git = new GitCliClient(TestJobs.Shared);
+        git.Exec = (_, _, _) => Task.FromResult((0, "M\0 test/a_test.dart \0", ""));
+
+        Assert.Equal([new ChangedPath('M', " test/a_test.dart ")], await git.ChangedPathsAsync(Repo, "main", "dal", Ct));
+    }
 }

@@ -7,12 +7,12 @@ Plan: `docs/superpowers/plans/2026-11-29-pf-f0-5-test-azalma-kapisi.md` (r2, blo
 Sürüyor.
 
 - Başlangıç: 29 Kasım 2026 19:11 (UTC+3). Taban `main` `2fb0d4f`.
-- Test sayısı: önce 888. Görev 1 sonrası 910.
+- Test sayısı: önce 888. Görev 1 sonrası 910, Görev 2 sonrası 921.
 - Köprü çalıştırılmadı; `claude` ve `flutter` çağrılmadı. `flutter test` çıktıları sentetik metindir.
 
 ## Kaldığı yer
 
-Görev 1 bitti. Sıradaki: Görev 2 (değişen test yolları ve git okuması).
+Görev 1 (`cd17904`) ve Görev 2 bitti. Sıradaki: Görev 3 (test sayımı ve kapı).
 
 ## Plandan sapmalar
 
@@ -21,6 +21,8 @@ Görev 1 bitti. Sıradaki: Görev 2 (değişen test yolları ve git okuması).
   - `Api/ProjectEndpointsTests.cs` kurucusu (ortak handler; sınıftaki doğrulamaya giden bütün testler, örnek: `Full_chain_runs_through_both_gates_and_merges`, `Verify_job_result_is_the_verification_report`, `Request_title_is_the_first_40_characters_without_cutting_a_word`).
   - `Application/JobWorkerTests.cs`: `Verify_passes_commits_report_and_lock_on_branch_then_review_reaches_gate`, `Failed_verify_fails_job_creates_no_review_and_retry_runs_verify_again` (yalnız geçen koşunun çıktısı), `Files_ignored_only_on_the_branch_do_not_block_review`.
 - **Görev 1, P-C uçtan uca testlerinin sentetik çıktısı.** `F0_5_bugun_emptied_test_in_scope_merges_on_its_own` ve `F0_5_kapali_emptied_test_outside_the_task_scope_blocks_automatic_merge` `+0` özetiyle koşuyordu; Görev 1'den sonra doğrulamada düşerlerdi ve azalma kapısına hiç erişilmezdi (denetçinin maskeleme notu). Çıktıları `00:01 +1: All tests passed!` yapıldı (başka bir test koşar); beklentileri Görev 4'te değişir.
+
+- **Görev 2, okuma yöntemleri.** `IGitClient`'a üç salt okunur yöntem eklendi: `MergeBaseAsync`, `ChangedPathsAsync` (`diff --name-status -z --no-renames base...head`), `ReadFileAsync` (commit çözülür, `--literal-pathspecs ls-tree -z --full-tree` ile tam yol girdisi, kip `100644`/`100755` ve tür `blob` değilse okunamadı; metin `cat-file blob <sha>`). Mevcut yöntemlerin davranışı değişmedi; özel `ParseNameStatus` yalnız hata iletisini parametre alır (aşamalı liste için ileti aynı). `FileRead` (yok, metin, okunamadı) `Domain/QualityGate.cs` içinde: hem git okuması hem kapı kullanır. `FakeGitClient`'a aynı üç yöntemin en dar sahtesi eklendi.
 
 ## Sorunlar
 

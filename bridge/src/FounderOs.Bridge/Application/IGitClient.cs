@@ -10,6 +10,12 @@ public sealed class IndexNotOwnedException() : InvalidOperationException(Default
 }
 
 /// <summary>
+/// Dalın getirdiği bir değişiklik: durum harfi (<c>A</c> eklendi, <c>M</c> değişti, <c>D</c> silindi, <c>T</c> tür değişti, <c>U</c>) ve
+/// git'in yazdığı yol (kırpılmaz, <c>/</c> ayraçlı). Yeniden adlandırma algılaması kapalıdır: eski yol <c>D</c>, yenisi <c>A</c>.
+/// </summary>
+public sealed record ChangedPath(char Status, string Path);
+
+/// <summary>
 /// Proje deposundaki git işlemleri. Her yöntem verilen klasörde çalışır; hata <see cref="GitException"/>.
 /// Uzak depo eklenmez, hiçbir şey gönderilmez.
 /// </summary>
@@ -51,6 +57,22 @@ public interface IGitClient
     /// <paramref name="headRef"/> dalının <paramref name="baseRef"/>'ten ayrıldığı commit'teki (ortak ata) dosyanın metni; dosya yoksa null.
     /// </summary>
     Task<string?> ReadAtMergeBaseAsync(string dir, string baseRef, string headRef, string path, CancellationToken ct);
+
+    /// <summary>Salt okunur: <paramref name="headRef"/> dalının <paramref name="baseRef"/>'ten ayrıldığı commit'in (ortak ata) SHA'sı.</summary>
+    Task<string> MergeBaseAsync(string dir, string baseRef, string headRef, CancellationToken ct);
+
+    /// <summary>
+    /// Salt okunur: dalın ortak atadan bu yana getirdiği değişiklikler (`base...head`), yeniden adlandırma algılaması kapalı, NUL ayraçlı
+    /// çıktıdan. Liste bütünüyle okunamaz ya da ayrıştırılamazsa boş liste dönmez, <see cref="GitException"/> atılır (fail-closed).
+    /// </summary>
+    Task<IReadOnlyList<ChangedPath>> ChangedPathsAsync(string dir, string baseRef, string headRef, CancellationToken ct);
+
+    /// <summary>
+    /// Salt okunur: <paramref name="revision"/> commit'indeki yolun metni, yalnız git nesnelerinden (çalışma klasörü okunmaz, bağ
+    /// izlenmez). Yol o commit'te yoksa <see cref="Domain.FileRead.Missing"/>; normal dosya blobu değilse (klasör, bağ, alt modül)
+    /// <see cref="Domain.FileRead.Unreadable"/>. Geçersiz başvuru ya da okuma hatası <see cref="GitException"/>.
+    /// </summary>
+    Task<Domain.FileRead> ReadFileAsync(string dir, string revision, string path, CancellationToken ct);
 
     /// <summary>
     /// Geçerli dala `--no-ff` birleştirme; iki ucun SHA'sı iletiye yazılır. Birleştirme sonucu commit'ten önce aynı yol

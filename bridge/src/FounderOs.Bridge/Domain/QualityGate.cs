@@ -2,6 +2,20 @@ using FounderOs.Bridge.Domain.Docs;
 
 namespace FounderOs.Bridge.Domain;
 
+public enum FileReadKind { Missing, Text, Unreadable }
+
+/// <summary>
+/// Bir commit'teki dosyanın okunuşu: yok, metin ya da okunamadı (okuma hatası, normal dosya olmayan nesne). Okunamayan dosya yok
+/// sayılmaz.
+/// </summary>
+public sealed record FileRead(FileReadKind Kind, string? Text)
+{
+    public static readonly FileRead Missing = new(FileReadKind.Missing, null);
+    public static readonly FileRead Unreadable = new(FileReadKind.Unreadable, null);
+
+    public static FileRead Of(string text) => new(FileReadKind.Text, text);
+}
+
 /// <param name="VerifyRan">Köprü doğrulamayı gerçekten koştu mu.</param>
 /// <param name="Review">İnceleyicinin belgesi (<c>inceleme.md</c>).</param>
 /// <param name="Task">Görev tanımı (<c>gorev.md</c>).</param>
