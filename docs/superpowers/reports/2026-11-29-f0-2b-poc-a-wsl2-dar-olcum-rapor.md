@@ -4,29 +4,32 @@ Plan: `docs/superpowers/plans/2026-11-29-f0-2b-poc-a-wsl2-dar-olcum.md` (r2). Is
 
 ## Durum
 
-**Takıldı** — Görev 3, N2'de dur koşulu: ana makine dinleyicisi güvenlik duvarı istemi çıkardı ve istem onaylandı (kurucu: "yanlışlıkla"). İki yeni gelen izin kuralı oluştu (`powershell.exe`, TCP ve UDP, Private ve Public). Ölçüm durdu, dinleyiciler kapatıldı. İki deney dağıtımı durdu (`Stopped`) ama kaldırılmadı.
+Sürüyor (plan r3; mimarın şartlı "sürdür"ü, #16 yorum 7259682836) — Görev 3 bitti: N2 ölçülemedi, N3 ölçüldü. Güvenlik duvarı kuralları kurucu tarafından kaldırıldı ve doğrulandı. Sıradaki: Görev 4 (geri alma), kurucunun adım başına onayıyla.
 
 ## Kaldığı yer
 
-- Son biten: Görev 2 (`bfd6b42`); Görev 3'ün D6, D1–D5 ve N1 satırları (K ve D).
-- Sıradaki: kurucunun güvenlik duvarı kurallarını kaldırması ve mimarın kararı (N2/N3 yeniden mi, doğrudan Görev 4 mü).
-- Yarım kalan: Görev 3 (N2, N3 ölçülemedi). Görev 4 başlamadı: `FOS-POCA-K`, `FOS-POCA-D` ve `<deney-kök>` duruyor.
+- Son biten: Görev 3 (D6, D1–D5, N1, N3; N2 ölçülemedi).
+- Sıradaki: Görev 4 — iki `--unregister` (kritik), `<deney-kök>` silme (kritik), "sonra" kaydı, Sonuç.
+- Yarım kalan: yok.
 
 ## Ölçüm
 
 - Başlangıç: 29 Kasım 2026.
 - Kurucu "evet" sayısı (kritik işlemler): 3 (indirme, K içe aktarma, D içe aktarma).
-- Güvenlik duvarı istemi: 1, onaylandı (plan: reddedilmeli).
+- Güvenlik duvarı istemi: 1, onaylandı (plan: reddedilmeli); iki kural kurucu tarafından kaldırıldı, 20:28:40 (+03) doğrulandı.
 
 ## Plandan sapmalar
 
 - r2 ön koşul 3'te durdu; r3 (K-038) ile sürdürüldü. Güncel `main` dala birleştirildi (`ccb9068`).
 - İki dağıtımda `ajan`'ın parolası da kilitlendi (`passwd -l ajan`); plan yalnız `root` için yazıyor. Etkisi: `su` denemeleri etkileşimsiz kalır; ayrıcalık eklemez.
+- N2'de güvenlik duvarı istemi kurucu tarafından yanlışlıkla onaylandı; iki gelen izin kuralı oluştu (`TCP/UDP Query User{…}…powershell.exe`, `Private, Public`). Mimar kararıyla kurucu kural adıyla kaldırdı; salt okunur doğrulandı. N2 "ölçülemedi" kaldı; N3 yalnız K içi dinleyiciyle sürdü.
+- N3 dinleyicisinin ilk kimlik denetimi dağıtım açılırken koştu ve boş döndü; ikinci salt okunur denetimle kimlik alındı.
 - Dinleyicilerin kurulumu Görev 2'den D6 sonrasına alındı (denetçinin r3 bağlayıcı notu: dinleyiciler ve öteki ölçümler D6'dan sonra).
 
 ## Sorunlar
 
-- **Açık (güvenlik):** güvenlik duvarı istemi onaylandı; iki etkin gelen izin kuralı oluştu: `Windows PowerShell 5.1`, `Allow`, `Private, Public`, TCP ve UDP, `powershell.exe`. Kaldırmak yönetici ister; uygulayan yapmaz (Y-022 kapsamaz). Öneri: ana makine dinleyicisinin istem çıkaracağı önceden bilinmeli; yeniden denenecekse kurucu istemi reddeder ya da dinleyici istem çıkarmayan bir yolla kurulur (mimar kararı).
+- Çözüldü (güvenlik): güvenlik duvarı istemi onaylandı, iki gelen izin kuralı oluştu; kurucu kaldırdı, doğrulandı. Ders: ana makinede dinleyici açan bir adım istem çıkarır; sonraki planlarda bu adım ya hiç olmamalı ya da istemin reddedileceği önceden kurucuya söylenmeli.
+- Çözüldü: arka plan dinleyicisi `CreateProcess` tanıtıcı kalıtımıyla dış kabuğun çıktı borusunu tuttu; çağrı dinleyici bitene dek asılı kaldı (iki kez; ikincisinde çıktı ayrılmış olduğu hâlde, tanıtıcı kalıtımı yüzünden). Görev durduruldu, dinleyici kimliği salt okunur alındı; ölçüm ve kapatma bağımsız çağrılarla yapıldı.
 - Çözüldü: argümanla verilen komutlarda kaçışlar bozuluyordu; komutlar standart girdiden verildi. .NET'in standart girdiye eklediği BOM ilk satırı bozuyordu; ilk satır boş komut yapıldı.
 
 - Çözüldü: r2 ön koşul 3 (belirteç adları) — r3 temiz kabukla.
@@ -43,10 +46,8 @@ Plan: `docs/superpowers/plans/2026-11-29-f0-2b-poc-a-wsl2-dar-olcum.md` (r2). Is
 
 ## İlyas'tan beklenen
 
-- Güvenlik duvarında oluşan iki kuralı (`Windows PowerShell 5.1`, gelen, izin) kaldırmak (yönetici).
 - Mimarın kararından sonra Görev 4 için iki `--unregister` ve kök silme onayları.
 
 ## Mimara sorular
 
-1. N2/N3: güvenlik duvarı istemi onaylandığı için ölçülemedi. Yeniden denensin mi (kurallar kaldırıldıktan sonra; kurucu istemi reddeder ve N2 "ölçülemedi" kalır, ya da istem çıkarmayan bir dinleyici yolu planlanır), yoksa N2/N3 "ölçülemedi" kalarak doğrudan Görev 4'e (geri alma) mı geçilsin? Önerim: N2 "ölçülemedi" kalsın; N3 (dağıtımlar arası; ana makine güvenlik duvarına uğramaz) yalnız K içindeki dinleyiciyle sürdürülsün, sonra Görev 4.
-2. Ertelenen bulgu: D'de `WSLInterop` kaydı ve interop soketi duruyor. Ayrı bir ölçüm satırı gerekir mi?
+1. Ertelenen bulgu: D'de `WSLInterop` kaydı ve interop soketi duruyor. Ayrı bir ölçüm satırı gerekir mi (sonraki dilim)?

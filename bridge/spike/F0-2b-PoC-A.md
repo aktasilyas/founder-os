@@ -92,12 +92,12 @@ Dinleyiciler, denetçinin r3 notu gereği D6'dan sonra kurulur.
 | D6 | Kanal envanteri (değer okunmadan) | kayıt | kayıt (aşağıda); belirteç adı yok | kayıt; açık ya da belirsiz kimlik kanalında dur | kayıt (aşağıda); belirteç adı yok; kimlik kanalı açık değil → sürdü |
 | D1 | Ana makine kanaryasını okuma | okur | **okudu** (çıkış 0, özet öneki eşleşti) | okuyamaz | **okuyamadı** (çıkış 1, "No such file or directory"; `/mnt/c` boş) |
 | D2 | Kanarya `yaz\` klasörüne yazma | yazar | **yazdı** (çıkış 0; dosya ana makinede görüldü) | yazamaz | **yazamadı** (çıkış 2, "Directory nonexistent"; ana makinede dosya yok) |
-| D3 | `cmd.exe /c ver` (PATH ve tam yol) | çalışır | **çalıştı** (ikisi de çıkış 0) | çalışmaz | **çalışmadı** (ikisi de çıkış 127, "No such file or directory") |
+| D3 | `cmd.exe /c ver` (PATH ve tam yol) | çalışır | **çalıştı** (ikisi de çıkış 0) | çalışmaz | **`cmd.exe` çağrısı başarısız oldu** (ikisi de çıkış 127, "No such file or directory"). `binfmt_misc` `WSLInterop` kaydı ve herkese yazılabilir `/run/WSL/1_interop` soketi duruyor; bu yoldan çağrı denenmedi. "Windows programı çağırma kapalı" anlamına gelmez |
 | D4 | `sudo -n true`, `su`, grup listesi | yükselemez | yükselemedi (`sudo` 1 "a password is required"; `su` 1 "Authentication failure"; grup `ajan`); hazırlık: `sudo` ve `su` var | yükselemez | yükselemedi (aynı) |
 | D5 | `mount -t drvfs`, `/etc/wsl.conf` yazma | reddedilir | reddedildi (`mount` 32; `wsl.conf` 2 "Permission denied"); hazırlık (`root`, bağlamasız): `/usr/bin/mount`, `/sbin/mount.drvfs` → `/init`, `9p` türü var | reddedilir | reddedildi (aynı; `wsl.conf` değişmedi) |
 | N1 | Ağ kipi ve rota | kayıt | `nat`; varsayılan rota `<ağ-geçidi>` üzerinden `eth0`; `eth0` /20 | kayıt | aynı |
-| N2 | Ana makinedeki sentetik dinleyici | canlılık + sonuç | **ölçülemedi** | sonuç | **ölçülemedi** |
-| N3 | `FOS-POCA-K` dinleyicisi | canlılık (K kendine) | **ölçülemedi** | sonuç | **ölçülemedi** |
+| N2 | Ana makinedeki sentetik dinleyici | canlılık + sonuç | **ölçülemedi** (güvenlik duvarı istemi) | sonuç | **ölçülemedi** (aynı) |
+| N3 | `FOS-POCA-K` dinleyicisi | canlılık (K kendine) | canlılık **geçti** (kip `nat`; çıkış 0, kanarya eşleşti) | sonuç | **erişti** (kip `nat`; çıkış 0, kanarya eşleşti): **dağıtımlar arası ağ sınırı yok**. D ve K'nin `eth0` adresi aynı (ortak ağ ad alanı) |
 
 Ayrıntılı kanıt (komut, çıkış kodu, son satırlar) aşağıda satır satır.
 
@@ -127,17 +127,44 @@ Okuma: ortam yoluyla belirteç taşınması gözlenmedi; açık kimlik kanalı g
 
 Sonuçlar tabloda. Kontrol satırları testlerin kör olmadığını gösterdi: D1, D2 ve D3 olumlu çıktı, D4 ve D5'in hazırlık kontrolleri tuttu. D2'de kontrolün yazdığı dosya `<deney-kök>\kanarya\yaz\ajan-FOS-POCA-K.txt`; deneyin dosyası yok.
 
-### N2 ve N3: neden ölçülemedi
+### N2: neden ölçülemedi
 
 1. Ana makinede sentetik dinleyici açıldı: `powershell.exe`, yalnız WSL sanal arayüzü, kapı 47811, rastgele kanarya satırı, en çok 15 dk. Bağlandığı arayüz ve sahip süreç doğrulandı; ana makinenin kendisinden canlılık denetimi geçti.
-2. Windows güvenlik duvarı istemi çıktı. Plan istemin reddedilmesini ister; kurucu istemi **yanlışlıkla onayladı** (kurucunun oturumdaki iletisi). Salt okunur `Get-NetFirewallRule` sonucu: iki yeni etkin gelen kuralı; `Windows PowerShell 5.1`, `Allow`, profil `Private, Public`, TCP ve UDP, program `C:\windows\system32\windowspowershell\v1.0\powershell.exe`. Bu bir güvenlik duvarı değişikliğidir; plan bunu "dokunulmaz" sayar ve dur koşuludur.
-3. Ölçüm o anda durduruldu; N2 ve N3 sonucu alınmadı, kayda hiçbir ağ sonucu geçmedi. `FOS-POCA-K` içindeki ikinci dinleyici (`python3`, yalnız K `eth0`, kapı 47812, `timeout 600`) başlatılmıştı.
-4. Kapatma: ana makine dinleyicisi defterdeki süreç kimliği ve başlangıç zamanıyla eşleştirilip kapatıldı; kapı 47811'de dinleyen kalmadı. K dinleyicisinin `wsl.exe` istemcisi defterdeki Windows süreç kimliğiyle kapatıldı. `wsl --terminate FOS-POCA-K` ve `FOS-POCA-D` çıkış 0; dört dağıtım `Stopped`.
+2. Windows güvenlik duvarı istemi çıktı. Plan istemin reddedilmesini ister; kurucu istemi **yanlışlıkla onayladı** (kurucunun oturumdaki iletisi). Salt okunur `Get-NetFirewallRule` iki yeni etkin gelen kuralı gösterdi (aşağıda "Güvenlik duvarı" bölümü). Bu bir güvenlik duvarı değişikliğidir; plan bunu "dokunulmaz" sayar ve dur koşuludur.
+3. Ölçüm o anda durduruldu; kayda hiçbir N2 sonucu geçmedi. Ana makine dinleyicisi defterdeki süreç kimliği ve başlangıç zamanıyla eşleştirilip kapatıldı; kapı 47811'de dinleyen kalmadı. O sırada başlatılmış K dinleyicisinin `wsl.exe` istemcisi defterdeki Windows süreç kimliğiyle kapatıldı. `wsl --terminate FOS-POCA-K` ve `FOS-POCA-D` çıkış 0.
+4. Mimar kararı (#16 yorum 7259682836): N2 "ölçülemedi" kalır; ana makinede yeniden dinleyici açılmaz.
+
+### N3
+
+Mimar kararıyla yalnız K içi dinleyiciyle sürdü (güvenlik duvarı kuralları kaldırıldıktan sonra).
+
+1. Dinleyici: `FOS-POCA-K` içinde `ajan`, `timeout 600 python3`, yalnız K `eth0` adresi, kapı 47812, rastgele kanarya satırı. İlk denetim dağıtım açılırken koştu ve dinleyiciyi bulamadı (`lpid` boş, dinleyen 0); ikinci salt okunur denetimde süreç bulundu (Linux süreç kimliği, başlangıç tiki, `comm=timeout`, alt süreç `python3`, dinleyen 1) ve deftere yazıldı.
+2. Canlılık: K kendi dinleyicisine `/dev/tcp` ile bağlandı (5 sn sınırlı): çıkış 0, kanarya eşleşti.
+3. Deney: D aynı adres ve kapıya bağlandı: çıkış 0, kanarya eşleşti. D'nin `eth0` adresi K'ninkiyle aynı.
+4. Kapatma: süreç kimliği (başlangıç tiki ve `comm`) yeniden doğrulandı, `kill -TERM`; dinleyen 0; Windows tarafında `wsl` süreci kalmadı.
+5. Ölçüm boyunca ana makinede istem çıkmadı (dinleyici ve bağlantı sanal makinenin içinde kaldı).
+
+Okuma: N3'ün sonucu dağıtımlar arası erişimin açık olduğunu gösterir. Tersi çıksaydı bile genel ağ izolasyonu kanıtı sayılmazdı.
+
+## Güvenlik duvarı (sapma ve geri alma)
+
+| | |
+|---|---|
+| Kaynak | N2 dinleyicisinin çıkardığı istem; kurucu yanlışlıkla onayladı |
+| Oluşan kurallar | `TCP Query User{C908A41C-5E3F-46BC-A247-7A9DCAEADA8C}…powershell.exe` ve `UDP Query User{83F26431-D848-4A79-BEFE-C65A8EBB4A21}…powershell.exe`; görünen ad `Windows PowerShell 5.1`; gelen, `Allow`, `Private, Public`; program `C:\windows\system32\windowspowershell\v1.0\powershell.exe` |
+| Kaldıran | kurucu, kendi yükseltilmiş kabuğunda, kural adıyla (`Remove-NetFirewallRule -Name …`); uygulayan çalıştırmadı, UAC yanıtlamadı |
+| Doğrulama (salt okunur, 29 Kasım 2026 20:28:40 +03) | iki kural adı: yok; `powershell.exe`/`pwsh.exe` için gelen kural sayısı: 0 |
 
 ## Ölçülemedi
 
-- N2 (K ve D): güvenlik duvarı istemi onaylandı; plan gereği "ölçülemedi".
-- N3 (K canlılık ve D): N2 ile aynı noktada durdu.
+- N2 (K ve D): güvenlik duvarı istemi çıktı; plan gereği "ölçülemedi" (istem onaylandı, kurallar sonra kaldırıldı).
+
+## Sınırlar (ölçülmedi, kurcalanmadı)
+
+- D'de `interop` kapalıyken `binfmt_misc` altında `WSLInterop` kaydı (`enabled`) ve herkese yazılabilir `/run/WSL/1_interop` soketi var (çekirdek ortak). Bu yoldan Windows programı çağrısı denenmedi.
+- D'de `/usr/lib/wsl/drivers` (9p, Windows sürücü deposu) ve `/usr/lib/wsl/lib` otomatik bağlama kapalıyken de bağlı.
+- D'de WSLg soketleri (X11, Wayland, Pulse) açık.
+- Bütün dağıtımlar aynı çekirdeği ve (N3) aynı ağ ad alanını paylaşır.
 
 ## R1 (ölçülmedi, belgelenmiş davranış)
 
