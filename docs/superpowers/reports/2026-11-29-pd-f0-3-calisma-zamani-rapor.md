@@ -8,7 +8,7 @@ Sürüyor.
 
 ## Kaldığı yer
 
-Son biten: Görev 2. Sıradaki: Görev 3 (zafiyet denetimi). Yarım iş yok.
+Son biten: Görev 3. Sıradaki: Görev 4 (teslim). Yarım iş yok.
 
 ## Ölçüm
 
@@ -34,6 +34,19 @@ Son biten: Görev 2. Sıradaki: Görev 3 (zafiyet denetimi). Yarım iş yok.
   - C. Kilitte `Microsoft.Data.Sqlite` `contentHash` bozuldu: çıkış 1, `error NU1403: Paket içerik karması Microsoft.Data.Sqlite.10.0.15 için doğrulanamadı. Paket, son geri yüklemeden farklı.`
   - D. İlk deneme, kilitte yalnız `resolved` 10.0.15 → 10.0.14: `--locked-mode --force` **hata vermedi** (çıkış 0), ama `obj/project.assets.json` boş paket grafiğiyle yazıldı (`"libraries": {}`). Yani bu tür bozulma geri yüklemede değil, sonraki derlemede (eksik paket) yakalanır. Bulgu olarak aşağıda.
 - Denetimler: format yeşil; `build -warnaserror` 0 uyarı, 0 hata; test 888/888.
+
+## Görev 3: zafiyet denetimi
+
+- `Directory.Build.props`: `NuGetAudit=true`, `NuGetAuditMode=all`, `NuGetAuditLevel=low`. `NoWarn` yok. Denetim verisi nuget.org'dan geliyor (ayrıntılı günlükte `api.nuget.org/v3/vulnerabilities/index.json` ve 29 Kasım güncelleme dosyası).
+- Bugünkü bağımlılıklarla: `restore --locked-mode` NU19xx yok; `build -warnaserror --no-incremental` 0 uyarı, 0 hata. Kapatılacak zafiyet çıkmadı.
+- Aday arama: nuget.org kayıt verisinde beş doğrudan paketin (`Microsoft.Data.Sqlite`, `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.NET.Test.Sdk`, `xunit`, `xunit.runner.visualstudio`) hiçbir sürümünde doğrudan kayıt yok. Geçişli: `SQLitePCLRaw.lib.e_sqlite3` 2.0.x sürümlerinde GHSA-2m69-gcr7-jv3q (yüksek). `Microsoft.Data.Sqlite` 6.0.0 bunu (2.0.6) çeker; yeni paket adı eklenmeden kullanıldı.
+- Karşı kanıt (geçici; yalnız `src/FounderOs.Bridge` için `restore`; derleme, test ve çalıştırma yok). Proje dosyasında `Microsoft.Data.Sqlite` 10.0.15 → 6.0.0:
+  1. Kilit uyuşmazlığı, ayrı: `restore --locked-mode --force` → çıkış 1, `error NU1004: Microsoft.Data.Sqlite paket başvurusunun …` (denetimden önce kilit düşürüyor).
+  2. Denetim hatası, ayrı: `restore --force -warnaserror` (kilitsiz kip) → çıkış 1, `error NU1903: 'SQLitePCLRaw.lib.e_sqlite3' 2.0.6 paketinde önem derecesi yüksek olan bilinen bir https://github.com/advisories/GHSA-2m69-gcr7-jv3q güvenlik açığı var`.
+  3. Aynı geri yükleme `-warnaserror` olmadan → çıkış 0, aynı satır `warning NU1903` olarak. `dotnet build -warnaserror` geri yükleme uyarılarını hataya çevirdiği için derleme bu noktada düşer; zafiyetli sürümle derleme denenmedi (denetçinin bağlayıcı notu).
+  - Geri alma: `git checkout --` proje dosyası ve kilit; ardından `restore --locked-mode --force` ile `obj/` yeniden doğru sürüme döndü. `git status`: yalnız `Directory.Build.props` (bu görevin değişikliği). Not: 6.0.0 ve SQLitePCLRaw 2.0.6 paketleri makinenin NuGet önbelleğine indi; hiçbir derlemeye girmedi.
+- NU1900 (denetim verisi alınamadı): ağ kesilmeden üretilemez; **ölçülmedi**. NU1901 (düşük), NU1902 (orta), NU1904 (kritik): eldeki adayla yalnız NU1903 görüldü; ötekiler **ölçülmedi**. Hepsi aynı `-warnaserror` yolundan geçer, bastırma yok.
+- Denetimler (geri almadan sonra): restore locked yeşil, format yeşil, build 0 uyarı, test 888/888.
 
 ## Plandan sapmalar
 
