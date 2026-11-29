@@ -80,6 +80,7 @@ app.MapPairEndpoints();
 app.MapJobEndpoints();
 app.MapProjectEndpoints();
 app.MapGoalEndpoints();
+app.MapDigestEndpoints();
 
 app.Run();
 
