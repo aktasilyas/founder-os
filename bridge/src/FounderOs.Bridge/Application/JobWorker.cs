@@ -398,6 +398,33 @@ public sealed class JobWorker(
 
         var featureJobs = (await store.ListAsync(job.ProjectId, None)).Where(j => j.FeatureSeq == feature.Seq).ToList();
         var lastVerify = featureJobs.FirstOrDefault(j => j.Stage == Stage.Verify);
+        // Test azalma kapısı (F0-5): değişen test dosyalarının taban (ortak ata) ve dal (dalın ucu) sayıları yalnız git nesnelerinden
+        // okunur. Yol listesi okunamazsa liste boş sayılmaz; bir tarafın okuma hatası o yolu "ölçülemedi" yapar. İkisi de kapıyı geçirmez.
+        var testFiles = new List<TestFileCount>();
+        var testFilesUnreadable = false;
+        try
+        {
+            var mergeBase = await git.MergeBaseAsync(workDir, MainBranch, branch, None);
+            foreach (var change in (await git.ChangedPathsAsync(workDir, MainBranch, branch, None)).Where(c => TestCount.IsTestFile(c.Path)))
+            {
+                async Task<FileRead> ReadSide(string revision)
+                {
+                    try
+                    {
+                        return await git.ReadFileAsync(workDir, revision, change.Path, None);
+                    }
+                    catch (GitException)
+                    {
+                        return FileRead.Unreadable;
+                    }
+                }
+                testFiles.Add(TestFileCount.Measure(change.Path, change.Status, await ReadSide(mergeBase), await ReadSide(branch)));
+            }
+        }
+        catch (GitException)
+        {
+            testFilesUnreadable = true;
+        }
         var input = new QualityInput(
             VerifyRan: lastVerify is { Status: JobStatus.Done, Result: { } report } && !report.Contains(Verifier.NotDefinedMessage, StringComparison.Ordinal),
             Review: review,
@@ -407,7 +434,9 @@ public sealed class JobWorker(
             Architecture: await git.ReadAtMergeBaseAsync(workDir, MainBranch, branch, ArchitectureFile, None) ?? "",
             ChangedFiles: await git.ChangedFilesAsync(workDir, MainBranch, branch, OutputDir, None),
             Pubspec: ReadOutput(workDir, PubspecFile),
-            BasePubspec: await git.ReadAtMergeBaseAsync(workDir, MainBranch, branch, PubspecFile, None));
+            BasePubspec: await git.ReadAtMergeBaseAsync(workDir, MainBranch, branch, PubspecFile, None),
+            TestFiles: testFiles,
+            TestFilesUnreadable: testFilesUnreadable);
         var verdict = QualityGate.Evaluate(input);
         // O an koşan inceleme henüz Done değil; sayılmaz.
         var outcome = FixBudget.Decide(verdict, FixBudget.FailedReviews(featureJobs));

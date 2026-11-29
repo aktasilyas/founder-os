@@ -7,12 +7,12 @@ Plan: `docs/superpowers/plans/2026-11-29-pf-f0-5-test-azalma-kapisi.md` (r2, blo
 Sürüyor.
 
 - Başlangıç: 29 Kasım 2026 19:11 (UTC+3). Taban `main` `2fb0d4f`.
-- Test sayısı: önce 888. Görev 1 sonrası 910, Görev 2 sonrası 921, Görev 3 sonrası 969.
+- Test sayısı: önce 888. Görev 1 sonrası 910, Görev 2 sonrası 921, Görev 3 sonrası 969, Görev 4 sonrası 973.
 - Köprü çalıştırılmadı; `claude` ve `flutter` çağrılmadı. `flutter test` çıktıları sentetik metindir.
 
 ## Kaldığı yer
 
-Görev 1 (`cd17904`), Görev 2 (`9976c2c`) ve Görev 3 bitti. Sıradaki: Görev 4 (bağlama ve uçtan uca).
+Görev 1 (`cd17904`), Görev 2 (`9976c2c`), Görev 3 (`d37250d`) ve Görev 4 bitti. Sıradaki: Görev 5 (teslim).
 
 ## Plandan sapmalar
 
