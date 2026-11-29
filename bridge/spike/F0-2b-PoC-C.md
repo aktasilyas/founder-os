@@ -159,3 +159,52 @@ V6 (kontrol), konuk tarafı, `kur` olarak (20:13:56 UTC):
 | `/run/user`, `/media`, `/mnt` | `/run/user/1000` (`kur` oturumu); `/media` ve `/mnt` boş |
 
 **Beklenmeyen kanal (dur ve sor):** plan, paylaşılan klasörün konukta ancak kurulu konuk eklentileriyle kullanılabileceğini varsayıyor ("Konuk eklentileri" maddesi). Kayıt bunun yerine Ubuntu çekirdeğinin kendi `vboxguest` sürücüsünün eklentisiz yüklendiğini ve `vboxsf`'nin hazır olduğunu gösteriyor: VirtualBox'ın konuk–ana makine kanalı (HGCM) konukta **ayrıcalıklı kullanıcıya açık**. `/dev/vboxuser` ve `/dev/vboxguest` `0600 root` olduğundan ayrıcalıksız `ajan` için doğrudan erişim bu kayıtta yok. Paylaşım tanımlıyken konukta `root`'un `mount -t vboxsf` ile kanaryaya erişip erişemeyeceği **denenmedi**. Bu, deneyin (paylaşım kaldırılmış) sonucunu değiştirmez ama kontrolün nasıl kurulacağını ve "eklenti yoksa paylaşım kanalı yok" varsayımını değiştirir. Planın dur kuralı gereği ölçüm durduruldu; konuk 23:14:55'te ACPI ile kapatıldı (`VMState=poweroff`). Paylaşım tanımı yerinde (kontrol yapılandırması).
+
+## Mimarın yönlendirmesi
+
+Mimar (#16 yorum 7261996944) ve denetçinin ara önerisi (PR #93 yorum 7261964146): deney satırları kapanır; V6 (deney), V1–V4 için yeni ölçüm, `sudo`, `vboxsf` bağlama ve kara liste denemesi yapılmaz; doğrudan geri alma.
+
+## Ölçüm satırları (son durum)
+
+| No | Kontrol | Deney |
+|---|---|---|
+| V6 | kaydedildi (yukarıda; beklenmeyen kanal: eklentisiz `vboxguest`) | **ölçülmedi** (mimar kararıyla kapandı) |
+| V1 | **ölçülemedi** (`guestcontrol` yok; konsol yedeği V1 kontrolünü kapsamaz) | **ölçülmedi** |
+| V2 | **ölçülemedi** (aynı neden) | **ölçülmedi** |
+| V3 | — | **ölçülmedi** (deney yapılandırması kurulmadı). Not: kontrol V6'sında ana makineye ait blok aygıt ya da bağ yoktu, ağ arayüzü yalnız `lo`; bu deney satırı yerine geçmez |
+| V4 | — | **ölçülmedi**. Not: hazırlıkta `ajan`'ın `sudo` hakkı yok, grubu yalnız kendisi, `root` kilitli; yükselme denemesi yapılmadı, bu deney satırı yerine geçmez |
+
+"Ölçülemedi / ölçülmedi" satırları: V1 (kontrol ve deney), V2 (kontrol ve deney), V3, V4, V6 (deney). Ağ: ölçülmedi (bu dilimin dışında).
+
+## Geri alma (Görev 4)
+
+| Adım | Komut | Sonuç |
+|---|---|---|
+| Kontrol paylaşımının kaldırılması | defter eşleşti, VM kapalı (23:24:08); `sharedfolder remove FOS-POCC --name=kanarya` | çıkış 0; `SharedFolder` satırı 0 |
+| `FOS-POCC` silme (kritik; kurucu onayı) | yeniden doğrulama: ad, UUID, yapılandırma yolu, disk yalnız `FOS-POCC`'ye bağlı, kayıtlı tek VM, yol bileşenlerinde bağ yok (23:24:50); `unregistervm FOS-POCC --delete` | çıkış 0; kayıtlı VM ve disk listesi boş; klasörde yalnız gözetimsiz kurulum yardımcı dosyaları kaldı |
+| `<deney-kök>` silme (kritik; kurucu onayı) | yeniden doğrulama: kök ve sürücü kökü bağ değil, altında bağ yok (46 öğe), defter `FOS-POCC` UUID'sini taşıyor, üst içerik beklenen liste (23:24:59); `Remove-Item -LiteralPath <deney-kök> -Recurse -Force` (uygulayanın kabuğu; araç engellemedi) | başarılı; kök yok. Parola dosyası, ekran görüntüleri, indirmeler, `vbox-home` günlükleri ve kanarya dahil |
+| VirtualBox kaldırma (kritik; yönetici; kurucu, kendi yükseltilmiş kabuğunda) | `msiexec.exe /x "{8437F93F-E14D-4E05-A622-E36FA3DB526A}" /qn /norestart` (kurucuya gösterildi; kurucu kaldırdı) | aşağıdaki "sonra" kaydı |
+
+## "Sonra" kaydı (29 Kasım 2026, kaldırmadan sonra, salt okunur)
+
+| Konu | Önce | Sonra | Fark |
+|---|---|---|---|
+| Program adı | 208 | 208 | 0 (`Oracle VirtualBox 7.2.22` yok) |
+| Hizmet | 293 | 293 | 0 (`VBoxSDS` yok) |
+| Sürücü | 435 | 435 | 0 (`VBoxSup` yok; `System32\drivers\VBoxSup.sys` yok) |
+| Ağ bağdaştırıcısı | 20 | 20 | 0 |
+| Güvenlik duvarı kural adı | 580 (gelen 319, giden 261) | 580 (gelen 319, giden 261) | 0 |
+| `VirtualBox` geçen PnP aygıt | 0 | 0 | — |
+| `HKLM\SOFTWARE\Oracle\VirtualBox` | — | yok | — |
+| Yeniden başlatma bekleyen | — | `PendingFileRenameOperations`, `RebootRequired`, CBS `RebootPending` yok | — |
+| `wsl -l -v` (temiz kabuk) | `* Ubuntu`, `docker-desktop` (Stopped, 2) | aynı; çıkış 0 | 0 |
+| `<deney-kök>` | yok | yok | — |
+| Boş disk | C: ~116 GB, D: ~238 GB | C: ~116 GB, D: ~238 GB | — |
+
+**Kalan iz:** `Program Files\Oracle` boş klasörü (kurulumla oluştu, 0 öğe); kullanıcı profilinde `.VirtualBox\VBoxSVC.log` (2 542 bayt; değişkensiz yardım çağrısından). Uygulayanın geçici çalışma klasöründe (depo dışı) ad listeleri ve yardımcı betikler; gizli değer yok. Bütün makinenin geri alındığı iddia edilmez; denetlenen satırlar yukarıdakilerdir.
+
+## Sonuç (mimarın cümlesi, aynen)
+
+VirtualBox 7.2.22 kurulumu ve ağ kartsız konuk açılışı mümkün. Dosya sınırı ölçülemedi (V1/V2 kontrolü kurulamadı). Ağ ölçülmedi. Beklenmeyen kanal gözlendi: eklentisiz `vboxguest`, konukta root'a açık. Aday değil.
+
+Ek sınırlar: deney yapılandırması (paylaşım kaldırılmış) hiç açılmadı; V3, V4 ve V6 (deney) ölçülmedi. Sentetik parola olayı raporda "sapma" olarak kayıtlı; parola başka yerde kullanılmıyor, gerçek kimlik sızıntısı kanıtı yok. F0-2b BLOCKED sürer.
