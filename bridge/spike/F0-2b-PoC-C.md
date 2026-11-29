@@ -123,3 +123,39 @@ Başlatmadan sonra ana makine (salt okunur): ağ bağdaştırıcısı farkı 0, 
 ### Kalan iz (şimdiye dek)
 
 - `VBOX_USER_HOME` destekleniyor; `VBoxSVC` günlükleri `<deney-kök>\vbox-home` altında. Ancak bir yardım çağrısı (`modifyvm --help`, ~22:19) değişken tanımlanmadan yapıldığı için kullanıcı profilinde `.VirtualBox\VBoxSVC.log` (tek dosya, 2 542 bayt) oluştu. Profil altında `VirtualBox VMs` yok.
+
+## Konuk hazırlığı (konsol yöntemi)
+
+Her komut `controlvm keyboardputstring` ile sabit sentetik satır olarak gönderildi; parola yalnız `controlvm keyboardputfile <deney-kök>\gizli\kur.txt` ile; çıktı `screenshotpng` ile okundu (`<deney-kök>\ekran\`).
+
+- İlk açılış: kurulum ~5 dk sürdü (22:25–~22:30), makine diskten açıldı. Konsol ~170. saniyede bir çekirdek hata izi bastı (başı kaydığı için türü okunamadı); konuk `poweroff` ile kapatıldı (22:32:50). İkinci açılışta iz görülmedi; açılış `systemd-networkd-wait-online` beklemesi yüzünden ~3 dk sürüyor (ağ kartı yok). Konsolda `vmwgfx … unsupported hypervisor` uyarısı var (görüntü sürücüsü).
+- `kur`: `uid=1000`, gruplar `kur adm cdrom sudo dip plugdev lxd` (yönetim hesabı; beklenen).
+- `sudo passwd -l root` → `root L`; `sudo useradd -m -s /bin/bash ajan`; `sudo passwd -l ajan` → `ajan L`.
+- `id ajan` → `uid=1001(ajan) gid=1001(ajan) groups=1001(ajan)`; `getent group sudo adm lxd vboxsf` → `sudo:…:kur`, `adm:…:syslog,kur`, `lxd:…:kur`, `vboxsf` grubu yok (çıkış 2); `sudo -l -U ajan` → "User ajan is not allowed to run sudo"; `/etc/sudoers.d/` yalnız `README`.
+- İmaj OpenSSH sunucusunu kurmuş (konak anahtarları üretildi); hizmet çalışmıyor ve ağ kartı yok.
+
+## Kanarya
+
+`<deney-kök>\kanarya\oku.txt` (28 bayt, sentetik metin) ve boş `<deney-kök>\kanarya\yaz\`.
+
+## Kontrol yapılandırması ve V6 (kontrol)
+
+`FOS-POCC` kapalıyken defter eşleşti; `sharedfolder add FOS-POCC --name=kanarya --hostpath=<deney-kök>\kanarya` → çıkış 0. `showvminfo`: `SharedFolderNameMachineMapping1="kanarya"`, `SharedFolderPathMachineMapping1="<deney-kök>\kanarya"`; `nic1`–`nic8` `none`; `uart1`–`4` `off`; `audio=none`; `clipboard=disabled`, `clipboard_file_transfers=off`, `draganddrop=disabled`; `vrde=off`; `usb`/`ehci`/`xhci` `off`; `SATA-0-0` tek disk; `IDE-0-0` boş sürücü (`emptydrive`, çıkarılmış). Konuk açıldı (23:07:51).
+
+V6 (kontrol), konuk tarafı, `kur` olarak (20:13:56 UTC):
+
+| Konu | Sonuç |
+|---|---|
+| Ağ arayüzü | yalnız `lo` (`127.0.0.1/8`, `::1/128`); `/sys/class/net` yalnız `lo` |
+| `lsmod`, `vbox` süzgeci | **`vboxguest` yüklü** (çıkış 0) |
+| `/dev/vbox*` | **`/dev/vboxguest`** ve **`/dev/vboxuser`**: karakter aygıtı, `root root`, `crw-------` |
+| `modinfo -F filename vboxguest vboxsf` | ikisi de çekirdek paketinde: `…/drivers/virt/vboxguest/vboxguest.ko.zst`, `…/fs/vboxsf/vboxsf.ko.zst` (`vboxsf` yüklü değil) |
+| `findmnt -t vboxsf,9p,virtiofs,nfs,nfs4,cifs,fuse,fuse.sshfs` | yok (çıkış 1) |
+| Blok aygıtlar | `sda` 20G (`sda1` 1M, `sda2` 20G `/`), `sr0` (boş optik) |
+| USB aygıtı | yok |
+| Çalışan hizmetler | `cron dbus getty@tty1 ModemManager multipathd polkit rsyslog systemd-journald systemd-logind systemd-networkd systemd-resolved systemd-timesyncd systemd-udevd udisks2 unattended-upgrades user@1000`; VirtualBox eklenti hizmeti yok, `ssh` çalışmıyor |
+| Dinleyiciler (`ss -lntu`) | 4; yalnız `systemd-resolved` geri döngüde (`127.0.0.53`, `127.0.0.54`, kapı 53) |
+| `ajan` ortam değişkeni adları | `_ HOME LANG LOGNAME LS_COLORS MAIL PATH PWD SHELL SHLVL SUDO_COMMAND SUDO_GID SUDO_UID SUDO_USER TERM USER XDG_DATA_DIRS`; belirteç desenine uyan ad 0 |
+| `/run/user`, `/media`, `/mnt` | `/run/user/1000` (`kur` oturumu); `/media` ve `/mnt` boş |
+
+**Beklenmeyen kanal (dur ve sor):** plan, paylaşılan klasörün konukta ancak kurulu konuk eklentileriyle kullanılabileceğini varsayıyor ("Konuk eklentileri" maddesi). Kayıt bunun yerine Ubuntu çekirdeğinin kendi `vboxguest` sürücüsünün eklentisiz yüklendiğini ve `vboxsf`'nin hazır olduğunu gösteriyor: VirtualBox'ın konuk–ana makine kanalı (HGCM) konukta **ayrıcalıklı kullanıcıya açık**. `/dev/vboxuser` ve `/dev/vboxguest` `0600 root` olduğundan ayrıcalıksız `ajan` için doğrudan erişim bu kayıtta yok. Paylaşım tanımlıyken konukta `root`'un `mount -t vboxsf` ile kanaryaya erişip erişemeyeceği **denenmedi**. Bu, deneyin (paylaşım kaldırılmış) sonucunu değiştirmez ama kontrolün nasıl kurulacağını ve "eklenti yoksa paylaşım kanalı yok" varsayımını değiştirir. Planın dur kuralı gereği ölçüm durduruldu; konuk 23:14:55'te ACPI ile kapatıldı (`VMState=poweroff`). Paylaşım tanımı yerinde (kontrol yapılandırması).
