@@ -4,12 +4,12 @@ namespace FounderOs.Bridge.Infrastructure;
 
 /// <summary>
 /// Şema sürümü <c>PRAGMA user_version</c> ile tutulur. K1 (v1) sürüm yazmadı: <c>user_version = 0</c> ve <c>jobs</c> tablosu
-/// varsa veritabanı v1 sayılır; v1 → v2 → v3 → v4 sırayla tek transaction'da uygulanır. Boş veritabanı doğrudan güncel sürümle
+/// varsa veritabanı v1 sayılır; v1 → v2 → v3 → v4 → v5 sırayla tek transaction'da uygulanır. Boş veritabanı doğrudan güncel sürümle
 /// kurulur. Güncel sürümde hiçbir şey yazılmaz.
 /// </summary>
 internal static class Migrations
 {
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     private const string V1ToV2 = """
         CREATE TABLE projects (
@@ -130,13 +130,26 @@ internal static class Migrations
         );
         """;
 
+    // v5: kurucunun hedefleri (F1-1). Mevcut tablolara dokunulmaz.
+    private const string V4ToV5 = """
+        CREATE TABLE goals (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            horizon TEXT NOT NULL CHECK (horizon IN ('day', 'week', 'month', 'quarter')),
+            created_at INTEGER NOT NULL,
+            archived_at INTEGER
+        );
+
+        CREATE INDEX goals_active ON goals (archived_at, horizon, created_at);
+        """;
+
     public static void Apply(SqliteConnection conn, string freshSchema)
     {
         // journal_mode transaction içinde değiştirilemez.
         Execute(conn, null, "PRAGMA journal_mode = WAL");
 
         var version = Convert.ToInt32(Scalar(conn, null, "PRAGMA user_version"));
-        if (version is not (0 or 2 or 3 or CurrentVersion))
+        if (version is not (0 or 2 or 3 or 4 or CurrentVersion))
         {
             throw new InvalidOperationException(
                 version > CurrentVersion
@@ -170,7 +183,11 @@ internal static class Migrations
                 {
                     Execute(conn, tx, V2ToV3);
                 }
-                Execute(conn, tx, V3ToV4);
+                if (version < 4)
+                {
+                    Execute(conn, tx, V3ToV4);
+                }
+                Execute(conn, tx, V4ToV5);
             }
             using (var check = conn.CreateCommand())
             {

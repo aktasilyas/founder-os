@@ -12,6 +12,8 @@ namespace FounderOs.Bridge.Tests.Infrastructure;
 /// Proje "eski-proje", bir research (done) ve bir develop (failed) işi, toplam 4 olay.
 /// Fixtures/bridge-v3.db: K4 şemasıyla (Schema.sql, user_version 3) üretildi; içeriği Fixtures/bridge-v3-data.sql.
 /// "kafe-defteri" (review/waitingGate'te) ve "bakkal-takip" (research done) projeleri, 6 iş, 13 olay.
+/// Fixtures/bridge-v4.db: F1-1 öncesi şemayla (main b3f33a7'deki Schema.sql, user_version 4) üretildi; içeriği Fixtures/bridge-v4-data.sql.
+/// "kafe-defteri" (develop koşuyor, yol haritasında iki madde, biri çıkarılmış) ve arşivli "eski-proje"; 2 iş, 3 olay.
 /// </summary>
 public sealed class MigrationTests : IDisposable
 {
@@ -76,7 +78,7 @@ public sealed class MigrationTests : IDisposable
 
         using (var conn = _db.OpenRaw())
         {
-            Assert.Equal(4, Scalar(conn, "PRAGMA user_version"));
+            Assert.Equal(5, Scalar(conn, "PRAGMA user_version"));
         }
         var jobs = await store.ListAsync("eski-fikir", Ct);
         Assert.Equal([Second, First], jobs.Select(j => j.Id));
@@ -181,7 +183,8 @@ public sealed class MigrationTests : IDisposable
     [InlineData("bridge-v1.db")]
     [InlineData("bridge-v2.db")]
     [InlineData("bridge-v3.db")]
-    public void Fresh_database_is_created_at_v4_with_the_same_shape_as_a_migrated_one(string fixture)
+    [InlineData("bridge-v4.db")]
+    public void Fresh_database_is_created_at_v5_with_the_same_shape_as_a_migrated_one(string fixture)
     {
         _db.CreateStore();
         using var migrated = new TempDb();
@@ -191,11 +194,12 @@ public sealed class MigrationTests : IDisposable
         using var fresh = _db.OpenRaw();
         using var old = migrated.OpenRaw();
 
-        Assert.Equal(4, Scalar(fresh, "PRAGMA user_version"));
-        Assert.Equal(4, Scalar(old, "PRAGMA user_version"));
+        Assert.Equal(5, Scalar(fresh, "PRAGMA user_version"));
+        Assert.Equal(5, Scalar(old, "PRAGMA user_version"));
         foreach (var sql in new[]
         {
             "PRAGMA table_info(projects)", "PRAGMA table_info(jobs)", "PRAGMA table_info(events)", "PRAGMA table_info(features)",
+            "PRAGMA table_info(goals)", "PRAGMA index_info(goals_active)",
             "PRAGMA foreign_key_list(jobs)", "PRAGMA foreign_key_list(events)", "PRAGMA foreign_key_list(features)",
             "SELECT type, name, tbl_name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name",
         })
@@ -212,12 +216,12 @@ public sealed class MigrationTests : IDisposable
         using (var conn = _db.OpenRaw())
         {
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "PRAGMA user_version = 5";
+            cmd.CommandText = "PRAGMA user_version = 6";
             cmd.ExecuteNonQuery();
         }
 
         var ex = Assert.Throws<InvalidOperationException>(() => _db.CreateStore());
-        Assert.Contains("5", ex.Message);
+        Assert.Contains("6", ex.Message);
     }
 
     [Fact]
@@ -241,7 +245,7 @@ public sealed class MigrationTests : IDisposable
 
         using (var conn = _db.OpenRaw())
         {
-            Assert.Equal(4, Scalar(conn, "PRAGMA user_version"));
+            Assert.Equal(5, Scalar(conn, "PRAGMA user_version"));
         }
         var project = Assert.Single(await store.ListProjectsAsync(Ct));
         Assert.Equal(("eski-proje", "Eski proje", "Esnaf için veresiye defteri: ğüşıöç"), (project.Id, project.Name, project.Idea));
@@ -308,7 +312,7 @@ public sealed class MigrationTests : IDisposable
         var store = _db.CreateStore();
 
         using var conn = _db.OpenRaw();
-        Assert.Equal(4, Scalar(conn, "PRAGMA user_version"));
+        Assert.Equal(5, Scalar(conn, "PRAGMA user_version"));
         Assert.Equal(jobsBefore, Rows(conn, jobsSql));
         Assert.Equal(eventsBefore, Rows(conn, "SELECT rowid, * FROM events ORDER BY rowid"));
         Assert.Equal(0, Scalar(conn, "SELECT count(*) FROM features"));
@@ -403,5 +407,98 @@ public sealed class MigrationTests : IDisposable
         _db.CreateStore();
 
         Assert.Equal(before, Snapshot());
+    }
+
+    [Fact]
+    public void V4_fixture_is_a_v4_database()
+    {
+        _db.CopyFixture("bridge-v4.db");
+        using var conn = _db.OpenRaw();
+
+        Assert.Equal(4, Scalar(conn, "PRAGMA user_version"));
+        Assert.Equal(0, Scalar(conn, "SELECT count(*) FROM sqlite_master WHERE name = 'goals'"));
+        Assert.Equal(2, Scalar(conn, "SELECT count(*) FROM projects"));
+        Assert.Equal(2, Scalar(conn, "SELECT count(*) FROM jobs"));
+        Assert.Equal(3, Scalar(conn, "SELECT count(*) FROM events"));
+        Assert.Equal(2, Scalar(conn, "SELECT count(*) FROM features"));
+    }
+
+    [Fact]
+    public async Task V4_database_is_migrated_to_v5_without_touching_existing_tables()
+    {
+        _db.CopyFixture("bridge-v4.db");
+        string[] tables = ["projects", "jobs", "events", "features"];
+        Dictionary<string, List<string>> before;
+        List<string> schemaBefore;
+        using (var conn = _db.OpenRaw())
+        {
+            before = tables.ToDictionary(t => t, t => Rows(conn, $"SELECT rowid, * FROM {t} ORDER BY rowid"));
+            schemaBefore = Rows(conn, "SELECT type, name, sql FROM sqlite_master WHERE name <> 'goals' AND name <> 'goals_active' ORDER BY type, name");
+        }
+
+        var store = _db.CreateStore();
+
+        using (var conn = _db.OpenRaw())
+        {
+            Assert.Equal(5, Scalar(conn, "PRAGMA user_version"));
+            foreach (var t in tables)
+            {
+                Assert.Equal(before[t], Rows(conn, $"SELECT rowid, * FROM {t} ORDER BY rowid"));
+            }
+            Assert.Equal(schemaBefore,
+                Rows(conn, "SELECT type, name, sql FROM sqlite_master WHERE name <> 'goals' AND name <> 'goals_active' AND name NOT LIKE 'sqlite_autoindex_goals%' ORDER BY type, name"));
+            Assert.Equal(0, Scalar(conn, "SELECT count(*) FROM goals"));
+            Assert.Equal(1, Scalar(conn, "SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = 'goals_active'"));
+            Assert.Empty(Rows(conn, "PRAGMA foreign_key_check"));
+        }
+        Assert.Single(await store.ListProjectsAsync(Ct));
+        Assert.Single(await store.ListArchivedProjectsAsync(Ct));
+        Assert.Equal(2, (await store.ListFeaturesAsync("kafe-defteri", Ct)).Count);
+        Assert.Equal(3, (await store.ReadProjectEventsAsync("kafe-defteri", 0, Ct)).Count);
+    }
+
+    [Fact]
+    public void Second_open_of_migrated_v4_changes_nothing()
+    {
+        _db.CopyFixture("bridge-v4.db");
+        _db.CreateStore();
+        var before = Snapshot();
+
+        _db.CreateStore();
+
+        Assert.Equal(before, Snapshot());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("bridge-v4.db")]
+    public void Goals_table_checks_the_horizon_and_requires_title_and_time(string? fixture)
+    {
+        if (fixture is not null)
+        {
+            _db.CopyFixture(fixture);
+        }
+        _db.CreateStore();
+        using var conn = _db.OpenRaw();
+
+        foreach (var horizon in new[] { "day", "week", "month", "quarter" })
+        {
+            using var ok = conn.CreateCommand();
+            ok.CommandText = $"INSERT INTO goals (id, title, horizon, created_at) VALUES ('{horizon}', 'Hedef', '{horizon}', 1)";
+            Assert.Equal(1, ok.ExecuteNonQuery());
+        }
+        foreach (var bad in new[]
+        {
+            "INSERT INTO goals (id, title, horizon, created_at) VALUES ('a', 'Hedef', 'year', 1)",
+            "INSERT INTO goals (id, title, horizon, created_at) VALUES ('b', 'Hedef', 'Day', 1)",
+            "INSERT INTO goals (id, title, horizon, created_at) VALUES ('c', NULL, 'day', 1)",
+            "INSERT INTO goals (id, title, horizon, created_at) VALUES ('d', 'Hedef', 'day', NULL)",
+            "INSERT INTO goals (id, title, horizon, created_at) VALUES ('day', 'Aynı kimlik', 'day', 1)",
+        })
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = bad;
+            Assert.Throws<SqliteException>(() => cmd.ExecuteNonQuery());
+        }
     }
 }
