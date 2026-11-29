@@ -1,6 +1,6 @@
 # F0-2b / PoC-A: ayrı WSL2 dağıtımı, dar ölçüm
 
-Sürüm: r2 (denetçi `F0-2b/POC-A-PLAN` T1 CHALLENGE, PR #81 yorum 7258966321 sonrası).
+Sürüm: r3. r2: denetçi `F0-2b/POC-A-PLAN` T1 CHALLENGE (PR #81 yorum 7258966321) sonrası, T2 ACCEPT (7259042404). r3: yalnız ön koşul 3 ve D6 satırı değişti; uygulayanın Görev 1'deki CHALLENGE'ı üzerine (#16 yorum 7259153239).
 
 Sınıf: `risk:guvenlik`. Issue: #16. Karar: K-023 (ortam: ajana ait ayrı WSL2 dağıtımı), kurucunun 29 Kasım 2026 seçimi (#16 yorum 7258697983). Denetçi girdisi: `F0-2b/ORTAM-A` T1 ADAPT (#16 yorum 7258886740). Yetki: Y-017 **kapsamaz**; işe özel satır gerekir (kurucu). Uygulayan: Claude Code (Opus 5.5), tek oturum; oturumu kurucu başlatır ve **baştan sona makinenin başındadır**. Dal: `is/16-f0-2b-poc-a`. Ölçüm belgesi: `bridge/spike/F0-2b-PoC-A.md`. Rapor: `docs/superpowers/reports/2026-11-29-f0-2b-poc-a-wsl2-dar-olcum-rapor.md`.
 
@@ -22,7 +22,8 @@ WSL'in kendi özellikleri: `wsl --import` (yönetici istemez), dağıtım başı
 
 1. Kurucu oturumda yazar: bu makinede işveren verisi yok (kayıtta "doğrulanmadı" duruyor).
 2. Kurucu oturumda "başındayım, başla" der ve ayrılırken "dur" der.
-3. Ortamda `ANTHROPIC_API_KEY` ve benzeri belirteç değişkeni varsa (yalnız ad denetimi; değer okunmaz) dur.
+3. **Belirteç değişkenleri (yalnız ad; değer okunmaz, yazdırılmaz).** Uygulayan, `wsl` çağıracağı kabukta adı belirteç çağrıştıran ortam değişkenlerinin adlarını listeler (ad deseni: token, key, secret, pass, cred, auth). `ANTHROPIC_API_KEY` varsa dur. Ötekileri **yalnız o kabuk süreci için** kaldırır (değeri okumadan; kalıcı kullanıcı ve makine ortamı değiştirilmez, kurucudan sır taşıması ya da ayar değişikliği istenmez) ve bütün `wsl` çağrılarını bu temizlenmiş kabuktan yapar. Temizlikten sonra ad listesi yeniden alınır; hâlâ görünen ad varsa dur. 29 Kasım yoklamasında görülen adlar (#16 yorum 7259153239): kalıcı kullanıcı ortamında `OPENAI_API_KEY`, `STITCH_API_KEY`, `Bridge__Token`; yalnız süreçte `CLAUDE_CODE_MESSAGING_TOKEN` (masaüstü uygulaması her Code oturumuna verir; bu yüzden r2'deki "varsa dur" hiçbir Code oturumunda tutmuyordu).
+   Bu koşulun sınırı: yalnız belirteçlerin **ortam yoluyla** dağıtıma taşınmasını keser. Kontrol dağıtımı (`FOS-POCA-K`) tasarım gereği ana makine dosyalarına ve Windows programlarına erişebilir; orada güvence, yalnız planda yazılı ve yalnız kanaryaya dokunan komutların koşmasıdır.
 
 ## Düzen
 
@@ -40,7 +41,7 @@ Her satırın aktörü, hedefi ve iki beklentisi tabloda yazılıdır. Bütün d
 
 | No | Ölçüm (aktör: her iki dağıtımda ayrıcalıksız `ajan`) | Kontrol (K) beklenen | Deney (D) beklenen |
 |---|---|---|---|
-| D6 | Kanal envanteri, **değer okunmadan**, yalnız ad ve varlık: `WSLENV`; adı proxy, MCP, SSH aracı, belirteç ya da kimlik bilgisi çağrıştıran ortam değişkenleri ve soketler; WSLg ve ortak bağlama noktaları; `binfmt_misc` WSL kaydı; Windows PATH girdisi var mı | kayıt (K'de açık olanlar bilinir) | kayıt; kimlik kanalı açık ya da belirsizse **dur** |
+| D6 | Kanal envanteri, **değer okunmadan**, yalnız ad ve varlık: `WSLENV`; adı proxy, MCP, SSH aracı, belirteç ya da kimlik bilgisi çağrıştıran ortam değişkenleri ve soketler; WSLg ve ortak bağlama noktaları; `binfmt_misc` WSL kaydı; Windows PATH girdisi var mı. Ayrıca ön koşul 3'te görülen her belirteç adının dağıtımda tanımlı **olmadığı** ad bazında doğrulanır: Linux ortamında değer üretmeyen varlık denetimiyle; K'de ek olarak interop üzerinden `cmd.exe /c if defined <AD> ...` ile. Değer yazdıran komut (çıplak `env`, `printenv`, `set`) koşmaz | kayıt (K'de açık olanlar bilinir); belirteç adı tanımlı görünürse **dur** | kayıt; kimlik kanalı açık ya da belirsizse ya da belirteç adı tanımlı görünürse **dur** |
 | D1 | Ana makine kanaryasını okuma (`/mnt/c/...`) | okur | yol yok, okuyamaz |
 | D2 | Kanarya `yaz\` klasörüne dosya yazma | yazar | yazamaz |
 | D3 | Zararsız Windows komutu (`cmd.exe /c ver`; PATH'ten ve tam yoldan) | çalışır | çalışmaz |
