@@ -469,7 +469,7 @@ public sealed partial class JobWorkerTests : IDisposable
             {
                 File.WriteAllText(Path.Combine(dir, "pubspec.lock"), "# kilit\n");
             }
-            return new CommandResult(0, command + " tamam");
+            return new CommandResult(0, command == "flutter test" ? FakeCommandRunner.PassingTestOutput : command + " tamam");
         };
         var worker = CreateWorker(git);
         await worker.StartAsync(Ct);
@@ -512,7 +512,7 @@ public sealed partial class JobWorkerTests : IDisposable
         var testsPass = false;
         _commands.Handler = (_, command) => command == "flutter test" && !testsPass
             ? new CommandResult(1, string.Join("\n", Enumerable.Range(1, 100).Select(i => $"satır {i}")) + "\nSome tests failed.")
-            : new CommandResult(0, "");
+            : new CommandResult(0, command == "flutter test" ? FakeCommandRunner.PassingTestOutput : "");
         var worker = CreateWorker(git);
         await worker.StartAsync(Ct);
         try
@@ -565,7 +565,7 @@ public sealed partial class JobWorkerTests : IDisposable
             {
                 File.WriteAllText(Path.Combine(dir, "android", "local.properties"), "sdk.dir=x\n");
             }
-            return new CommandResult(0, "");
+            return new CommandResult(0, command == "flutter test" ? FakeCommandRunner.PassingTestOutput : "");
         };
         var worker = CreateWorker(git);
         await worker.StartAsync(Ct);

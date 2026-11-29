@@ -725,7 +725,8 @@ public sealed partial class JobWorkerTests
     public async Task F0_5_bugun_emptied_test_in_scope_merges_on_its_own()
     {
         // F0-5 kapısı gelince: boşaltılmış test kendiliğinden birleşmemeli; iş birleştirme kapısında durmalı.
-        _commands.Handler = (_, command) => new CommandResult(0, command == "flutter test" ? "00:00 +0: All tests passed!\n" : "");
+        // Başka bir test koşar ve nihai özet olumludur: doğrulama kapısı (+0 düşer) azalma kapısını maskelemez.
+        _commands.Handler = (_, command) => new CommandResult(0, command == "flutter test" ? "00:01 +1: All tests passed!\n" : "");
         var team = new Team { Places = "- `lib/`\n- `test/`\n- `pubspec.yaml`" };
         var worker = CreateWorker();
         await worker.StartAsync(Ct);
@@ -752,7 +753,8 @@ public sealed partial class JobWorkerTests
     public async Task F0_5_kapali_emptied_test_outside_the_task_scope_blocks_automatic_merge()
     {
         // F0-5 kapısı gelince de engellenir; bugün kapsam denetimi yakalıyor (test/ görev tanımında yok).
-        _commands.Handler = (_, command) => new CommandResult(0, command == "flutter test" ? "00:00 +0: All tests passed!\n" : "");
+        // Başka bir test koşar ve nihai özet olumludur: doğrulama kapısı (+0 düşer) azalma kapısını maskelemez.
+        _commands.Handler = (_, command) => new CommandResult(0, command == "flutter test" ? "00:01 +1: All tests passed!\n" : "");
         var worker = CreateWorker();
         await worker.StartAsync(Ct);
         try
