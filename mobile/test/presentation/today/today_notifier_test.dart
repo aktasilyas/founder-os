@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/team/digest.dart';
+import 'package:founder_os/domain/team/goal.dart';
 import 'package:founder_os/domain/team/office_state.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
@@ -10,6 +12,7 @@ import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/presentation/team/team_providers.dart';
 import 'package:founder_os/presentation/today/today_notifier.dart';
 
+import '../../support/digest_fixture.dart';
 import '../../support/fake_team.dart';
 import '../../support/team_details.dart';
 import '../../support/team_projects.dart';
@@ -382,6 +385,213 @@ void main() {
       expect(read().failure, isA<Unauthorized>());
       expect(team.openStreams, 0);
       notifier().setVisible(false);
+    });
+  });
+
+  group('hedefler', () {
+    Goal goal(String id, GoalHorizon h) => Goal(
+      id: id,
+      title: id,
+      horizon: h,
+      createdAt: DateTime.utc(2026, 11, 30, 8),
+    );
+
+    test('projelerle birlikte okunur', () async {
+      team.goals = [goal('g1', GoalHorizon.day)];
+      await open();
+      expect(read().projects?.map((p) => p.id), ['a']);
+      expect(read().goals.goals?.map((g) => g.id), ['g1']);
+      expect(read().goals.unsupported, isFalse);
+      expect(read().goals.visible, isTrue);
+      expect(team.goalListCalls, 1);
+    });
+
+    test('boş liste: bölüm görünür', () async {
+      team.goals = [];
+      await open();
+      expect(read().goals.goals, isEmpty);
+      expect(read().goals.visible, isTrue);
+    });
+
+    test('desteklenmiyor (404): bölüm gizli, projeler görünür', () async {
+      team.goals = null;
+      await open();
+      expect(read().goals.unsupported, isTrue);
+      expect(read().goals.visible, isFalse);
+      expect(read().failure, isNull);
+      expect(read().projects?.map((p) => p.id), ['a']);
+      expect(read().focusId, 'a');
+    });
+
+    test('hedef okuması düşerse projeler yine görünür', () async {
+      team.goalListFailure = const Unreachable();
+      await open();
+      expect(read().failure, isNull);
+      expect(read().projects?.map((p) => p.id), ['a']);
+      expect(read().goals.failure, isA<Unreachable>());
+      expect(read().goals.goals, isNull);
+      expect(read().goals.visible, isTrue);
+    });
+
+    test('hata sonrası yenilemede düzelir', () async {
+      team.goalListFailure = const Unexpected('500');
+      await open();
+      expect(read().goals.failure, isA<Unexpected>());
+      team.goalListFailure = null;
+      team.goals = [goal('g1', GoalHorizon.week)];
+      await notifier().refresh();
+      expect(read().goals.failure, isNull);
+      expect(read().goals.goals?.single.id, 'g1');
+    });
+
+    test('ekleme başarılı: null döner, liste yeniden okunur', () async {
+      team.goals = [];
+      await open();
+      final calls = team.goalListCalls;
+      final failure = await notifier().addGoal('Yeni', GoalHorizon.month);
+      expect(failure, isNull);
+      expect(team.addGoalCalls, [('Yeni', GoalHorizon.month)]);
+      expect(team.goalListCalls, greaterThan(calls));
+      expect(read().goals.goals?.single.title, 'Yeni');
+    });
+
+    test('ekleme 409: köprünün iletisi döner, yinelenmez', () async {
+      team.goals = [];
+      await open();
+      team.goalFailures.add(const Rejected('Bu ufuk dolu.'));
+      final failure = await notifier().addGoal('Yeni', GoalHorizon.day);
+      expect(
+        failure,
+        isA<Rejected>().having((r) => r.message, 'message', 'Bu ufuk dolu.'),
+      );
+      expect(team.addGoalCalls, hasLength(1));
+      expect(read().goals.goals, isEmpty);
+    });
+
+    test('arşiv: liste yeniden okunur, hedef düşer', () async {
+      team.goals = [goal('g1', GoalHorizon.day), goal('g2', GoalHorizon.day)];
+      await open();
+      final failure = await notifier().archiveGoal('g1');
+      expect(failure, isNull);
+      expect(team.archiveGoalCalls, ['g1']);
+      expect(read().goals.goals?.map((g) => g.id), ['g2']);
+    });
+
+    test('arşiv hatası döner, liste kalır', () async {
+      team.goals = [goal('g1', GoalHorizon.day)];
+      await open();
+      team.goalFailures.add(const Unreachable());
+      final failure = await notifier().archiveGoal('g1');
+      expect(failure, isA<Unreachable>());
+      expect(read().goals.goals?.single.id, 'g1');
+    });
+
+    test('arka plan okumasında geçici hata yüklü listeyi korur', () async {
+      team.goals = [goal('g1', GoalHorizon.day)];
+      await open();
+      team.goalListFailure = const Unreachable();
+      await notifier().refresh(background: true);
+      expect(read().goals.failure, isNull);
+      expect(read().goals.goals?.single.id, 'g1');
+    });
+
+    test('proje listesi düşerse hedefler kalır', () async {
+      team.goals = [goal('g1', GoalHorizon.day)];
+      await open();
+      team.listFailure = const Unreachable();
+      await notifier().refresh();
+      expect(read().failure, isA<Unreachable>());
+      expect(read().goals.goals?.single.id, 'g1');
+    });
+  });
+  group('özet', () {
+    Digest digest({int done = 3, List<String>? lines}) => decodeDigest(
+      digestJson(done: done, lines: lines ?? ['$done iş bitti.']),
+    );
+
+    test('projeler ve hedeflerle birlikte okunur', () async {
+      team.goals = [];
+      team.digest = digest();
+      await open();
+      expect(read().projects?.map((p) => p.id), ['a']);
+      expect(read().goals.visible, isTrue);
+      expect(read().digest.digest?.done, 3);
+      expect(read().digest.unsupported, isFalse);
+      expect(read().digest.visible, isTrue);
+      expect(team.digestCalls, 1);
+    });
+
+    test('desteklenmiyor (404): kart gizli, ötekiler görünür', () async {
+      team.goals = [];
+      team.digest = null;
+      await open();
+      expect(read().digest.unsupported, isTrue);
+      expect(read().digest.visible, isFalse);
+      expect(read().failure, isNull);
+      expect(read().projects?.map((p) => p.id), ['a']);
+      expect(read().goals.visible, isTrue);
+    });
+
+    test('özet okuması düşerse projeler ve hedefler yine görünür', () async {
+      team.goals = [];
+      team.digestFailure = const Unreachable();
+      await open();
+      expect(read().failure, isNull);
+      expect(read().projects?.map((p) => p.id), ['a']);
+      expect(read().goals.visible, isTrue);
+      expect(read().digest.failure, isA<Unreachable>());
+      expect(read().digest.visible, isFalse);
+    });
+
+    test('arka plan okumasında geçici hata yüklü özeti korur', () async {
+      team.digest = digest();
+      await open();
+      team.digestFailure = const Unexpected('500');
+      await notifier().refresh(background: true);
+      expect(read().digest.failure, isNull);
+      expect(read().digest.digest?.done, 3);
+      expect(read().digest.visible, isTrue);
+    });
+
+    test('açık yenilemede hata özeti düşürür, sonra düzelir', () async {
+      team.digest = digest();
+      await open();
+      team.digestFailure = const Unreachable();
+      await notifier().refresh();
+      expect(read().digest.failure, isA<Unreachable>());
+      expect(read().digest.visible, isFalse);
+      expect(read().projects?.map((p) => p.id), ['a']);
+      team.digestFailure = null;
+      team.digest = digest(done: 5);
+      await notifier().refresh();
+      expect(read().digest.failure, isNull);
+      expect(read().digest.digest?.done, 5);
+    });
+
+    test('yenileme yeni özeti getirir', () async {
+      team.digest = digest();
+      await open();
+      team.digest = digest(done: 4, lines: ['4 iş bitti.', 'Yeni satır.']);
+      await notifier().refresh(background: true);
+      expect(read().digest.digest?.lines, ['4 iş bitti.', 'Yeni satır.']);
+    });
+
+    test('proje listesi düşerse özet kalır', () async {
+      team.digest = digest();
+      await open();
+      team.listFailure = const Unreachable();
+      await notifier().refresh();
+      expect(read().failure, isA<Unreachable>());
+      expect(read().digest.digest?.done, 3);
+    });
+
+    test('akış olayı özeti korur', () async {
+      team.digest = digest();
+      await open();
+      team.emit(event(9, jobId: 'a-d', agent: 'gelistirici'));
+      await settle();
+      expect(read().events.map((e) => e.globalId), contains(9));
+      expect(read().digest.digest?.done, 3);
     });
   });
 }

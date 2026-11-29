@@ -93,4 +93,11 @@ public interface IJobStore
 
     /// <summary>Eski → yeni (oluşturulma sırası).</summary>
     Task<IReadOnlyList<Job>> ListByStatusAsync(JobStatus status, CancellationToken ct);
+
+    /// <summary>
+    /// Durumu <paramref name="since"/> (hariç) ile <paramref name="until"/> (dahil) arasında <paramref name="status"/>'a geçen işlerin sayısı.
+    /// Yalnız son durumlar (çıkışı olmayan; ör. <see cref="JobStatus.Done"/>, <see cref="JobStatus.Failed"/>) kabul edilir: son durumdaki
+    /// işin <c>updated_at</c>'i geçiş anıdır. Öteki durumlarda <see cref="ArgumentException"/>.
+    /// </summary>
+    Task<int> CountMovedToAsync(JobStatus status, DateTimeOffset since, DateTimeOffset until, CancellationToken ct);
 }

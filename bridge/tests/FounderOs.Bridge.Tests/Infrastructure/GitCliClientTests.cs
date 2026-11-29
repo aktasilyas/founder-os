@@ -635,7 +635,7 @@ public sealed class GitCliClientTests : IDisposable
         var ex = await Assert.ThrowsAnyAsync<InvalidOperationException>(() => _git.CommitAllAsync(Repo, "feat: a", Ct));
 
         Assert.IsType<IndexNotOwnedException>(ex);
-        Assert.Equal("Index köprü dışında değiştirilmiş; commit atılmadı.", ex.Message);
+        Assert.Equal("Index köprü dışında değiştirilmiş; commit atılmadı. Aşamalanmış: lib/a.dart", ex.Message);
         Assert.Equal(staged, Staged());
         Assert.Equal(status, GitRaw.Run(Repo, "status", "--porcelain", "--untracked-files=all"));
         Assert.Equal(head, Head());
@@ -651,6 +651,78 @@ public sealed class GitCliClientTests : IDisposable
         await Assert.ThrowsAsync<IndexNotOwnedException>(() => _git.CommitAllAsync(Repo, "feat: a", Ct));
 
         Assert.Equal("lib/a.dart\n", Staged());
+    }
+
+    [Fact]
+    public async Task Index_not_owned_message_marks_a_staged_secret_as_protected()
+    {
+        await InitWithFirstCommit();
+        Write(".env", "CANARY-index\n");
+        Write("lib/a.dart", "void a() {}\n");
+        GitRaw.Run(Repo, "add", ".env", "lib/a.dart");
+        var staged = Staged();
+        var status = GitRaw.Run(Repo, "status", "--porcelain", "--untracked-files=all");
+        var head = Head();
+
+        var ex = await Assert.ThrowsAsync<IndexNotOwnedException>(() => _git.CommitAllAsync(Repo, "feat: a", Ct));
+
+        Assert.Equal(IndexNotOwnedException.DefaultMessage + " Aşamalanmış: .env (korumalı), lib/a.dart", ex.Message);
+        Assert.DoesNotContain("CANARY", ex.Message);
+        Assert.Equal(staged, Staged());
+        Assert.Equal(status, GitRaw.Run(Repo, "status", "--porcelain", "--untracked-files=all"));
+        Assert.Equal(head, Head());
+    }
+
+    [Fact]
+    public async Task Index_not_owned_message_lists_five_paths_and_counts_the_rest()
+    {
+        await InitWithFirstCommit();
+        var paths = Enumerable.Range(1, 6).Select(i => $"lib/f{i}.dart").ToArray();
+        foreach (var p in paths)
+        {
+            Write(p, "void f() {}\n");
+        }
+        GitRaw.Run(Repo, ["add", .. paths]);
+        var staged = Staged();
+        var status = GitRaw.Run(Repo, "status", "--porcelain", "--untracked-files=all");
+        var head = Head();
+
+        var ex = await Assert.ThrowsAsync<IndexNotOwnedException>(() => _git.CommitAllAsync(Repo, "feat: f", Ct));
+
+        Assert.Equal(
+            IndexNotOwnedException.DefaultMessage + " Aşamalanmış: lib/f1.dart, lib/f2.dart, lib/f3.dart, lib/f4.dart, lib/f5.dart ve 1 dosya daha",
+            ex.Message);
+        Assert.Equal(paths, ex.StagedPaths);
+        Assert.Equal(staged, Staged());
+        Assert.Equal(status, GitRaw.Run(Repo, "status", "--porcelain", "--untracked-files=all"));
+        Assert.Equal(head, Head());
+    }
+
+    [Fact]
+    public async Task Index_not_owned_falls_back_to_the_default_message_when_the_staged_list_is_unreadable()
+    {
+        await InitWithFirstCommit();
+        Write("lib/a.dart", "void a() {}\n");
+        GitRaw.Run(Repo, "add", "lib/a.dart");
+        var calls = new List<string[]>();
+        var real = _git.Exec;
+        _git.Exec = (dir, args, ct) =>
+        {
+            calls.Add(args);
+            return args is ["diff", "--cached", "--name-status", ..]
+                ? Task.FromResult((128, "", "fatal: CANARY-bozuk"))
+                : real(dir, args, ct);
+        };
+        var staged = Staged();
+        var head = Head();
+
+        var ex = await Assert.ThrowsAsync<IndexNotOwnedException>(() => _git.CommitAllAsync(Repo, "feat: a", Ct));
+
+        Assert.Equal(IndexNotOwnedException.DefaultMessage, ex.Message);
+        Assert.Empty(ex.StagedPaths);
+        Assert.DoesNotContain(calls, a => a.Contains("commit") || a.Contains("add"));
+        Assert.Equal(staged, Staged());
+        Assert.Equal(head, Head());
     }
 
     [Theory]

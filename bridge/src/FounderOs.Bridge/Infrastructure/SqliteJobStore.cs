@@ -375,6 +375,21 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
         return await QueryJobsAsync(conn, "WHERE status = $s ORDER BY created_at, rowid", ct, ("$s", Names.Of(status)));
     }
 
+    public async Task<int> CountMovedToAsync(JobStatus status, DateTimeOffset since, DateTimeOffset until, CancellationToken ct)
+    {
+        if (Enum.GetValues<JobStatus>().Any(to => JobTransitions.CanMove(status, to)))
+        {
+            throw new ArgumentException($"Yalnız son durum sayılır: {status}.", nameof(status));
+        }
+        await using var conn = await OpenAsync(ct);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT count(*) FROM jobs WHERE status = $s AND updated_at > $since AND updated_at <= $until";
+        cmd.Parameters.AddWithValue("$s", Names.Of(status));
+        cmd.Parameters.AddWithValue("$since", since.ToUnixTimeMilliseconds());
+        cmd.Parameters.AddWithValue("$until", until.ToUnixTimeMilliseconds());
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
+    }
+
     public async Task<BridgeEvent?> TryMoveAsync(Guid id, JobStatus from, JobStatus to, JobPatch patch,
         string agent, EventType type, string text, CancellationToken ct)
     {

@@ -1746,4 +1746,62 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get actionNotSent => 'Gönderilemedi. Ekran güncellendi, yeniden dene.';
+
+  @override
+  String get goalsTitle => 'Hedefler';
+
+  @override
+  String get goalsEmpty => 'Henüz hedef yok';
+
+  @override
+  String get goalsAdd => 'Hedef ekle';
+
+  @override
+  String get goalHorizonDay => 'Bugün';
+
+  @override
+  String get goalHorizonWeek => 'Bu hafta';
+
+  @override
+  String get goalHorizonMonth => 'Bu ay';
+
+  @override
+  String get goalHorizonQuarter => 'Üç ay';
+
+  @override
+  String get goalDone => 'Tamamlandı';
+
+  @override
+  String goalDoneSemantics(String title) {
+    return '$title hedefini tamamlandı olarak işaretle';
+  }
+
+  @override
+  String get goalAddField => 'Hedef';
+
+  @override
+  String get goalAddHorizon => 'Ufuk';
+
+  @override
+  String get goalAddSubmit => 'Ekle';
+
+  @override
+  String get digestTitle => 'Son 24 saat';
+
+  @override
+  String get digestDone => 'Biten';
+
+  @override
+  String get digestWaiting => 'Bekleyen';
+
+  @override
+  String get digestFailed => 'Düşen';
+
+  @override
+  String get digestActiveProjects => 'Etkin proje';
+
+  @override
+  String digestStatSemantics(String label, int count) {
+    return '$label: $count';
+  }
 }

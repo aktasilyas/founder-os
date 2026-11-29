@@ -1,4 +1,4 @@
--- Şema v4 (boş veritabanı). v1 → v2 → v3 → v4 geçişleri: Migrations.cs. Sürüm PRAGMA user_version ile tutulur.
+-- Şema v5 (boş veritabanı). v1 → v2 → v3 → v4 → v5 geçişleri: Migrations.cs. Sürüm PRAGMA user_version ile tutulur.
 
 CREATE TABLE projects (
     id TEXT PRIMARY KEY,
@@ -45,6 +45,16 @@ CREATE TABLE features (
     dropped_at INTEGER,
     PRIMARY KEY (project_id, seq)
 );
+
+CREATE TABLE goals (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    horizon TEXT NOT NULL CHECK (horizon IN ('day', 'week', 'month', 'quarter')),
+    created_at INTEGER NOT NULL,
+    archived_at INTEGER
+);
+
+CREATE INDEX goals_active ON goals (archived_at, horizon, created_at);
 
 CREATE TABLE events (
     job_id TEXT NOT NULL REFERENCES jobs (id),

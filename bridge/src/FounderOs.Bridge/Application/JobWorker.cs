@@ -1,7 +1,6 @@
 using System.Text;
 using FounderOs.Bridge.Domain;
 using FounderOs.Bridge.Domain.Docs;
-using FounderOs.Bridge.Infrastructure;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 

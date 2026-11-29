@@ -24,6 +24,12 @@ builder.Services.AddSingleton<IJobStore>(sp =>
     store.Initialize();
     return store;
 });
+// Hedef deposu aynı veritabanını kullanır; şemayı iş deposu kurar, bu yüzden önce o çözülür.
+builder.Services.AddSingleton<IGoalStore>(sp =>
+{
+    sp.GetRequiredService<IJobStore>();
+    return new SqliteGoalStore(sp.GetRequiredService<BridgeOptions>().DbPath, sp.GetRequiredService<IClock>());
+});
 builder.Services.AddSingleton(sp =>
     new PairingService(sp.GetRequiredService<IClock>(), sp.GetRequiredService<BridgeOptions>().Token));
 builder.Services.AddSingleton<EventHub>();
@@ -73,6 +79,8 @@ app.MapGet("/api/health", () => Results.Ok(new { status = "ok", activeProjectLim
 app.MapPairEndpoints();
 app.MapJobEndpoints();
 app.MapProjectEndpoints();
+app.MapGoalEndpoints();
+app.MapDigestEndpoints();
 
 app.Run();
 

@@ -22,6 +22,7 @@
     <Content Include="Fixtures\bridge-v1.db" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Fixtures\bridge-v2.db" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Fixtures\bridge-v3.db" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Fixtures\bridge-v4.db" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Fixtures\*.md" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Fixtures\pubspec-ornek.yaml" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\spike\samples\*.md" Link="samples\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
