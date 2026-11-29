@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/data/team/http_team_gateway.dart';
 import 'package:founder_os/domain/team/bridge_settings.dart';
+import 'package:founder_os/domain/team/goal.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_job.dart';
 import 'package:http/http.dart' as http;
@@ -151,6 +152,108 @@ void main() {
       await g.archiveProject('p1');
       expect(requests.single.method, 'DELETE');
       expect(requests.single.url.path, '/api/projects/p1');
+    });
+
+    group('hedef uçları', () {
+      Map<String, Object?> goalJson({String id = 'g1', int? archivedAt}) => {
+        'id': id,
+        'title': 'Hedef',
+        'horizon': 'week',
+        'createdAt': 1764460800000,
+        'archivedAt': archivedAt,
+      };
+
+      test('listGoals: GET /api/goals, belirteç, çözülmüş liste', () async {
+        final g = build(
+          (_) async => json({
+            'goals': [goalJson(), goalJson(id: 'g2')],
+          }),
+        );
+        final goals = await g.listGoals();
+        expect(goals!.map((x) => x.id), ['g1', 'g2']);
+        expect(goals.first.horizon, GoalHorizon.week);
+        expect(requests.single.method, 'GET');
+        expect(requests.single.url.toString(), '$_base/api/goals');
+        expect(requests.single.headers['Authorization'], 'Bearer sir');
+      });
+
+      test('listGoals: 404 (eski köprü) null, gövdeden bağımsız', () async {
+        for (final body in ['', 'Not Found', '{"error":"Yok."}']) {
+          final g = build((_) async => http.Response(body, 404));
+          expect(await g.listGoals(), isNull);
+        }
+      });
+
+      test('listGoals: bozuk gövde Unexpected(format)', () async {
+        final g = build((_) async => json({'goals': 'x'}));
+        final f = await failureOf(g.listGoals);
+        expect(f, isA<Unexpected>().having((u) => u.code, 'code', 'format'));
+      });
+
+      test('listGoals: 401 Unauthorized, ayarsız NotConfigured', () async {
+        final g = build((_) async => json({}, 401));
+        expect(await failureOf(g.listGoals), isA<Unauthorized>());
+        final none = build((_) async => json({}), settings: null);
+        expect(await failureOf(none.listGoals), isA<NotConfigured>());
+        expect(requests, isEmpty);
+      });
+
+      test('addGoal: POST /api/goals, gövde başlık ve ufuk adı', () async {
+        final g = build((_) async => json(goalJson(), 201));
+        final goal = await g.addGoal(
+          title: 'Hedef',
+          horizon: GoalHorizon.quarter,
+        );
+        expect(goal.id, 'g1');
+        expect(requests.single.method, 'POST');
+        expect(requests.single.url.path, '/api/goals');
+        expect(requests.single.headers['Authorization'], 'Bearer sir');
+        expect(
+          requests.single.headers['Content-Type'],
+          contains('application/json'),
+        );
+        expect(jsonDecode(bodies.single), {
+          'title': 'Hedef',
+          'horizon': 'quarter',
+        });
+      });
+
+      test('addGoal: 409 ve 400 iletisi aynen Rejected; yinelenmez', () async {
+        for (final (code, message) in [
+          (409, 'Bu ufukta en çok 3 etkin hedef olabilir.'),
+          (400, 'Başlık 1-120 karakter olmalı.'),
+        ]) {
+          final g = build((_) async => json({'error': message}, code));
+          final f = await failureOf(
+            () => g.addGoal(title: 'x', horizon: GoalHorizon.day),
+          );
+          expect(f, isA<Rejected>().having((r) => r.message, 'm', message));
+          expect(requests, hasLength(1));
+        }
+      });
+
+      test('addGoal: 404 olağan hata eşlemesinden geçer', () async {
+        final g = build((_) async => http.Response('', 404));
+        final f = await failureOf(
+          () => g.addGoal(title: 'x', horizon: GoalHorizon.day),
+        );
+        expect(f, isA<Unexpected>().having((u) => u.code, 'code', '404'));
+      });
+
+      test('archiveGoal: POST /api/goals/{id}/archive, gövdesiz', () async {
+        final g = build((_) async => json(goalJson(archivedAt: 1)));
+        await g.archiveGoal('a b');
+        expect(requests.single.method, 'POST');
+        expect(requests.single.url.path, '/api/goals/a%20b/archive');
+        expect(requests.single.headers['Authorization'], 'Bearer sir');
+        expect(bodies.single, isEmpty);
+      });
+
+      test('archiveGoal: 404 iletisi Rejected', () async {
+        final g = build((_) async => json({'error': 'Hedef yok.'}, 404));
+        final f = await failureOf(() => g.archiveGoal('g9'));
+        expect(f, isA<Rejected>());
+      });
     });
 
     group('yol haritası uçları', () {

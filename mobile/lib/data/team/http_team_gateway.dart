@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:founder_os/data/team/sse_parser.dart';
 import 'package:founder_os/domain/team/bridge_settings.dart';
+import 'package:founder_os/domain/team/goal.dart';
 import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_decoding.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
@@ -134,6 +135,36 @@ class HttpTeamGateway implements TeamGateway {
       _call('DELETE', '/api/projects/${Uri.encodeComponent(id)}');
 
   @override
+  Future<List<Goal>?> listGoals() async {
+    final String body;
+    try {
+      body = _text(
+        await _callBytes('GET', '/api/goals', unsupportedOn404: true),
+      );
+    } on _Unsupported {
+      return null;
+    }
+    return _decode(() => decodeGoalList(jsonDecode(body)));
+  }
+
+  @override
+  Future<Goal> addGoal({
+    required String title,
+    required GoalHorizon horizon,
+  }) async {
+    final body = await _call(
+      'POST',
+      '/api/goals',
+      body: {'title': title, 'horizon': horizon.name},
+    );
+    return _decode(() => decodeGoal(_object(body)));
+  }
+
+  @override
+  Future<void> archiveGoal(String id) =>
+      _call('POST', '/api/goals/${Uri.encodeComponent(id)}/archive');
+
+  @override
   Future<bool> health() async {
     final address = await _store.readAddress();
     if (address == null) return false;
@@ -188,10 +219,13 @@ class HttpTeamGateway implements TeamGateway {
   }) async => _text(await _callBytes(method, path, body: body));
 
   /// [_call]'ın ham gövdesi: `2xx` gövdesinin çözülmesi çağırana kalır.
+  /// [unsupportedOn404]: `404` köprünün ucu tanımadığı anlamına gelir
+  /// (eski köprü); `_Unsupported` atılır.
   Future<List<int>> _callBytes(
     String method,
     String path, {
     Map<String, Object?>? body,
+    bool unsupportedOn404 = false,
   }) async {
     final settings = await _store.read();
     if (settings == null) throw const TeamException(NotConfigured());
@@ -201,7 +235,7 @@ class HttpTeamGateway implements TeamGateway {
       request.headers.addAll(_json);
       request.body = jsonEncode(body);
     }
-    return _sendBytes(request);
+    return _sendBytes(request, unsupportedOn404: unsupportedOn404);
   }
 
   /// `2xx` gövdesi metin olarak; geçersiz UTF-8 `Unexpected('format')`.
@@ -210,7 +244,10 @@ class HttpTeamGateway implements TeamGateway {
   Future<String> _send(http.Request request) async =>
       _text(await _sendBytes(request));
 
-  Future<List<int>> _sendBytes(http.Request request) async {
+  Future<List<int>> _sendBytes(
+    http.Request request, {
+    bool unsupportedOn404 = false,
+  }) async {
     final http.Response response;
     try {
       response = await http.Response.fromStream(
@@ -223,6 +260,7 @@ class HttpTeamGateway implements TeamGateway {
     }
     final code = response.statusCode;
     if (code >= 200 && code < 300) return response.bodyBytes;
+    if (code == 404 && unsupportedOn404) throw const _Unsupported();
     throw TeamException(_failure(code, response.bodyBytes));
   }
 
@@ -435,4 +473,9 @@ class HttpTeamGateway implements TeamGateway {
       return null;
     }
   }
+}
+
+/// Köprü ucu tanımıyor (`404`); yalnız [HttpTeamGateway.listGoals] yakalar.
+class _Unsupported implements Exception {
+  const _Unsupported();
 }

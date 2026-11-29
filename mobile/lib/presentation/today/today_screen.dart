@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/team/goal.dart';
 import 'package:founder_os/domain/team/office_state.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_project.dart';
@@ -18,6 +19,7 @@ import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 import 'package:founder_os/presentation/today/today_notifier.dart';
 import 'package:founder_os/presentation/today/widgets/active_project_card.dart';
+import 'package:founder_os/presentation/today/widgets/goals_section.dart';
 import 'package:founder_os/presentation/today/widgets/office_scene.dart';
 import 'package:founder_os/presentation/today/widgets/office_status_row.dart';
 import 'package:founder_os/presentation/today/widgets/pending_decision_card.dart';
@@ -214,6 +216,17 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           project: p,
           onTap: () => context.push('/proje/${p.id}'),
         ),
+      ],
+      // Köprü hedefleri tanımıyorsa (404) bölüm hiç çizilmez.
+      if (s.goals.visible) ...[
+        const SizedBox(height: AppSpacing.m),
+        _SectionTitle(
+          title: l.goalsTitle,
+          count: groupGoals(s.goals.goals ?? const [])
+              .fold(0, (n, g) => n + g.$2.length),
+        ),
+        const SizedBox(height: AppSpacing.inner),
+        GoalsSection(state: s.goals),
       ],
     ];
   }
