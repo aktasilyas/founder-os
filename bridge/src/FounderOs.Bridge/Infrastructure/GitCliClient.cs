@@ -51,6 +51,11 @@ public sealed class GitCliClient : IGitClient, IDisposable
     /// <summary>`--name-status` durum harfleri (`--no-renames` ile R ve C gelmez); başka harf ayrıştırma hatasıdır.</summary>
     private const string KnownStatuses = "ADMTU";
     private const string UnreadableStagedMessage = "Aşamalı değişiklik listesi okunamadı; commit atılmadı.";
+    private const string UnreadableChangedMessage = "Değişen dosya listesi okunamadı.";
+    private const string UnreadableTreeMessage = "Commit'teki dosya listesi okunamadı.";
+
+    /// <summary>Normal dosya blobunun kipleri; bağ (<c>120000</c>), alt modül (<c>160000</c>) ve klasör (<c>040000</c>) değildir.</summary>
+    private static readonly string[] RegularFileModes = ["100644", "100755"];
 
     public GitCliClient(IReadOnlyDictionary<string, string>? environment = null)
     {
@@ -131,10 +136,11 @@ public sealed class GitCliClient : IGitClient, IDisposable
     private async Task<List<(char Status, string Path)>> StagedChangesAsync(string dir, string? against, CancellationToken ct)
     {
         string[] args = ["diff", "--cached", "--name-status", "-z", "--no-renames", "--no-color", .. against is null ? [] : new[] { against }, "--"];
-        return ParseNameStatus(await RunAsync(dir, args, ct));
+        return ParseNameStatus(await RunAsync(dir, args, ct), UnreadableStagedMessage);
     }
 
-    private static List<(char Status, string Path)> ParseNameStatus(string output)
+    /// <summary>NUL ayrımlı (durum, yol) çiftleri; yol kırpılmaz. Ayrıştırılamayan çıktı <paramref name="unreadable"/> iletisiyle atılır.</summary>
+    private static List<(char Status, string Path)> ParseNameStatus(string output, string unreadable)
     {
         var result = new List<(char, string)>();
         if (output.Length == 0)
@@ -143,19 +149,19 @@ public sealed class GitCliClient : IGitClient, IDisposable
         }
         if (!output.EndsWith('\0'))
         {
-            throw new GitException(UnreadableStagedMessage);
+            throw new GitException(unreadable);
         }
         var fields = output[..^1].Split('\0');
         if (fields.Length % 2 != 0)
         {
-            throw new GitException(UnreadableStagedMessage);
+            throw new GitException(unreadable);
         }
         for (var i = 0; i < fields.Length; i += 2)
         {
             var (status, path) = (fields[i], fields[i + 1]);
             if (status.Length != 1 || !KnownStatuses.Contains(status[0]) || path.Length == 0)
             {
-                throw new GitException(UnreadableStagedMessage);
+                throw new GitException(unreadable);
             }
             result.Add((status[0], path));
         }
@@ -259,6 +265,58 @@ public sealed class GitCliClient : IGitClient, IDisposable
         var (exit, _, _) = await ExecAsync(dir, ["cat-file", "-e", spec], ct);
         return exit == 0 ? await RunAsync(dir, ["show", spec], ct) : null;
     }
+
+    public async Task<string> MergeBaseAsync(string dir, string baseRef, string headRef, CancellationToken ct) =>
+        ObjectId((await RunAsync(dir, ["merge-base", RefArg(baseRef), RefArg(headRef)], ct)).TrimEnd('\n'), "merge-base");
+
+    public async Task<IReadOnlyList<ChangedPath>> ChangedPathsAsync(string dir, string baseRef, string headRef, CancellationToken ct)
+    {
+        var output = await RunAsync(dir,
+            ["diff", "--name-status", "-z", "--no-renames", "--no-color", "--no-ext-diff", "--no-textconv", $"{RefArg(baseRef)}...{RefArg(headRef)}", "--"], ct);
+        return [.. ParseNameStatus(output, UnreadableChangedMessage).Select(c => new ChangedPath(c.Status, c.Path))];
+    }
+
+    /// <summary>
+    /// Önce commit çözülür (geçersizse hata), sonra `ls-tree -z --full-tree` ile tam o yolun girdisi aranır (`--literal-pathspecs`:
+    /// yol desen olarak okunmaz). Girdi yoksa yok; tam eşleşen girdi normal dosya blobu değilse ya da yalnız başka yollar döndüyse
+    /// okunamadı. Metin `cat-file blob &lt;sha&gt;` ile nesneden okunur.
+    /// </summary>
+    public async Task<FileRead> ReadFileAsync(string dir, string revision, string path, CancellationToken ct)
+    {
+        var target = PathArg(path);
+        var commit = await ResolveCommitAsync(dir, RefArg(revision), ct);
+        var listing = await RunAsync(dir, ["--literal-pathspecs", "ls-tree", "-z", "--full-tree", commit, "--", target], ct);
+        if (listing.Length == 0)
+        {
+            return FileRead.Missing;
+        }
+        if (!listing.EndsWith('\0'))
+        {
+            throw new GitException(UnreadableTreeMessage);
+        }
+        foreach (var record in listing[..^1].Split('\0'))
+        {
+            var tab = record.IndexOf('\t');
+            var meta = tab < 0 ? [] : record[..tab].Split(' ');
+            if (meta.Length != 3)
+            {
+                throw new GitException(UnreadableTreeMessage);
+            }
+            if (record[(tab + 1)..] != target)
+            {
+                continue;
+            }
+            var (mode, type, id) = (meta[0], meta[1], meta[2]);
+            return RegularFileModes.Contains(mode) && type == "blob"
+                ? FileRead.Of(await RunAsync(dir, ["cat-file", "blob", ObjectId(id, "ls-tree")], ct))
+                : FileRead.Unreadable;
+        }
+        return FileRead.Unreadable;
+    }
+
+    /// <summary>Git'in yazdığı nesne kimliği onaltılık olmalı (SHA-1 ya da SHA-256); değilse hata.</summary>
+    private static string ObjectId(string value, string source) =>
+        value.Length is 40 or 64 && value.All(Uri.IsHexDigit) ? value : throw new GitException($"git {source} geçersiz nesne kimliği döndürdü.");
 
     /// <summary>Boşsa yalnız `--`; doluysa `-- . :(exclude)&lt;yol&gt;`.</summary>
     private static string[] PathFilter(string? excludePath) =>

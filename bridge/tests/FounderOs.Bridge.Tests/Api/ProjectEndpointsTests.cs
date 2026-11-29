@@ -25,7 +25,7 @@ public sealed class ProjectEndpointsTests : IDisposable
             {
                 File.WriteAllText(Path.Combine(dir, "pubspec.lock"), "# kilit\n");
             }
-            return new CommandResult(0, command + " tamam");
+            return new CommandResult(0, command == "flutter test" ? FakeCommandRunner.PassingTestOutput : command + " tamam");
         };
     }
 

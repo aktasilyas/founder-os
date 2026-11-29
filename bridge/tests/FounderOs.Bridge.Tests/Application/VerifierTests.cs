@@ -158,17 +158,19 @@ public sealed class VerifierTests : IDisposable
     }
 
     [Fact]
-    [Trait("F0-5", "acik")]
-    public async Task F0_5_bugun_zero_tests_passes()
+    [Trait("F0-5", "kapali")]
+    public async Task F0_5_kapali_zero_tests_fails()
     {
-        // F0-5 kapısı gelince: hiç test koşmadıysa (+0) doğrulama geçmemeli.
+        // P-F: hiç test koşmadıysa (+0) doğrulama geçmez.
         _commands.Handler = (_, c) => new CommandResult(0, c == "flutter test" ? "00:00 +0: All tests passed!\n" : "");
 
         var report = await Run();
 
         Assert.True(report.Ran);
-        Assert.True(report.Passed);
+        Assert.False(report.Passed);
         Assert.Equal(0, report.SkippedTests);
+        Assert.Equal(TestSummaryProblem.NoTests, report.Steps[^1].Problem);
+        Assert.Contains("başarısız (hiç test koşmadı)", report.ToMarkdown());
     }
 
     [Fact]
@@ -185,16 +187,82 @@ public sealed class VerifierTests : IDisposable
     }
 
     [Fact]
-    [Trait("F0-5", "acik")]
-    public async Task F0_5_bugun_no_summary_line_with_exit_zero_passes()
+    [Trait("F0-5", "kapali")]
+    public async Task F0_5_kapali_no_summary_line_with_exit_zero_fails()
     {
-        // F0-5 kapısı gelince: özet satırı yoksa (test koşmadı) doğrulama geçmemeli.
+        // P-F: özet satırı yoksa (test koşmadı) doğrulama geçmez.
         _commands.Handler = (_, c) => new CommandResult(0, c == "flutter test" ? "No tests ran.\n" : "");
 
         var report = await Run();
 
-        Assert.True(report.Passed);
+        Assert.False(report.Passed);
         Assert.Equal(0, report.SkippedTests);
+        Assert.Equal(TestSummaryProblem.Missing, report.Steps[^1].Problem);
+        Assert.Contains("başarısız (test özeti yok)", report.ToMarkdown());
         Assert.DoesNotContain("Kapatılmış test", report.ToMarkdown());
+    }
+
+    [Theory]
+    [InlineData("00:02 +3: All tests passed!", TestSummaryProblem.None, 3)]
+    [InlineData("00:00 +2 ~1: All tests passed!", TestSummaryProblem.None, 2)]
+    [InlineData("00:00 +0: All tests passed!", TestSummaryProblem.NoTests, 0)]
+    [InlineData("", TestSummaryProblem.Missing, null)]
+    [InlineData("No tests ran.", TestSummaryProblem.Missing, null)]
+    [InlineData("00:01 +4: sayac artar", TestSummaryProblem.Missing, null)]
+    [InlineData("00:02 +x: All tests passed!", TestSummaryProblem.Malformed, null)]
+    [InlineData("00:02 +3 -: All tests passed!", TestSummaryProblem.Malformed, null)]
+    [InlineData("00:02 +99999999999: All tests passed!", TestSummaryProblem.Malformed, null)]
+    [InlineData("00:02 +3 ~99999999999: All tests passed!", TestSummaryProblem.Malformed, null)]
+    [InlineData("00:02 +3 -1: All tests passed!", TestSummaryProblem.Failures, 3)]
+    [InlineData("00:02 +3 -1: Some tests failed.", TestSummaryProblem.Failures, 3)]
+    public void Final_summary_is_read_from_the_last_non_empty_line(string last, TestSummaryProblem problem, int? ran)
+    {
+        var summary = Verifier.ReadSummary("00:00 +0: başlangıç\n00:01 +1: bir\n" + last + "\n\n");
+
+        Assert.Equal(problem, summary.Problem);
+        Assert.Equal(ran, summary.Ran);
+    }
+
+    [Theory]
+    [InlineData("00:02 +3: All tests passed!\n", true, "geçti")]
+    [InlineData("00:02 +3 ~1: All tests passed!\n", false, "başarısız (kapatılmış test: 1)")]
+    [InlineData("00:00 +0: All tests passed!\n", false, "başarısız (hiç test koşmadı)")]
+    [InlineData("", false, "başarısız (test özeti yok)")]
+    [InlineData("00:00 +0: a\n00:01 +1: b\n", false, "başarısız (test özeti yok)")]
+    [InlineData("00:02 +x: All tests passed!\n", false, "başarısız (test özeti okunamadı)")]
+    [InlineData("00:02 +2147483648: All tests passed!\n", false, "başarısız (test özeti okunamadı)")]
+    [InlineData("00:02 +3 -1: All tests passed!\n", false, "başarısız (başarısız test: 1)")]
+    public async Task Test_step_with_exit_zero_passes_only_on_a_positive_final_summary(string output, bool passed, string described)
+    {
+        _commands.Handler = (_, c) => new CommandResult(0, c == "flutter test" ? output : "");
+
+        var report = await Run();
+
+        Assert.Equal(passed, report.Passed);
+        Assert.Equal(3, report.Steps.Count);
+        Assert.Equal(described, Verifier.Describe(report.Steps[^1]));
+    }
+
+    [Fact]
+    public async Task Test_step_with_exit_one_still_fails_on_exit_code()
+    {
+        _commands.Handler = (_, c) => new CommandResult(c == "flutter test" ? 1 : 0, c == "flutter test" ? "00:02 +3: All tests passed!\n" : "");
+
+        var report = await Run();
+
+        Assert.False(report.Passed);
+        Assert.Equal("başarısız (çıkış 1)", Verifier.Describe(report.Steps[^1]));
+    }
+
+    [Fact]
+    public async Task Positive_summary_counts_the_tests_that_ran()
+    {
+        _commands.Handler = (_, c) => new CommandResult(0, c == "flutter test" ? "00:01 +2: a\n00:02 +3: All tests passed!\n" : "");
+
+        var report = await Run();
+
+        Assert.True(report.Passed);
+        Assert.Equal(3, report.Steps[^1].TestsRan);
+        Assert.Null(report.Steps[0].TestsRan);
     }
 }

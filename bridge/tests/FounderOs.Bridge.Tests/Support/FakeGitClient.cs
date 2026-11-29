@@ -1,4 +1,5 @@
 using FounderOs.Bridge.Application;
+using FounderOs.Bridge.Domain;
 
 namespace FounderOs.Bridge.Tests.Support;
 
@@ -138,6 +139,44 @@ public sealed class FakeGitClient : IGitClient
         var key = path.Replace('/', Path.DirectorySeparatorChar);
         return Task.FromResult(_branchBases.TryGetValue(headRef, out var start) && start.TryGetValue(key, out var text) ? text : null);
     }
+
+    /// <summary>Sahte ortak ata: <c>taban:&lt;dal&gt;</c>; <see cref="ReadFileAsync"/> bunu dal açılırkenki anlık görüntü olarak okur.</summary>
+    public Task<string> MergeBaseAsync(string dir, string baseRef, string headRef, CancellationToken ct)
+    {
+        Record($"merge-base {baseRef} {headRef}", nameof(MergeBaseAsync));
+        return Task.FromResult(MergeBasePrefix + headRef);
+    }
+
+    /// <summary><see cref="ChangedFilesAsync"/> ile aynı değişiklikler, durum harfiyle (A, M, D).</summary>
+    public Task<IReadOnlyList<ChangedPath>> ChangedPathsAsync(string dir, string baseRef, string headRef, CancellationToken ct)
+    {
+        Record($"changed-paths {baseRef}...{headRef}", nameof(ChangedPathsAsync));
+        if (!_branchBases.TryGetValue(headRef, out var start))
+        {
+            return Task.FromResult<IReadOnlyList<ChangedPath>>([]);
+        }
+        var now = Scan(dir);
+        var changed = start.Keys.Union(now.Keys)
+            .Select(k => (Key: k, Status: !start.ContainsKey(k) ? 'A' : !now.ContainsKey(k) ? 'D' : start[k] != now[k] ? 'M' : ' '))
+            .Where(c => c.Status != ' ')
+            .Select(c => new ChangedPath(c.Status, c.Key.Replace(Path.DirectorySeparatorChar, '/')))
+            .OrderBy(c => c.Path, StringComparer.Ordinal)
+            .ToList();
+        return Task.FromResult<IReadOnlyList<ChangedPath>>(changed);
+    }
+
+    /// <summary>Ortak ata (<see cref="MergeBaseAsync"/>) dal açılırkenki anlık görüntüdür; dal adı klasörün bugünkü hâlidir.</summary>
+    public Task<FileRead> ReadFileAsync(string dir, string revision, string path, CancellationToken ct)
+    {
+        Record($"read {revision}:{path}", nameof(ReadFileAsync));
+        var files = revision.StartsWith(MergeBasePrefix, StringComparison.Ordinal)
+            ? _branchBases.GetValueOrDefault(revision[MergeBasePrefix.Length..]) ?? []
+            : Scan(dir);
+        var key = path.Replace('/', Path.DirectorySeparatorChar);
+        return Task.FromResult(files.TryGetValue(key, out var text) ? FileRead.Of(text) : FileRead.Missing);
+    }
+
+    public const string MergeBasePrefix = "taban:";
 
     public Task MergeNoFfAsync(string dir, string branch, string message, CancellationToken ct)
     {

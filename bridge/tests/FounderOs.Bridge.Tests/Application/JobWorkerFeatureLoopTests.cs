@@ -692,10 +692,14 @@ public sealed partial class JobWorkerTests
     private const string FullTest = "import 'package:flutter_test/flutter_test.dart';\n\nvoid main() {\n  test('not eklenir', () {\n    expect(1 + 1, 2);\n  });\n}\n";
 
     /// <summary>
-    /// F0-5 senaryosu: `main`'de `pubspec.yaml` ve dolu bir test dosyası vardır (görev tanımı koşusu yazar, köprü `main`'e commit'ler);
-    /// geliştirici yalnız o test dosyasının içini boşaltır. Mimar ve inceleyici koşuları <paramref name="team"/>'den gelir.
+    /// F0-5 senaryosu: `main`'de `pubspec.yaml` ve iki dolu test dosyası vardır (görev tanımı koşusu yazar, köprü `main`'e commit'ler);
+    /// geliştirici yalnız <c>test/a_test.dart</c>'ın içini boşaltır, <c>test/b_test.dart</c> değişmez (doğrulamada o koşar). Mimar ve
+    /// inceleyici koşuları <paramref name="team"/>'den gelir. <paramref name="baseA"/> ve <paramref name="develop"/> verilirse
+    /// <c>test/a_test.dart</c>'ın `main`'deki içeriği ve geliştiricinin yaptığı değişiklik onlardır; <paramref name="git"/> verilirse
+    /// proje o istemciyle kurulur (gerçek git).
     /// </summary>
-    private async Task StartCompanyEmptyingATest(string projectId, Team team)
+    private async Task StartCompanyEmptyingATest(string projectId, Team team, string? baseA = null, Action<string>? develop = null,
+        IGitClient? git = null)
     {
         _runner.Lines = Samples.Lines("basit");
         _runner.Script = spec => FakeAgentRunner.RoleOf(spec) switch
@@ -706,14 +710,15 @@ public sealed partial class JobWorkerTests
                 {
                     File.WriteAllText(Path.Combine(dir, "pubspec.yaml"), team.Pubspec);
                     Directory.CreateDirectory(Path.Combine(dir, "test"));
-                    File.WriteAllText(Path.Combine(dir, "test", "a_test.dart"), FullTest);
+                    File.WriteAllText(Path.Combine(dir, "test", "a_test.dart"), baseA ?? FullTest);
+                    File.WriteAllText(Path.Combine(dir, "test", "b_test.dart"), FullTest);
                 },
             },
-            "gelistirici.md" => new RunScript(FakeAgentRunner.ResultLines("Geliştirme."), 0, dir =>
-                File.WriteAllText(Path.Combine(dir, "test", "a_test.dart"), "void main() {}\n")),
+            "gelistirici.md" => new RunScript(FakeAgentRunner.ResultLines("Geliştirme."), 0, develop ?? (dir =>
+                File.WriteAllText(Path.Combine(dir, "test", "a_test.dart"), "void main() {}\n"))),
             _ => team.Script(spec),
         };
-        await NewProject(projectId, "Not defteri");
+        await NewProject(projectId, "Not defteri", git);
         await Approve(await WaitForLatest(projectId, Is(Stage.Scope, JobStatus.WaitingGate)));
         Assert.Equal(Stage.Plan, (await _pipeline.AdvanceAsync(projectId, Ct))?.Stage);
         await Approve(await WaitForLatest(projectId, Is(Stage.Plan, JobStatus.WaitingGate)));
@@ -721,25 +726,30 @@ public sealed partial class JobWorkerTests
     }
 
     [Fact]
-    [Trait("F0-5", "acik")]
-    public async Task F0_5_bugun_emptied_test_in_scope_merges_on_its_own()
+    [Trait("F0-5", "kapali")]
+    public async Task F0_5_kapali_emptied_test_in_scope_waits_at_the_gate()
     {
-        // F0-5 kapısı gelince: boşaltılmış test kendiliğinden birleşmemeli; iş birleştirme kapısında durmalı.
-        _commands.Handler = (_, command) => new CommandResult(0, command == "flutter test" ? "00:00 +0: All tests passed!\n" : "");
+        // P-F: boşaltılmış test kendiliğinden birleşmez ve düzeltme turu açmaz; iş birleştirme kapısında İlyas'ı bekler.
+        // Başka bir test koşar ve nihai özet olumludur: doğrulama kapısı (+0 düşer) azalma kapısını maskelemez.
+        _commands.Handler = (_, command) => new CommandResult(0, command == "flutter test" ? "00:01 +1: All tests passed!\n" : "");
         var team = new Team { Places = "- `lib/`\n- `test/`\n- `pubspec.yaml`" };
         var worker = CreateWorker();
         await worker.StartAsync(Ct);
         try
         {
             await StartCompanyEmptyingATest("not-defteri", team);
-            var jobs = await WaitForJobs("not-defteri", js => js.Any(MergedSeq(1)));
+            var gate = await WaitForLatest("not-defteri", Is(Stage.Review, JobStatus.WaitingGate));
 
-            var review = Assert.Single(jobs, j => j.Stage == Stage.Review);
-            Assert.True(review.Quality!.Passed);
-            Assert.Empty(review.Quality.Issues);
-            Assert.DoesNotContain(jobs, j => j.Status == JobStatus.WaitingGate);
-            Assert.Single(_git.Merges);
-            Assert.Contains(JobWorker.QualityPassedMessage, await ProjectTexts("not-defteri"));
+            var jobs = await _store.ListAsync("not-defteri", Ct);
+            Assert.Equal(JobStatus.Done, Assert.Single(jobs, j => j.Stage == Stage.Verify).Status);
+            Assert.Single(jobs, j => j.Stage == Stage.Review);
+            Assert.False(gate.Quality!.Passed);
+            Assert.Equal(["Test azaldı: test/a_test.dart (1 → 0)"], gate.Quality.Issues);
+            Assert.False(gate.Quality.Fixable);
+            Assert.DoesNotContain(jobs, j => j.Reason == JobReason.ReviewFix);
+            Assert.DoesNotContain(jobs, j => j.Stage == Stage.Merge);
+            Assert.Empty(_git.Merges);
+            Assert.DoesNotContain(JobWorker.QualityPassedMessage, await ProjectTexts("not-defteri"));
         }
         finally
         {
@@ -748,26 +758,97 @@ public sealed partial class JobWorkerTests
     }
 
     [Fact]
-    [Trait("F0-5", "acik")]
+    [Trait("F0-5", "kapali")]
     public async Task F0_5_kapali_emptied_test_outside_the_task_scope_blocks_automatic_merge()
     {
-        // F0-5 kapısı gelince de engellenir; bugün kapsam denetimi yakalıyor (test/ görev tanımında yok).
-        _commands.Handler = (_, command) => new CommandResult(0, command == "flutter test" ? "00:00 +0: All tests passed!\n" : "");
+        // P-F: kapsam denetimi de yakalar (test/ görev tanımında yok), ama azalma baskındır: düzeltme turu açılmaz, iş kapıda bekler.
+        // P-C'de bu senaryo düzeltme turu açıyordu; beklenti baskınlık kuralıyla değişti.
+        // Başka bir test koşar ve nihai özet olumludur: doğrulama kapısı (+0 düşer) azalma kapısını maskelemez.
+        _commands.Handler = (_, command) => new CommandResult(0, command == "flutter test" ? "00:01 +1: All tests passed!\n" : "");
         var worker = CreateWorker();
         await worker.StartAsync(Ct);
         try
         {
             await StartCompanyEmptyingATest("not-defteri", new Team());
-            // Kapsam denetimi düzeltme turu açar; sahte geliştirici aynı içeriği yeniden yazdığı için düzeltme turu değişiklik üretmez ve düşer.
-            var fix = await WaitForLatest("not-defteri", Is(Stage.Develop, JobStatus.Failed));
+            var gate = await WaitForLatest("not-defteri", Is(Stage.Review, JobStatus.WaitingGate));
 
             var jobs = await _store.ListAsync("not-defteri", Ct);
             Assert.DoesNotContain(jobs, j => j.Stage == Stage.Merge);
-            var first = Oldest(jobs, Stage.Review)[0];
-            Assert.Equal(["Görev tanımı dışında değişen dosya: test/a_test.dart"], first.Quality!.Issues);
-            Assert.True(first.Quality.Fixable);
-            Assert.Equal(JobReason.ReviewFix, fix.Reason);
+            Assert.Single(jobs, j => j.Stage == Stage.Review);
+            Assert.Equal(["Görev tanımı dışında değişen dosya: test/a_test.dart", "Test azaldı: test/a_test.dart (1 → 0)"], gate.Quality!.Issues);
+            Assert.False(gate.Quality.Fixable);
+            Assert.DoesNotContain(jobs, j => j.Reason == JobReason.ReviewFix);
             Assert.Empty(_git.Merges);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Theory]
+    [InlineData(nameof(IGitClient.ReadFileAsync), "Test sayısı ölçülemedi: test/a_test.dart")]
+    [InlineData(nameof(IGitClient.ChangedPathsAsync), QualityGate.TestListUnreadableIssue)]
+    [InlineData(nameof(IGitClient.MergeBaseAsync), QualityGate.TestListUnreadableIssue)]
+    public async Task Git_read_error_for_test_counts_does_not_pass_the_gate(string failing, string issue)
+    {
+        _commands.Handler = (_, command) => new CommandResult(0, command == "flutter test" ? "00:01 +1: All tests passed!\n" : "");
+        var team = new Team { Places = "- `lib/`\n- `test/`\n- `pubspec.yaml`" };
+        _git.FailWhen = method => method == failing;
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompanyEmptyingATest("not-defteri", team);
+            var gate = await WaitForLatest("not-defteri", Is(Stage.Review, JobStatus.WaitingGate));
+
+            Assert.False(gate.Quality!.Passed);
+            Assert.Equal([issue], gate.Quality.Issues);
+            Assert.False(gate.Quality.Fixable);
+            Assert.Empty(_git.Merges);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    private const string TwoTests =
+        "import 'package:flutter_test/flutter_test.dart';\n\nvoid main() {\n  test('bir', () {});\n  testWidgets('iki', (tester) async {});\n}\n";
+
+    [Fact]
+    [Trait("F0-5", "kapali")]
+    public async Task F0_5_kapali_renamed_and_reduced_test_file_is_caught_with_real_git()
+    {
+        // Karşı örnek: geliştirici iki testli dosyayı yeniden adlandırır ve tek teste indirir; öteki test dosyası değişmez ve koşar.
+        // Yeniden adlandırma algılaması kapalı olduğu için eski yol silinmiş görünür (2 → 0); yeni yol 0 → 1 bulgu üretmez.
+        var git = new GitCliClient(TestJobs.Shared);
+        _commands.Handler = (_, command) => new CommandResult(0, command == "flutter test" ? "00:01 +2: All tests passed!\n" : "");
+        var team = new Team { Places = "- `lib/`\n- `test/`\n- `pubspec.yaml`" };
+        var worker = CreateWorker(git);
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompanyEmptyingATest("not-defteri", team, TwoTests, dir =>
+            {
+                File.Delete(Path.Combine(dir, "test", "a_test.dart"));
+                File.WriteAllText(Path.Combine(dir, "test", "c_test.dart"), FullTest);
+            }, git);
+            var gate = await WaitForLatest("not-defteri", Is(Stage.Review, JobStatus.WaitingGate));
+
+            var jobs = await _store.ListAsync("not-defteri", Ct);
+            Assert.Equal(JobStatus.Done, Assert.Single(jobs, j => j.Stage == Stage.Verify).Status);
+            Assert.False(gate.Quality!.Passed);
+            Assert.Equal(["Test azaldı: test/a_test.dart (2 → 0)"], gate.Quality.Issues);
+            Assert.False(gate.Quality.Fixable);
+            Assert.DoesNotContain(jobs, j => j.Reason == JobReason.ReviewFix);
+            Assert.DoesNotContain(jobs, j => j.Stage == Stage.Merge);
+            var dir = Dir("not-defteri");
+            var branch = Oldest(jobs, Stage.Develop)[0].Branch!;
+            Assert.Equal("D\0test/a_test.dart\0A\0test/c_test.dart\0",
+                GitRaw.Run(dir, "diff", "--name-status", "-z", "--no-renames", $"main...{branch}", "--", "test/"));
+            Assert.Equal(FullTest, GitRaw.Run(dir, "show", $"{branch}:test/b_test.dart"));
+            Assert.DoesNotContain("merge:", GitRaw.Run(dir, "log", "--format=%s", "main"));
         }
         finally
         {

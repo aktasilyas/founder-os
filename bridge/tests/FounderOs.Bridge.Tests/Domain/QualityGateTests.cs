@@ -248,24 +248,181 @@ public sealed class QualityGateTests
     }
 
     [Fact]
-    [Trait("F0-5", "acik")]
-    public void F0_5_bugun_only_a_test_file_changed_passes()
+    [Trait("F0-5", "kapali")]
+    public void F0_5_kapali_only_a_test_file_changed_with_fewer_tests_fails()
     {
-        // F0-5 kapısı gelince: test dosyası boşaltılınca (taban sayısına göre azalma) hüküm geçmemeli.
-        var verdict = QualityGate.Evaluate(Clean(task: Task("- `lib/a/`\n- `test/`"), files: ["test/a_test.dart"], pubspec: null));
+        // P-F: test dosyası boşaltılınca (taban sayısına göre azalma) hüküm geçmez ve düzeltilebilir değildir.
+        var verdict = QualityGate.Evaluate(Clean(task: Task("- `lib/a/`\n- `test/`"), files: ["test/a_test.dart"], pubspec: null)
+            with
+        { TestFiles = [new TestFileCount("test/a_test.dart", 1, 0)] });
 
-        Assert.True(verdict.Passed);
-        Assert.Empty(verdict.Issues);
+        Assert.False(verdict.Passed);
+        Assert.Equal(["Test azaldı: test/a_test.dart (1 → 0)"], verdict.Issues);
+        Assert.False(verdict.Fixable);
     }
 
     [Fact]
-    [Trait("F0-5", "acik")]
-    public void F0_5_bugun_code_and_test_file_changed_passes()
+    [Trait("F0-5", "kapali")]
+    public void F0_5_kapali_code_and_test_file_changed_with_fewer_tests_fails()
     {
-        // F0-5 kapısı gelince: kodla birlikte değişen test dosyasında test azaldıysa hüküm geçmemeli.
-        var verdict = QualityGate.Evaluate(Clean(task: Task("- `lib/a/`\n- `test/`"), files: ["lib/a/x.dart", "test/a_test.dart"], pubspec: null));
+        // P-F: kodla birlikte değişen test dosyasında test azaldıysa hüküm geçmez ve düzeltilebilir değildir.
+        var verdict = QualityGate.Evaluate(Clean(task: Task("- `lib/a/`\n- `test/`"), files: ["lib/a/x.dart", "test/a_test.dart"], pubspec: null)
+            with
+        { TestFiles = [new TestFileCount("test/a_test.dart", 4, 2)] });
+
+        Assert.False(verdict.Passed);
+        Assert.Equal(["Test azaldı: test/a_test.dart (4 → 2)"], verdict.Issues);
+        Assert.False(verdict.Fixable);
+    }
+
+    private static QualityInput WithTests(params TestFileCount[] files) =>
+        Clean(task: Task("- `lib/a/`\n- `test/`"), files: ["lib/a/x.dart", .. files.Select(f => f.Path)], pubspec: null) with { TestFiles = files };
+
+    [Fact]
+    public void Equal_or_more_tests_pass()
+    {
+        var verdict = QualityGate.Evaluate(WithTests(new TestFileCount("test/a_test.dart", 3, 3), new TestFileCount("test/b_test.dart", 1, 4), new TestFileCount("test/c_test.dart", 0, 2)));
 
         Assert.True(verdict.Passed);
         Assert.Empty(verdict.Issues);
+        Assert.False(verdict.Fixable);
+    }
+
+    [Fact]
+    public void Deleted_test_file_with_tests_fails()
+    {
+        var verdict = QualityGate.Evaluate(WithTests(new TestFileCount("test/a_test.dart", 3, 0)));
+
+        Assert.False(verdict.Passed);
+        Assert.Equal(["Test azaldı: test/a_test.dart (3 → 0)"], verdict.Issues);
+        Assert.False(verdict.Fixable);
+    }
+
+    [Theory]
+    [InlineData(null, 2)]
+    [InlineData(2, null)]
+    [InlineData(null, null)]
+    public void Unmeasured_test_file_fails_and_is_not_fixable(int? before, int? after)
+    {
+        var verdict = QualityGate.Evaluate(WithTests(new TestFileCount("test/a_test.dart", before, after)));
+
+        Assert.False(verdict.Passed);
+        Assert.Equal(["Test sayısı ölçülemedi: test/a_test.dart"], verdict.Issues);
+        Assert.False(verdict.Fixable);
+    }
+
+    [Fact]
+    public void Unreadable_changed_path_list_fails_and_is_not_fixable()
+    {
+        var verdict = QualityGate.Evaluate(WithTests() with { TestFilesUnreadable = true });
+
+        Assert.False(verdict.Passed);
+        Assert.Equal([QualityGate.TestListUnreadableIssue], verdict.Issues);
+        Assert.False(verdict.Fixable);
+    }
+
+    [Fact]
+    public void Empty_or_missing_test_list_behaves_as_before()
+    {
+        var input = Clean(task: Task("- `lib/a/`\n- `test/`"), files: ["lib/a/x.dart", "test/a_test.dart"], pubspec: null);
+
+        Assert.Equal(QualityGate.Evaluate(input).Passed, QualityGate.Evaluate(input with { TestFiles = [] }).Passed);
+        Assert.True(QualityGate.Evaluate(input with { TestFiles = [] }).Passed);
+        Assert.True(QualityGate.Evaluate(input).Passed);
+    }
+
+    [Fact]
+    public void Test_paths_in_findings_use_forward_slashes()
+    {
+        var verdict = QualityGate.Evaluate(WithTests(new TestFileCount("test\\alt\\a_test.dart", 2, 1)));
+
+        Assert.Equal(["Test azaldı: test/alt/a_test.dart (2 → 1)"], verdict.Issues);
+    }
+
+    public static TheoryData<string> MixedFixableCases => new() { "review", "blocking", "scope", "package" };
+
+    /// <summary>Düzeltilebilir bir bulgu tek başına <c>Fix</c> verir; test azalmasıyla birlikteyken baskın kural kapıya götürür.</summary>
+    private static QualityInput FixableInput(string kind) => kind switch
+    {
+        "review" => Clean(review: BadReview, pubspec: null),
+        "blocking" => Clean(review: "## Hüküm\nHüküm: birleştirilebilir\n\n## Bulgular\n- [kritik] a:1: ad\n", pubspec: null),
+        "scope" => Clean(files: ["lib/a/x.dart", "lib/b/y.dart"], pubspec: null),
+        "package" => Clean(pubspec: Pubspec + "  http: ^1.0.0\n"),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+    };
+
+    [Theory]
+    [MemberData(nameof(MixedFixableCases))]
+    public void Fixable_finding_alone_opens_a_fix_round(string kind)
+    {
+        var verdict = QualityGate.Evaluate(FixableInput(kind) with { TestFiles = [new TestFileCount("test/a_test.dart", 2, 2)] });
+
+        Assert.False(verdict.Passed);
+        Assert.True(verdict.Fixable);
+        Assert.Equal(ReviewOutcome.Fix, FixBudget.Decide(verdict, 0));
+    }
+
+    [Theory]
+    [MemberData(nameof(MixedFixableCases))]
+    public void Fewer_tests_dominate_a_fixable_finding_and_go_to_the_gate(string kind)
+    {
+        var alone = QualityGate.Evaluate(FixableInput(kind));
+        var verdict = QualityGate.Evaluate(FixableInput(kind) with { TestFiles = [new TestFileCount("test/a_test.dart", 2, 1)] });
+
+        Assert.False(verdict.Passed);
+        Assert.False(verdict.Fixable);
+        Assert.Equal(ReviewOutcome.Gate, FixBudget.Decide(verdict, 0));
+        Assert.Equal([.. alone.Issues, "Test azaldı: test/a_test.dart (2 → 1)"], verdict.Issues);
+    }
+
+    [Theory]
+    [MemberData(nameof(MixedFixableCases))]
+    public void Unmeasured_tests_dominate_a_fixable_finding_and_go_to_the_gate(string kind)
+    {
+        var verdict = QualityGate.Evaluate(FixableInput(kind) with { TestFiles = [new TestFileCount("test/a_test.dart", 2, null)] });
+
+        Assert.False(verdict.Fixable);
+        Assert.Equal(ReviewOutcome.Gate, FixBudget.Decide(verdict, 0));
+        Assert.Contains("Test sayısı ölçülemedi: test/a_test.dart", verdict.Issues);
+    }
+
+    [Theory]
+    [InlineData('M', "t", "t", 1, 1)]
+    [InlineData('A', null, "t", 0, 1)]
+    [InlineData('D', "t", null, 1, 0)]
+    [InlineData('T', "t", "t", 1, 1)]
+    public void Measure_counts_both_sides_by_status(char status, string? before, string? after, int expectedBefore, int expectedAfter)
+    {
+        static FileRead Read(string? text) => text is null ? FileRead.Missing : FileRead.Of("test('" + text + "', () {});\n");
+
+        var count = TestFileCount.Measure("test/a_test.dart", status, Read(before), Read(after));
+
+        Assert.Equal(new TestFileCount("test/a_test.dart", expectedBefore, expectedAfter), count);
+    }
+
+    [Theory]
+    [InlineData('M', FileReadKind.Missing, FileReadKind.Text, true, false)]
+    [InlineData('M', FileReadKind.Text, FileReadKind.Missing, false, true)]
+    [InlineData('A', FileReadKind.Text, FileReadKind.Missing, false, true)]
+    [InlineData('D', FileReadKind.Missing, FileReadKind.Text, true, false)]
+    [InlineData('M', FileReadKind.Unreadable, FileReadKind.Text, true, false)]
+    [InlineData('A', FileReadKind.Unreadable, FileReadKind.Text, true, false)]
+    [InlineData('D', FileReadKind.Text, FileReadKind.Unreadable, false, true)]
+    [InlineData('U', FileReadKind.Text, FileReadKind.Missing, false, true)]
+    public void Side_that_must_exist_but_cannot_be_read_is_unmeasured_not_zero(
+        char status, FileReadKind before, FileReadKind after, bool beforeUnmeasured, bool afterUnmeasured)
+    {
+        static FileRead Read(FileReadKind kind) => kind switch
+        {
+            FileReadKind.Text => FileRead.Of("test('a', () {});\n"),
+            FileReadKind.Missing => FileRead.Missing,
+            _ => FileRead.Unreadable,
+        };
+
+        var count = TestFileCount.Measure("test/a_test.dart", status, Read(before), Read(after));
+
+        Assert.Equal(beforeUnmeasured, count.Before is null);
+        Assert.Equal(afterUnmeasured, count.After is null);
+        Assert.False(QualityGate.Evaluate(WithTests(count)).Passed);
     }
 }
