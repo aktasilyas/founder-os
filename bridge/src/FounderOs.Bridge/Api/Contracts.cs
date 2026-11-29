@@ -112,6 +112,22 @@ public sealed record ProjectDetail(string Id, string Name, string Idea, DateTime
     public ProjectSummary ToSummary() => new(Id, Name, Idea, CreatedAt, ArchivedAt, Phase, Stage, Gate, Branch, LastEventAt, LastActivity, Roadmap);
 }
 
+/// <summary>Yeni hedef isteği (<c>POST /api/goals</c>). <see cref="Horizon"/>: <c>day</c> | <c>week</c> | <c>month</c> | <c>quarter</c>.</summary>
+public sealed record CreateGoalRequest(string? Title, string? Horizon);
+
+/// <summary>
+/// Hedefin API görünümü (F1-1 sözleşmesi): <see cref="Id"/> Guid metni, <see cref="Horizon"/> küçük harfli ufuk adı,
+/// zamanlar Unix milisaniye (UTC); <see cref="ArchivedAt"/> arşivlenmemişse <c>null</c>.
+/// </summary>
+public sealed record GoalView(string Id, string Title, string Horizon, long CreatedAt, long? ArchivedAt)
+{
+    public static GoalView Of(Goal g) => new(g.Id.ToString("D"), g.Title, Goals.ToWire(g.Horizon), g.CreatedAt.ToUnixTimeMilliseconds(),
+        g.ArchivedAt?.ToUnixTimeMilliseconds());
+}
+
+/// <summary><c>GET /api/goals</c> yanıtı.</summary>
+public sealed record GoalList(IReadOnlyList<GoalView> Goals);
+
 public static class ApiMessages
 {
     public const int MaxInputLength = 8000;
@@ -159,4 +175,9 @@ public static class ApiMessages
     public const string FeatureStarted = "Başlamış iş yol haritasından çıkarılamaz.";
     public const string FeatureNotFound = "Yol haritasında böyle bir iş yok.";
     public const string JobCreationRemoved = "İş doğrudan açılamaz; proje oluşturun (POST /api/projects).";
+    public const string EmptyGoalTitle = "Hedef başlığı boş olamaz.";
+    public const string GoalTitleTooLong = "Hedef başlığı en çok 120 karakter olabilir.";
+    public const string InvalidGoalHorizon = "Hedef ufku geçersiz; day, week, month ya da quarter olmalı.";
+    public const string GoalLimitReached = "Bu ufukta en çok 3 etkin hedef olabilir; önce birini arşivle.";
+    public const string GoalNotFound = "Hedef bulunamadı.";
 }
