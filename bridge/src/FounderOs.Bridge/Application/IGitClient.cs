@@ -3,10 +3,41 @@ namespace FounderOs.Bridge.Application;
 /// <summary>Bir `git` komutu başarısız oldu; ileti stderr'in ilk 500 karakteridir.</summary>
 public sealed class GitException(string message) : Exception(message);
 
-/// <summary>Commit'ten önce index boş değildi (köprü dışında aşamalanmış değişiklik var); hiçbir şeye dokunulmadı.</summary>
-public sealed class IndexNotOwnedException() : InvalidOperationException(DefaultMessage)
+/// <summary>
+/// Commit'ten önce index boş değildi (köprü dışında aşamalanmış değişiklik var); hiçbir şeye dokunulmadı. Aşamalanmış yollar
+/// okunabildiyse ileti en çok <see cref="ListedPathLimit"/> tanesini sayar ve korumalı olanı (<see cref="Domain.ProtectedPaths"/>)
+/// <c>(korumalı)</c> ile adlandırır; okunamadıysa ileti <see cref="DefaultMessage"/>'dır.
+/// </summary>
+public sealed class IndexNotOwnedException : InvalidOperationException
 {
     public const string DefaultMessage = "Index köprü dışında değiştirilmiş; commit atılmadı.";
+    public const int ListedPathLimit = 5;
+
+    public IndexNotOwnedException() : base(DefaultMessage)
+    {
+    }
+
+    public IndexNotOwnedException(IReadOnlyList<string> stagedPaths) : base(Describe(stagedPaths))
+    {
+        StagedPaths = stagedPaths;
+    }
+
+    /// <summary>Okunabildiyse aşamalanmış yollar (git'in yazdığı, <c>/</c> ayraçlı); okunamadıysa boş.</summary>
+    public IReadOnlyList<string> StagedPaths { get; } = [];
+
+    private static string Describe(IReadOnlyList<string> paths)
+    {
+        if (paths.Count == 0)
+        {
+            return DefaultMessage;
+        }
+        var listed = string.Join(", ", paths.Take(ListedPathLimit)
+            .Select(p => Domain.ProtectedPaths.IsProtectedPath(p) ? $"{p} (korumalı)" : p));
+        var rest = paths.Count - ListedPathLimit;
+        return rest > 0
+            ? $"{DefaultMessage} Aşamalanmış: {listed} ve {rest} dosya daha"
+            : $"{DefaultMessage} Aşamalanmış: {listed}";
+    }
 }
 
 /// <summary>

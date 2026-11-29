@@ -93,7 +93,7 @@ public sealed class GitCliClient : IGitClient, IDisposable
         // Önkoşul: index köprünündür. Köprü dışında aşamalanmış bir şey varsa hiçbir şeye dokunulmaz.
         if (!await IndexIsEmptyAsync(dir, ct))
         {
-            throw new IndexNotOwnedException();
+            throw await IndexNotOwnedAsync(dir, ct);
         }
         await RunAsync(dir, ["add", "-A"], ct);
         var staged = await StagedChangesAsync(dir, null, ct);
@@ -105,6 +105,23 @@ public sealed class GitCliClient : IGitClient, IDisposable
         ThrowIfProtected(staged, null);
         await RunAsync(dir, [.. Identity, "commit", "-q", "--no-verify", "-m", message], ct);
         return true;
+    }
+
+    /// <summary>
+    /// Önkoşul hatası, aşamalanmış yollar iletide. Yollar yalnız okunur (index ve çalışma ağacına dokunulmaz); okuma
+    /// başarısızsa (<see cref="GitException"/>) ileti <see cref="IndexNotOwnedException.DefaultMessage"/> kalır.
+    /// </summary>
+    private async Task<IndexNotOwnedException> IndexNotOwnedAsync(string dir, CancellationToken ct)
+    {
+        try
+        {
+            var staged = await StagedChangesAsync(dir, null, ct);
+            return new IndexNotOwnedException(staged.Select(s => s.Path).ToList());
+        }
+        catch (GitException)
+        {
+            return new IndexNotOwnedException();
+        }
     }
 
     /// <summary>Doğmuş `HEAD`'de `diff --cached --quiet`; doğmamış `HEAD`'de `ls-files --cached` boş olmalı.</summary>
