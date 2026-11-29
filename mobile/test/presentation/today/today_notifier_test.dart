@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/team/digest.dart';
 import 'package:founder_os/domain/team/goal.dart';
 import 'package:founder_os/domain/team/office_state.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
@@ -11,6 +12,7 @@ import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/presentation/team/team_providers.dart';
 import 'package:founder_os/presentation/today/today_notifier.dart';
 
+import '../../support/digest_fixture.dart';
 import '../../support/fake_team.dart';
 import '../../support/team_details.dart';
 import '../../support/team_projects.dart';
@@ -500,6 +502,96 @@ void main() {
       await notifier().refresh();
       expect(read().failure, isA<Unreachable>());
       expect(read().goals.goals?.single.id, 'g1');
+    });
+  });
+  group('özet', () {
+    Digest digest({int done = 3, List<String>? lines}) => decodeDigest(
+      digestJson(done: done, lines: lines ?? ['$done iş bitti.']),
+    );
+
+    test('projeler ve hedeflerle birlikte okunur', () async {
+      team.goals = [];
+      team.digest = digest();
+      await open();
+      expect(read().projects?.map((p) => p.id), ['a']);
+      expect(read().goals.visible, isTrue);
+      expect(read().digest.digest?.done, 3);
+      expect(read().digest.unsupported, isFalse);
+      expect(read().digest.visible, isTrue);
+      expect(team.digestCalls, 1);
+    });
+
+    test('desteklenmiyor (404): kart gizli, ötekiler görünür', () async {
+      team.goals = [];
+      team.digest = null;
+      await open();
+      expect(read().digest.unsupported, isTrue);
+      expect(read().digest.visible, isFalse);
+      expect(read().failure, isNull);
+      expect(read().projects?.map((p) => p.id), ['a']);
+      expect(read().goals.visible, isTrue);
+    });
+
+    test('özet okuması düşerse projeler ve hedefler yine görünür', () async {
+      team.goals = [];
+      team.digestFailure = const Unreachable();
+      await open();
+      expect(read().failure, isNull);
+      expect(read().projects?.map((p) => p.id), ['a']);
+      expect(read().goals.visible, isTrue);
+      expect(read().digest.failure, isA<Unreachable>());
+      expect(read().digest.visible, isFalse);
+    });
+
+    test('arka plan okumasında geçici hata yüklü özeti korur', () async {
+      team.digest = digest();
+      await open();
+      team.digestFailure = const Unexpected('500');
+      await notifier().refresh(background: true);
+      expect(read().digest.failure, isNull);
+      expect(read().digest.digest?.done, 3);
+      expect(read().digest.visible, isTrue);
+    });
+
+    test('açık yenilemede hata özeti düşürür, sonra düzelir', () async {
+      team.digest = digest();
+      await open();
+      team.digestFailure = const Unreachable();
+      await notifier().refresh();
+      expect(read().digest.failure, isA<Unreachable>());
+      expect(read().digest.visible, isFalse);
+      expect(read().projects?.map((p) => p.id), ['a']);
+      team.digestFailure = null;
+      team.digest = digest(done: 5);
+      await notifier().refresh();
+      expect(read().digest.failure, isNull);
+      expect(read().digest.digest?.done, 5);
+    });
+
+    test('yenileme yeni özeti getirir', () async {
+      team.digest = digest();
+      await open();
+      team.digest = digest(done: 4, lines: ['4 iş bitti.', 'Yeni satır.']);
+      await notifier().refresh(background: true);
+      expect(read().digest.digest?.lines, ['4 iş bitti.', 'Yeni satır.']);
+    });
+
+    test('proje listesi düşerse özet kalır', () async {
+      team.digest = digest();
+      await open();
+      team.listFailure = const Unreachable();
+      await notifier().refresh();
+      expect(read().failure, isA<Unreachable>());
+      expect(read().digest.digest?.done, 3);
+    });
+
+    test('akış olayı özeti korur', () async {
+      team.digest = digest();
+      await open();
+      team.emit(event(9, jobId: 'a-d', agent: 'gelistirici'));
+      await settle();
+      expect(read().events.map((e) => e.globalId), contains(9));
+      expect(read().digest.digest?.done, 3);
     });
   });
 }

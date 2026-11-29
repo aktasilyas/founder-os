@@ -2504,5 +2504,20 @@
   "goalAddHorizon": "Ufuk",
   "@goalAddHorizon": {"description": "Hedef ekle alt sayfası: ufuk seçiminin etiketi (F1-3)."},
   "goalAddSubmit": "Ekle",
-  "@goalAddSubmit": {"description": "Hedef ekle alt sayfası: gönder düğmesi (F1-3)."}
+  "@goalAddSubmit": {"description": "Hedef ekle alt sayfası: gönder düğmesi (F1-3)."},
+  "digestTitle": "Son 24 saat",
+  "@digestTitle": {"description": "D1 günlük özet kartının başlığı (F1-4)."},
+  "digestDone": "Biten",
+  "@digestDone": {"description": "D1 özet kartı: son 24 saatte biten işlerin sayısının etiketi (F1-4)."},
+  "digestWaiting": "Bekleyen",
+  "@digestWaiting": {"description": "D1 özet kartı: kapıda bekleyen işlerin sayısının etiketi (F1-4)."},
+  "digestFailed": "Düşen",
+  "@digestFailed": {"description": "D1 özet kartı: son 24 saatte düşen işlerin sayısının etiketi (F1-4)."},
+  "digestActiveProjects": "Etkin proje",
+  "@digestActiveProjects": {"description": "D1 özet kartı: etkin projelerin sayısının etiketi (F1-4)."},
+  "digestStatSemantics": "{label}: {count}",
+  "@digestStatSemantics": {
+    "description": "D1 özet kartı: bir sayının ekran okuyucu metni (F1-4).",
+    "placeholders": {"label": {"type": "String"}, "count": {"type": "int"}}
+  }
 }

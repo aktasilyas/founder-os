@@ -3093,6 +3093,42 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Ekle'**
   String get goalAddSubmit;
+
+  /// D1 günlük özet kartının başlığı (F1-4).
+  ///
+  /// In tr, this message translates to:
+  /// **'Son 24 saat'**
+  String get digestTitle;
+
+  /// D1 özet kartı: son 24 saatte biten işlerin sayısının etiketi (F1-4).
+  ///
+  /// In tr, this message translates to:
+  /// **'Biten'**
+  String get digestDone;
+
+  /// D1 özet kartı: kapıda bekleyen işlerin sayısının etiketi (F1-4).
+  ///
+  /// In tr, this message translates to:
+  /// **'Bekleyen'**
+  String get digestWaiting;
+
+  /// D1 özet kartı: son 24 saatte düşen işlerin sayısının etiketi (F1-4).
+  ///
+  /// In tr, this message translates to:
+  /// **'Düşen'**
+  String get digestFailed;
+
+  /// D1 özet kartı: etkin projelerin sayısının etiketi (F1-4).
+  ///
+  /// In tr, this message translates to:
+  /// **'Etkin proje'**
+  String get digestActiveProjects;
+
+  /// D1 özet kartı: bir sayının ekran okuyucu metni (F1-4).
+  ///
+  /// In tr, this message translates to:
+  /// **'{label}: {count}'**
+  String digestStatSemantics(String label, int count);
 }
 
 class _AppLocalizationsDelegate

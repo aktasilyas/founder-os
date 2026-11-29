@@ -19,14 +19,15 @@ import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 import 'package:founder_os/presentation/today/today_notifier.dart';
 import 'package:founder_os/presentation/today/widgets/active_project_card.dart';
+import 'package:founder_os/presentation/today/widgets/digest_card.dart';
 import 'package:founder_os/presentation/today/widgets/goals_section.dart';
 import 'package:founder_os/presentation/today/widgets/office_scene.dart';
 import 'package:founder_os/presentation/today/widgets/office_status_row.dart';
 import 'package:founder_os/presentation/today/widgets/pending_decision_card.dart';
 import 'package:go_router/go_router.dart';
 
-/// D1 · Bugün: ofis sahnesi, durum satırı, senden beklenen kararlar ve aktif
-/// projeler. Yalnız görünürken (sekme seçili, üstünde sayfa yok, uygulama
+/// D1 · Bugün: ofis sahnesi, durum satırı, son 24 saat özeti, senden beklenen
+/// kararlar ve aktif projeler. Yalnız görünürken (sekme seçili, üstünde sayfa yok, uygulama
 /// önde) köprüyü yoklar.
 class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key});
@@ -187,6 +188,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             ? context.go('/projeler')
             : context.push('/proje/${s.focusId}'),
       ),
+      // Köprü özeti tanımıyorsa (404) ya da özet okunamadıysa kart çizilmez.
+      if (s.digest.digest case final digest? when s.digest.visible) ...[
+        const SizedBox(height: AppSpacing.m),
+        DigestCard(digest: digest),
+      ],
       if (s.focusId == null) ...[
         const SizedBox(height: AppSpacing.m),
         PrimaryButton(

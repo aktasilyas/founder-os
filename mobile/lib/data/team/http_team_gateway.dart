@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:founder_os/data/team/sse_parser.dart';
 import 'package:founder_os/domain/team/bridge_settings.dart';
+import 'package:founder_os/domain/team/digest.dart';
 import 'package:founder_os/domain/team/goal.dart';
 import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_decoding.dart';
@@ -163,6 +164,19 @@ class HttpTeamGateway implements TeamGateway {
   @override
   Future<void> archiveGoal(String id) =>
       _call('POST', '/api/goals/${Uri.encodeComponent(id)}/archive');
+
+  @override
+  Future<Digest?> getDigest() async {
+    final String body;
+    try {
+      body = _text(
+        await _callBytes('GET', '/api/digest', unsupportedOn404: true),
+      );
+    } on _Unsupported {
+      return null;
+    }
+    return _decode(() => decodeDigest(jsonDecode(body)));
+  }
 
   @override
   Future<bool> health() async {
@@ -475,7 +489,8 @@ class HttpTeamGateway implements TeamGateway {
   }
 }
 
-/// Köprü ucu tanımıyor (`404`); yalnız [HttpTeamGateway.listGoals] yakalar.
+/// Köprü ucu tanımıyor (`404`); yalnız [HttpTeamGateway.listGoals] ve
+/// [HttpTeamGateway.getDigest] yakalar.
 class _Unsupported implements Exception {
   const _Unsupported();
 }

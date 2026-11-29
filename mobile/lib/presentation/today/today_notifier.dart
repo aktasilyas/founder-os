@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/domain/team/activity_text.dart';
+import 'package:founder_os/domain/team/digest.dart';
 import 'package:founder_os/domain/team/goal.dart';
 import 'package:founder_os/domain/team/office_state.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
@@ -24,6 +25,7 @@ class TodayState {
     this.details = const {},
     this.events = const [],
     this.goals = const GoalsState(),
+    this.digest = const DigestState(),
   });
 
   /// Köprüdeki projeler (`sortForList` sırasıyla); ilk okuma bitmeden null.
@@ -43,6 +45,9 @@ class TodayState {
 
   /// Hedefler bölümünün durumu; projelerden bağımsız okunur.
   final GoalsState goals;
+
+  /// "Son 24 saat" kartının durumu; projelerden bağımsız okunur.
+  final DigestState digest;
 
   bool get loaded => projects != null;
 
@@ -73,6 +78,27 @@ class GoalsState {
   /// Bölüm gösterilir mi: köprü destekliyor ve en az bir sonuç (liste ya da
   /// hata) var.
   bool get visible => !unsupported && (goals != null || failure != null);
+}
+
+/// Bugün ekranındaki "Son 24 saat" özeti (F1-4). Okuma düşerse projeler ve
+/// hedefler etkilenmez.
+@immutable
+class DigestState {
+  const DigestState({this.digest, this.unsupported = false, this.failure});
+
+  /// Köprünün özeti; ilk okuma bitmeden, köprü desteklemiyorsa ya da okuma
+  /// hiç başarmadıysa null.
+  final Digest? digest;
+
+  /// Köprü `/api/digest` ucunu tanımıyor (`404`, eski köprü): kart gizlenir.
+  final bool unsupported;
+
+  /// Son okumanın hatası (açık yenilemede ya da hiç okunamadıysa).
+  final TeamFailure? failure;
+
+  /// Kart gösterilir mi: köprü destekliyor ve elde bir özet var. Hata iletisi
+  /// gösterilmez; özet yoksa kart görünmez.
+  bool get visible => !unsupported && digest != null;
 }
 
 /// D1'in durumu: proje listesini okur, odak projeyi seçer, onun ayrıntısını
@@ -150,6 +176,7 @@ class TodayNotifier extends Notifier<TodayState> {
   Future<void> _loadOnce({required bool background}) async {
     // Hedefler projelerle birlikte okunur; hatası yakalanır, projeleri düşürmez.
     final goalsRead = _readGoals(background: background);
+    final digestRead = _readDigest(background: background);
     try {
       final projects = sortForList(await _gateway.listProjects());
       final focusId = focusProjectId(projects);
@@ -170,6 +197,7 @@ class TodayNotifier extends Notifier<TodayState> {
         throw const TeamException(Unreachable());
       }
       final goals = await goalsRead;
+      final digest = await digestRead;
       if (!ref.mounted) return;
       final sameFocus = focusId == state.focusId;
       state = TodayState(
@@ -178,6 +206,7 @@ class TodayNotifier extends Notifier<TodayState> {
         details: details,
         events: sameFocus ? state.events : const [],
         goals: goals,
+        digest: digest,
       );
       _syncSubscription();
     } on TeamException catch (e) {
@@ -211,6 +240,26 @@ class TodayNotifier extends Notifier<TodayState> {
         failure: const Unexpected('goals'),
       );
     }
+  }
+
+  /// Özeti okur; hiçbir zaman atmaz. `null` yanıt desteklenmiyor demektir.
+  /// Arka plan okumasında geçici hata yüklü özeti korur.
+  Future<DigestState> _readDigest({required bool background}) async {
+    TeamFailure failure;
+    try {
+      final digest = await _gateway.getDigest();
+      return digest == null
+          ? const DigestState(unsupported: true)
+          : DigestState(digest: digest);
+    } on TeamException catch (e) {
+      failure = e.failure;
+    } on Object catch (e) {
+      if (kDebugMode) debugPrint('today digest: $e');
+      failure = const Unexpected('digest');
+    }
+    final previous = state.digest;
+    if (background && previous.digest != null) return previous;
+    return DigestState(failure: failure);
   }
 
   /// Hedef ekler; başarıda listeyi yeniden okur ve null döner. Hatada
@@ -264,6 +313,7 @@ class TodayNotifier extends Notifier<TodayState> {
       details: state.details,
       events: state.events,
       goals: state.goals,
+      digest: state.digest,
     );
     _closeSubscription();
   }
@@ -311,6 +361,7 @@ class TodayNotifier extends Notifier<TodayState> {
       details: state.details,
       events: next,
       goals: state.goals,
+      digest: state.digest,
     );
     // Son maddenin otomatik birleştirmesi aynı aşamada tek bir köprü durum
     // olayıyla biter; ardından olay gelmez (`ProjectDetailNotifier` ile aynı
