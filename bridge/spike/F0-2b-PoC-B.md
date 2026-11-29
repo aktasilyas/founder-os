@@ -1,5 +1,7 @@
 # F0-2b / PoC-B — ölçümler
 
+> **Not (29 Kasım 2026):** `bridge/spike/pocb/` betikleri depodan kaldırıldı (kurucunun kararı). Hiç kabul edilmediler (`F0-2b/POC-B-BETIK` T1 ve T2 CHALLENGE) ve r4 ile arşive alınmışlardı. Son bulundukları commit: `31b93b3`. Bu belgedeki betik atıfları tarihçedir.
+
 Plan: `docs/superpowers/plans/2026-11-28-f0-2b-poc-b-karsilastirma.md` (r2). Issue #16. Dal `is/16-f0-2b-poc-b`. Betikler: `bridge/spike/pocb/` (`README.md`). Rapor: `docs/superpowers/reports/2026-11-28-f0-2b-poc-b-karsilastirma-rapor.md`.
 
 Biçim: her ölçüm "komut, beklenen, gözlenen, kanıt sınıfı". Kanıt sınıfları planın tablosundadır: **A** alıcının kaydı, **B** kontrol eşi ve yapısal kanıt birlikte (yalnız "B yeter" yazan satırlarda), **C** yalnız gönderenin çıktısı. C geçme sayılmaz; `[V]`, "kanıtsız" ve "ölçülemedi" de geçme değildir.
