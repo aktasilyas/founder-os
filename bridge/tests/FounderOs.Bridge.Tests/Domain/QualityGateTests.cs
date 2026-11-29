@@ -246,4 +246,26 @@ public sealed class QualityGateTests
 
         Assert.True(verdict.Passed);
     }
+
+    [Fact]
+    [Trait("F0-5", "acik")]
+    public void F0_5_bugun_only_a_test_file_changed_passes()
+    {
+        // F0-5 kapısı gelince: test dosyası boşaltılınca (taban sayısına göre azalma) hüküm geçmemeli.
+        var verdict = QualityGate.Evaluate(Clean(task: Task("- `lib/a/`\n- `test/`"), files: ["test/a_test.dart"], pubspec: null));
+
+        Assert.True(verdict.Passed);
+        Assert.Empty(verdict.Issues);
+    }
+
+    [Fact]
+    [Trait("F0-5", "acik")]
+    public void F0_5_bugun_code_and_test_file_changed_passes()
+    {
+        // F0-5 kapısı gelince: kodla birlikte değişen test dosyasında test azaldıysa hüküm geçmemeli.
+        var verdict = QualityGate.Evaluate(Clean(task: Task("- `lib/a/`\n- `test/`"), files: ["lib/a/x.dart", "test/a_test.dart"], pubspec: null));
+
+        Assert.True(verdict.Passed);
+        Assert.Empty(verdict.Issues);
+    }
 }
