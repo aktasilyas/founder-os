@@ -4,11 +4,11 @@ Plan: `docs/superpowers/plans/2026-11-29-f0-2b-poc-c-tam-sanal-makine.md` (r3, b
 
 ## Durum
 
-Sürüyor.
+Sürüyor — ara (kurucu ~15 dk ayrılıyor; 22:33). Canlı adım yok; kurucunun yeniden "başındayım, başla" sözünü bekliyor.
 
 ## Kaldığı yer
 
-Görev 1 bitti (`0ad27aa`). Görev 2 sürüyor: indirmeler, VirtualBox kurulumu ve `FOS-POCC`'nin oluşturulması bitti; gözetimsiz konuk kurulumu çalışıyor (22:25'te başladı). Sıradaki: kurulum bitince konsoldan `root` kilidi ve `ajan`, kanarya.
+Görev 1 bitti (`0ad27aa`). Görev 2 sürüyor: indirmeler, VirtualBox kurulumu, `FOS-POCC`'nin oluşturulması ve gözetimsiz kurulum bitti (~5 dk; disk bölümlendi, makine diskten açıldı). Açılışta konuk çekirdeği ~170. saniyede hata izi bastı (aşağıda Sorunlar); kurucu ayrılacağı için `FOS-POCC` 22:32:50'de `poweroff` ile kapatıldı (`VMState=poweroff`). Sıradaki: kurucu dönünce konuğu yeniden açıp hata izinin başını okumak; tekrarlıyorsa dur ve sor. Yarım iş yok; çalışan süreç bırakılmadı.
 
 ## Plandan sapmalar
 
@@ -17,6 +17,7 @@ Görev 1 bitti (`0ad27aa`). Görev 2 sürüyor: indirmeler, VirtualBox kurulumu 
 ## Sorunlar
 
 - **Çözüldü:** ilk oluşturma denemesinde yardımcı fonksiyonun adı `R` idi; PowerShell'de `R` yerleşik takma addır (`Invoke-History`) ve fonksiyonun önüne geçti. Hiçbir `VBoxManage` adımı çalışmadı, çağrı takıldı ve durduruldu; sanal makine ve disk oluşmadı (doğrulandı). Fonksiyon `Invoke-Vb` adıyla yeniden yazıldı, hedef yeniden doğrulandı, ikinci deneme temiz geçti. Parola dosyası ilk denemede oluşmuştu; yeniden üretilmedi.
+- **Açık:** kurulan sistemin ilk açılışında konsol ~2 dk "Begin: Loading essential drivers" ekranında kaldı; Enter gönderilince ~170. saniyede çekirdek hata izi (`do_syscall_64`, `entry_SYSCALL_64_after_hwframe`, `RIP: 0033:…`; kullanıcı alanından gelen bir çağrıda) görüldü. İzin başı (uyarı türü) ekrandan kaydığı için okunamadı. Olası neden (doğrulanmadı): Windows hipervizör katmanı üzerinde (NEM) çalışma. Ekran görüntüleri `<deney-kök>\ekran\`.
 - **Kalan iz:** değişkensiz bir yardım çağrısı profilde `.VirtualBox\VBoxSVC.log` bıraktı.
 
 ## Ertelenen bulgular
