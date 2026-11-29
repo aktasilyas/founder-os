@@ -6,53 +6,56 @@ Bu belge "güvenli kafes" ya da izolasyon adayı kabulü **değildir**. F0-2b BL
 
 ## Ön koşullar
 
+Plan r3 (blob `1f047527`). İlk koşu (r2) ön koşul 3'te durdu (`014a319`; #16 yorum 7259153239); r2'deki kayıt aşağıda "Tarihçe"dedir.
+
 | # | Koşul | Durum |
 |---|---|---|
-| 1 | Kurucunun oturumdaki "bu makinede işveren verisi yok" beyanı | verildi (29 Kasım 2026, oturumda) |
-| 2 | Kurucunun "başındayım, başla" sözü | verildi (29 Kasım 2026, oturumda) |
-| 3 | Ortamda belirteç değişkeni adı yok (yalnız ad denetimi) | **TUTMADI — dur** (aşağıda) |
-| 4 | `<deney-kök>` yeri (kurucu söyler; profil ve depo dışında, yeni ve boş) | sorulmadı (3 tutmadığı için) |
+| 1 | Kurucunun oturumdaki "bu makinede işveren verisi yok" beyanı | verildi (29 Kasım 2026, r3 koşusu; kurucunun kendi iletisi) |
+| 2 | Kurucunun "başındayım, başla" sözü | verildi (29 Kasım 2026, r3 koşusu; kurucunun kendi iletisi) |
+| 3 | Belirteç adları temiz kabukta yok (yalnız ad) | tuttu (aşağıda) |
+| 4 | `<deney-kök>` yeri | kurucu söyledi: sistem sürücüsü kökünde yeni klasör (kullanıcı profili ve depo dışında) |
 
-## "Önce" kaydı
+### Ön koşul 3 (r3): temiz çağrı kabuğu
+
+Her `wsl` çağrısı, uygulayanın araç kabuğundan açılan **ayrı ve profilsiz** bir alt kabukta (`powershell.exe -NoProfile -NonInteractive -EncodedCommand`) yapılır. Uygulamanın ana süreci ve kalıcı kullanıcı ortamı değişmez. Alt kabuk her çağrıda baştan şunu yapar:
+
+1. `ANTHROPIC_API_KEY` varsa çık (kod 99).
+2. Süreç ortamında adı `(?i)(token|key|secret|pass|cred|auth)` desenine uyan ya da kayıtlı dört addan biri (büyük/küçük harf duyarsız) olan değişkenleri değer okumadan kaldır (`[Environment]::SetEnvironmentVariable(<ad>, $null, 'Process')`).
+3. Listeyi yeniden al; ad kalmışsa çık (kod 98). `WSLENV` doluysa çık (kod 97). Değilse `CLEAN-OK`.
+
+Değer ve ortamın tamamı ekrana ya da dosyaya basılmadı. Temizlik öncesi görülen adlar (8): `Bridge__Token`, `CLAUDE_CODE_MESSAGING_TOKEN`, `CLAUDE_CODE_SDK_HAS_HOST_AUTH_REFRESH`, `GIT_ASKPASS`, `OPENAI_API_KEY`, `STITCH_API_KEY`, `USE_LOCAL_OAUTH`, `USE_STAGING_OAUTH`. Temizlik sonrası: 0, `WSLENV` tanımsız, `CLEAN-OK`.
+
+Not: ilk denemede kaldırma `Remove-Item Env:<ad>` ile yapıldı; üç ad (`GIT_ASKPASS`, `USE_LOCAL_OAUTH`, `USE_STAGING_OAUTH`) bu yolla bulunamadı ve denetim güvenli tarafta durdu (kod 98, `wsl` çağrılmadı). İkinci deneme `SetEnvironmentVariable` ile yapıldı ve temiz geçti.
+
+## "Önce" kaydı (r3, 29 Kasım 2026, temiz kabuktan, salt okunur)
 
 | Konu | Değer |
 |---|---|
-| `wsl -l -v` | `Ubuntu` (Stopped, 2), `docker-desktop` (Stopped, 2) |
-| Varsayılan dağıtım | `Ubuntu` (`wsl --status`) |
+| `wsl -l -v` | `* Ubuntu` (Stopped, 2), `docker-desktop` (Stopped, 2) |
+| Varsayılan dağıtım | `Ubuntu` |
+| `wsl --version` | WSL 2.6.3.0, çekirdek 6.6.87.2-1, WSLg 1.0.71, Windows 10.0.26300 |
 | `.wslconfig` var mı (içerik okunmaz) | yok |
-| WSL kayıt sayısı ve adları | `Lxss` altında 3 alt anahtar: `Ubuntu`, `docker-desktop` ve dağıtım olmayan bir Docker Desktop meta anahtarı (yalnız `DockerDesktopBuildNumber`) |
-| `FOS-POCA-D`, `FOS-POCA-K` adları yok | yok (doğrulandı) |
-| `<deney-kök>` yok; üst yol bileşenleri gerçek dizin | denetlenmedi (yer sorulmadı) |
+| WSL kayıtları (`Lxss`) | 3 alt anahtar: `{0a6072df-…}` `Ubuntu`; `{784b83f1-…}` `docker-desktop`; `{3974dd0f-…}` adsız (yalnız `DockerDesktopBuildNumber`; dağıtım değil) |
+| `FOS-POCA-D`, `FOS-POCA-K` adları yok | yok |
+| `<deney-kök>` yok; üst yol bileşeni gerçek dizin | yok; üst bileşen sürücü kökü (`Directory`, bağ türü yok) |
+| Boş alan | ~117 GB |
 
-Kayıt zamanı: 29 Kasım 2026. Salt okunur; hiçbir dağıtıma `wsl -d` ile komut gitmedi.
-
-## Ön koşul 3: belirteç değişkenleri (yalnız ad; değer okunmadı)
-
-Uygulayanın oturum ortamında, ad deseni (token, key, secret, pass, cred, auth, proxy, mcp, gh) ile süzülen adlardan belirteç taşıyanlar:
-
-| Ad | Kaynak |
-|---|---|
-| `OPENAI_API_KEY` | kullanıcı ortamı (kalıcı) |
-| `STITCH_API_KEY` | kullanıcı ortamı (kalıcı) |
-| `Bridge__Token` | kullanıcı ortamı (kalıcı) |
-| `CLAUDE_CODE_MESSAGING_TOKEN` | yalnız süreç (Claude masaüstü uygulaması verir) |
-
-`ANTHROPIC_API_KEY` yok. `WSLENV` tanımlı değil (varsayılan durumda Windows değişkenleri dağıtıma aktarılmaz; bu ölçülmedi). Ön koşul 3 "varsa dur" der; ölçüm burada durdu. Kritik işlem yapılmadı, sistem değişmedi.
+Hiçbir mevcut dağıtıma `wsl -d` ile komut gitmedi.
 
 ## Komut biçimleri (`wsl --help`)
 
 | Komut | Biçim |
 |---|---|
-| `--import` | — |
-| `--terminate` | — |
-| `--unregister` | — |
+| `--import` | `--import <Distro> <InstallLocation> <FileName> [Options]` (seçenek: `--version <Version>`) |
+| `--terminate` | `--terminate, -t <Distro>` |
+| `--unregister` | `--unregister <Distro>` ("Dağıtımın kaydını siler ve kök dosya sistemini siler") |
 
 ## İmaj
 
 | Konu | Değer |
 |---|---|
-| Kaynak (resmi) | — |
-| Yayımlanan SHA-256 | — |
+| Kaynak (resmi) | Canonical, `https://releases.ubuntu.com/noble/ubuntu-24.04.5-wsl-amd64.wsl` (388 975 696 bayt) |
+| Yayımlanan SHA-256 | `bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e` (aynı dizindeki `SHA256SUMS`, HTTPS) |
 | İndirilenin SHA-256 | — |
 
 ## Sahiplik defteri (özet; asıl defter `<deney-kök>\defter.txt`)
@@ -85,6 +88,10 @@ _(Görev 3'te doldurulur.)_
 ## Ölçülemedi
 
 _(Görev 3'te doldurulur.)_
+
+## Tarihçe: r2 koşusu (ön koşul 3'te durdu)
+
+r2'nin ön koşul 3'ü "belirteç değişkeni varsa dur" diyordu. Kalıcı kullanıcı ortamında `OPENAI_API_KEY`, `STITCH_API_KEY`, `Bridge__Token`; süreçte `CLAUDE_CODE_MESSAGING_TOKEN` görüldü; kritik işlem yapılmadan durdu (`014a319`). r3 (K-038) koşulu temiz kabukla değiştirdi.
 
 ## R1 (ölçülmedi, belgelenmiş davranış)
 

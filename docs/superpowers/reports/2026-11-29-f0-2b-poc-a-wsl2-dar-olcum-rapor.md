@@ -4,13 +4,13 @@ Plan: `docs/superpowers/plans/2026-11-29-f0-2b-poc-a-wsl2-dar-olcum.md` (r2). Is
 
 ## Durum
 
-**Takıldı** — Görev 1, ön koşul 3 tutmadı: oturum ortamında belirteç değişkenleri var (adlar ölçüm belgesinde; değer okunmadı). Plan "varsa dur" der. Kritik işlem yapılmadı; sistem değişmedi.
+Sürüyor (plan r3) — Görev 1 bitti; Görev 2 (kurulum) kurucunun indirme onayını bekliyor.
 
 ## Kaldığı yer
 
-- Son biten: iskelet `69ad24d`; Görev 1'in "önce" kaydı (salt okunur) belgede.
-- Sıradaki: mimarın kararı (aşağıda soru). Sonra Görev 1'in kalanı: `<deney-kök>` yeri, `wsl --help` biçimleri.
-- Yarım kalan: Görev 1 (ön koşul 3 tutmadı).
+- Son biten: Görev 1 (ön koşullar r3, "önce" kaydı, `wsl --help` biçimleri, imaj kaynağı ve özeti).
+- Sıradaki: Görev 2 — indirme (kritik işlem, kurucu "evet"), özet doğrulama, iki `--import`.
+- Yarım kalan: yok.
 
 ## Ölçüm
 
@@ -19,11 +19,12 @@ Plan: `docs/superpowers/plans/2026-11-29-f0-2b-poc-a-wsl2-dar-olcum.md` (r2). Is
 
 ## Plandan sapmalar
 
-Yok.
+- r2 ön koşul 3'te durdu; r3 (K-038) ile sürdürüldü. Güncel `main` dala birleştirildi (`ccb9068`).
 
 ## Sorunlar
 
-- Açık: ön koşul 3. Kalıcı kullanıcı ortamında `OPENAI_API_KEY`, `STITCH_API_KEY`, `Bridge__Token`; süreçte `CLAUDE_CODE_MESSAGING_TOKEN` (masaüstü uygulamasının kendisi verir, uygulayan oturumunda kaçınılmaz).
+- Çözüldü: r2 ön koşul 3 (belirteç adları) — r3 temiz kabukla.
+- Çözüldü: temiz kabukta `Remove-Item Env:<ad>` üç adı bulamadı ("Cannot find path 'Env:\GIT_ASKPASS' because it does not exist"); denetim güvenli tarafta durdu, `wsl` çağrılmadı. `[Environment]::SetEnvironmentVariable(<ad>, $null, 'Process')` ile geçti.
 
 ## Ertelenen bulgular
 
@@ -31,14 +32,8 @@ Yok.
 
 ## İlyas'tan beklenen
 
-- Mimarın kararına göre: ya kalıcı belirteç değişkenlerini kullanıcı ortamından kaldırıp (ya da ölçüm süresince boşaltıp) yeni oturum, ya da mimarın ön koşulu daraltması.
-
-- "Bu makinede işveren verisi yok" beyanı.
-- "Başındayım, başla".
-- `<deney-kök>` için yer (kullanıcı profili ve depo dışında, yeni ve boş).
-- Her kritik işlem (indirme, iki `--import`, iki `--unregister`, kök silme) için ayrı "evet".
+- Her kritik işlem için ayrı "evet": indirme, `FOS-POCA-K` ve `FOS-POCA-D` için `--import`, sonda iki `--unregister` ve deney kökünün silinmesi.
 
 ## Mimara sorular
 
-1. Ön koşul 3 "ANTHROPIC_API_KEY ve benzeri belirteç değişkeni varsa dur" diyor. `CLAUDE_CODE_MESSAGING_TOKEN` masaüstü uygulamasının her oturuma verdiği süreç değişkeni; plan bunu öngörmemiş, bu koşulla ölçüm hiçbir Code oturumunda başlayamaz. Bu değişken kapsam dışı mı sayılır?
-2. Kalıcı üç değişken (`OPENAI_API_KEY`, `STITCH_API_KEY`, `Bridge__Token`): kurucunun ölçüm süresince kullanıcı ortamından kaldırması mı istenir, yoksa `WSLENV` tanımsızken (dağıtıma aktarılmaz) ve D6 bunu ölçecekken koşul daraltılır mı? Önerim: kalıcı üçü ölçüm süresince kaldırılsın (kurucu), uygulamanın süreç belirteci açıkça kapsam dışı yazılsın; D6 her iki dağıtımda bu adların görünmediğini ayrıca kaydetsin.
+Yok (r2 soruları r3 ile yanıtlandı).
