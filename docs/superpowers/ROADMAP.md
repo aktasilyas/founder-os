@@ -1,6 +1,6 @@
 # Founder OS — Stratejik ilerleme haritası
 
-> Kurucu görünümü · Son güncelleme: 29 Kasım 2026, ~18:00 (UTC+3) · Dayanak main: `bdaed94` · Bakım: mimar (CTO)
+> Kurucu görünümü · Son güncelleme: 29 Kasım 2026, ~23:55 (UTC+3) · Dayanak main: `ee106b0` · Bakım: mimar (CTO)
 >
 > Hedef: güvenli, düşük maliyetli, sürdürülebilir gelir üreten yarı otonom AI Venture Studio. Kurucu operasyonu değil önemli kararları yönetir.
 
@@ -43,9 +43,12 @@ Faz sırası onaylı [revizyon kararları §7](specs/2026-11-26-revizyon-kararla
 | F0-1 r3 | ✅ | [PR #4](https://github.com/aktasilyas/founder-os/pull/4) `main`'e squash ile birleşti (`9c1ec11`, 26 Kasım 2026). Altı görev, gerçek koşu, düzeltme turu R1, telefondan ret regresyonu; 818/818 test. Mimar ACCEPT, [denetçi ACCEPT](https://github.com/aktasilyas/founder-os/pull/4#issuecomment-7190733060) (SHA `344dfba`). N1 bu dilimle kapanmadı |
 | F0-2 deneme | ✅ | [PR #15](https://github.com/aktasilyas/founder-os/pull/15) `main`'e merge commit ile birleşti (`26f6f16`, 27 Kasım 2026). Görev 1–6: ayrı hesap, kurucu yollarına doğrudan erişim reddi (S8 altında), WSL dağıtımı, git sertleştirmesi (fsmonitor, maintenance, textconv), bütün nesnelerin geri alınması; 822/822. Mimar ACCEPT, [denetçi ACCEPT](https://github.com/aktasilyas/founder-os/pull/15#issuecomment-7222418657) (`209ec49`), kurucu kabulü. Bu bir deneme teslimidir, kalıcı izolasyon kabulü değildir: B4 ve B2 açık, yeniden başlatma ve tünel ölçülmedi |
 | **Ürün sprinti SPRINT-1** | ✅ | Kurucu 28 Kasım 2026'da kabul etti (K-029; [issue #28](https://github.com/aktasilyas/founder-os/issues/28)); planlanan 7 günün ilk gününde bitti. K5 şirket süreci telefondan uçtan uca kullanılıyor: yapım ekranı, yol haritası, "Düzelt", "Düzeltme iste", "İstek ekle", harcama. Telefonda iki kabul koşusu ([rapor](reports/2026-11-28-sprint-1-s5-kabul-kosusu-rapor.md)); ikincisinde altı iş kendiliğinden birleşti. Koşularda çıkan beş kusur (K1–K5) düzeltildi. Mimarın koşusu: köprü 856/856, mobil 1160/1160. Açık not: kalite eşiği kapısı ve düşen geliştirmeden sonra yeniden deneme telefonda hiç oluşmadı (testle kapalı). Köprü hâlâ yalnız kurucu başındayken ve sentetik projelerle çalışır |
-| F0-2b | 🟡 | **Kritik yol** (K-030). İlk adım PoC-B ölçümü; kapsam iki kez daraltıldı: r3 yalnız hazır sandbox'ın klon kipi (K-032), r4 elle ve betiksiz (K-033; [plan r4](plans/2026-11-28-f0-2b-poc-b-r4-elle.md), [PR #64](https://github.com/aktasilyas/founder-os/pull/64) `32f0522`). r3 Aşama 1 kurulum adımında durdu, hiçbir şey kurulmadı ([#16 yorumu](https://github.com/aktasilyas/founder-os/issues/16#issuecomment-7245424771)). r4 kapısı tamamlandı: plan `main`'de, [denetçi `POC-B-R4` ACCEPT](https://github.com/aktasilyas/founder-os/pull/64#issuecomment-7245633277), kurucunun başlatma sözü; Aşama 1 kurucu gözetiminde 28 Kasım ~23:58'de başladı ve **ölçümden önce durdu**: sandbox ortamında GitHub belirteci biçiminde bir değer görüldü, gerçek mi yer tutucu mu doğrulanamadı ([#16 yorumu](https://github.com/aktasilyas/founder-os/issues/16#issuecomment-7246382829)). Negatif ölçüm yapılmadı; kurulum geri alındı (uç `4ff57ee`, taslak [PR #57](https://github.com/aktasilyas/founder-os/pull/57)). [Mimarın sınıfları](https://github.com/aktasilyas/founder-os/issues/16#issuecomment-7246661844): hazır sandbox aday değil, Aşama 2 bu sonuçla açılamaz. [Denetçi `POC-B-R4-SONUC`](https://github.com/aktasilyas/founder-os/issues/16#issuecomment-7248238807): sınıflar doğru, güvenlik açısından ilerleme yok; tam geri alma doğrulanmadı ve aynı kolun yinelenmesi yalnız gerçek sır taşımayan temiz ortamda anlamlı ([mimar kabulü ve düzeltilmiş kart](https://github.com/aktasilyas/founder-os/issues/16#issuecomment-7248374369)). **Kurucu kararı bekliyor:** A′ (aynı kol bir kez daha, ayrı test kullanıcısında), B (yalın WSL2 koluna geç), C (beklet). P0: B4, B2 ve N1 açık; köprü yalnız kurucu başındayken ve sentetik projelerle çalışır |
+| F0-2b | 🟡 | **Ortam adayı yok; F0-2b BLOCKED.** Üç dar ölçüm de aday çıkarmadı; üçünde de kurulum geri alındı. (1) PoC-B, hazır sandbox: Aşama 1 ölçümden önce durdu, negatif ölçüm yok ([PR #57](https://github.com/aktasilyas/founder-os/pull/57), `31b93b3`; betikler [PR #68](https://github.com/aktasilyas/founder-os/pull/68) ile kaldırıldı). (2) PoC-A, ayrı WSL2 dağıtımı (K-037, K-038): dosya ve program sınırı ölçüldü, dağıtımlar arası ağ sınırı yok, ana makineye ağ erişimi ölçülemedi; aday değil ([PR #84](https://github.com/aktasilyas/founder-os/pull/84), `7a86102`; [kapanış kaydı](https://github.com/aktasilyas/founder-os/issues/16#issuecomment-7259939734)). (3) K-040 ile yön yerel tam sanal makineye döndü (K-023'ün yerini aldı). PoC-C, VirtualBox, ağ kartsız konuk: dosya sınırı ölçülemedi, ağ ölçülmedi, eklentisiz `vboxguest` kanalı gözlendi; aday değil ([rapor](reports/2026-11-29-f0-2b-poc-c-tam-sanal-makine-rapor.md); [PR #93](https://github.com/aktasilyas/founder-os/pull/93), `ee106b0`; [mimar ACCEPT](https://github.com/aktasilyas/founder-os/pull/93#issuecomment-7262151824) ve [denetçi ACCEPT](https://github.com/aktasilyas/founder-os/pull/93#issuecomment-7262248904), ikisi de `d971bdc` için ve yalnız başarısız deney kaydı olarak). **Sonraki yön kayıtlı bir karar değil:** denetçi aynı yorumda yerel ortam araştırmasının ertelenmesini ve mevcut yetkilerle ürün değeri üreten küçük işlere dönülmesini önerdi; bu öneridir, `KARARLAR.md`'de karşılığı yok. F1'in ilk dilim planları [PR #100](https://github.com/aktasilyas/founder-os/pull/100)'de inceleme bekliyor (birleşmedi). P0: B4, B2 ve N1 açık; köprü yalnız kurucu başındayken ve sentetik projelerle çalışır |
 | Paralel paket P-A (köprü belge ayrıştırıcıları) | ✅ | K-031 pilotu. [PR #60](https://github.com/aktasilyas/founder-os/pull/60) kurucu tarafından birleştirildi (`551b9a9`, 28 Kasım 2026). [Mimar ACCEPT](https://github.com/aktasilyas/founder-os/issues/58#issuecomment-7245080921) (uç `41956b3`), köprü 881/881, düzeltme turu yok. [Issue #58](https://github.com/aktasilyas/founder-os/issues/58)'in kapatılması kurucuda |
 | P-B (CI ve F0-3 hazır seçenekler) | 🔵 | Salt okunur araştırma belgesi `main`'de ([PR #63](https://github.com/aktasilyas/founder-os/pull/63), `bdaed94`; [belge](specs/2026-11-28-pb-ci-ve-f0-3-hazir-secenekler.md)). Karar ve yetki içermez; F0-3 planının girdisidir. CI kurulumu ve F0-3 planı ayrı karar bekliyor |
+| İş grupları P-C…P-G (köprü; K-034, K-035) | ✅ | Beş paket 29 Kasım'da birleşti: P-C F0-5 negatif testleri ([#69](https://github.com/aktasilyas/founder-os/issues/69), [PR #70](https://github.com/aktasilyas/founder-os/pull/70), `78ef3a4`); P-D köprü `net10.0`, kilit dosyası, zafiyet denetimi ([#72](https://github.com/aktasilyas/founder-os/issues/72), [PR #73](https://github.com/aktasilyas/founder-os/pull/73), `2773e71`); P-E depo kapsamlı `nuget.config` ([#77](https://github.com/aktasilyas/founder-os/issues/77), [PR #80](https://github.com/aktasilyas/founder-os/pull/80), `31e7b16`); P-F test azalma kapısı (sınıf dışı, K-036; [#78](https://github.com/aktasilyas/founder-os/issues/78), [PR #83](https://github.com/aktasilyas/founder-os/pull/83), `537273e`); P-G B-1 bakımının kalanı ([#96](https://github.com/aktasilyas/founder-os/issues/96), [PR #98](https://github.com/aktasilyas/founder-os/pull/98), `f92eb7d`; [mimar ACCEPT](https://github.com/aktasilyas/founder-os/pull/98#issuecomment-7261317523), köprü 976/976). Beş issue `durum:bitti` ile kapalı. Bunlar dilimdir: F0-3 ve F0-5 kapanmadı |
+| SIR-1 sır envanteri (K-039, A54) | 🔵 | Salt okunur ad ve kapsam envanteri `main`'de ([belge](reports/2026-11-29-sir-envanteri.md), [PR #91](https://github.com/aktasilyas/founder-os/pull/91), `1a52ff8`). Kalıcı kullanıcı ortamında desene uyan üç ad var (köprü belirteci ve iki üçüncü taraf anahtarı); değer okunmadı. Yalnız envanterdir: taşıma, silme, iptal ve sır deposu ayrı karar ister. Gerçek ajan koşusundan önce çözülmeli |
+| Ticari koşullar özeti (K-030 karar 3) | 🔵 | Araştırma notu `main`'de ([belge](specs/2026-11-29-ticari-kosullar-ozeti.md), [PR #95](https://github.com/aktasilyas/founder-os/pull/95), `c228041`; [denetçi T2 ACCEPT](https://github.com/aktasilyas/founder-os/pull/95#issuecomment-7262250235)). Hukuki izin ya da karar değildir |
 | Codex ikinci uygulayıcı (KOORD-2) | ⚪ | Pilot durduruldu (K-030, 28 Kasım). Neden: izolasyon olmadığı için Codex komut başına onay istiyor ve her duruşta yeniden başlatılması gerekiyor; kurucu yükü kazançtan büyük ([#18](https://github.com/aktasilyas/founder-os/issues/18)). İzole ortam (F0-2b) kurulunca yeniden değerlendirilir |
 | Gözetimsiz çalışma | ⛔ | F0-1…F0-6 bütün P0 testleri geçmeden açılmaz |
 
@@ -54,9 +57,9 @@ Faz sırası onaylı [revizyon kararları §7](specs/2026-11-26-revizyon-kararla
 ```mermaid
 flowchart TD
   A["✅ F0-1 Köprü sertleştirme"] --> B["🟡 F0-2 Düşük yetkili yürütme"]
-  A --> C["⚪ F0-3 Runtime ve tedarik zinciri"]
+  A --> C["🟡 F0-3 Runtime ve tedarik zinciri"]
   A --> D["⚪ F0-4 Kimlik ve risk bazlı onay"]
-  C --> E["⚪ F0-5 Kalite kapıları"]
+  C --> E["🟡 F0-5 Kalite kapıları"]
   B --> F["⚪ F0-6 Dayanıklılık ve bütçe"]
   B --> K["⚪ K6 Tasarım aracı denemesi ve ekip"]
   A --> G{{"⛔ Tüm P0 kabul testleri"}}
@@ -71,17 +74,17 @@ flowchart TD
   classDef active fill:#fff3c4,stroke:#b58900,color:#111
   classDef blocked fill:#fce0e0,stroke:#b42318,color:#111
   class A done
-  class B active
+  class B,C,E active
   class G blocked
 ```
 
 | Dilim | Durum | Çıkış kanıtı (özet) |
 |---|---|---|
 | F0-1 | ✅ | Ortam izolasyonu, fail-closed süreç, otomatik silmenin kaldırılması, korumalı yol kontrolü, gerçek koşu ve telefon regresyonu |
-| F0-2 | 🟡 | Ayrı düşük yetkili yürütme, kurucu varlıklarına erişim reddi, ağ sınırı, yeniden başlatma. Deneme bitti ve kabul edildi (PR #15, `26f6f16`); F0-2b (ortam seçimi ve uygulama, #16) açık |
-| F0-3 | ⚪ | Desteklenen runtime, kilitli bağımlılıklar, zafiyet ve sır denetimleri |
+| F0-2 | 🟡 | Ayrı düşük yetkili yürütme, kurucu varlıklarına erişim reddi, ağ sınırı, yeniden başlatma. Deneme bitti ve kabul edildi (PR #15, `26f6f16`); F0-2b (ortam seçimi ve uygulama, #16) açık ve BLOCKED: üç dar ölçüm aday çıkarmadı |
+| F0-3 | 🟡 | Desteklenen runtime, kilitli bağımlılıklar, zafiyet ve sır denetimleri. İki dilim birleşti: köprü `net10.0`, kilit dosyası ve zafiyet denetimi (P-D, PR #73, `2773e71`); paket kaynağı yalnız nuget.org (P-E, PR #80, `31e7b16`). Dilim kapanmadı |
 | F0-4 | ⚪ | Cihaz bazlı kimlik, iptal, işlem imzası, replay reddi, kurtarma |
-| F0-5 | ⚪ | Atlanamaz kalite kapıları, sentetik ihlal testleri |
+| F0-5 | 🟡 | Atlanamaz kalite kapıları, sentetik ihlal testleri. İki dilim birleşti: test boşaltma davranışının kaydı (P-C, PR #70, `78ef3a4`); test azalma kapısı (P-F, PR #83, `537273e`). Dilim kapanmadı |
 | F0-6 | ⚪ | Lease/fencing, durdurma, geri yükleme, redaksiyon ve bütçe sınırları |
 
 F0-1 ayrıntısı: [r3 planı](plans/2026-11-26-f0-1-kopru-sertlestirme.md). N1 bu dilimle kapanmaz.
