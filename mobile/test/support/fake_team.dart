@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:founder_os/domain/team/bridge_settings.dart';
+import 'package:founder_os/domain/team/goal.dart';
 import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
@@ -228,6 +229,63 @@ class FakeTeamGateway implements TeamGateway {
   Future<void> archiveProject(String id) {
     archiveCalls.add(id);
     return _action();
+  }
+
+  /// Köprüdeki hedefler; null eski köprüdür (`404`, bölüm gizli). Varsayılan
+  /// null: hedeften habersiz eski testler ve görüntüler değişmez.
+  List<Goal>? goals;
+  int goalListCalls = 0;
+
+  /// Doluysa `listGoals` bununla başarısız olur.
+  TeamFailure? goalListFailure;
+
+  /// `addGoal` çağrıları: (başlık, ufuk).
+  final List<(String, GoalHorizon)> addGoalCalls = [];
+  final List<String> archiveGoalCalls = [];
+
+  /// Sıradaki hedef eylemleri bunlarla sırayla başarısız olur.
+  final List<TeamFailure> goalFailures = [];
+
+  /// Doluysa hedef eylemleri bu tamamlanana dek bekler.
+  Completer<void>? goalGate;
+
+  @override
+  Future<List<Goal>?> listGoals() async {
+    goalListCalls++;
+    if (goalListFailure case final f?) throw TeamException(f);
+    return goals;
+  }
+
+  Future<void> _goalAction() async {
+    if (goalGate case final gate?) await gate.future;
+    if (goalFailures.isNotEmpty) throw TeamException(goalFailures.removeAt(0));
+  }
+
+  @override
+  Future<Goal> addGoal({
+    required String title,
+    required GoalHorizon horizon,
+  }) async {
+    addGoalCalls.add((title, horizon));
+    await _goalAction();
+    final goal = Goal(
+      id: 'g-${addGoalCalls.length}',
+      title: title,
+      horizon: horizon,
+      createdAt: DateTime.utc(2026, 11, 30, 9, addGoalCalls.length),
+    );
+    goals = [...?goals, goal];
+    return goal;
+  }
+
+  @override
+  Future<void> archiveGoal(String id) async {
+    archiveGoalCalls.add(id);
+    await _goalAction();
+    goals = [
+      for (final g in goals ?? const <Goal>[])
+        if (g.id != id) g,
+    ];
   }
 
   /// Akış açılınca önce bunlar verilir.

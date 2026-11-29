@@ -1,3 +1,4 @@
+import 'package:founder_os/domain/team/goal.dart';
 import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_project.dart';
@@ -50,6 +51,19 @@ abstract interface class TeamGateway {
     int afterGlobalId = 0,
     void Function()? onConnected,
   });
+
+  /// Etkin hedefler (`GET /api/goals`). Köprü uçu tanımıyorsa (`404`, eski
+  /// köprü) null döner: hedefler desteklenmiyor, bölüm gizlenir.
+  Future<List<Goal>?> listGoals();
+
+  /// Hedef ekler (`POST /api/goals`); köprünün yarattığı hedefi döner. Ufukta
+  /// yer yoksa (`409`) ya da başlık geçersizse (`400`) `Rejected` (köprünün
+  /// iletisi). Yalnız kullanıcı dokunuşundan çağrılır, yinelenmez.
+  Future<Goal> addGoal({required String title, required GoalHorizon horizon});
+
+  /// Hedefi arşivler (`POST /api/goals/{id}/archive`); zaten arşivliyse de
+  /// başarılıdır.
+  Future<void> archiveGoal(String id);
 
   Future<bool> health();
 
