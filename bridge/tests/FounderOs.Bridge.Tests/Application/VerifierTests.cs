@@ -156,4 +156,45 @@ public sealed class VerifierTests : IDisposable
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
     }
+
+    [Fact]
+    [Trait("F0-5", "acik")]
+    public async Task F0_5_bugun_zero_tests_passes()
+    {
+        // F0-5 kapısı gelince: hiç test koşmadıysa (+0) doğrulama geçmemeli.
+        _commands.Handler = (_, c) => new CommandResult(0, c == "flutter test" ? "00:00 +0: All tests passed!\n" : "");
+
+        var report = await Run();
+
+        Assert.True(report.Ran);
+        Assert.True(report.Passed);
+        Assert.Equal(0, report.SkippedTests);
+    }
+
+    [Fact]
+    [Trait("F0-5", "acik")]
+    public async Task F0_5_bugun_single_test_passes()
+    {
+        // F0-5 kapısı gelince: test sayısı tabana göre azaldıysa geçmemeli; bugün taban sayısı tutulmuyor.
+        _commands.Handler = (_, c) => new CommandResult(0, c == "flutter test" ? "00:01 +1: All tests passed!\n" : "");
+
+        var report = await Run();
+
+        Assert.True(report.Passed);
+        Assert.Equal(0, report.SkippedTests);
+    }
+
+    [Fact]
+    [Trait("F0-5", "acik")]
+    public async Task F0_5_bugun_no_summary_line_with_exit_zero_passes()
+    {
+        // F0-5 kapısı gelince: özet satırı yoksa (test koşmadı) doğrulama geçmemeli.
+        _commands.Handler = (_, c) => new CommandResult(0, c == "flutter test" ? "No tests ran.\n" : "");
+
+        var report = await Run();
+
+        Assert.True(report.Passed);
+        Assert.Equal(0, report.SkippedTests);
+        Assert.DoesNotContain("Kapatılmış test", report.ToMarkdown());
+    }
 }
