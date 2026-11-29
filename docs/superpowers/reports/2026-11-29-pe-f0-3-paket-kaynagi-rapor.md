@@ -4,17 +4,18 @@ Plan: `docs/superpowers/plans/2026-11-29-pe-f0-3-paket-kaynagi.md`. Issue: #77. 
 
 ## Durum
 
-Sürüyor.
+Bitti — İlyas'ın kabulünü bekliyor (`risk:orta`: aynı SHA için denetçi ACCEPT'i ve mimar incelemesi).
 
 ## Kaldığı yer
 
-- Son biten: Görev 2 (temiz geri yükleme kanıtı); Görev 1 `3727e21`.
-- Sıradaki: Görev 3 (teslim).
+- Son biten: Görev 3 (teslim). Görev 1 `3727e21`, Görev 2 `9652db4`. Taslak PR #80.
+- Sıradaki: yok; inceleme bekleniyor.
 - Yarım iş: yok.
 
 ## Ölçüm
 
 - Başlangıç: 29 Kasım 2026 19:05 (UTC+3).
+- Bitiş: 29 Kasım 2026 ~19:14 (UTC+3). Sistem saati GitHub yorum zamanlarıyla tutuyor (başladım yorumu 16:05Z, Görev 2 yorumu 16:12Z). Süre ~10 dk; tahmin 20–30 dk idi.
 
 ## Kapılar
 
@@ -116,6 +117,18 @@ Hata kodu NU1100; metin başarısızlığın kaynak eşlemesinden geldiğini sö
 
 **Bilinen sınır (aynen):** kilit dosyasında yalnız `resolved` alanının bozulması `--locked-mode`'u düşürmüyor (P-D raporu); bu dilim onu kapatmaz.
 
+## Görev 3: teslim
+
+`bridge/` içinde (olağan ayar, tam geri yükleme sonrası):
+
+| Denetim | Sonuç |
+|---|---|
+| `dotnet format --verify-no-changes` | çıkış 0 |
+| `dotnet build -warnaserror` | 0 uyarı, 0 hata |
+| `dotnet test` | 888/888 başarılı (`net10.0`); taban 888, değişmedi |
+
+Fark yalnız `bridge/nuget.config` (yeni) ve bu rapor. Köprü çalıştırılmadı, `claude` çağrılmadı.
+
 ## Plandan sapmalar
 
 - Olumlu geri yüklemenin tam çıktısı ilk koşuda yanlışlıkla worktree'nin bir üst klasörüne (`.claude/worktrees/`) günlük dosyası olarak yazıldı; fark edilince oturumun geçici klasörüne taşındı, worktree dışında iz kalmadı. İçerik yalnız geri yükleme çıktısıydı. Sonraki çıktılar oturumun geçici klasörüne yazıldı.
@@ -134,4 +147,7 @@ Yok.
 
 ## Mimara sorular
 
-Yok.
+Soru yok; iki not:
+
+- `bridge/nuget.config` NuGet'in klasör hiyerarşisiyle `bridge/` altındaki bütün projelere uygulanır; `bridge/spike/F0Probe/F0Probe.csproj` ve `bridge/spike/Runner/Runner.csproj` de artık yalnız nuget.org'dan geri yüklenir. Spike projeleri bu dilimde geri yüklenmedi ve denenmedi.
+- CI için önerilen üç komut (`bridge/` içinde): `dotnet restore --locked-mode -warnaserror`, `dotnet build --no-restore -warnaserror`, `dotnet test --no-build`.
