@@ -7,12 +7,12 @@ Plan: `docs/superpowers/plans/2026-11-29-pf-f0-5-test-azalma-kapisi.md` (r2, blo
 Sürüyor.
 
 - Başlangıç: 29 Kasım 2026 19:11 (UTC+3). Taban `main` `2fb0d4f`.
-- Test sayısı: önce 888. Görev 1 sonrası 910, Görev 2 sonrası 921.
+- Test sayısı: önce 888. Görev 1 sonrası 910, Görev 2 sonrası 921, Görev 3 sonrası 969.
 - Köprü çalıştırılmadı; `claude` ve `flutter` çağrılmadı. `flutter test` çıktıları sentetik metindir.
 
 ## Kaldığı yer
 
-Görev 1 (`cd17904`) ve Görev 2 bitti. Sıradaki: Görev 3 (test sayımı ve kapı).
+Görev 1 (`cd17904`), Görev 2 (`9976c2c`) ve Görev 3 bitti. Sıradaki: Görev 4 (bağlama ve uçtan uca).
 
 ## Plandan sapmalar
 
@@ -23,6 +23,8 @@ Görev 1 (`cd17904`) ve Görev 2 bitti. Sıradaki: Görev 3 (test sayımı ve ka
 - **Görev 1, P-C uçtan uca testlerinin sentetik çıktısı.** `F0_5_bugun_emptied_test_in_scope_merges_on_its_own` ve `F0_5_kapali_emptied_test_outside_the_task_scope_blocks_automatic_merge` `+0` özetiyle koşuyordu; Görev 1'den sonra doğrulamada düşerlerdi ve azalma kapısına hiç erişilmezdi (denetçinin maskeleme notu). Çıktıları `00:01 +1: All tests passed!` yapıldı (başka bir test koşar); beklentileri Görev 4'te değişir.
 
 - **Görev 2, okuma yöntemleri.** `IGitClient`'a üç salt okunur yöntem eklendi: `MergeBaseAsync`, `ChangedPathsAsync` (`diff --name-status -z --no-renames base...head`), `ReadFileAsync` (commit çözülür, `--literal-pathspecs ls-tree -z --full-tree` ile tam yol girdisi, kip `100644`/`100755` ve tür `blob` değilse okunamadı; metin `cat-file blob <sha>`). Mevcut yöntemlerin davranışı değişmedi; özel `ParseNameStatus` yalnız hata iletisini parametre alır (aşamalı liste için ileti aynı). `FileRead` (yok, metin, okunamadı) `Domain/QualityGate.cs` içinde: hem git okuması hem kapı kullanır. `FakeGitClient`'a aynı üç yöntemin en dar sahtesi eklendi.
+
+- **Görev 3, kapı.** Sayım `Domain/Docs/TestCount.cs` (`test(` ve `testWidgets(`, öncesinde Dart ad karakteri yok; `IsTestFile`: `test/` altında, `_test.dart` ile biter, harf duyarsız). `QualityInput` iki alan aldı: `TestFiles` (yol, taban ve dal sayısı; null = ölçülemedi) ve `TestFilesUnreadable` (yol listesi bütünüyle okunamadı → `Test sayısı ölçülemedi: değişen dosya listesi okunamadı.`). Var olması gereken tarafın kuralı `TestFileCount.Measure`'da (saf): `A` yalnız dal, `D` yalnız taban, diğer harfler iki taraf; okunamayan taraf her durumda ölçülemedi. Test bulguları mevcut bulguların sonuna eklenir; varsa `Fixable` false (`fixable && testIssues.Count == 0`), mevcut bulgu mantığı değişmedi.
 
 ## Sorunlar
 
