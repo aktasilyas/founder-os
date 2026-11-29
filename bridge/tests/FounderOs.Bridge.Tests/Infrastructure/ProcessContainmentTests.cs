@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using FounderOs.Bridge.Application;
 using FounderOs.Bridge.Infrastructure;
 using FounderOs.Bridge.Tests.Support;
 using Microsoft.Extensions.Logging;
