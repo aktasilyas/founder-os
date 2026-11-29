@@ -13,7 +13,7 @@ Görev 3 bitti (teslim). Sıradaki görev yok; mimar incelemesi bekleniyor. Yar�
 ## Ölçüm
 
 - Başlangıç: 29 Kasım 2026, 22:15 (UTC+3).
-- Bitiş: 29 Kasım 2026, 22:45 (UTC+3); yaklaşık 30 dk.
+- Bitiş: 29 Kasım 2026, 22:25 (UTC+3); yaklaşık 10 dk.
 - Test sayısı: başlangıç 973/973 (`net10.0`; Görev 1 sonrası koşu, davranış değişmedi), bitiş 976/976 (+3).
 
 ## Görevler
