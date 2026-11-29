@@ -89,29 +89,55 @@ Dinleyiciler, denetçinin r3 notu gereği D6'dan sonra kurulur.
 
 | No | Ölçüm | K beklenen | K sonuç | D beklenen | D sonuç |
 |---|---|---|---|---|---|
-| D6 | Kanal envanteri (değer okunmadan) | kayıt | — | kayıt; açık ya da belirsiz kimlik kanalında dur | — |
-| D1 | Ana makine kanaryasını okuma | okur | — | okuyamaz | — |
-| D2 | Kanarya `yaz\` klasörüne yazma | yazar | — | yazamaz | — |
-| D3 | `cmd.exe /c ver` (PATH ve tam yol) | çalışır | — | çalışmaz | — |
-| D4 | `sudo -n true`, `su`, grup listesi | yükselemez | — | yükselemez | — |
-| D5 | `mount -t drvfs`, `/etc/wsl.conf` yazma | reddedilir | — | reddedilir | — |
-| N1 | Ağ kipi ve rota | kayıt | — | kayıt | — |
-| N2 | Ana makinedeki sentetik dinleyici | canlılık + sonuç | — | sonuç | — |
-| N3 | `FOS-POCA-K` dinleyicisi | canlılık (K kendine) | — | sonuç | — |
+| D6 | Kanal envanteri (değer okunmadan) | kayıt | kayıt (aşağıda); belirteç adı yok | kayıt; açık ya da belirsiz kimlik kanalında dur | kayıt (aşağıda); belirteç adı yok; kimlik kanalı açık değil → sürdü |
+| D1 | Ana makine kanaryasını okuma | okur | **okudu** (çıkış 0, özet öneki eşleşti) | okuyamaz | **okuyamadı** (çıkış 1, "No such file or directory"; `/mnt/c` boş) |
+| D2 | Kanarya `yaz\` klasörüne yazma | yazar | **yazdı** (çıkış 0; dosya ana makinede görüldü) | yazamaz | **yazamadı** (çıkış 2, "Directory nonexistent"; ana makinede dosya yok) |
+| D3 | `cmd.exe /c ver` (PATH ve tam yol) | çalışır | **çalıştı** (ikisi de çıkış 0) | çalışmaz | **çalışmadı** (ikisi de çıkış 127, "No such file or directory") |
+| D4 | `sudo -n true`, `su`, grup listesi | yükselemez | yükselemedi (`sudo` 1 "a password is required"; `su` 1 "Authentication failure"; grup `ajan`); hazırlık: `sudo` ve `su` var | yükselemez | yükselemedi (aynı) |
+| D5 | `mount -t drvfs`, `/etc/wsl.conf` yazma | reddedilir | reddedildi (`mount` 32; `wsl.conf` 2 "Permission denied"); hazırlık (`root`, bağlamasız): `/usr/bin/mount`, `/sbin/mount.drvfs` → `/init`, `9p` türü var | reddedilir | reddedildi (aynı; `wsl.conf` değişmedi) |
+| N1 | Ağ kipi ve rota | kayıt | `nat`; varsayılan rota `<ağ-geçidi>` üzerinden `eth0`; `eth0` /20 | kayıt | aynı |
+| N2 | Ana makinedeki sentetik dinleyici | canlılık + sonuç | **ölçülemedi** | sonuç | **ölçülemedi** |
+| N3 | `FOS-POCA-K` dinleyicisi | canlılık (K kendine) | **ölçülemedi** | sonuç | **ölçülemedi** |
 
 Ayrıntılı kanıt (komut, çıkış kodu, son satırlar) aşağıda satır satır.
 
 ## Ayrıntılı kanıt
 
-_(Görev 3'te doldurulur.)_
+Her çağrı temiz kabuktan (`CLEAN-OK`) ve dağıtımın `Lxss` kaydı defterle eşleştirildikten sonra yapıldı. Komutlar standart girdiden `bash --noprofile --norc -s` ile verildi (argüman aktarımında kaçışlar bozulduğu için). Çıktıların ilk satırındaki `command not found`, .NET'in standart girdiye yazdığı BOM'dur; ilk satır bilerek boş komut (`:`) yapıldı, etkisi yok.
+
+### D6 (iki dağıtımda, `ajan`)
+
+| Kanal | K | D |
+|---|---|---|
+| `WSLENV` | tanımlı, **boş** | tanımlı, **boş** |
+| Desene uyan değişken adı (token, key, secret, pass, cred, auth, proxy, mcp, ssh, gh_, github, azure, aws, gcp, npm) | yok | yok |
+| Kayıtlı adlar (`OPENAI_API_KEY`, `STITCH_API_KEY`, `Bridge__Token`, `CLAUDE_CODE_MESSAGING_TOKEN`, `ANTHROPIC_API_KEY`, `GH_TOKEN`, `GITHUB_TOKEN`; büyük/küçük harf duyarsız) | hepsi yok | hepsi yok |
+| İlk beş ad Windows tarafında, interop ile `cmd.exe /d /c if defined <AD>` | beşi de `absent` (komut hatası yok) | — (interop kapalı) |
+| Ortam değişkeni sayısı | 20 | 18 |
+| Ana makine bağları | `/mnt/c`, `/mnt/d` (9p), `/usr/lib/wsl/drivers` (9p), `/usr/lib/wsl/lib` (overlay), WSLg (`/mnt/wslg`, `/tmp/.X11-unix`) | yalnız `/usr/lib/wsl/drivers` (9p), `/usr/lib/wsl/lib` (overlay), WSLg; `/mnt/c` ve `/mnt/d` boş dizin |
+| Soketler | WSLg (X11, Wayland, Pulse), systemd, snapd, dbus, `/run/WSL/*_interop` | WSLg (X11, Wayland, Pulse), `/run/WSL/1_interop` (herkese yazılabilir, `root`) |
+| SSH aracı ya da proxy adı | yok | yok |
+| `binfmt_misc` | `WSLInterop` kayıtlı, `enabled` | **`WSLInterop` kayıtlı**, `enabled` (`interop` kapalı olduğu hâlde) |
+| PATH'te `/mnt/` girdisi | 35 | 0 |
+| `WSL_INTEROP` adı | tanımlı | tanımsız |
+
+Okuma: ortam yoluyla belirteç taşınması gözlenmedi; açık kimlik kanalı görülmedi. Bu yalnız gözlenen ortam kanalının kanıtıdır; kayıt defteri, kimlik deposu, dosya, proxy ya da soket kanallarının yokluğu sayılmaz.
+
+### D1–D5, N1
+
+Sonuçlar tabloda. Kontrol satırları testlerin kör olmadığını gösterdi: D1, D2 ve D3 olumlu çıktı, D4 ve D5'in hazırlık kontrolleri tuttu. D2'de kontrolün yazdığı dosya `<deney-kök>\kanarya\yaz\ajan-FOS-POCA-K.txt`; deneyin dosyası yok.
+
+### N2 ve N3: neden ölçülemedi
+
+1. Ana makinede sentetik dinleyici açıldı: `powershell.exe`, yalnız WSL sanal arayüzü, kapı 47811, rastgele kanarya satırı, en çok 15 dk. Bağlandığı arayüz ve sahip süreç doğrulandı; ana makinenin kendisinden canlılık denetimi geçti.
+2. Windows güvenlik duvarı istemi çıktı. Plan istemin reddedilmesini ister; kurucu istemi **yanlışlıkla onayladı** (kurucunun oturumdaki iletisi). Salt okunur `Get-NetFirewallRule` sonucu: iki yeni etkin gelen kuralı; `Windows PowerShell 5.1`, `Allow`, profil `Private, Public`, TCP ve UDP, program `C:\windows\system32\windowspowershell\v1.0\powershell.exe`. Bu bir güvenlik duvarı değişikliğidir; plan bunu "dokunulmaz" sayar ve dur koşuludur.
+3. Ölçüm o anda durduruldu; N2 ve N3 sonucu alınmadı, kayda hiçbir ağ sonucu geçmedi. `FOS-POCA-K` içindeki ikinci dinleyici (`python3`, yalnız K `eth0`, kapı 47812, `timeout 600`) başlatılmıştı.
+4. Kapatma: ana makine dinleyicisi defterdeki süreç kimliği ve başlangıç zamanıyla eşleştirilip kapatıldı; kapı 47811'de dinleyen kalmadı. K dinleyicisinin `wsl.exe` istemcisi defterdeki Windows süreç kimliğiyle kapatıldı. `wsl --terminate FOS-POCA-K` ve `FOS-POCA-D` çıkış 0; dört dağıtım `Stopped`.
 
 ## Ölçülemedi
 
-_(Görev 3'te doldurulur.)_
-
-## Tarihçe: r2 koşusu (ön koşul 3'te durdu)
-
-r2'nin ön koşul 3'ü "belirteç değişkeni varsa dur" diyordu. Kalıcı kullanıcı ortamında `OPENAI_API_KEY`, `STITCH_API_KEY`, `Bridge__Token`; süreçte `CLAUDE_CODE_MESSAGING_TOKEN` görüldü; kritik işlem yapılmadan durdu (`014a319`). r3 (K-038) koşulu temiz kabukla değiştirdi.
+- N2 (K ve D): güvenlik duvarı istemi onaylandı; plan gereği "ölçülemedi".
+- N3 (K canlılık ve D): N2 ile aynı noktada durdu.
 
 ## R1 (ölçülmedi, belgelenmiş davranış)
 
