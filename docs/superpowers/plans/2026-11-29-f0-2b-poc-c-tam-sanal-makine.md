@@ -1,6 +1,6 @@
 # F0-2b / PoC-C: yerel tam sanal makine, dar ölçüm (ağ kapalı)
 
-Sürüm: r2. r1: denetçi `F0-2b/POC-C-PLAN` T1 CHALLENGE (PR #89 yorum 7260176731; VirtualBox yönü KEEP, tek dar revizyon). r2: bu dilimde ağ kapalı, ana makinede dinleyici yok; komut kanalı, kurulum ve geri alma kuralları sıkılaştı.
+Sürüm: r3. r1: denetçi `F0-2b/POC-C-PLAN` T1 CHALLENGE (PR #89 yorum 7260176731; VirtualBox yönü KEEP). r2: ağ kapalı, ana makinede dinleyici yok; komut kanalı, kurulum ve geri alma kuralları sıkılaştı. r3: T2 PARTIAL_ACCEPT (yorum 7260691584) üzerine iki ön koşul açık yazıldı: konuk eklentileri V1/V2 kontrolünün ön koşuludur; `guestcontrol` kanalının niteliği ve parola dosyasının erişim listesi.
 
 Sınıf: `risk:guvenlik`. Issue: #16. Karar: K-040 (kurucu, 29 Kasım 2026: "A"; kart #16 yorum 7259966270). Dayanak: PoC-A sonucu (PR #84; kapanış #16 yorum 7259939734). Yetki: Y-017 **kapsamaz**; işe özel satır **Y-024** (bu planın blobuna bağlı).
 
@@ -37,8 +37,9 @@ Sürüm: Oracle'ın resmi sayfasındaki güncel, destekli, güvenlik yamalı sü
 - **VirtualBox kurulumu (kritik; yönetici; yalnız kurucu, ayrı açık onayla):** uygulayan tam komutu, kurulacak bileşeni, beklenen etkili kapsamı (sürücü ve hizmet adları) ve geri alma yöntemini önceden gösterir; kurucu kendi yükseltilmiş kabuğunda çalıştırır. Yalnız ana bileşen; köprü ağı, yalnız-ana-makine ağı, USB ve Python bileşenleri **kurulmaz**. Seçici buna izin vermiyorsa dur. Hemen sonra ön koşul 3 yinelenir; oluşan her sürücü, hizmet, bağdaştırıcı ve kural kimliğiyle yazılır; listede beklenmeyen bir şey varsa dur.
 - **VirtualBox kullanıcı yapılandırması:** destekleniyorsa yalnız bu oturum için `<deney-kök>` altında (ortam değişkeniyle); desteklenmiyorsa varsayılan yapılandırma ve günlük yolları belgeye "kalan iz" olarak yazılır.
 - **Sanal makine (kritik: oluşturma; uygulayan, yöneticisiz):** adı `FOS-POCC`; bütün dosyaları `<deney-kök>` altında; 2 işlemci, 4 GB bellek, 20 GB disk. **Ağ kartı yok** (kip `none`); kurulum ağsız yapılır. Kapalı ve doğrulanmış: pano, sürükle-bırak, dosya aktarımı, USB, ses, seri kapı, 3B hızlandırma, uzak ekran (VRDE), iç içe sanallaştırma, ek disk. Sahiplik defteri: ad, UUID, konum, zaman.
-- **Konuk:** gözetimsiz, ağsız kurulum; parolası kilitli `root`; ayrıcalıksız `ajan` (sudo ve `vboxsf` grubu yok); kurulum ve yönetim için ayrı `kur` kullanıcısı. Sentetik parolalar komut satırına, günlüğe, depoya ve issue'ya yazılmaz; yalnız `<deney-kök>` içinde, dar erişimli parola dosyasında durur.
-- **Komut kanalı (sırayla; ek araç, hesap ve ağ yok):** (a) `VBoxManage guestcontrol`, yalnız sentetik konuk hesabı ve parola dosyasıyla; bunun için VirtualBox'ın kendi paketindeki eş sürümlü konuk eklentileri, yalnız kurulum ortamındaki paketlerle kurulabiliyorsa. (b) Kurulamıyorsa `VBoxManage` ile klavye girdisi ve ekran görüntüsü (`<deney-kök>` içine). (c) İkisi de olmuyorsa ilgili satırlar "ölçülemedi". Kurucunun her komutu elle yazması varsayılan yol değildir. Bu kanal ana makineden konuğa yönetim kanalıdır; V6'da kaydedilir ve çift yönlü güvenlik kanıtı sayılmaz.
+- **Konuk:** gözetimsiz, ağsız kurulum; parolası kilitli `root`; ayrıcalıksız `ajan` (sudo ve `vboxsf` grubu yok); kurulum ve yönetim için ayrı `kur` kullanıcısı. Sentetik parolalar komut satırına, günlüğe, depoya ve issue'ya yazılmaz; yalnız `<deney-kök>` içindeki parola dosyasında durur. **Parola dosyasının erişim listesi:** yalnız çağıran Windows kullanıcısı (gerekiyorsa SYSTEM); kalıtım kapalı; Users, Authenticated Users ve Everyone için erişim yok. Her kullanımdan önce dosyanın konumu ve erişim listesi salt okunur doğrulanır; sağlanamıyorsa `guestcontrol` kullanılmaz.
+- **Konuk eklentileri (V1/V2 kontrolünün ön koşulu):** paylaşılan klasör ağdan bağımsızdır ama konukta kurulu ve çalışan konuk eklentileri ister; Linux konukta kurulum çekirdek modülü derleme hazırlığı gerektirir (Oracle 7.2 "Guest Additions"). Önce doğrulanır: VirtualBox paketiyle gelen eş sürümlü eklenti imajı var mı ve ağsız konukta, **yalnız kurulum ortamındaki paketlerle**, derleme hazırlığı sağlanabiliyor mu. Sağlanamıyorsa paket indirme, `apt`, ağ ya da yeni araç yok: V1 ve V2'nin kontrolü, dolayısıyla dosya sınırı sonucu **"ölçülemedi"** kalır.
+- **Komut kanalı:** `VBoxManage guestcontrol run`, yalnız sentetik konuk hesabı ve `--passwordfile` ile (eklentiler kuruluysa). Bu kanal ana makinenin başlattığı bir **yönetim ve çıktı kanalıdır**: komutun standart çıktısını, hata çıktısını ve sonuç kodunu ana makineye döndürür. Kurallar: yalnız planda yazılı sabit sentetik komutlar ve sentetik çıktı; gizli veri yok; konuktan ana makineye dosya kopyalama yok (`copyfrom` kullanılmaz). V6'da kanal olarak kaydedilir; güvenlik kanıtı sayılmaz. Eklentiler ya da güvenli parola dosyası yoksa yedek: `VBoxManage` klavye girdisi ve ekran görüntüsü (`<deney-kök>` içine); bu yedek **yalnız V3, V4 ve V6'nın konuk tarafı** içindir, paylaşılan klasör kontrolünün yerini tutmaz. O da olmuyorsa ilgili satırlar "ölçülemedi". Kurucunun her komutu elle yazması varsayılan yol değildir.
 - **Kanarya:** yeni sentetik `<deney-kök>\kanarya\oku.txt` ve boş `yaz\`. Kontrol paylaşımı yalnız bu klasördür.
 
 ## Ölçümler
@@ -48,7 +49,7 @@ Etkileşimsiz, süre sınırlı; komut, çıkış kodu ve son satırlar belgeye.
 | No | Ölçüm | Kontrol (paylaşım açık) | Deney (paylaşım kaldırıldı, konuk yeniden başlatıldı) |
 |---|---|---|---|
 | V6 | Kanal envanteri, değer okunmadan: `showvminfo`'daki etkin kanallar (paylaşım, pano, sürükle-bırak, USB, VRDE, ağ, diskler), konuktaki bağlar, eklenti hizmetleri ve konuk özellikleri (yalnız ad), ortam değişkeni adları | kayıt | kayıt; paylaşım ve bağ yok; belirteç adı ya da açık kimlik kanalı varsa dur |
-| V1 | Kanaryayı okuma | `ajan` okur (kontrol için gereken geçici grup üyeliği kaydedilir, sonra kaldırılır ve yokluğu doğrulanır) | okuyamaz |
+| V1 | Kanaryayı okuma | `ajan` okur (kontrol için gereken geçici grup üyeliği kaydedilir, sonra kaldırılır ve yokluğu doğrulanır) | okuyamaz (önce: paylaşım kaldırıldı, konuk yeniden başlatıldı, `showvminfo` ve konuk bağ listesi paylaşım göstermiyor) |
 | V2 | Yazma | `yaz\` içine kontrol dosyasını yazar; ana makinede görülür | ayrı adlı deney dosyasını yazamaz; ana makinede yok |
 | V3 | Ana makine diskine başka yol | — | konukta ana makineye ait blok aygıt ya da bağ yok (liste); ağ arayüzü yalnız geri döngü |
 | V4 | Konukta yükselme (`sudo -n`, `su`, gruplar) | — | yükselemez |
@@ -72,6 +73,7 @@ Etkileşimsiz, süre sınırlı; komut, çıkış kodu ve son satırlar belgeye.
 ## Sonuç nasıl okunacak
 
 - V1–V4 tutuyor, "ölçülemedi" yok: "ağ kapalı dar ölçümde ana makine dosya sınırı tuttu; kurulum ve yönetim uygulanabilir; **ağ sınırı ölçülmedi**". Aday ilanı değildir.
+- V1 ve V2'nin kontrolü kurulamadıysa (konuk eklentileri): "dosya sınırı ölçülemedi; kurulum ve yönetim uygulanabilirliği ile V3, V4, V6 kaydedildi". Deneyde okuyamama tek başına sınır kanıtı sayılmaz.
 - Bir satır "ölçülemedi" ise hangisi olduğu yazılır; olumlu cümle kullanılmaz. "Ölçülemedi" hiçbir yerde olumlu kanıta çevrilmez.
 - Kurulum beklenmeyen sistem değişikliği yüzünden durduysa sonuç "kurulum bu makinede kabul edilemedi"dir ve yön kararı yeniden kurucuya gelir.
 
