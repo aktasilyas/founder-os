@@ -4,15 +4,17 @@ Plan: `docs/superpowers/plans/2026-11-29-pd-f0-3-calisma-zamani.md` · Issue: #7
 
 ## Durum
 
-Sürüyor.
+Bitti — İlyas'ın kabulünü bekliyor (mimar incelemesi ve `risk:orta` gereği aynı SHA için denetçi ACCEPT'i).
 
 ## Kaldığı yer
 
-Son biten: Görev 3. Sıradaki: Görev 4 (teslim). Yarım iş yok.
+Son biten: Görev 4 (teslim). Taslak PR #73. Sıradaki: mimar incelemesi. Yarım iş yok.
 
 ## Ölçüm
 
-- Başlangıç: 29 Kasım 2026, 18:17 (yerel saat).
+- Başlangıç: 29 Kasım 2026, 18:17; bitiş: 18:35 (yerel saat). Düzeltme turu yok.
+- SDK 10.0.404; çalışma zamanı Microsoft.NETCore.App 10.0.15, Microsoft.AspNetCore.App 10.0.15.
+- Test sayısı: önce 888/888 (`net8.0`), sonra 888/888 (`net10.0`).
 
 ## Görev 1: SDK sabitleme ve hedef çerçeve
 
@@ -48,6 +50,11 @@ Son biten: Görev 3. Sıradaki: Görev 4 (teslim). Yarım iş yok.
 - NU1900 (denetim verisi alınamadı): ağ kesilmeden üretilemez; **ölçülmedi**. NU1901 (düşük), NU1902 (orta), NU1904 (kritik): eldeki adayla yalnız NU1903 görüldü; ötekiler **ölçülmedi**. Hepsi aynı `-warnaserror` yolundan geçer, bastırma yok.
 - Denetimler (geri almadan sonra): restore locked yeşil, format yeşil, build 0 uyarı, test 888/888.
 
+## Görev 4: teslim
+
+- Son durum (`9a02c84`, `bridge/` içinde): `dotnet restore --locked-mode --force` yeşil, `dotnet format --verify-no-changes` yeşil, `dotnet build -warnaserror` 0 uyarı 0 hata, `dotnet test` 888/888.
+- Fark yalnız planın kapsamındaki yedi dosya: `bridge/global.json`, `bridge/Directory.Build.props`, iki proje dosyası, iki `packages.lock.json`, bu rapor. C# kod satırı değişmedi; yeni paket adı yok.
+
 ## Plandan sapmalar
 
 Yok.
@@ -68,4 +75,5 @@ Yok.
 
 ## Mimara sorular
 
-Yok.
+- Öneri: `bridge/AGENTS.md` komut tablosuna `dotnet restore --locked-mode` satırı (yönetim dosyası; bu iş değiştirmedi).
+- Öneri: kaynağı tek nuget.org'a sabitleyen `bridge/nuget.config` (`<clear />`) ayrı küçük iş olarak (Ertelenen bulgular).
