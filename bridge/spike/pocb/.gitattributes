@@ -1,0 +1,2 @@
+# Boruyla dağıtıma ve sandbox'a giden betikler CR taşımaz (Z7; pocb-kos.ps1 ayrıca CR'leri atar).
+*.sh text eol=lf
