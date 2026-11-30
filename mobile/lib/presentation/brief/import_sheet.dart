@@ -66,33 +66,50 @@ class _ImportSheetState extends ConsumerState<ImportSheet> {
     var closed = false;
     try {
       final outcome = await importFromSource(ref, via);
-      if (!mounted) return;
+      // Kapanış animasyonundaki sayfa hâlâ `mounted` sayılır; ona gezinme ve
+      // setState yapılmaz (yoksa pop alttaki ekranı kapatır).
+      final current = mounted && _routeIsCurrent;
+      if (outcome case ImportDone(:final ideaId)) {
+        if (current) {
+          closed = true;
+          navigator.pop();
+          openImportedIdea(router, ideaId);
+        }
+        // Veri değişti: sayfa kapanmış olsa da bildirim, await'ten önce
+        // yakalanan messenger hâlâ bağlıysa gösterilir. context ve ref
+        // yeniden okunmaz.
+        if (messenger.mounted) showNotice(messenger, l.importDone);
+        return;
+      }
+      if (!current) return;
       switch (outcome) {
         case null:
           // Dosya seçiminden vazgeçildi: hiçbir şey değişmez.
           setState(() => _method = previous);
-        case ImportDone(:final ideaId):
-          closed = true;
-          navigator.pop();
-          openImportedIdea(router, ideaId);
-          showNotice(messenger, l.importDone);
         case ImportFailed(:final problem):
           setState(() {
             _problem = problem;
             _failure = null;
           });
+        case ImportDone():
+          break;
       }
     } on Object catch (e) {
-      if (mounted) {
+      if (mounted && _routeIsCurrent) {
         setState(() {
           _failure = e;
           _problem = null;
         });
       }
     } finally {
-      if (mounted && !closed) setState(() => _busy = false);
+      if (mounted && _routeIsCurrent && !closed) {
+        setState(() => _busy = false);
+      }
     }
   }
+
+  /// Sayfanın rotası en üstte mi; yalnız `mounted` iken çağrılır.
+  bool get _routeIsCurrent => ModalRoute.of(context)?.isCurrent ?? false;
 
   void _copyIssues(List<BriefIssue> issues) {
     final l = AppLocalizations.of(context);
@@ -153,7 +170,7 @@ class _ImportSheetState extends ConsumerState<ImportSheet> {
                     AppSpacing.minTouch,
                   ),
                 ),
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: _busy ? null : () => Navigator.of(context).pop(),
                 icon: Icon(LucideIcons.x, color: c.textPrimary),
               ),
             ],

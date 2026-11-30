@@ -59,7 +59,10 @@ class _PairSheetState extends ConsumerState<PairSheet> {
     final outcome = await ref
         .read(settingsControllerProvider.notifier)
         .pair(_code.text);
-    if (!mounted) return;
+    // Kapanış animasyonundaki sayfa hâlâ `mounted` sayılır; ona gezinme ve
+    // setState yapılmaz (yoksa pop alttaki ekranı kapatır). Eşleşme zaten
+    // kaydedildi; geri alınmaz.
+    if (!mounted || !_routeIsCurrent) return;
     if (outcome == PairOutcome.paired) {
       Navigator.of(context).pop(true);
       return;
@@ -69,6 +72,9 @@ class _PairSheetState extends ConsumerState<PairSheet> {
       _failure = outcome;
     });
   }
+
+  /// Sayfanın rotası en üstte mi; yalnız `mounted` iken çağrılır.
+  bool get _routeIsCurrent => ModalRoute.of(context)?.isCurrent ?? false;
 
   @override
   Widget build(BuildContext context) {
