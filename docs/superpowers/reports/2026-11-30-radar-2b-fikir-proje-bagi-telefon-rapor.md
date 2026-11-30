@@ -4,12 +4,12 @@ Plan: `docs/superpowers/plans/2026-11-30-radar-2b-fikir-proje-bagi-telefon.md` (
 
 ## Durum
 
-Sürüyor.
+Bitti — İlyas'ın kabulünü bekliyor (önce mimar incelemesi; Y-019).
 
 ## Kaldığı yer
 
-- Son biten: Görev 3 (fikir ekranı; sözleşme 5).
-- Sıradaki: Görev 4 (teslim denetimleri).
+- Son biten: Görev 4 (teslim). Görev 3 commit'i `8b9cd8f`.
+- Sıradaki: yok; taslak PR #143 mimar incelemesinde.
 - Yarım iş: yok.
 
 ## Test sayısı
@@ -17,7 +17,8 @@ Sürüyor.
 - Başlangıç (`7b90ff8`): 1275 geçti.
 - Görev 1 sonrası (`b84c263`): 1281 geçti; `flutter analyze` sıfır bulgu; `dart format` değişiklik yok.
 - Görev 2 sonrası (`ee963ac`): 1287 geçti; analyze sıfır; format temiz.
-- Görev 3 sonrası: 1299 geçti; analyze sıfır; format temiz.
+- Görev 3 sonrası (`8b9cd8f`): 1299 geçti; analyze sıfır; format temiz.
+- Görev 4 (teslim): `dart format --set-exit-if-changed lib test` temiz, `flutter analyze` sıfır bulgu, `flutter test` 1299 geçti (önce 1275, +24), `flutter build apk --debug` başarılı. Cihaz ve köprü çalıştırılmadı.
 
 ## Plandan sapmalar
 
@@ -37,7 +38,7 @@ Yok.
 
 ## İlyas'tan beklenen
 
-Yok (uçtan uca deneme ayrı; iki dilim birleşince, kurucu başındayken, K-024).
+Uçtan uca deneme (telefon + RADAR-2a köprüsü, sentetik fikir): iki dilim birleşince, kurucu başındayken, K-024 şart 2 ile. Sahte ağ geçidi testleri uçtan uca kanıt sayılmaz.
 
 ## Mimara sorular
 
