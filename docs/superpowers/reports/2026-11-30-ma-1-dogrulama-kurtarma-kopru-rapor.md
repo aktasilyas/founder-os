@@ -23,10 +23,9 @@ Plan: `docs/superpowers/plans/2026-11-30-ma-1-dogrulama-kurtarma-kopru.md` (blob
 
 - Görev 2: `MissingRepo` denetimi yalnız `failed`/`cancelled` işte yapılır (bugünkü kirli ağaç denetimiyle aynı yer). `ResolveWorkDir` null dönerse (geçersiz kimlik) de `MissingRepo` döner; bugün bu durumda iş açılıp işçi tarafından düşürülüyordu. Öteki işler eskisi gibi `409 NotRetryable` alır (test: `Missing_repository_does_not_change_the_answer_for_a_job_that_cannot_be_retried`).
 - Görev 2: gövde çerçevenin bağlamasıyla değil elle okunur; içerik türüne bakılmaz. Neden: eski istemci gövdesiz (`Content-Length: 0`) gönderiyor, telefonun içerik türü göndermeme ihtimali var; geçersiz JSON çerçevenin varsayılan 400'ü yerine `ErrorResponse` ile döner ("İstek gövdesi geçersiz.").
-
 - Görev 3: plan "dosya varsa satır var, yoksa yok" testini istiyor; denetçinin bağlayıcı 4. sınırı ise `PromptBuilder`'ın saf kalmasını, sabit göreli yolun "varsa oku" diye eklenmesini ve yeni dosya okuması olmamasını istiyor. Sınıra uyuldu: `UserFix` isteminde her zaman `Doğrulama raporu (varsa oku): <klasör>/dogrulama.md` satırı var (kapı kararıyla açılan `UserFix` dahil; dosya yoksa ajan okumaz). Test: satır `UserFix`'te var, `Initial` ve `ReviewFix`'te yok.
 - Görev 1: `UserFix` işinin modeli boş (varsayılan geliştirme modeli); düşen doğrulama işinin modeli taşınmaz. Dal düşen işin dalıdır; dal boşsa yeni dal uydurulmaz (işçi düzeltme turunda dala yalnız geçer, açmaz).
-- Görev 2: uç testleri işçinin açılış kurtarmasıyla yarışmasın diye kurulumda başka bir projenin bekletilen işinin koşmaya başlaması beklenir (ilk tam koşuda bu yarış yüzünden bir uç testi düştü; düzeltildi, sonra iki tam koşu yeşil). Senaryo gerçek akışa göre kuruldu: Verify düşer, VerifyFix, Verify yine düşer.
+- Görev 2: uç testleri işçinin açılış kurtarmasıyla yarışmasın diye kurulumda başka bir projenin bekletilen işinin koşmaya başlaması beklenir (ilk tam koşuda bu yarış yüzünden bir uç testi düştü; düzeltildi; düzeltmeden sonraki tam koşu 1087/1087 yeşil, uç testleri ayrıca iki kez yeşil). Senaryo gerçek akışa göre kuruldu: Verify düşer, VerifyFix, Verify yine düşer.
 
 ## Sorunlar
 
