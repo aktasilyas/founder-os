@@ -2,11 +2,11 @@
 
 ## Durum
 
-Bitti (düzeltme turu R2 dahil). Mimarın Windows koşusu ve denetçinin aynı SHA için uygulama kabulü bekleniyor. [Issue #156](https://github.com/aktasilyas/founder-os/issues/156) · [Onaylı plan](https://github.com/aktasilyas/founder-os/blob/0ac4588d00ad54c97dad1c39522fd53a0cf335ca/docs/superpowers/plans/2026-11-30-yedek-1-kopru-yedegi.md)
+Bitti (düzeltme turları R2 ve R3 dahil). Mimarın Windows koşusu ve denetçinin aynı SHA için uygulama kabulü bekleniyor. [Issue #156](https://github.com/aktasilyas/founder-os/issues/156) · [Onaylı plan](https://github.com/aktasilyas/founder-os/blob/0ac4588d00ad54c97dad1c39522fd53a0cf335ca/docs/superpowers/plans/2026-11-30-yedek-1-kopru-yedegi.md)
 
 ## Kaldığı yer
 
-R2 (Claude Code): `cbf83d1` (teşhis), `acc1ddb` (test yalıtımı) ve bu rapor; sıradaki iş yok. Görev 1 `f7b67e4`, Görev 2 `49f4d56` ile tamamlandı. Görev 3'ün Linux teslim koşusu aynı uygulama SHA'sında (`49f4d5690de1c854e2b5d7dd3fe11d16a7597d23`) geçti. Teslim dalı `is/156-yedek-1`.
+R3 (Claude Code): `a2a456e` (hedef `-journal` kuralı) ve bu rapor; sıradaki iş yok. R2: `cbf83d1` (teşhis), `acc1ddb` (test yalıtımı). Görev 1 `f7b67e4`, Görev 2 `49f4d56` ile tamamlandı. Görev 3'ün Linux teslim koşusu aynı uygulama SHA'sında (`49f4d5690de1c854e2b5d7dd3fe11d16a7597d23`) geçti. Teslim dalı `is/156-yedek-1`.
 
 ## Linux doğrulaması
 
@@ -109,3 +109,44 @@ Düzeltmeden önce, aynı makinede teşhisli 6 tam koşunun 3'ünde 1 yedek test
 R1'in üç bulgusu aynen sürer. R2'de bir bulgu eklendi:
 
 - **Canlı köprüde yan dosya kaybolması.** Yedek alınırken köprü veritabanına son bağlantısını kapatırsa (örneğin köprü kapanırken) aynı yarış üretimde de görülebilir. Sonuç güvenli yöndedir: `UnsafePath` ya da `IoFailed` döner, hiçbir şey yayınlanmaz. Komutu yeniden çalıştırmak yeterlidir. Sınırlı yeniden deneme bu turda eklenmedi, çünkü neden paylaşım ihlali değil ve "şüphede dur" kuralı korunuyor.
+
+## Düzeltme turu R3
+
+Uygulayan Claude Code (Y-017; ikinci tur mimarın gerekçesiyle, kurucu onayı mimar yorumunda). [R3 yorumu](https://github.com/aktasilyas/founder-os/issues/156#issuecomment-7286493408). Kaynak: denetçinin `YEDEK-1/TESLIM` T1 CHALLENGE'ı. Taban `9f3a067`, uygulama `a2a456e`.
+
+**Bulgu.** Hedef denetimleri yalnız `-wal` ve `-shm` dosyalarına bakıyordu. Hedefin yanında eski, sıcak bir `-journal` kalmışsa SQLite ilk açılışta onu yeni dosyaya uygular ve veri sessizce eski sayfalarla değişir.
+
+**Değişiklik.**
+- `SidecarsExist` artık `-wal`, `-shm` ve `-journal` dosyalarını aynı kuralla denetliyor. Her biri ayrı denetlendiği için bir reparse noktası kısa devreyle atlanmıyor. Aynı yardımcıyı kullanan üç yer de kurala bağlandı:
+  - yayından önceki `DestinationOccupied` iki kez çağrılıyor; önceden varsa sonuç `DestinationExists`, dosyaya dokunulmuyor;
+  - yayın sonrası denetim; yayın arasında ortaya çıkarsa sonuç `UnsafePath`, yalnız çağrının kendi çıktısı geri alınıyor;
+  - geçici dosyanın `VerifyStandalone` denetimi. Burada `-journal` zaten ayrıca aranıyordu; ayrı denetim kaldırıldı, sonuç aynı.
+- Komut iletisi: "Hedef veya hedefin WAL, SHM ya da günlük (-journal) dosyası zaten var."
+- README'nin "Yedek" bölümü `-journal` kuralını ve nedenini anlatıyor.
+
+**Testler (önce yazıldı, düzeltmeden önce 10'u kırmızıydı; yedek ve geri yükleme için ayrı vakalar).**
+- **Bayt koruma:** `Existing_destination_or_sidecar_is_preserved` testine `-journal` vakaları eklendi. Sonuç `DestinationExists`, günlüğün baytları değişmemiş, klasörde yalnız o dosya var.
+- **Yayın sırasında oluşan günlük:** `Journal_appearing_around_publish_is_preserved_and_own_output_is_rolled_back` dört vaka içeriyor: yedek ve geri yükleme, her biri `beforePublish` ve `afterPublish` kancasıyla. Sonuç `UnsafePath`, dış günlük korunmuş, çağrının çıktısı kaldırılmış.
+- **Sıcak günlük gerilemesi:** `Stale_hot_journal_at_destination_is_rejected_and_never_applied` senaryoyu doğrudan kuruyor, eşdeğer teste gerek kalmadı.
+  - Eski veritabanı geri alma günlüğü kipinde ve `cache_size=1` ile açılıyor. Kesilen işlem sayfaları commit'ten önce ana dosyaya yazıyor.
+  - Ana dosya ile günlük, işlem açıkken kopyalanıyor; günlüğün bir kopyası hedefin yanına konuyor.
+  - Testin kendisi günlüğün gerçekten sıcak olduğunu kanıtlıyor: SQLite günlük başlığı doğrulanıyor, kesilmiş kopya açılınca günlük uygulanıyor ve değişiklik geri alınıyor.
+  - Aynı hedefe yedek ya da geri yükleme `DestinationExists` ile reddediliyor. Ana dosya oluşmuyor, günlüğün baytları değişmiyor.
+- Mevcut WAL, SHM, sahiplik ve tek dosya testleri değişmeden geçti. Yalnız `BackupCommandTests` içindeki iki ileti beklentisi yeni metne güncellendi.
+
+### Windows doğrulaması
+
+Kurucunun makinesinde, `bridge/` klasöründe, .NET SDK `10.0.404` ile uç `a2a456e` üzerinde koşuldu.
+
+| Komut | Sonuç |
+|---|---|
+| `dotnet restore --locked-mode` | Geçti |
+| `dotnet build -warnaserror --no-restore` | Geçti, 0 uyarı ve 0 hata |
+| `dotnet format --verify-no-changes --no-restore` | Geçti |
+| `dotnet test FounderOs.Bridge.sln --no-build`, art arda 5 tam koşu | 5/5 koşuda 1.220 geçti, 0 başarısız, 0 atlandı |
+
+Linux koşusu bu oturumda yapılmadı. Mimar aynı uç için ayrı bir Codex Cloud test görevi hazırlıyor.
+
+### Ertelenen bulgular
+
+R1 ve R2'nin bulguları aynen sürer; R3'te yeni bulgu yok.
