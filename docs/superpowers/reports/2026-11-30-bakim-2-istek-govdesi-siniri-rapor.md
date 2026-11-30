@@ -2,11 +2,11 @@
 
 ## Durum
 
-Sürüyor. Taban `1d468d1`, iş dalı `is/144-bakim-2`.
+Bitti. Mimarın incelemesi ve Windows test koşusu bekleniyor. Taban `1d468d1`, iş dalı `is/144-bakim-2`.
 
 ## Kaldığı yer
 
-Görev 1 `2c3d8c8` commit'inde, Görev 2 bu commit'te tamamlandı. Sırada Görev 3, son doğrulama ve taslak PR.
+Görev 1 `2c3d8c8` commit'inde, Görev 2 `7129ff2` commit'inde tamamlandı. Son doğrulama bu rapora işlendi. Teslim taslak PR üzerinden yapılıyor.
 
 `Content-Length` 262144 baytı aşınca ara katman gövdeyi okumadan 413 ve `{"error":"İstek gövdesi çok büyük."}` döndürüyor. Testler belirteçli ve belirteçsiz büyük proje isteklerini, belirteçsiz eşleştirmeyi, tam sınırı, 8000 karakterlik Türkçe fikirle proje açmayı ve normal boyutta belirteçsiz proje isteğinin 401 yanıtını kapsıyor.
 
@@ -23,8 +23,9 @@ Kestrel'in gövde sınırı 262144 bayt. Uzunluğu baştan bilinmeyen, örneğin
 | Görev 1, ara katmandan sonra tam paket | 1154 | 0 | 3 | 1157 |
 | Görev 2, uygulama öncesi yeni retry testi | 0 | 1 | 0 | 1 |
 | Görev 2, uygulama sonrası tam paket | 1155 | 0 | 3 | 1158 |
+| Görev 3, teslim öncesi tam paket | 1155 | 0 | 3 | 1158 |
 
-Başlangıçta `dotnet restore --locked-mode` geçti. Her iki görevden sonra `dotnet build -warnaserror`, `dotnet format --verify-no-changes` ve `dotnet test FounderOs.Bridge.sln` geçti. Atlanan üç test Windows gerektiriyor.
+Teslimde `dotnet restore --locked-mode`, `dotnet build -warnaserror` (0 uyarı ve 0 hata), `dotnet format --verify-no-changes` ve `dotnet test FounderOs.Bridge.sln` geçti. Atlanan üç test Windows gerektiriyor.
 
 ## Plandan sapmalar
 
