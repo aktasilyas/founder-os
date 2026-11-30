@@ -487,6 +487,120 @@ void main() {
     });
   });
 
+  group('MA-2 geliştiriciye geri gönder', () {
+    final fix = find.byKey(const ValueKey('retry-fix'));
+    final field = find.byKey(const ValueKey('note-sheet-field'));
+    final submit = find.byKey(const ValueKey('note-sheet-submit'));
+    final rejection = find.byKey(const ValueKey('failure-retry-rejection'));
+
+    Future<void> openSheet(WidgetTester t) async {
+      await t.ensureVisible(fix);
+      await t.pumpAndSettle();
+      await t.tap(fix);
+      await t.pumpAndSettle();
+      expect(find.text(l.retryFixBody), findsOneWidget);
+    }
+
+    Future<void> send(WidgetTester t) async {
+      await t.tap(submit);
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('uygun işte ana düğme "Geliştiriciye geri gönder"', (t) async {
+      final h = await open(t, fixableProject());
+      expect(fix, findsOneWidget);
+      expect(find.text(l.retryFix), findsOneWidget);
+      expect(find.text(l.retry), findsNothing);
+      expect(find.text(l.projectStop), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('uygun olmayan işlerde "Yeniden dene" kalır', (t) async {
+      for (final p in [
+        failedProject(),
+        fixableProject(fixable: false),
+        fixableProject(featureSeq: null),
+        fixableProject(status: TeamJobStatus.cancelled),
+      ]) {
+        final h = await open(t, p);
+        expect(fix, findsNothing);
+        expect(find.text(l.retry), findsOneWidget);
+        await h.dispose(t);
+      }
+    });
+
+    testWidgets('notsuz gönderim; dönen iş geliştirmede: ileti', (t) async {
+      final h = await open(t, fixableProject());
+      h.team.retryResult = userFixJob();
+      await openSheet(t);
+      await send(t);
+      expect(h.team.retryCalls, ['j-verify']);
+      expect(h.team.retryNotes, [null]);
+      expect(find.text(l.retryFixBody), findsNothing);
+      expect(find.text(l.retryFixSent), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('notlu gönderim; eski köprü (doğrulama döner): ileti', (
+      t,
+    ) async {
+      final h = await open(t, fixableProject());
+      await openSheet(t);
+      await t.enterText(field, '  silme testini düzelt  ');
+      await t.pump();
+      await send(t);
+      expect(h.team.retryNotes, ['silme testini düzelt']);
+      expect(find.text(l.retryFixSent), findsNothing);
+      expect(find.text(l.retryQueued), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('409: metin sayfada, kapanınca kartta kalır', (t) async {
+      const text = 'Proje klasörü bulunamadı ya da git deposu değil.';
+      final h = await open(t, fixableProject());
+      h.team.actionFailures.add(const Rejected(text));
+      await openSheet(t);
+      await t.enterText(field, 'not');
+      await t.pump();
+      await send(t);
+      expect(find.byKey(const ValueKey('note-sheet-error')), findsOneWidget);
+      await t.tapAt(const Offset(10, 10));
+      await t.pumpAndSettle();
+      expect(find.text(l.retryFixBody), findsNothing);
+      expect(rejection, findsOneWidget);
+      expect(find.text(l.retryRejected(text)), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('"Yeniden dene" 409: kartta metin', (t) async {
+      final h = await open(t, failedProject());
+      h.team.actionFailures.add(const Rejected('Ret metni.'));
+      await tapText(t, l.retry);
+      expect(rejection, findsOneWidget);
+      expect(find.text(l.retryRejected('Ret metni.')), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('390 dp: düğme ve ret satırı taşmaz', (t) async {
+      final h = await open(t, fixableProject());
+      t.view.physicalSize = const Size(780, 1688);
+      h.team.actionFailures.add(
+        const Rejected(
+          'Proje klasörü bulunamadı ya da git deposu değil; '
+          'bilgisayardan bakılmalı.',
+        ),
+      );
+      await openSheet(t);
+      await send(t);
+      await t.tapAt(const Offset(10, 10));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(rejection, findsOneWidget);
+      expect(fix, findsOneWidget);
+      await h.dispose(t);
+    });
+  });
+
   group('durduruldu ve birleştirildi', () {
     TeamProject merged() => project(
       phase: TeamPhase.merged,

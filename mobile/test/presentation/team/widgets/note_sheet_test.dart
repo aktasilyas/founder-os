@@ -16,6 +16,7 @@ void main() {
     WidgetTester t, {
     required NoteSubmit onSubmit,
     String hint = 'Mimar planı yeniden yazacak',
+    bool allowEmpty = false,
   }) async {
     final results = <bool>[];
     await pumpApp(
@@ -33,6 +34,7 @@ void main() {
                 hintAgent: 'mimar',
                 submitLabel: 'Düzeltmeye gönder',
                 onSubmit: onSubmit,
+                allowEmpty: allowEmpty,
               ),
             );
           },
@@ -74,6 +76,25 @@ void main() {
     await t.enterText(field, 'CSV dışa aktarmayı çıkar.');
     await t.pump();
     expect(enabled(t), isTrue);
+  });
+
+  testWidgets('allowEmpty: boş not gönderilebilir, kırpılmış gider', (t) async {
+    final notes = <String>[];
+    final results = await open(
+      t,
+      allowEmpty: true,
+      onSubmit: (n) async {
+        notes.add(n);
+        return null;
+      },
+    );
+    expect(enabled(t), isTrue);
+    await t.enterText(field, '   ');
+    await t.pump();
+    await t.tap(submit);
+    await t.pumpAndSettle();
+    expect(notes, ['']);
+    expect(results, [true]);
   });
 
   testWidgets('sayaç yazılan karakteri gösterir', (t) async {

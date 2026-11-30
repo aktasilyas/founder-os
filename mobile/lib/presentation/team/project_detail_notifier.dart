@@ -32,9 +32,12 @@ sealed class ActionOutcome {
   const ActionOutcome();
 }
 
-/// İstek kabul edildi.
+/// İstek kabul edildi. [value] ağ geçidinin döndüğü değerdir (ör. `retry`'ın
+/// açtığı yeni iş); yoksa null.
 final class ActionDone extends ActionOutcome {
-  const ActionDone();
+  const ActionDone([this.value]);
+
+  final Object? value;
 }
 
 /// Gönderilmedi (başka eylem sürüyor) ya da köprü durumu çoktan değişmişti
@@ -52,6 +55,9 @@ final class ActionFailed extends ActionOutcome {
 
 const _keep = Object();
 
+/// Reddedilen son yeniden denemenin işi ve köprünün metni.
+typedef RetryRejection = ({String jobId, String message});
+
 @immutable
 class ProjectDetailState {
   const ProjectDetailState({
@@ -61,6 +67,7 @@ class ProjectDetailState {
     this.connection = FeedConnection.live,
     this.busyAction,
     this.feedReady = false,
+    this.retryRejection,
   });
 
   final TeamProject? project;
@@ -78,6 +85,10 @@ class ProjectDetailState {
   /// ekran "Henüz olay yok" yerine bağlanma durumunu gösterir (A38).
   final bool feedReady;
 
+  /// Son retry'ın köprü reddi (`Rejected`); takıldı kartında kalıcı görünür.
+  /// Başarılı retry'da ya da yeniden okumada son iş değişince silinir.
+  final RetryRejection? retryRejection;
+
   ProjectDetailState copyWith({
     Object? project = _keep,
     Object? failure = _keep,
@@ -85,6 +96,7 @@ class ProjectDetailState {
     FeedConnection? connection,
     Object? busyAction = _keep,
     bool? feedReady,
+    Object? retryRejection = _keep,
   }) => ProjectDetailState(
     project: project == _keep ? this.project : project as TeamProject?,
     failure: failure == _keep ? this.failure : failure as TeamFailure?,
@@ -94,6 +106,9 @@ class ProjectDetailState {
         ? this.busyAction
         : busyAction as DetailAction?,
     feedReady: feedReady ?? this.feedReady,
+    retryRejection: retryRejection == _keep
+        ? this.retryRejection
+        : retryRejection as RetryRejection?,
   );
 }
 
@@ -221,7 +236,16 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
       try {
         final project = await _gateway.getProject(projectId);
         if (!ref.mounted || _terminal) return;
-        state = state.copyWith(project: project, failure: null);
+        final rejection = state.retryRejection;
+        final stale =
+            rejection != null &&
+            (project.phase != TeamPhase.failed ||
+                project.jobs.lastOrNull?.id != rejection.jobId);
+        state = state.copyWith(
+          project: project,
+          failure: null,
+          retryRejection: stale ? null : rejection,
+        );
       } on TeamException catch (e) {
         if (!ref.mounted) return;
         switch (e.failure) {
@@ -286,10 +310,30 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
   );
 
   /// Projenin son (düşen ya da iptal edilen) işini yeniden sıraya koyar.
-  Future<ActionOutcome> retry() => _run(DetailAction.retry, (g, p) {
-    final job = p.jobs.lastOrNull;
-    return job == null ? null : g.retry(job.id);
-  });
+  /// [note] yalnız son iş [userFixable] iken gider (MA-2); düzeltmeye mi
+  /// gideceğine köprü karar verir, yeni iş [ActionDone.value]'dadır. Köprü
+  /// reddederse metni [ProjectDetailState.retryRejection]'da kalır.
+  Future<ActionOutcome> retry({String? note}) async {
+    String? jobId;
+    final outcome = await _run(DetailAction.retry, (g, p) {
+      final job = p.jobs.lastOrNull;
+      if (job == null) return null;
+      jobId = job.id;
+      return g.retry(job.id, note: userFixable(job) ? note : null);
+    });
+    if (!ref.mounted) return outcome;
+    switch (outcome) {
+      case ActionDone():
+        state = state.copyWith(retryRejection: null);
+      case ActionFailed(failure: Rejected(:final message)):
+        if (jobId case final id?) {
+          state = state.copyWith(retryRejection: (jobId: id, message: message));
+        }
+      default:
+        break;
+    }
+    return outcome;
+  }
 
   /// Koşan ya da sıradaki işi iptal eder.
   Future<ActionOutcome> cancel() => _run(DetailAction.cancel, (g, p) {
@@ -328,14 +372,14 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
         unawaited(reload());
         return const ActionIgnored();
       }
-      await request;
+      final value = await request;
       holdUntilReload = true;
       unawaited(
         reload().whenComplete(() {
           if (ref.mounted) state = state.copyWith(busyAction: null);
         }),
       );
-      return const ActionDone();
+      return ActionDone(value);
     } on TeamException catch (e) {
       if (!ref.mounted) return ActionFailed(e.failure);
       switch (e.failure) {
@@ -361,6 +405,16 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
     }
   }
 }
+
+/// Doğrulaması düşen ve köprünün düzeltilebilir saydığı iş: "Geliştiriciye
+/// geri gönder" yalnız bunda görünür. Köprünün UserFix kuralıyla aynıdır
+/// (MA-1 sözleşmesi): düşmüş, aşaması `verify`, maddeli ve
+/// `quality.fixable == true`.
+bool userFixable(TeamJob job) =>
+    job.status == TeamJobStatus.failed &&
+    job.stage == TeamStage.verify &&
+    job.featureSeq != null &&
+    job.quality?.fixable == true;
 
 /// Koşan ya da sıradaki iş; yoksa null ("İşi iptal et" yalnız bu varken).
 TeamJob? activeJob(TeamProject project) => project.jobs.lastWhereOrNull(
