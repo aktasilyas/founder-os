@@ -235,6 +235,185 @@ public sealed class ProjectEndpointsTests : IDisposable
         Assert.Equal("chore: project skeleton", GitRaw.Run(dir, "log", "-1", "--format=%s").Trim());
     }
 
+    private static Task<HttpResponseMessage> PostWithSourceIdea(HttpClient client, string id, string? sourceIdeaId, string? overrideReason = null) =>
+        client.PostAsJsonAsync("/api/projects", new { id, name = id, idea = Idea, sourceIdeaId, overrideReason });
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("Radar_2026-a")]
+    [InlineData("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-")]
+    public async Task Source_idea_id_is_returned_on_create_list_and_detail(string sourceIdeaId)
+    {
+        var client = _factory.CreateAuthorizedClient();
+
+        var response = await PostWithSourceIdea(client, "bir", sourceIdeaId);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(sourceIdeaId, (await Json(response)).GetProperty("sourceIdeaId").GetString());
+        var list = await Json(await client.GetAsync("/api/projects"));
+        Assert.Equal(sourceIdeaId, Assert.Single(list.EnumerateArray()).GetProperty("sourceIdeaId").GetString());
+        Assert.Equal(sourceIdeaId, (await GetProject(client, "bir")).GetProperty("sourceIdeaId").GetString());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Missing_or_null_source_idea_id_is_returned_as_null(bool sendNull)
+    {
+        var client = _factory.CreateAuthorizedClient();
+
+        var response = sendNull ? await PostWithSourceIdea(client, "bir", null) : await PostProject(client, "bir");
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await Json(response)).GetProperty("sourceIdeaId").ValueKind);
+        var list = await Json(await client.GetAsync("/api/projects"));
+        Assert.Equal(JsonValueKind.Null, Assert.Single(list.EnumerateArray()).GetProperty("sourceIdeaId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, (await GetProject(client, "bir")).GetProperty("sourceIdeaId").ValueKind);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("acil müşteri işi")]
+    public async Task Duplicate_source_idea_id_returns_existing_project_and_creates_nothing(string? overrideReason)
+    {
+        var client = _factory.CreateAuthorizedClient();
+        Assert.Equal(HttpStatusCode.Created, (await PostWithSourceIdea(client, "bir", "Fikir_1")).StatusCode);
+
+        var response = await PostWithSourceIdea(client, "iki", "Fikir_1", overrideReason);
+
+        await AssertIdeaHasProject(response, "bir");
+        Assert.Equal("bir", ProjectDirs());
+        var list = await Json(await client.GetAsync("/api/projects"));
+        Assert.Equal("bir", Assert.Single(list.EnumerateArray()).GetProperty("id").GetString());
+    }
+
+    [Fact]
+    public async Task Duplicate_project_id_is_checked_before_source_idea_id()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        Assert.Equal(HttpStatusCode.Created, (await PostWithSourceIdea(client, "bir", "Fikir_1")).StatusCode);
+
+        var response = await PostWithSourceIdea(client, "bir", "Fikir_1");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("projectIdTaken", (await Json(response)).GetProperty("rule").GetString());
+    }
+
+    [Fact]
+    public async Task Source_idea_id_is_case_sensitive()
+    {
+        var client = _factory.CreateAuthorizedClient();
+
+        Assert.Equal(HttpStatusCode.Created, (await PostWithSourceIdea(client, "bir", "Fikir_1")).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await PostWithSourceIdea(client, "iki", "fikir_1")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Stopped_unarchived_project_still_blocks_reusing_its_source_idea_id()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        Assert.Equal(HttpStatusCode.Created, (await PostWithSourceIdea(client, "bir", "Fikir_1")).StatusCode);
+        var project = await WaitForPhase(client, "awaitingDecision", "bir");
+        Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(project), false, "Durdur")).StatusCode);
+        await WaitForPhase(client, "stopped", "bir");
+
+        var response = await PostWithSourceIdea(client, "iki", "Fikir_1");
+
+        await AssertIdeaHasProject(response, "bir");
+    }
+
+    [Fact]
+    public async Task Archived_project_does_not_block_reusing_its_source_idea_id()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        Assert.Equal(HttpStatusCode.Created, (await PostWithSourceIdea(client, "bir", "Fikir_1")).StatusCode);
+        await WaitForPhase(client, "awaitingDecision", "bir");
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/projects/bir")).StatusCode);
+
+        var response = await PostWithSourceIdea(client, "iki", "Fikir_1");
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var list = await Json(await client.GetAsync("/api/projects?archived=true"));
+        Assert.Equal("Fikir_1", Assert.Single(list.EnumerateArray()).GetProperty("sourceIdeaId").GetString());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-0")]
+    [InlineData("../x")]
+    [InlineData("fikir 1")]
+    [InlineData(" Fikir_1")]
+    [InlineData("Fikir_1 ")]
+    [InlineData("Fikir_1\n")]
+    [InlineData("fıkır")]
+    public async Task Invalid_source_idea_id_is_400_and_creates_nothing(string sourceIdeaId)
+    {
+        var client = _factory.CreateAuthorizedClient();
+
+        var response = await PostWithSourceIdea(client, "bir", sourceIdeaId);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("Fikir kimliği geçersiz.", await Error(response));
+        Assert.Equal("", ProjectDirs());
+        var list = await Json(await client.GetAsync("/api/projects"));
+        Assert.Empty(list.EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Duplicate_source_idea_id_is_checked_before_active_project_limit()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        Assert.Equal(HttpStatusCode.Created, (await PostWithSourceIdea(client, "bir", "Fikir_1")).StatusCode);
+        await CreateProject(client, "iki");
+        await WaitForPhase(client, "awaitingDecision", "bir");
+        await WaitForPhase(client, "awaitingDecision", "iki");
+
+        var response = await PostWithSourceIdea(client, "uc", "Fikir_1");
+
+        await AssertIdeaHasProject(response, "bir");
+        Assert.Equal("bir,iki", ProjectDirs());
+    }
+
+    [Fact]
+    public async Task Concurrent_creates_for_the_same_source_idea_id_open_one_project_one_job_and_one_folder()
+    {
+        _factory.Runner.HoldAfterFirstLine = new TaskCompletionSource().Task;
+        var client = _factory.CreateAuthorizedClient();
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        async Task<HttpResponseMessage> PostWhenReady(string id)
+        {
+            await start.Task;
+            return await PostWithSourceIdea(client, id, "Fikir_1");
+        }
+
+        var first = PostWhenReady("bir");
+        var second = PostWhenReady("iki");
+        start.SetResult();
+        var responses = await Task.WhenAll(first, second);
+
+        var created = Assert.Single(responses, r => r.StatusCode == HttpStatusCode.Created);
+        var conflict = Assert.Single(responses, r => r.StatusCode == HttpStatusCode.Conflict);
+        var projectId = (await Json(created)).GetProperty("id").GetString()!;
+        await AssertIdeaHasProject(conflict, projectId);
+
+        var store = _factory.Services.GetRequiredService<IJobStore>();
+        Assert.Equal(projectId, Assert.Single(await store.ListProjectsAsync(CancellationToken.None)).Id);
+        var firstJob = Assert.Single(await store.ListAsync(null, CancellationToken.None));
+        Assert.Equal(projectId, firstJob.ProjectId);
+        Assert.Equal(Stage.Research, firstJob.Stage);
+        Assert.Equal(projectId, ProjectDirs());
+    }
+
+    private static async Task AssertIdeaHasProject(HttpResponseMessage response, string projectId)
+    {
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var body = await Json(response);
+        Assert.Equal("Bu fikirden açılmış bir proje var.", body.GetProperty("error").GetString());
+        Assert.Equal("ideaHasProject", body.GetProperty("rule").GetString());
+        Assert.Equal(projectId, body.GetProperty("projectId").GetString());
+    }
+
     [Fact]
     public async Task Same_id_is_409_and_creates_nothing()
     {

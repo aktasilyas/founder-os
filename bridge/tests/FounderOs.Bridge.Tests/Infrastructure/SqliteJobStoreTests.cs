@@ -193,6 +193,39 @@ public sealed class SqliteJobStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task Source_idea_id_is_kept_in_the_project_and_in_each_read_path()
+    {
+        const string sourceIdeaId = "Radar_2026-a";
+        var store = _db.CreateStore();
+        var (project, job) = (await store.CreateProjectAsync("a", "A", "fikir", Ct, sourceIdeaId: sourceIdeaId))!.Value;
+
+        Assert.Equal(sourceIdeaId, project.SourceIdeaId);
+        Assert.Equal(project, await store.GetProjectAsync("a", Ct));
+        Assert.Equal(project, Assert.Single(await store.ListProjectsAsync(Ct)));
+
+        await Finish(store, job);
+        Assert.True(await store.ArchiveProjectAsync("a", Ct));
+
+        Assert.Empty(await store.ListProjectsAsync(Ct));
+        var archived = Assert.Single(await store.ListArchivedProjectsAsync(Ct));
+        Assert.Equal(sourceIdeaId, archived.SourceIdeaId);
+        Assert.Equal(archived, await store.GetProjectAsync("a", Ct));
+    }
+
+    [Fact]
+    public async Task Create_project_without_source_idea_id_stores_null()
+    {
+        var store = _db.CreateStore();
+        var (project, _) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
+
+        Assert.Null(project.SourceIdeaId);
+        using var conn = _db.OpenRaw();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT source_idea_id FROM projects WHERE id = 'a'";
+        Assert.Equal(DBNull.Value, cmd.ExecuteScalar());
+    }
+
+    [Fact]
     public async Task Create_project_twice_with_same_id_returns_null_and_keeps_one_job()
     {
         var store = _db.CreateStore();

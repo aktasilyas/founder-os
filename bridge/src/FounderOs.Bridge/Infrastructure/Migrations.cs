@@ -4,12 +4,12 @@ namespace FounderOs.Bridge.Infrastructure;
 
 /// <summary>
 /// Şema sürümü <c>PRAGMA user_version</c> ile tutulur. K1 (v1) sürüm yazmadı: <c>user_version = 0</c> ve <c>jobs</c> tablosu
-/// varsa veritabanı v1 sayılır; v1 → v2 → v3 → v4 → v5 sırayla tek transaction'da uygulanır. Boş veritabanı doğrudan güncel sürümle
+/// varsa veritabanı v1 sayılır; v1 → v2 → v3 → v4 → v5 → v6 sırayla tek transaction'da uygulanır. Boş veritabanı doğrudan güncel sürümle
 /// kurulur. Güncel sürümde hiçbir şey yazılmaz.
 /// </summary>
 internal static class Migrations
 {
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
 
     private const string V1ToV2 = """
         CREATE TABLE projects (
@@ -143,13 +143,15 @@ internal static class Migrations
         CREATE INDEX goals_active ON goals (archived_at, horizon, created_at);
         """;
 
+    private const string V5ToV6 = "ALTER TABLE projects ADD COLUMN source_idea_id TEXT;";
+
     public static void Apply(SqliteConnection conn, string freshSchema)
     {
         // journal_mode transaction içinde değiştirilemez.
         Execute(conn, null, "PRAGMA journal_mode = WAL");
 
         var version = Convert.ToInt32(Scalar(conn, null, "PRAGMA user_version"));
-        if (version is not (0 or 2 or 3 or 4 or CurrentVersion))
+        if (version is not (0 or 2 or 3 or 4 or 5 or CurrentVersion))
         {
             throw new InvalidOperationException(
                 version > CurrentVersion
@@ -187,8 +189,13 @@ internal static class Migrations
                 {
                     Execute(conn, tx, V3ToV4);
                 }
-                Execute(conn, tx, V4ToV5);
+                if (version < 5)
+                {
+                    Execute(conn, tx, V4ToV5);
+                }
             }
+            // Gömülü başlangıç şeması v5'tir; taze ve mevcut veritabanları aynı sütunu burada alır.
+            Execute(conn, tx, V5ToV6);
             using (var check = conn.CreateCommand())
             {
                 check.Transaction = tx;

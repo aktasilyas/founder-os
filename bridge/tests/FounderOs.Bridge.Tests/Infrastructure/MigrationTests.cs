@@ -78,7 +78,7 @@ public sealed class MigrationTests : IDisposable
 
         using (var conn = _db.OpenRaw())
         {
-            Assert.Equal(5, Scalar(conn, "PRAGMA user_version"));
+            Assert.Equal(6, Scalar(conn, "PRAGMA user_version"));
         }
         var jobs = await store.ListAsync("eski-fikir", Ct);
         Assert.Equal([Second, First], jobs.Select(j => j.Id));
@@ -184,7 +184,7 @@ public sealed class MigrationTests : IDisposable
     [InlineData("bridge-v2.db")]
     [InlineData("bridge-v3.db")]
     [InlineData("bridge-v4.db")]
-    public void Fresh_database_is_created_at_v5_with_the_same_shape_as_a_migrated_one(string fixture)
+    public void Fresh_database_is_created_at_v6_with_the_same_shape_as_a_migrated_one(string fixture)
     {
         _db.CreateStore();
         using var migrated = new TempDb();
@@ -194,8 +194,10 @@ public sealed class MigrationTests : IDisposable
         using var fresh = _db.OpenRaw();
         using var old = migrated.OpenRaw();
 
-        Assert.Equal(5, Scalar(fresh, "PRAGMA user_version"));
-        Assert.Equal(5, Scalar(old, "PRAGMA user_version"));
+        Assert.Equal(6, Scalar(fresh, "PRAGMA user_version"));
+        Assert.Equal(6, Scalar(old, "PRAGMA user_version"));
+        Assert.Equal("source_idea_id|TEXT|0", Assert.Single(Rows(fresh,
+            "SELECT name, type, [notnull] FROM pragma_table_info('projects') WHERE name = 'source_idea_id'")));
         foreach (var sql in new[]
         {
             "PRAGMA table_info(projects)", "PRAGMA table_info(jobs)", "PRAGMA table_info(events)", "PRAGMA table_info(features)",
@@ -216,12 +218,12 @@ public sealed class MigrationTests : IDisposable
         using (var conn = _db.OpenRaw())
         {
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "PRAGMA user_version = 6";
+            cmd.CommandText = "PRAGMA user_version = 7";
             cmd.ExecuteNonQuery();
         }
 
         var ex = Assert.Throws<InvalidOperationException>(() => _db.CreateStore());
-        Assert.Contains("6", ex.Message);
+        Assert.Contains("7", ex.Message);
     }
 
     [Fact]
@@ -237,7 +239,7 @@ public sealed class MigrationTests : IDisposable
     }
 
     [Fact]
-    public async Task V2_database_is_migrated_to_v4_and_old_jobs_and_events_are_read()
+    public async Task V2_database_is_migrated_to_v6_and_old_jobs_and_events_are_read()
     {
         _db.CopyFixture("bridge-v2.db");
 
@@ -245,7 +247,7 @@ public sealed class MigrationTests : IDisposable
 
         using (var conn = _db.OpenRaw())
         {
-            Assert.Equal(5, Scalar(conn, "PRAGMA user_version"));
+            Assert.Equal(6, Scalar(conn, "PRAGMA user_version"));
         }
         var project = Assert.Single(await store.ListProjectsAsync(Ct));
         Assert.Equal(("eski-proje", "Eski proje", "Esnaf için veresiye defteri: ğüşıöç"), (project.Id, project.Name, project.Idea));
@@ -298,7 +300,7 @@ public sealed class MigrationTests : IDisposable
     }
 
     [Fact]
-    public async Task V3_database_is_migrated_to_v4_and_jobs_and_events_are_kept()
+    public async Task V3_database_is_migrated_to_v6_and_jobs_and_events_are_kept()
     {
         _db.CopyFixture("bridge-v3.db");
         const string jobsSql = "SELECT rowid, id, project_id, stage, input, status, session_id, result, error, decision_note, created_at, updated_at FROM jobs ORDER BY rowid";
@@ -312,7 +314,7 @@ public sealed class MigrationTests : IDisposable
         var store = _db.CreateStore();
 
         using var conn = _db.OpenRaw();
-        Assert.Equal(5, Scalar(conn, "PRAGMA user_version"));
+        Assert.Equal(6, Scalar(conn, "PRAGMA user_version"));
         Assert.Equal(jobsBefore, Rows(conn, jobsSql));
         Assert.Equal(eventsBefore, Rows(conn, "SELECT rowid, * FROM events ORDER BY rowid"));
         Assert.Equal(0, Scalar(conn, "SELECT count(*) FROM features"));
@@ -424,37 +426,78 @@ public sealed class MigrationTests : IDisposable
     }
 
     [Fact]
-    public async Task V4_database_is_migrated_to_v5_without_touching_existing_tables()
+    public async Task V4_database_is_migrated_to_v6_and_keeps_existing_data()
     {
         _db.CopyFixture("bridge-v4.db");
-        string[] tables = ["projects", "jobs", "events", "features"];
-        Dictionary<string, List<string>> before;
-        List<string> schemaBefore;
-        using (var conn = _db.OpenRaw())
-        {
-            before = tables.ToDictionary(t => t, t => Rows(conn, $"SELECT rowid, * FROM {t} ORDER BY rowid"));
-            schemaBefore = Rows(conn, "SELECT type, name, sql FROM sqlite_master WHERE name <> 'goals' AND name <> 'goals_active' ORDER BY type, name");
-        }
+        var before = ReadProjectData(includeGoals: false);
+        using var schema = _db.OpenRaw();
+        const string unchangedSchema = """
+            SELECT type, name, sql FROM sqlite_master
+            WHERE name NOT IN ('projects', 'goals', 'goals_active', 'sqlite_autoindex_goals_1')
+            ORDER BY type, name
+            """;
+        var schemaBefore = Rows(schema, unchangedSchema);
 
         var store = _db.CreateStore();
 
         using (var conn = _db.OpenRaw())
         {
-            Assert.Equal(5, Scalar(conn, "PRAGMA user_version"));
-            foreach (var t in tables)
-            {
-                Assert.Equal(before[t], Rows(conn, $"SELECT rowid, * FROM {t} ORDER BY rowid"));
-            }
-            Assert.Equal(schemaBefore,
-                Rows(conn, "SELECT type, name, sql FROM sqlite_master WHERE name <> 'goals' AND name <> 'goals_active' AND name NOT LIKE 'sqlite_autoindex_goals%' ORDER BY type, name"));
+            Assert.Equal(6, Scalar(conn, "PRAGMA user_version"));
+            Assert.Equal(schemaBefore, Rows(conn, unchangedSchema));
             Assert.Equal(0, Scalar(conn, "SELECT count(*) FROM goals"));
             Assert.Equal(1, Scalar(conn, "SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = 'goals_active'"));
+            Assert.Equal(0, Scalar(conn, "SELECT count(*) FROM projects WHERE source_idea_id IS NOT NULL"));
             Assert.Empty(Rows(conn, "PRAGMA foreign_key_check"));
         }
+        Assert.Equal(before, ReadProjectData(includeGoals: false));
         Assert.Single(await store.ListProjectsAsync(Ct));
         Assert.Single(await store.ListArchivedProjectsAsync(Ct));
         Assert.Equal(2, (await store.ListFeaturesAsync("kafe-defteri", Ct)).Count);
         Assert.Equal(3, (await store.ReadProjectEventsAsync("kafe-defteri", 0, Ct)).Count);
+    }
+
+    [Fact]
+    public void V5_database_is_migrated_to_v6_and_keeps_projects_jobs_events_features_and_goals()
+    {
+        _db.CopyFixture("bridge-v4.db");
+        using (var conn = _db.OpenRaw())
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                CREATE TABLE goals (
+                    id TEXT PRIMARY KEY,
+                    title TEXT NOT NULL,
+                    horizon TEXT NOT NULL CHECK (horizon IN ('day', 'week', 'month', 'quarter')),
+                    created_at INTEGER NOT NULL,
+                    archived_at INTEGER
+                );
+                CREATE INDEX goals_active ON goals (archived_at, horizon, created_at);
+                INSERT INTO goals (id, title, horizon, created_at, archived_at) VALUES
+                    ('aktif', 'Birinci hedef', 'week', 1, NULL),
+                    ('arsivli', 'İkinci hedef', 'month', 2, 3);
+                PRAGMA user_version = 5;
+                """;
+            cmd.ExecuteNonQuery();
+        }
+        var before = ReadProjectData(includeGoals: true);
+
+        _db.CreateStore();
+
+        using var migrated = _db.OpenRaw();
+        Assert.Equal(6, Scalar(migrated, "PRAGMA user_version"));
+        Assert.Equal(0, Scalar(migrated, "SELECT count(*) FROM projects WHERE source_idea_id IS NOT NULL"));
+        Assert.Empty(Rows(migrated, "PRAGMA foreign_key_check"));
+        Assert.Equal(before, ReadProjectData(includeGoals: true));
+    }
+
+    private string[] ReadProjectData(bool includeGoals)
+    {
+        using var conn = _db.OpenRaw();
+        var rows = Rows(conn, "SELECT rowid, id, name, idea, created_at, archived_at FROM projects ORDER BY rowid")
+            .Concat(Rows(conn, "SELECT rowid, * FROM jobs ORDER BY rowid"))
+            .Concat(Rows(conn, "SELECT rowid, * FROM events ORDER BY rowid"))
+            .Concat(Rows(conn, "SELECT rowid, * FROM features ORDER BY rowid"));
+        return includeGoals ? rows.Concat(Rows(conn, "SELECT rowid, * FROM goals ORDER BY rowid")).ToArray() : rows.ToArray();
     }
 
     [Fact]
