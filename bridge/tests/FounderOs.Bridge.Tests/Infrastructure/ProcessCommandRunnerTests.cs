@@ -25,7 +25,7 @@ public sealed class ProcessCommandRunnerTests : IDisposable
         Assert.Contains("olmayan-komut", bad.Output); // stderr de toplanır
     }
 
-    [Fact]
+    [WindowsFact("Çocuk süreç ortamını cmd /c set ile okur.")]
     public async Task Child_does_not_see_parent_canary_variable()
     {
         Environment.SetEnvironmentVariable("CANARY_PROC", "CANARY-PROC-5555");
@@ -43,7 +43,7 @@ public sealed class ProcessCommandRunnerTests : IDisposable
         }
     }
 
-    [Fact]
+    [WindowsFact("Zaman aşımı için Windows ping komutunun -n seçeneğini kullanır.")]
     public async Task Timeout_kills_and_throws()
     {
         await Assert.ThrowsAsync<TimeoutException>(() =>

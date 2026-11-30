@@ -168,7 +168,8 @@ public sealed class GitCliClientTests : IDisposable
     public async Task Git_child_does_not_see_parent_canary_variable()
     {
         await _git.InitAsync(Repo, Ct);
-        GitRaw.Run(Repo, "config", "alias.envdump", "!set; :");
+        var envDump = OperatingSystem.IsWindows() ? "!set; :" : "!env";
+        GitRaw.Run(Repo, "config", "alias.envdump", envDump);
         Environment.SetEnvironmentVariable("CANARY_PROC", "CANARY-PROC-5555");
         try
         {
@@ -286,7 +287,12 @@ public sealed class GitCliClientTests : IDisposable
         var script = $"#!/bin/sh\necho ran >> '{canary.Replace('\\', '/')}'\n";
         foreach (var hook in new[] { "post-checkout", "post-commit", "post-merge" })
         {
-            File.WriteAllText(Path.Combine(Repo, ".git", "hooks", hook), script, new UTF8Encoding(false));
+            var hookPath = Path.Combine(Repo, ".git", "hooks", hook);
+            File.WriteAllText(hookPath, script, new UTF8Encoding(false));
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(hookPath, File.GetUnixFileMode(hookPath) | UnixFileMode.UserExecute);
+            }
         }
         File.WriteAllText(Path.Combine(Repo, "README.md"), "# deneme\n");
 
@@ -326,6 +332,10 @@ public sealed class GitCliClientTests : IDisposable
     {
         await InitWithFirstCommit();
         var (script, canary) = CanaryScript("fsmonitor", "exit 1");
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(script, File.GetUnixFileMode(script) | UnixFileMode.UserExecute);
+        }
         GitRaw.Run(Repo, "config", "core.fsmonitor", script);
         Write("a.txt", "a\n");
 
