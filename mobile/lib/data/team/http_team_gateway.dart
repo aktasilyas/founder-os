@@ -53,6 +53,12 @@ class HttpTeamGateway implements TeamGateway {
   }
 
   @override
+  Future<List<TeamProjectSummary>> listArchivedProjects() async {
+    final body = await _call('GET', '/api/projects?archived=true');
+    return _decode(() => decodeProjectList(jsonDecode(body)));
+  }
+
+  @override
   Future<TeamProject> getProject(String id) async {
     final body = await _call('GET', '/api/projects/${Uri.encodeComponent(id)}');
     return _decode(() => decodeProject(_object(body)));

@@ -94,6 +94,18 @@ class FakeTeamGateway implements TeamGateway {
     return projects;
   }
 
+  /// `listArchivedProjects` yanıtı ve hatası (ARSIV-1).
+  List<TeamProjectSummary> archivedProjects = const [];
+  TeamFailure? archivedFailure;
+  int archivedCalls = 0;
+
+  @override
+  Future<List<TeamProjectSummary>> listArchivedProjects() async {
+    archivedCalls++;
+    if (archivedFailure case final f?) throw TeamException(f);
+    return archivedProjects;
+  }
+
   /// `getProject` yanıtları; yoksa `Rejected('Proje bulunamadı.')`.
   final Map<String, TeamProject> details = {};
 
