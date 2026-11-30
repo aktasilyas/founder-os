@@ -18,6 +18,7 @@ import 'package:founder_os/presentation/common/screen_header.dart';
 import 'package:founder_os/presentation/team/document_screen.dart';
 import 'package:founder_os/presentation/team/failure_text.dart';
 import 'package:founder_os/presentation/team/project_detail_notifier.dart';
+import 'package:founder_os/presentation/team/roadmap_screen.dart';
 import 'package:founder_os/presentation/team/team_providers.dart';
 import 'package:founder_os/presentation/team/team_text.dart';
 import 'package:founder_os/presentation/team/widgets/confirm_sheet.dart';
@@ -28,6 +29,7 @@ import 'package:founder_os/presentation/team/widgets/highlight_feed.dart';
 import 'package:founder_os/presentation/team/widgets/note_sheet.dart';
 import 'package:founder_os/presentation/team/widgets/now_card.dart';
 import 'package:founder_os/presentation/team/widgets/phase_tag.dart';
+import 'package:founder_os/presentation/team/widgets/result_card.dart';
 import 'package:founder_os/presentation/team/widgets/roadmap_card.dart';
 import 'package:founder_os/presentation/team/widgets/stage_segments.dart';
 import 'package:founder_os/presentation/team/widgets/team_strip.dart';
@@ -215,8 +217,8 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     );
   }
 
-  /// "Projeyi kaldır" (menü) ve "Projeyi durdur" (D6) aynı eylemdir: onaydan
-  /// sonra proje listeden kalkar, bilgisayardaki klasör silinmez.
+  /// "Projeyi kaldır" (menü ve D6 eylem çubuğu): onaydan sonra proje
+  /// listeden kalkar, bilgisayardaki klasör silinmez.
   Future<void> _archive() async {
     final l = AppLocalizations.of(context);
     final ok = await _guardSheet(
@@ -359,7 +361,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
   /// Kapıda "Düzelt" / "Onayla" ya da "Birleştir" ve altında ret metin
   /// düğmesi ("Reddet ve durdur", "Projeyi durdur"); maddesiz eski (K4)
   /// birleştirme kapısında "Düzelt" yoktur, eski "Reddet" / "Birleştir"
-  /// çubuğu kalır. Takıldıda "Projeyi durdur" / "Yeniden dene"; diğer
+  /// çubuğu kalır. Takıldıda "Projeyi kaldır" / "Yeniden dene"; diğer
   /// evrelerde çubuk yok.
   Widget? _actionBar(ProjectDetailState s, TeamProject project) {
     final l = AppLocalizations.of(context);
@@ -397,7 +399,8 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
       }
     } else if (project.phase == TeamPhase.failed) {
       secondary = SecondaryButton(
-        label: l.projectStop,
+        key: const ValueKey('failed-archive'),
+        label: l.projectArchive,
         onPressed: busy ? null : _archive,
       );
       final last = project.jobs.lastOrNull;
@@ -499,6 +502,13 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
           sections.add(RoadmapCard(project: project, onOpen: _openRoadmap));
         }
       } else if (finished) {
+        // BİTİŞ-1: sonuç kartı yol haritası kartının üstünde.
+        sections.add(
+          ResultCard(
+            project: project,
+            onAddRequest: canRequest(project) ? _openRoadmap : null,
+          ),
+        );
         if (roadmap) {
           sections.add(RoadmapCard(project: project, onOpen: _openRoadmap));
         }

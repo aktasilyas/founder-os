@@ -1345,6 +1345,38 @@ class AppLocalizationsTr extends AppLocalizations {
   String get failureSeeDetails => 'Hata ayrıntısını gör';
 
   @override
+  String get resultMergedTitle => 'Geliştirme tamamlandı';
+
+  @override
+  String resultMergedBody(String projectId) {
+    return 'Son iş ana dala birleştirildi. Kod bilgisayarındaki proje kökünde, $projectId klasöründe.';
+  }
+
+  @override
+  String get resultAddRequest => 'İstek ekle';
+
+  @override
+  String get resultStoppedAtScope => 'Kapsam kararında reddettin.';
+
+  @override
+  String get resultStoppedAtPlan => 'Plan kararında reddettin.';
+
+  @override
+  String get resultStoppedAtMerge => 'Birleştirme kararında reddettin.';
+
+  @override
+  String get resultStoppedGeneric => 'Proje durduruldu.';
+
+  @override
+  String resultStoppedNote(String note) {
+    return 'Notun: $note';
+  }
+
+  @override
+  String get resultStoppedNext =>
+      'Projeyi kaldırınca aynı fikirden yeni proje açabilirsin.';
+
+  @override
   String get projectStop => 'Projeyi durdur';
 
   @override

@@ -17,6 +17,7 @@ TeamJob job(
   DateTime? at,
   int? featureSeq,
   TeamQuality? quality,
+  String? decisionNote,
 }) => TeamJob(
   id: id,
   projectId: projectId,
@@ -28,6 +29,7 @@ TeamJob job(
   updatedAt: at ?? detailBase,
   featureSeq: featureSeq,
   quality: quality,
+  decisionNote: decisionNote,
 );
 
 TeamProject project({
