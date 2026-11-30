@@ -31,11 +31,12 @@ public static class ProjectEndpoints
     private static IResult NotFound() => Error(StatusCodes.Status404NotFound, ApiMessages.ProjectNotFound);
 
     /// <summary>
-    /// Sıra: doğrulama → kimlik var mı (409) → klasör şablondan kurulur (doluysa 409, kurulamazsa 500, kayıt yazılmaz)
+    /// Sıra: doğrulama → kimlik var mı (409) → fikir bağı var mı (409) → aktif proje sınırı
+    /// → klasör şablondan kurulur (doluysa 409, kurulamazsa 500, kayıt yazılmaz)
     /// → proje ve ilk iş tek transaction'da yazılır → iş kuyruğa girer. Böylece işçi klasörsüz iş görmez, klasörsüz proje kaydı kalmaz.
     /// Köprü klasör silmez: kurulum ya da kayıt yarıda kalırsa klasör yerinde bırakılır, hata klasörün adını söyler
     /// (aynı kimlikle yeniden deneme, klasör dolu olduğu için 409 alır; klasörü kurucu kaldırır).
-    /// Kimlik denetiminden sonra aktif proje sınırına bakılır: dolmuşsa ve geçerli <c>overrideReason</c> yoksa 409 (klasör açılmaz);
+    /// Aktif proje sınırı dolmuşsa ve geçerli <c>overrideReason</c> yoksa 409 (klasör açılmaz);
     /// gerekçe varsa proje açılır ve ilk işe <c>kullanici</c> ajanıyla "Sınır aşıldı: …" olayı yazılır.
     /// </summary>
     private static async Task<IResult> CreateAsync(CreateProjectRequest? body, IJobStore store, JobQueue queue,
@@ -71,6 +72,12 @@ public static class ProjectEndpoints
         {
             return Error(StatusCodes.Status400BadRequest, ApiMessages.OverrideReasonTooLong);
         }
+        var sourceIdeaId = body.SourceIdeaId;
+        if (sourceIdeaId is not null
+            && (sourceIdeaId.Length is < 1 or > 64 || !sourceIdeaId.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')))
+        {
+            return Error(StatusCodes.Status400BadRequest, ApiMessages.InvalidSourceIdea);
+        }
         var id = body.Id!;
         var idea = body.Idea;
 
@@ -81,8 +88,15 @@ public static class ProjectEndpoints
             {
                 return IdTaken();
             }
+            var projects = await store.ListProjectsAsync(ct);
+            if (sourceIdeaId is not null
+                && projects.FirstOrDefault(p => string.Equals(p.SourceIdeaId, sourceIdeaId, StringComparison.Ordinal)) is { } existing)
+            {
+                return Results.Json(new IdeaHasProjectResponse(ApiMessages.IdeaHasProject, ApiMessages.IdeaHasProjectRule, existing.Id),
+                    statusCode: StatusCodes.Status409Conflict);
+            }
             string? recordedOverride = null;
-            if (await ActiveProjectsAsync(store, ct) is { Count: >= ProjectLimits.MaxActiveProjects } active)
+            if (await ActiveProjectsAsync(store, projects, ct) is { Count: >= ProjectLimits.MaxActiveProjects } active)
             {
                 if (string.IsNullOrEmpty(overrideReason))
                 {
@@ -121,7 +135,7 @@ public static class ProjectEndpoints
             (Project Project, Job FirstJob)? created;
             try
             {
-                created = await store.CreateProjectAsync(id, name, idea, CancellationToken.None, recordedOverride);
+                created = await store.CreateProjectAsync(id, name, idea, CancellationToken.None, recordedOverride, sourceIdeaId);
             }
             catch (Exception ex)
             {
@@ -146,10 +160,10 @@ public static class ProjectEndpoints
     }
 
     /// <summary>Aktif projeler (arşivsiz; evresi çalışıyor, karar bekliyor ya da başarısız), yeni → eski.</summary>
-    private static async Task<IReadOnlyList<ActiveProject>> ActiveProjectsAsync(IJobStore store, CancellationToken ct)
+    private static async Task<IReadOnlyList<ActiveProject>> ActiveProjectsAsync(IJobStore store, IReadOnlyList<Project> projects, CancellationToken ct)
     {
         var active = new List<ActiveProject>();
-        foreach (var project in await store.ListProjectsAsync(ct))
+        foreach (var project in projects)
         {
             var jobs = await store.ListAsync(project.Id, ct);
             if (jobs.Count > 0 && ProjectLimits.IsActive(ProjectPhases.Of(jobs, await store.ListFeaturesAsync(project.Id, ct))))
@@ -247,7 +261,7 @@ public static class ProjectEndpoints
             }
             string? recordedOverride = null;
             if (phase == ProjectPhase.Merged
-                && await ActiveProjectsAsync(store, ct) is { Count: >= ProjectLimits.MaxActiveProjects } active)
+                && await ActiveProjectsAsync(store, await store.ListProjectsAsync(ct), ct) is { Count: >= ProjectLimits.MaxActiveProjects } active)
             {
                 if (string.IsNullOrEmpty(overrideReason))
                 {

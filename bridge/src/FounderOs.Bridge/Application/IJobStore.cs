@@ -40,7 +40,7 @@ public interface IJobStore
     /// <paramref name="overrideReason"/> doluysa aynı transaction'da ilk işe <c>kullanici</c> ajanıyla "Sınır aşıldı: …" status olayı yazılır.
     /// </summary>
     Task<(Project Project, Job FirstJob)?> CreateProjectAsync(string id, string name, string idea, CancellationToken ct,
-        string? overrideReason = null);
+        string? overrideReason = null, string? sourceIdeaId = null);
 
     /// <summary>Projenin son olayının zamanı; olayı yoksa null.</summary>
     Task<DateTimeOffset?> LastEventAtAsync(string projectId, CancellationToken ct);
