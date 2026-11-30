@@ -10,8 +10,8 @@ Bitti — İlyas'ın kabulünü bekliyor (önce mimar incelemesi ve, `risk:orta`
 
 ## Kaldığı yer
 
-- Son biten: Görev 4 (teslim). Taslak PR #174.
-- Sıradaki: yok; mimar incelemesi.
+- Son biten: düzeltme turu R1 (taban `66afd4a`). Taslak PR #174.
+- Sıradaki: yok; mimarın yeni uçta yeniden incelemesi.
 - Yarım iş: yok.
 
 ## Görevler
@@ -45,6 +45,17 @@ Bitti — İlyas'ın kabulünü bekliyor (önce mimar incelemesi ve, `risk:orta`
 
 Golden güncellemesi (`flutter test --update-goldens test/goldens`) Görev 3'ten sonra yeni değişiklik üretmedi. Denetimler aşağıda.
 
+### Düzeltme turu R1 (#157 yorum 7291671960)
+
+Yalnız test; `lib` değişmedi. Üç yeni test, `test/data/ideas/idea_repository_test.dart` "KANIT (ALPHA-A4)" grubunda:
+
+- **R1-1** (2 test): geçici tetikleyici (`CREATE TEMP TRIGGER … WHEN NEW.type = 'limit.overridden' AND NEW.payload LIKE '%KANIT%'`, A2'deki yöntem) KANIT aşma olayını reddeder.
+  - Kanıtsız fikirde gerekçeli Go hata verir; fikir `researching`, `decided_at` boş; `decisions` boş; `idea.decided` ve `limit.overridden` yok; olay sayısı aynı.
+  - K3 ile KANIT birlikteyken (dosya yok, kanıt yok) önce yazılan K3 olayı da geri alınır; aynı denetimler.
+- **R1-2** (1 test): kanıtsız fikirde gerekçeli Go, boş `rationale` ile `ValidationError(rationale)`, boş `rejectedAlternative` ile `ValidationError(rejectedAlternative)`; ikisinde de yazım yok.
+- Testler ilk koşuda yeşil; kod değişikliği gerekmedi.
+- Kapsam kaydı: `violation_text.dart` mimarın R1 yorumunda (madde 1) izinli kapsama alındı.
+
 ### Güncellenen var olan testler (sözleşme 4)
 
 Kanıtsız go veren testlere destekleyen kanıt fikstürü (`test/support/evidence_fixture.dart`, `addEvidence`) eklendi; beklentiler korundu. Hiçbir test silinmedi ya da atlanmadı. Genel gerekçeyle aşma bu düzeltmede kullanılmadı.
@@ -64,8 +75,8 @@ Kanıtsız go veren testlere destekleyen kanıt fikstürü (`test/support/eviden
 |---|---|
 | `dart format --set-exit-if-changed lib test` | 0 değişiklik |
 | `flutter analyze` | sıfır bulgu |
-| `flutter test` | 1738/1738 yeşil (taban 1720, A3 raporundaki son sayı; +18 yeni: kural 2, depo 6, ekran 8, uçtan uca 2) |
-| `flutter build apk --debug` | başarılı (`app-debug.apk`) |
+| `flutter test` | 1738/1738 yeşil (taban 1720, A3 raporundaki son sayı; +18 yeni: kural 2, depo 6, ekran 8, uçtan uca 2). R1 sonrası: 1741/1741 (önce 1738, +3) |
+| `flutter build apk --debug` | başarılı (`app-debug.apk`); R1'de gerekmedi (`lib` değişmedi) |
 | Katman ve metin denetimleri (`mobile/AGENTS.md` §3, §7, §9) | boş; `bridge/`, `src/`, `lib/data/db/`, `pubspec.yaml` farkı yok |
 
 

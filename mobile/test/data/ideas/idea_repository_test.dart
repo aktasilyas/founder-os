@@ -375,6 +375,88 @@ void main() {
         everyElement({'supports': 0, 'contradicts': 0, 'score': 0}),
       );
     });
+
+    // R1: yazım kesilirse ya da zorunlu alan eksikse hiçbir şey kalmaz.
+    Future<void> expectNothingWritten(int eventsBefore) async {
+      final row = await (db.select(
+        db.ideas,
+      )..where((i) => i.id.equals(id))).getSingle();
+      expect(row.status, IdeaStatus.researching.dbValue);
+      expect(row.decidedAt, isNull);
+      expect(await db.select(db.decisions).get(), isEmpty);
+      expect(await db.select(db.events).get(), hasLength(eventsBefore));
+      expect(await payloads('idea.decided'), isEmpty);
+      expect(await payloads('limit.overridden'), isEmpty);
+    }
+
+    Future<void> rejectKanitOverride() => db.customStatement(
+      'CREATE TEMP TRIGGER fail_kanit BEFORE INSERT ON events '
+      "WHEN NEW.type = 'limit.overridden' AND NEW.payload LIKE '%KANIT%' "
+      "BEGIN SELECT RAISE(ABORT, 'test: KANIT olayı yazılamadı'); END",
+    );
+
+    final failed = throwsA(
+      predicate<Object>((e) => '$e'.contains('KANIT olayı yazılamadı')),
+    );
+
+    test(
+      'R1-1: KANIT aşma olayı yazılamazsa gerekçeli go tamamen geri alınır',
+      () async {
+        await acceptBrief();
+        await rejectKanitOverride();
+        final before = await eventCount();
+        await expectLater(go(overrideReason: 'Görüşmeler yarın'), failed);
+        await expectNothingWritten(before);
+      },
+    );
+
+    test('R1-1: K3 ve KANIT birlikteyken ikinci olay reddedilirse K3 olayı da '
+        'kalmaz', () async {
+      await rejectKanitOverride();
+      final before = await eventCount();
+      await expectLater(go(overrideReason: 'İkisini de biliyorum'), failed);
+      await expectNothingWritten(before);
+    });
+
+    test('R1-2: gerekçe boş karar gerekçesini ve reddedilen alternatifi '
+        'geçirmez', () async {
+      await acceptBrief();
+      final before = await eventCount();
+      await expectLater(
+        repo.decide(
+          id,
+          verdict: Verdict.go,
+          rationale: '  ',
+          rejectedAlternative: alt,
+          overrideReason: 'Görüşmeler yarın',
+        ),
+        throwsA(
+          isA<ValidationError>().having(
+            (e) => e.field,
+            'field',
+            IdeaField.rationale,
+          ),
+        ),
+      );
+      await expectNothingWritten(before);
+      await expectLater(
+        repo.decide(
+          id,
+          verdict: Verdict.go,
+          rationale: rationale,
+          rejectedAlternative: '  ',
+          overrideReason: 'Görüşmeler yarın',
+        ),
+        throwsA(
+          isA<ValidationError>().having(
+            (e) => e.field,
+            'field',
+            IdeaField.rejectedAlternative,
+          ),
+        ),
+      );
+      await expectNothingWritten(before);
+    });
   });
 
   test('park, yeniden aç: bekleme süresi yeniden başlar; yeni karar eskisinin yerini alır', () async {
