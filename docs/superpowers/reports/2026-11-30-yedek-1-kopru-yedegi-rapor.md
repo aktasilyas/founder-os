@@ -2,11 +2,11 @@
 
 ## Durum
 
-Bitti. Mimarın Windows koşusu ve denetçinin uygulama kabulü bekleniyor. [Issue #156](https://github.com/aktasilyas/founder-os/issues/156) · [Onaylı plan](https://github.com/aktasilyas/founder-os/blob/0ac4588d00ad54c97dad1c39522fd53a0cf335ca/docs/superpowers/plans/2026-11-30-yedek-1-kopru-yedegi.md)
+Bitti (düzeltme turu R2 dahil). Mimarın Windows koşusu ve denetçinin aynı SHA için uygulama kabulü bekleniyor. [Issue #156](https://github.com/aktasilyas/founder-os/issues/156) · [Onaylı plan](https://github.com/aktasilyas/founder-os/blob/0ac4588d00ad54c97dad1c39522fd53a0cf335ca/docs/superpowers/plans/2026-11-30-yedek-1-kopru-yedegi.md)
 
 ## Kaldığı yer
 
-Görev 1 `f7b67e4`, Görev 2 `49f4d56` ile tamamlandı. Görev 3'ün Linux teslim koşusu aynı uygulama SHA'sında (`49f4d5690de1c854e2b5d7dd3fe11d16a7597d23`) geçti. Teslim dalı `is/156-yedek-1`.
+R2 (Claude Code): `cbf83d1` (teşhis), `acc1ddb` (test yalıtımı) ve bu rapor; sıradaki iş yok. Görev 1 `f7b67e4`, Görev 2 `49f4d56` ile tamamlandı. Görev 3'ün Linux teslim koşusu aynı uygulama SHA'sında (`49f4d5690de1c854e2b5d7dd3fe11d16a7597d23`) geçti. Teslim dalı `is/156-yedek-1`.
 
 ## Linux doğrulaması
 
@@ -82,3 +82,30 @@ Komutlar `bridge/` klasöründe .NET SDK `10.0.404` ile koşuldu.
 - Genel SQL ve geçiş hatalarının `IntegrityFailed` koduna eşlenmesi teşhisi zorlaştırıyor.
 - Sahiplik denetimi ile silme arasındaki yarış mevcut güven sınırının içinde kalıyor.
 - Fazladan sütun taşıyan bir v5 dosyasının geçişi başarısız olduğunda yanlış hata kodu dönüyor.
+
+## Düzeltme turu R2
+
+Uygulayan Claude Code (Y-027 şart 7 devri, yetki Y-017). [R2 yorumu](https://github.com/aktasilyas/founder-os/issues/156#issuecomment-7284712386). Taban `a527b36`.
+
+1. **Neden görünür kılındı (`cbf83d1`).** `BackupResult` ve `RestoreResult` konuma bağlı olmayan bir `Failure` alanı taşır. Yalnız `IoFailed` sonucunda dolar: istisna türü ve `HResult`, SQLite istisnasında ayrıca genişletilmiş hata kodu (`FileNotFoundException 0x80070002`). İstisna iletisi yol taşıyabildiği için alınmaz; yığın izi yok. `BackupCommand` çıktısı değişmedi. `Invalid_inputs_leave_no_output` artık başarısızlıkta durumu ve bu ayrıntıyı yazar.
+2. **Neden.** Teşhisli 6 tam koşunun 3'ünde yine bir varyant düştü: `newer`, `fake-column`, `inert-trigger`; üçü de `UnsafePath` döndü. Mimarın koşularında düşen `missing-column` ve `missing-trigger` `IoFailed` dönmüştü. Düşen beş varyantın ortak noktası, fikstürü `source.CreateStore()` ile kurmaları. Hiçbir koşuda başka bir varyant düşmedi. `CreateStore()` havuzlu bir WAL bağlantısını açık bırakıyor, bu yüzden kaynağın yanında `-wal` ve `-shm` kalıyor. Paralel koşan başka bir testin `TempDb.Dispose()` içindeki `SqliteConnection.ClearAllPools()` çağrısı bu bağlantıyı başka bir iş parçacığında kapatıyor. Son bağlantı kapanınca SQLite yan dosyaları siliyor. Yedekleyici `CheckSourceSidecars` içinde yan dosyayı varlık denetimiyle kimlik açılışı arasında kaybediyor. Dosya `GetLongPathName` öncesinde kaybolursa sonuç `UnsafePath`, `FileIdentity.AtPath` açılışında kaybolursa `FileNotFoundException`, yani `IoFailed` oluyor. Neden geçici bir paylaşım ihlali değil, testler arası havuz etkileşimi.
+3. **Kalıcı düzeltme (`acc1ddb`).** R2 yorumundaki ikinci yol seçildi: testler yalıtıldı. Üretim kodunda davranış değişmedi; yalnız teşhis alanı eklendi. `SqliteBackupTests` içindeki üç `CreateStore()` çağrısı `CreateReleasedStore` yardımcısına geçti. Yardımcı, depoyu kurduktan sonra yalnız o dosyanın havuzunu `ClearPool` ile boşaltıyor ve yan dosyaların kalmadığını doğruluyor. Böylece yedek sırasında başka bir iş parçacığının kapatabileceği bağlantı kalmıyor. Sözleşme gevşemedi: üzerine yazma ve yan dosya kuralları aynı. Kaybolan yan dosya hâlâ hata sonucu veriyor. Ayrıca `Describe` için iletisiz biçimi sabitleyen bir test eklendi.
+
+### Windows doğrulaması
+
+Kurucunun makinesinde, `bridge/` klasöründe, .NET SDK `10.0.404` ile uç `acc1ddb` üzerinde koşuldu.
+
+| Komut | Sonuç |
+|---|---|
+| `dotnet restore --locked-mode` | Geçti |
+| `dotnet build -warnaserror --no-restore` | Geçti, 0 uyarı ve 0 hata |
+| `dotnet format --verify-no-changes --no-restore` | Geçti |
+| `dotnet test FounderOs.Bridge.sln --no-build`, art arda 5 tam koşu | 5/5 koşuda 1.212 geçti, 0 başarısız, 0 atlandı |
+
+Düzeltmeden önce, aynı makinede teşhisli 6 tam koşunun 3'ünde 1 yedek testi düştü (1.210/1.211). Bilinen ilgisiz `JobWorkerTests.Recovery_survives_a_refused_interrupted_save_and_keeps_serving("containment")` kararsızlığı bu 11 koşunun hiçbirinde görülmedi; yine de ayrı sayılır. Linux'ta R2 koşusu yapılmadı; değişiklik platformdan bağımsız test kodu ve teşhis alanıdır.
+
+### Ertelenen bulgular
+
+R1'in üç bulgusu aynen sürer. R2'de bir bulgu eklendi:
+
+- **Canlı köprüde yan dosya kaybolması.** Yedek alınırken köprü veritabanına son bağlantısını kapatırsa (örneğin köprü kapanırken) aynı yarış üretimde de görülebilir. Sonuç güvenli yöndedir: `UnsafePath` ya da `IoFailed` döner, hiçbir şey yayınlanmaz. Komutu yeniden çalıştırmak yeterlidir. Sınırlı yeniden deneme bu turda eklenmedi, çünkü neden paylaşım ihlali değil ve "şüphede dur" kuralı korunuyor.
