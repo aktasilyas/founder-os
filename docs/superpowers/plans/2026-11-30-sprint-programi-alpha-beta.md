@@ -32,9 +32,9 @@ Taramayı bir alt ajan yaptı, denetçi doğruladı. Plana giren her satır plan
 | | Claude CTO | Codex CTO |
 |---|---|---|
 | Alan | mimari, ortak sözleşmeler, görev ağı, entegrasyon | iş paketleme, test matrisi, teslim hazırlığı, bağımsız karşı inceleme |
-| Kayıt | seri atama kaydının tek teknik yazıcısı (bu belge §4 ve issue Sahiplik tabloları) | kendi alanında öneri, karar ve itiraz yorumu |
+| Kayıt | ürün ve telefon kuyruğunun atama kaydı (#6'da kendi kuyruk yorumu ve issue Sahiplik tabloları; K-048) | platform kuyruğunun atama kaydı (Y-029; K-048) |
 | Yorum | Y-005 | Y-028: yalnız kayıtlı sprintin ya da atanmış görevin issue ve PR'larında, teknik durum ve inceleme yorumu |
-| Yapamaz | öteki CTO'nun alanını veto etmek, kendi teslimini kabul etmek | etiket, atama, birleştirme, yönetim dosyası değişikliği, yeni görev tetiklemek, kendi teslimini kabul etmek |
+| Yapamaz | öteki CTO'nun planını veto etmek ya da ön onaya bağlamak, kendi teslimini kabul etmek | Y-029 dışında etiket ve atama; birleştirme, yönetim dosyası değişikliği, yeni görev tetiklemek, kendi teslimini kabul etmek |
 
 **Ortak kurallar:**
 - Tek kayıt sahibi olmak tek CTO olmak demek değildir.
@@ -47,7 +47,7 @@ Taramayı bir alt ajan yaptı, denetçi doğruladı. Plana giren her satır plan
 Alpha (P1): A1 ✔ (§1) → A2 kanıt modeli → A3 kanıt ekranı ve kısa liste → A4 doğrulama adaylığı kapısı
 Beta  (P1): A4 → B1 hipotez ve deney modeli → B2 GO/PIVOT/STOP deney kararı → B3 bağımsız negatif test paketi
 Köprü (Codex, ayrık): TESLİM-1 (#150) → YEDEK-1 sentetik yedek ve geri yükleme
-Gamma, Delta, Epsilon: yalnız gerçek kanıtla doğrulanmış GO ve kurucu kararından sonra; bu programın dışında
+Gamma, Delta, Epsilon: yalnız gerçek kanıtla doğrulanmış GO ve kurucu kararından sonra; bu programın dışında. K-048: Gamma ve Delta ayrıca AUTONOMY-READY'ye ve ayrı ticari başlatma kararına dek askıda
 ```
 
 ### Alpha işleri
@@ -112,6 +112,8 @@ Gamma, Delta, Epsilon: yalnız gerçek kanıtla doğrulanmış GO ve kurucu kara
 **DURAN-1a (duran projeyi sürdürme).** Hazır kuyrukta değil, aday olarak kalır. Yeniden başlatma karar kapısını atlayabilir; önce ayrı risk değerlendirmesi gerekir, kabul ölçütü de "yeni kurucu kararını atlamaz" olur.
 
 ## 4. Seri atama kaydı ve hazır kuyruk
+
+> **K-048 ile güncellendi (30 Kasım):** tek seri kayıt yerine iki kuyruk var. Her CTO kendi kuyruğunu #6'da ayrı bir yorumla tutar. Aşağıdaki tablo Alpha'nın ilk kuyruğunun tarihçesidir. Sonraki ilk işler: `docs/superpowers/specs/2026-11-30-iki-kuyruk-ve-autonomy-ready-design.md` §5.
 
 **Hazır sayılmak için:**
 - bağımlılık birleşmiş;
