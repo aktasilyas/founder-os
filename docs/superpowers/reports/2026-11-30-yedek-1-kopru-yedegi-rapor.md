@@ -56,3 +56,29 @@ Mimarın kendi kopyasında Windows koşusu ve aynı uygulama SHA'sı için denet
 ## Mimara sorular
 
 Açık soru yok.
+
+## Düzeltme turu R1
+
+Mimarın `1f00891` üzerindeki Windows koşusunda 1.208 test geçti, 1 test `UnsafePath` yerine `IoFailed` döndüğü için başarısız oldu. [R1 yorumu](https://github.com/aktasilyas/founder-os/issues/156#issuecomment-7282455139)
+
+1. **Windows dosya paylaşımı.** (a) seçildi. Windows, yeni açılan tanıtıcının paylaşım kipini açık tanıtıcıların erişim haklarıyla da karşılaştırır. Geçici dosya atomik oluşturulur ve `FileShare.ReadWrite | FileShare.Delete` ile salt okunur bir tanıtıcı açılır. İki tanıtıcının aynı dosya kimliğine sahip olduğu doğrulanınca yazma erişimli tanıtıcı kapanır. Böylece `File.WriteAllBytes` ile dışarıdan yazma gerçekleşebilir. Mevcut kimlik, boyut ve son yazma zamanı denetimi geri almayı yönetir. Yedekleme ve geri yükleme testleri `UnsafePath` sonucunu ve dışarıdan yazılan baytların korunmasını doğrular.
+2. **Kapalı WAL kaynağının yan dosyaları.** Önce yazılan test, düzgün kapatılmış ve başlangıçta yalnız ana dosyası olan kaynağın dosya kümesinin değiştiğini gösterdi. Paketle gelen SQLite 3.53.3, normal salt okunur açılışta boş bir `-wal` ve bir `-shm` bırakıyor. Aynı SQLite ile `locking_mode=EXCLUSIVE` denemesinde okuma `SQLITE_IOERR_LOCK` ile başarısız oldu. `immutable=1` ile kilitleri atlamak eşzamanlı yazanın WAL kayıtlarını gözden kaçırabilir. Sonradan yan dosya silmek de eşzamanlı bağlantıya müdahale edebilir. Tutarlı WAL anlık görüntüsü için normal kilitleme yolu korundu. Test, kaynak klasöründeki iki yan dosyayı, ana dosyanın baytlarının korunduğunu ve yedeğin satırlarını doğruluyor.
+
+### Linux doğrulaması
+
+Komutlar `bridge/` klasöründe .NET SDK `10.0.404` ile koşuldu.
+
+| Komut | Sonuç |
+|---|---|
+| `dotnet restore --locked-mode` | Geçti |
+| `dotnet build -warnaserror --no-restore` | Geçti, 0 uyarı ve 0 hata |
+| `dotnet format --verify-no-changes --no-restore` | Geçti |
+| `dotnet test FounderOs.Bridge.sln --no-build --no-restore` | 1.208 geçti, 3 atlandı, 0 başarısız (1.211 toplam) |
+
+Önceki Linux tesliminde 1.206 test geçmişti. Bu turda iki test vakası eklendi. Üç mevcut Windows testi Linux’ta yine atlandı. R1 tesliminde mimarın Windows koşusu ve aynı SHA için denetçi kabulü bekleniyor.
+
+### Ertelenen bulgular
+
+- Genel SQL ve geçiş hatalarının `IntegrityFailed` koduna eşlenmesi teşhisi zorlaştırıyor.
+- Sahiplik denetimi ile silme arasındaki yarış mevcut güven sınırının içinde kalıyor.
+- Fazladan sütun taşıyan bir v5 dosyasının geçişi başarısız olduğunda yanlış hata kodu dönüyor.

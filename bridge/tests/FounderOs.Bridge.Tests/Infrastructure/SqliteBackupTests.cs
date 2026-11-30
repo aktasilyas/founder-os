@@ -47,6 +47,38 @@ public sealed class SqliteBackupTests
         pending.Rollback();
     }
 
+    [Fact]
+    public void Backup_of_closed_wal_source_leaves_sqlite_sidecars_but_preserves_source_bytes()
+    {
+        using var fixture = new TempDb();
+        using var source = new TempDir("closed wal source");
+        using var destination = new TempDir("closed wal backup");
+        MigrationTests.CreatePopulatedV5(fixture);
+        var input = source.Combine("source.db");
+        File.Copy(fixture.Path, input);
+        string[] expected;
+        using (var writer = Open(input, SqliteOpenMode.ReadWrite))
+        {
+            Assert.Equal("wal", Scalar(writer, "PRAGMA journal_mode = WAL"));
+            expected = Snapshot(writer, 5);
+        }
+        AssertOnly(source, input);
+        var bytes = File.ReadAllBytes(input);
+        var target = destination.Combine("backup.db");
+
+        var result = new SqliteBackup().Backup(input, target);
+
+        Assert.Equal(BackupStatus.Success, result.Status);
+        // Salt okunur SQLite bağlantısı yan dosyaları oluşturur ve kapanırken silmez.
+        AssertOnly(source, input, input + "-wal", input + "-shm");
+        Assert.Equal(0, new FileInfo(input + "-wal").Length);
+        Assert.Equal(bytes, File.ReadAllBytes(input));
+        AssertOnly(destination, target);
+        using var backup = Open(target, SqliteOpenMode.ReadOnly);
+        Assert.Equal(5L, Scalar(backup, "PRAGMA user_version"));
+        Assert.Equal(expected, Snapshot(backup, 5));
+    }
+
     [Theory]
     [InlineData(false, "")]
     [InlineData(false, "-wal")]
