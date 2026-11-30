@@ -4,30 +4,31 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Sürüm:** 30 Kasım 2026, ~01:00 (UTC+3). Yazan: CTO (Code oturumu, `/fos-cto`).
-- **origin/main:** `647b645`. Açık PR: #99 (GECE-1 planı r3; denetçi T2 ACCEPT; yönetim dosyası, **kurucu birleştirir**), #101 (gece görevinin yol haritası PR'ı), bu devir PR'ı (#92). Etkin uygulayıcı işi yok. Köprü kapalı. Ana kopya `main`'de ve temiz.
-- **Bu oturumda biten (29–30 Kasım gece):**
-  - **P-G** (#96, PR #98): B-1 kalanı; #8 kapandı.
-  - **PoC-C** (#16, PR #93, kurucu birleştirdi): VirtualBox denemesi aday değil; geri alındı, VirtualBox kaldırıldı, sistem kaydında fark 0. **F0-2b yerel yalıtım araştırması için denetçi erteleme önerdi** (PR #93 yorum 7262248904); kurucu kararı olarak kayıtlı değil. Karar kaydedilene dek yeni hipervizör, PoC ya da ortam kartı açılmaz.
-  - **SIR-1** (PR #91, `1a52ff8`): yalnız ad ve kapsam envanteri. Sırların kaldırıldığını, taşındığını ya da fiili mirası göstermez; A54 açık, gerçek ajan koşusundan önce çözülür.
-  - **Ticari koşullar özeti** (PR #95, denetçi birleştirdi): `docs/superpowers/specs/2026-11-29-ticari-kosullar-ozeti.md`. Resmi rutin, yerel `claude -p` otomasyonundan ayrı; satış için API zorunluluğu yok.
-  - **K-041** (PR #97): Y-020'deki gece penceresi kaldırıldı; gözetim şartı sürüyor.
-  - **F1 ilk dilim** (planlar PR #100 ve #107): F1-1 hedefler köprü (#102, PR #106, `risk:orta`, denetçi ACCEPT), F1-2 günlük özet köprü (#104, PR #108), F1-3 hedefler telefon (#103, PR #105), F1-4 özet kartı telefon (#109, PR #110). Dört işte de tek teslim, düzeltme turu yok.
-- **Son test (mimarın koşusu):** köprü 1056/1056 (`1eca7f6`, F1-2 ucu; `main`'de yalnız telefon değişti), telefon 1237/1237 (`db6ae83` = `main` mobil ağacı). Format ve analiz temiz.
-- **Şema:** köprü veritabanı v5 (`goals`). İlk açılışta v4'ten geçer; eski veri korunur.
-- **Kurucu test ediyor:** köprü yeni `main` ile yeniden başlatılacak, debug APK telefona kurulacak. Bugün ekranında Hedefler bölümü ve "Son 24 saat" kartı görünmeli. Geri bildirim yeni issue olur.
-- **Kurucu geri bildirimi (30 Kasım 01:05):** F1 telefonda çalışıyor, ama tasarım ve fontlar beğenilmedi. Asıl yön: "öncelikle uygulamanın bel kemiği olan işlere odaklanalım; hedef ve son 24 saat gibi önemsiz ayrıntılara girmeyelim". F1'in sonraki dilimleri **durdu**. Bu yön ve "uçuş modu" (#55 yorum 7262764488) `KARARLAR.md`'de kayıtlı değil; kaydı kurucunun başında olduğu oturumun yönetim PR'ıdır.
-- **Sıradaki (öneri):** (1) ana akışın (fikir → ajan ekibi → çalışan ürün) güvenilirliği: telefonda "FO Sentetik" projesi "Index köprü dışında değiştirilmiş" ile takılı, nedeni bulunur; (2) ilk gerçek ürüne giden en kısa yol kurucuyla konuşulur; (3) tasarım yönü (font ve kart düzeni için 2–3 görsel seçenek) ana akış ekranlarından başlar; (4) GECE-1 pilotu yalnız gerçek iş değeri olan bir belge işiyle ve kurucunun "geceyi aç" sözüyle; kurulum için kurucu gece deposunu açar ve App'i yalnız oraya kurar.
-- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020 (saat penceresi yok, K-041). Y-024 PoC-C birleşmesiyle bitti ("Biten"e taşınması sonraki yönetim PR'ında). Y-025 yürürlükte değil; PR #99 birleşirse geçerli olur. Gözden geçirme: 13 Aralık 2026.
-- **Köprü kuralı (K-024 şart 2):** yalnız kurucu başındayken, yalnız sentetik projeyle; gerçek fikir ve gerçek proje yasak. N1, B2, B4 açık. Gözetimsiz yerel çalışma kapısı (F0-1…F0-6) kapalı. F0-2b BLOCKED.
-- **Worktree ve oturum artıkları:** `.claude/worktrees/` altında `cto-inceleme-98`, `cto-r105`, `cto-r106`, `cto-r108`, `cto-r110` ve `cto-apk` klasörleri. Git kaydından düştüler, ama klasörleri dosya kilidi yüzünden silinmedi; sonraki oturum `git worktree prune` ve klasör silme ile temizler. FOS-IS 96 arşivlendi. FOS-IS 102, 103, 104, 109 ve PoC-C'nin FOS-IS 16'sı arşivlenmedi: otomatik izin denetimi reddetti, kurucu kenar çubuğundan elle arşivleyebilir.
-- **Ölçüm (K-016, 29 Kasım akşam–30 Kasım gece):** F1'in dört işi yaklaşık 70 dakikada birleşti; düzeltme turu 0. Kurucu iletilerinin çoğu birleştirme bildirimi ya da "GitHub'a bak". Prompt ya da rapor taşıma 0. Token ölçülmedi.
+- **Sürüm:** 30 Kasım 2026, öğleden önce (UTC+3). Yazan: CTO (Code oturumu, `/fos-cto`).
+- **origin/main:** `a40ae89`. Açık PR: yalnız #99 (GECE-1, isteğe bağlı; kurucu birleştirir) ve bu devir PR'ı. Etkin uygulayıcı oturumu yok. Köprü kapalı. Ana kopya `main`'de ve temiz.
+- **Yön:** K-044, odak Founder OS: ana akış (fikir → ajan ekibi → ürün) önce, Ink Kit yan hat. K-045 ve K-046: Codex Cloud sınıf içi sürekli uygulayıcı (Y-027). Yerel Codex yok.
+- **Bugün biten (30 Kasım):**
+  - **MA-1 ve MA-2** (#119, #120; PR #122, #121): doğrulaması iki kez düşen iş telefondan "Geliştiriciye geri gönder" ile kurtarılır; retry isteğe bağlı not alır, klasör ya da depo yoksa 409 `MissingRepo`.
+  - **RADAR-1** (#126, PR #131): "go" fikirden doldurulmuş yeni proje sayfası. K-024 yüzünden yalnız sentetik fikirle.
+  - **HAFIZA-1** (#124, PR #127, Codex), **HAFIZA-2** (#130, PR #134, Codex): bilinen kalite bulgu kategorileri sabit ders metinlerine eşlenir; `Spec` ve `Develop`/`Initial` istemlerine "Geçmiş dersler" girer. Ham bulgu metni hiçbir isteme taşınmaz (denetçinin T1 bulgusu).
+  - **BAKIM-1** (#133, PR #135, Codex): köprü testleri Linux'ta 0 hata (3 görünür Windows atlaması); git güvenlik testleri Linux'ta da koşar.
+  - **Ink Kit ÜRÜN-1a** (#114; özel depo `aktasilyas/ink-kit` PR #1, kurucu birleştirdi): `ink_core`, `ink_canvas`, örnek. ÜRÜN-1b (#116) planı `main`'de, yalnız boş kapasiteyle.
+  - Talep araştırması ve Android kalem hatası notu #111'de (ödeyen talep kanıtlanmadı).
+- **Son test (mimarın koşuları, Windows):** köprü 1127/1127 (`19a71b0`, BAKIM-1 ucu), telefon 1275/1275 (`8f579e6`, RADAR-1 ucu). Codex Linux: 1124 geçti, 3 atlandı, 0 düştü.
+- **Codex ölçümü (K-045, K-046):** üç iş, üç tek teslim, düzeltme turu 0. Kurucu yükü: ortamı bir kez kurmak, her görevde istemi yapıştırmak, bitince "PR oluştur" ve "GitHub'a bak". Codex Cloud mimara bildirim göndermez; teslimi mimar ancak kurucunun iletisiyle görür.
+- **Bulgular:**
+  - Korumalı dosya çıkmazı gerçek akışta oluşmaz: korumalı adlar köprünün `.git/info/exclude` bloğunda; yalnız `git add -f` ile oluşur, ajanın git izni yok. Karar kartı gerekmedi.
+  - Kararsız test adayı: `JobWorkerTests.Recovery_survives_a_refused_interrupted_save_and_keeps_serving(containment)` (MA-1 raporu).
+  - İstek gövdesi okuma sınırı ve gerçek depo doğrulaması ileride bakım konusu (denetçi, #122).
+- **Sıradaki (öneri):** (1) Ana akışta kalan en küçük işlevsel eksik koddan seçilir; F0 kapısı açılmadan gerçek kullanım yok. (2) HAFIZA-3 adayı: dersleri telefonda göstermek ya da kategori listesini genişletmek (sabit metin kuralı sürer). (3) Codex'e sıradaki bağımsız iş. (4) Y-020 gözetim penceresi: kurucu bitiş saati söylerse Claude işleri bildirimle sürer.
+- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020, Y-027. Y-026 bitti. Y-025 yürürlükte değil (PR #99). Gözden geçirme: 13 Aralık 2026.
+- **Köprü kuralı (K-024 şart 2):** yalnız kurucu başındayken, yalnız sentetik projeyle; gerçek fikir ve gerçek proje yasak. N1, B2, B4 ve A54 açık. Gözetimsiz yerel çalışma kapısı (F0-1…F0-6) kapalı. F0-2b BLOCKED.
+- **Worktree artıkları:** `.claude/worktrees/` altında mimarın inceleme ve belge kopyaları (`cto-*`) ile eski uygulayıcı worktree'leri. Temizlik sonraki oturumda `git worktree remove` ile yapılır; uygulayıcı oturumları (FOS-IS 119, 120, 126) arşivlenebilir.
 - **Dersler:**
-  - Bir deney ya da kurulum önermeden önce olurluğu belgeden ve salt okunur kontrolle kanıtla. Üç PoC ve GECE-1 r1 bunu atladığı için boşa gitti.
-  - Yönetim dosyasındaki şartı plan blobuna bağlarken ön koşulun bu hesapta tuttuğunu `gh api` ile önceden gör (kural kümesi yok, 404).
-  - Köprü ile telefon arasındaki sözleşme planda sabitlenince iki uygulayıcı aynı anda, çatışmasız yürüyor.
-  - Y-020 grubuna sonradan iş eklenemiyor; yeni iş kurucunun iletisiyle işlenir. Grubu kurarken bilinen bütün işleri baştan yaz.
-- **Yeni oturumun ilk görevi:** `/fos-cto`; kurucunun telefon geri bildirimini oku, worktree artıklarını temizle, "Sıradaki" (1)'den başla (ana akış takılması). F1 sonraki dilim kartı hazırlanmaz.
+  - Kalite bulgusu gibi dinamik metni başka projenin istemine taşımadan önce içeriğini koddan oku (HAFIZA-2 T1).
+  - "Windows'a özgü" demeden önce testin neden düştüğünü doğrula (BAKIM-1 T1).
+  - Bir çıkmaz için kart yazmadan önce gerçek akışta oluşup oluşmadığını koddan kontrol et.
+- **Yeni oturumun ilk görevi:** `/fos-cto`; açık PR ve issue'ları oku, worktree artıklarını temizle, "Sıradaki" (1)'den başla.
 
 ## Rol
 
