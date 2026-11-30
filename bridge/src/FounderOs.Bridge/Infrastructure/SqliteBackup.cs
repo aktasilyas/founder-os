@@ -23,13 +23,13 @@ internal enum BackupStatus
 
 internal sealed record BackupResult(BackupStatus Status, int? UserVersion, IReadOnlyDictionary<string, long> RowCounts)
 {
-    /// <summary>Yalnız <see cref="BackupStatus.IoFailed"/> için istisna türü ve HResult; yol ve yığın izi taşımaz.</summary>
+    /// <summary>Sabit neden ve aşama ile varsa redakte istisna türü ve kodları.</summary>
     public string? Failure { get; init; }
 }
 
 internal sealed record RestoreResult(BackupStatus Status, int? UserVersion, IReadOnlyDictionary<string, long> RowCounts)
 {
-    /// <summary>Yalnız <see cref="BackupStatus.IoFailed"/> için istisna türü ve HResult; yol ve yığın izi taşımaz.</summary>
+    /// <summary>Sabit neden ve aşama ile varsa redakte istisna türü ve kodları.</summary>
     public string? Failure { get; init; }
 }
 
@@ -74,6 +74,7 @@ internal sealed class SqliteBackup(
 
     private CopyResult Copy(string inputPath, string outputPath, bool restore)
     {
+        var stage = FailureStage.PathValidation;
         try
         {
             var source = FullPath(inputPath);
@@ -95,19 +96,21 @@ internal sealed class SqliteBackup(
                 return new(BackupStatus.DestinationExists);
             }
 
+            stage = FailureStage.SourceInspection;
             using var input = Open(source, SqliteOpenMode.ReadOnly);
             using var snapshot = input.BeginTransaction(deferred: true);
-            var sourceStatus = Inspect(input, snapshot);
-            if (sourceStatus != BackupStatus.Success)
+            if (Inspect(input, snapshot, stage) is { } sourceFailure)
             {
-                return new(sourceStatus);
+                return sourceFailure;
             }
+            stage = FailureStage.SnapshotCopy;
             using var output = new TemporaryFile(destination);
             using (var candidate = Open(output.Path, SqliteOpenMode.ReadWrite))
             {
                 input.BackupDatabase(candidate);
             }
             // SQLite kopyası WAL kipini de taşıyabilir. Salt okunur doğrulamadan önce ana dosyayı tek başına açılır kıl.
+            stage = FailureStage.Checkpoint;
             using (var candidate = Open(output.Path, SqliteOpenMode.ReadWrite))
             using (var journal = candidate.CreateCommand())
             {
@@ -117,6 +120,7 @@ internal sealed class SqliteBackup(
                     return new(BackupStatus.CheckpointFailed);
                 }
             }
+            stage = FailureStage.SnapshotCopy;
             CheckSourceSidecars(source);
             if (!SafeEntryExists(source) || FileIdentity.AtPath(source) != sourceIdentity)
             {
@@ -125,10 +129,11 @@ internal sealed class SqliteBackup(
             snapshot.Rollback();
             input.Close();
 
+            stage = FailureStage.CopyInspection;
             CopyResult inspection;
             using (var candidate = Open(output.Path, SqliteOpenMode.ReadOnly))
             {
-                inspection = InspectCopy(candidate);
+                inspection = InspectCopy(candidate, stage);
                 if (inspection.Status != BackupStatus.Success)
                 {
                     return inspection;
@@ -137,12 +142,13 @@ internal sealed class SqliteBackup(
                 if (!restore)
                 {
                     // Depo v5'i yükseltebilir. Bu deneme yayımlanacak dosyadan ayrıdır.
+                    stage = FailureStage.MigrationProbeCopy;
                     using var probe = new TemporaryFile(destination);
                     using (var testCopy = Open(probe.Path, SqliteOpenMode.ReadWrite))
                     {
                         candidate.BackupDatabase(testCopy);
                     }
-                    if (!OpenStoreAndCheckpoint(probe.Path, null))
+                    if (!OpenStoreAndCheckpoint(probe.Path, null, ref stage))
                     {
                         return new(BackupStatus.CheckpointFailed);
                     }
@@ -152,13 +158,14 @@ internal sealed class SqliteBackup(
 
             if (restore)
             {
-                if (!OpenStoreAndCheckpoint(output.Path, beforeCheckpoint))
+                if (!OpenStoreAndCheckpoint(output.Path, beforeCheckpoint, ref stage))
                 {
                     return new(BackupStatus.CheckpointFailed);
                 }
                 output.VerifyStandalone();
+                stage = FailureStage.MigratedInspection;
                 using var migrated = Open(output.Path, SqliteOpenMode.ReadOnly);
-                inspection = InspectCopy(migrated);
+                inspection = InspectCopy(migrated, stage);
                 if (inspection.Status != BackupStatus.Success)
                 {
                     return inspection;
@@ -169,6 +176,7 @@ internal sealed class SqliteBackup(
                 }
             }
 
+            stage = FailureStage.Publication;
             if (DestinationOccupied(destination))
             {
                 return new(BackupStatus.DestinationExists);
@@ -217,18 +225,21 @@ internal sealed class SqliteBackup(
         {
             return new(BackupStatus.UnsafePath);
         }
-        catch (SqliteException ex) when (ex.SqliteErrorCode is 1 or 11 or 26)
-        {
-            return new(BackupStatus.IntegrityFailed);
-        }
-        catch (InvalidOperationException)
-        {
-            return new(BackupStatus.IntegrityFailed);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or ArgumentException
             or NotSupportedException or SqliteException or EntryPointNotFoundException or DllNotFoundException)
         {
-            return new(BackupStatus.IoFailed) { Failure = Describe(ex) };
+            var status = ex is InvalidOperationException or SqliteException { SqliteErrorCode: 1 or 11 or 26 }
+                ? BackupStatus.IntegrityFailed
+                : BackupStatus.IoFailed;
+            var reason = ex switch
+            {
+                SqliteException { SqliteErrorCode: 11 or 26 } => FailureReason.SqliteDatabaseError,
+                _ when stage == FailureStage.Migration => FailureReason.MigrationFailed,
+                SqliteException => FailureReason.SqliteError,
+                InvalidOperationException => FailureReason.InvalidOperation,
+                _ => FailureReason.IoError,
+            };
+            return new(status) { Failure = $"{reason} {stage} {Describe(ex)}" };
         }
     }
 
@@ -237,9 +248,10 @@ internal sealed class SqliteBackup(
         ? $"{ex.GetType().Name} 0x{ex.HResult:X8} sqlite={sqlite.SqliteExtendedErrorCode}"
         : $"{ex.GetType().Name} 0x{ex.HResult:X8}";
 
-    private static bool OpenStoreAndCheckpoint(string path, Func<string, IDisposable>? beforeCheckpoint)
+    private static bool OpenStoreAndCheckpoint(string path, Func<string, IDisposable>? beforeCheckpoint, ref FailureStage stage)
     {
         // Bu açık bağlantı WAL'ın son bağlantı kapanırken örtük olarak işlenmesini önler.
+        stage = FailureStage.Checkpoint;
         using var checkpoint = Open(path, SqliteOpenMode.ReadWrite);
         using var command = checkpoint.CreateCommand();
         command.CommandText = "PRAGMA journal_mode = WAL";
@@ -259,7 +271,9 @@ internal sealed class SqliteBackup(
         }.ToString());
         try
         {
+            stage = FailureStage.Migration;
             new SqliteJobStore(path, new SystemClock()).Initialize();
+            stage = FailureStage.Checkpoint;
         }
         finally
         {
@@ -326,12 +340,11 @@ internal sealed class SqliteBackup(
         }
     }
 
-    private static CopyResult InspectCopy(SqliteConnection connection)
+    private static CopyResult InspectCopy(SqliteConnection connection, FailureStage stage)
     {
-        var status = Inspect(connection, null);
-        if (status != BackupStatus.Success)
+        if (Inspect(connection, null, stage) is { } failure)
         {
-            return new(status);
+            return failure;
         }
         using var command = connection.CreateCommand();
         command.CommandText = "PRAGMA user_version";
@@ -342,10 +355,10 @@ internal sealed class SqliteBackup(
             command.CommandText = $"SELECT count(*) FROM main.{table}";
             counts[table] = Convert.ToInt64(command.ExecuteScalar());
         }
-        return new(status, version, counts);
+        return new(BackupStatus.Success, version, counts);
     }
 
-    private static BackupStatus Inspect(SqliteConnection connection, SqliteTransaction? transaction)
+    private static CopyResult? Inspect(SqliteConnection connection, SqliteTransaction? transaction, FailureStage stage)
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -354,7 +367,7 @@ internal sealed class SqliteBackup(
         {
             if (!integrity.Read() || integrity.GetString(0) != "ok" || integrity.Read())
             {
-                return BackupStatus.IntegrityFailed;
+                return new(BackupStatus.IntegrityFailed) { Failure = $"{FailureReason.IntegrityCheckRejected} {stage}" };
             }
         }
         command.CommandText = "PRAGMA foreign_key_check";
@@ -362,7 +375,7 @@ internal sealed class SqliteBackup(
         {
             if (foreignKeys.Read())
             {
-                return BackupStatus.IntegrityFailed;
+                return new(BackupStatus.IntegrityFailed) { Failure = $"{FailureReason.ForeignKeyCheckRejected} {stage}" };
             }
         }
 
@@ -370,23 +383,23 @@ internal sealed class SqliteBackup(
         var version = Convert.ToInt32(command.ExecuteScalar());
         if (version > 6)
         {
-            return BackupStatus.NewerSchema;
+            return new(BackupStatus.NewerSchema);
         }
         if (version == 0)
         {
             command.CommandText = "SELECT count(*) FROM main.sqlite_schema WHERE type = 'table' AND name IN ('jobs', 'events')";
-            return Equals(command.ExecuteScalar(), 2L) ? BackupStatus.UnsupportedSchema : BackupStatus.NotBridgeDatabase;
+            return new(Equals(command.ExecuteScalar(), 2L) ? BackupStatus.UnsupportedSchema : BackupStatus.NotBridgeDatabase);
         }
         if (version is >= 1 and <= 4)
         {
-            return BackupStatus.UnsupportedSchema;
+            return new(BackupStatus.UnsupportedSchema);
         }
         if (version is not (5 or 6))
         {
-            return BackupStatus.NotBridgeDatabase;
+            return new(BackupStatus.NotBridgeDatabase);
         }
 
-        return HasBridgeStructure(command, version) ? BackupStatus.Success : BackupStatus.NotBridgeDatabase;
+        return HasBridgeStructure(command, version) ? null : new(BackupStatus.NotBridgeDatabase);
     }
 
     private static bool HasBridgeStructure(SqliteCommand command, int version)
@@ -522,6 +535,30 @@ internal sealed class SqliteBackup(
                 _ = FileIdentity.AtPath(sidecar);
             }
         }
+    }
+
+    private enum FailureReason
+    {
+        IntegrityCheckRejected,
+        ForeignKeyCheckRejected,
+        SqliteDatabaseError,
+        MigrationFailed,
+        SqliteError,
+        InvalidOperation,
+        IoError,
+    }
+
+    private enum FailureStage
+    {
+        PathValidation,
+        SourceInspection,
+        SnapshotCopy,
+        CopyInspection,
+        MigrationProbeCopy,
+        Migration,
+        Checkpoint,
+        MigratedInspection,
+        Publication,
     }
 
     private sealed record CopyResult(BackupStatus Status, int? Version, IReadOnlyDictionary<string, long> Counts)
