@@ -246,6 +246,13 @@ public sealed class SqliteBackupTests
         }
     }
 
+    [Fact]
+    public void Io_failure_detail_names_exception_type_and_hresult_without_message()
+    {
+        Assert.Equal("FileNotFoundException 0x80070002", SqliteBackup.Describe(new FileNotFoundException("gizli/yol.db")));
+        Assert.Equal("SqliteException 0x80004005 sqlite=14", SqliteBackup.Describe(new SqliteException("gizli/yol.db", 14)));
+    }
+
     [Theory]
     [InlineData("missing", nameof(BackupStatus.SourceMissing))]
     [InlineData("bad-header", nameof(BackupStatus.IntegrityFailed))]
@@ -268,8 +275,10 @@ public sealed class SqliteBackupTests
         PrepareInvalidSource(source, variant);
         var target = destination.Combine("target.db");
 
-        Assert.Equal(expected, new SqliteBackup().Backup(source.Path, target).Status.ToString());
-        Assert.Equal(expected, new SqliteBackup().Restore(source.Path, target).Status.ToString());
+        var backup = new SqliteBackup().Backup(source.Path, target);
+        Assert.True(expected == backup.Status.ToString(), $"yedek: {backup.Status} {backup.Failure}");
+        var restore = new SqliteBackup().Restore(source.Path, target);
+        Assert.True(expected == restore.Status.ToString(), $"geri yükleme: {restore.Status} {restore.Failure}");
         Assert.Equal(variant != "missing", File.Exists(source.Path));
         Assert.Empty(Directory.EnumerateFileSystemEntries(destination.Path));
     }
@@ -284,7 +293,7 @@ public sealed class SqliteBackupTests
         MigrationTests.CreatePopulatedV5(source);
         if (sourceVersion == 6)
         {
-            source.CreateStore();
+            CreateReleasedStore(source);
             using var edited = source.OpenRaw();
             Execute(edited, "UPDATE projects SET source_idea_id='idea-123' WHERE id='kafe-defteri'");
         }
@@ -364,7 +373,7 @@ public sealed class SqliteBackupTests
         MigrationTests.CreatePopulatedV5(source);
         if (version == 6)
         {
-            source.CreateStore();
+            CreateReleasedStore(source);
         }
         using var schema = source.OpenRaw();
 
@@ -381,6 +390,23 @@ public sealed class SqliteBackupTests
             }
             Assert.Equal(SqliteBackup.ColumnsFor(table, version), actual);
         }
+    }
+
+    // Depo bağlantısı havuzda kalırsa paralel bir testin ClearAllPools çağrısı onu yedek sırasında kapatır.
+    // Son kapanışta SQLite -wal/-shm dosyalarını siler ve yedekleyici yan dosyayı denetimin ortasında kaybeder.
+    // Bu yüzden fikstür kurulduktan sonra yalnız bu dosyanın havuzu hemen boşaltılır.
+    private static void CreateReleasedStore(TempDb source)
+    {
+        source.CreateStore();
+        using var pooled = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = source.Path,
+            ForeignKeys = true,
+            DefaultTimeout = 30,
+        }.ToString());
+        SqliteConnection.ClearPool(pooled);
+        Assert.False(File.Exists(source.Path + "-wal"));
+        Assert.False(File.Exists(source.Path + "-shm"));
     }
 
     private static void PrepareInvalidSource(TempDb source, string variant)
@@ -418,7 +444,7 @@ public sealed class SqliteBackupTests
         }
 
         MigrationTests.CreatePopulatedV5(source);
-        source.CreateStore();
+        CreateReleasedStore(source);
         using var conn = source.OpenRaw();
         Execute(conn, variant switch
         {
