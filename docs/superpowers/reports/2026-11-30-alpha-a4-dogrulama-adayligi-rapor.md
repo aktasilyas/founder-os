@@ -6,12 +6,12 @@
 
 ## Durum
 
-Sürüyor.
+Bitti — İlyas'ın kabulünü bekliyor (önce mimar incelemesi ve, `risk:orta` olduğundan, aynı SHA için denetçinin ACCEPT'i).
 
 ## Kaldığı yer
 
-- Son biten: Görev 2 (ekran).
-- Sıradaki: Görev 3 (sentetik uçtan uca test).
+- Son biten: Görev 4 (teslim). Taslak PR #174.
+- Sıradaki: yok; mimar incelemesi.
 - Yarım iş: yok.
 
 ## Görevler
@@ -21,7 +21,7 @@ Sürüyor.
 - `canDecideGo(hasAcceptedBrief, {required hasSupportingEvidence, overrideReason})`: ihlaller K3, sonra `KANIT` sırasıyla döner; aşma bugünkü `_gate` ile aynı (kırpılmış gerekçe boş değilse geçer).
 - `EvidenceViolation` (`rule == 'KANIT'`), `violation.dart` içinde.
 - `DriftIdeaRepository.decide`: aynı işlem içinde, aynı sahiple `idea_evidence` okunur; özet domain'deki `summarize` ile hesaplanır. Go için `supports > 0` aranır. `idea.decided` yüküne `evidence: {supports, contradicts, score}` eklenir (her karar türünde); var olan alanlar aynı. Aşmada her ihlal için ayrı `limit.overridden` (`{rule, reason}`). Engellenen kararda durum, karar ve olay yazılmaz (`Blocked` işlem içinde yazımdan önce döner).
-- Yeni testler (12):
+- Yeni testler (8):
   - `idea_rules_test.dart` (2): KANIT tek başına ve gerekçeyle; K3 ile KANIT birlikte ve sırası.
   - `idea_repository_test.dart` "KANIT (ALPHA-A4)" grubu (6): kanıtsız go engellenir ve hiçbir şey yazılmaz; yalnız çelişen kanıtla engellenir; destekleyen kanıtla geçer ve yükte özet; gerekçeyle aşma `limit.overridden {rule: KANIT}`; K3 ve KANIT birlikte döner ve aşılınca iki ayrı olay; no-go ve park kanıtsız serbest.
 
@@ -33,6 +33,17 @@ Sürüyor.
 - "Projeye dönüştür" eylemine ve fikir ayrıntısına dokunulmadı (sözleşme 6).
 - Yeni testler (`test/presentation/ideas/decision_evidence_test.dart`, 8): özet kartı sayılar ve üç çelişen iddia sınırı, kart seçicinin üstünde; kanıtsız fikirde boş metin; çelişen kanıt notu yalnız Go'da ve kaydı engellemiyor; çelişen yoksa not yok; Go'nun anlamı; KANIT kural sayfası (gerekçe boşken pasif, gerekçeyle geçer, olay yazılır); K3 ve KANIT birlikte iki kart ve iki olay; 390 px ve metin ölçeği 2.0'da taşma yok.
 - Golden: `A9.png` (kanıt kartı, Go'nun anlamı, not) ve `C2-K3.png` (arka plandaki kanıt kartı) güncellendi; başka golden değişmedi.
+
+### Görev 3: sentetik uçtan uca test
+
+`test/app/validation_candidacy_flow_test.dart` (2 test), `AppHarness` ile, uygulamanın tamamı 390 × 844'te:
+
+1. Fikir yakalama sayfasından yakalanır; 24 saat sonra "Araştırmaya al"; ajanın dosyası depoya gönderilir (K7: yalnız öneri) ve ekrandan kabul edilir; "Dosyadan aktar" üç destekleyen kanıt getirir (puan 7); çelişen bir kanıt kanıt sayfasından elle girilir (puan 5). Karar ekranında özet, çelişen iddia, Go'nun anlamı ve not görünür; gerekçeli Go kural sayfası açılmadan kaydedilir. Fikir `go`; `idea.decided` yükü `{supports: 3, contradicts: 1, score: 5}`; `limit.overridden` yok. Fikir ayrıntısında "Projeye dönüştür" görünür, dokunulmaz; köprüye `createProject` çağrısı yok.
+2. Dosyası kabul edilmiş ama kanıtsız fikirde Go: yalnız KANIT sayfası açılır, fikir araştırmada kalır; gerekçeyle geçilir, fikir `go`, `idea.decided` (özet sıfır) ve `limit.overridden {rule: KANIT, reason}` yazılır; proje açılmaz.
+
+### Görev 4: teslim
+
+Golden güncellemesi (`flutter test --update-goldens test/goldens`) Görev 3'ten sonra yeni değişiklik üretmedi. Denetimler aşağıda.
 
 ### Güncellenen var olan testler (sözleşme 4)
 
@@ -53,8 +64,10 @@ Kanıtsız go veren testlere destekleyen kanıt fikstürü (`test/support/eviden
 |---|---|
 | `dart format --set-exit-if-changed lib test` | 0 değişiklik |
 | `flutter analyze` | sıfır bulgu |
-| `flutter test` | 1736/1736 yeşil (taban 1720, A3 raporundaki son sayı; +16) |
-| `flutter build apk --debug` | Görev 4'te |
+| `flutter test` | 1738/1738 yeşil (taban 1720, A3 raporundaki son sayı; +18 yeni: kural 2, depo 6, ekran 8, uçtan uca 2) |
+| `flutter build apk --debug` | başarılı (`app-debug.apk`) |
+| Katman ve metin denetimleri (`mobile/AGENTS.md` §3, §7, §9) | boş; `bridge/`, `src/`, `lib/data/db/`, `pubspec.yaml` farkı yok |
+
 
 ## Plandan sapmalar
 
