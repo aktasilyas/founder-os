@@ -8,17 +8,18 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 - **origin/main:** `647b645`. Açık PR: #99 (GECE-1 planı r3; denetçi T2 ACCEPT; yönetim dosyası, **kurucu birleştirir**), #101 (gece görevinin yol haritası PR'ı), bu devir PR'ı (#92). Etkin uygulayıcı işi yok. Köprü kapalı. Ana kopya `main`'de ve temiz.
 - **Bu oturumda biten (29–30 Kasım gece):**
   - **P-G** (#96, PR #98): B-1 kalanı; #8 kapandı.
-  - **PoC-C** (#16, PR #93, kurucu birleştirdi): VirtualBox denemesi aday değil; geri alındı, VirtualBox kaldırıldı, sistem kaydında fark 0. **F0-2b yerel yalıtım araştırması ertelendi** (denetçi önerisi, PR #93 yorum 7262248904): yeni hipervizör, PoC ya da ortam kartı yok.
+  - **PoC-C** (#16, PR #93, kurucu birleştirdi): VirtualBox denemesi aday değil; geri alındı, VirtualBox kaldırıldı, sistem kaydında fark 0. **F0-2b yerel yalıtım araştırması için denetçi erteleme önerdi** (PR #93 yorum 7262248904); kurucu kararı olarak kayıtlı değil. Karar kaydedilene dek yeni hipervizör, PoC ya da ortam kartı açılmaz.
+  - **SIR-1** (PR #91, `1a52ff8`): yalnız ad ve kapsam envanteri. Sırların kaldırıldığını, taşındığını ya da fiili mirası göstermez; A54 açık, gerçek ajan koşusundan önce çözülür.
   - **Ticari koşullar özeti** (PR #95, denetçi birleştirdi): `docs/superpowers/specs/2026-11-29-ticari-kosullar-ozeti.md`. Resmi rutin, yerel `claude -p` otomasyonundan ayrı; satış için API zorunluluğu yok.
   - **K-041** (PR #97): Y-020'deki gece penceresi kaldırıldı; gözetim şartı sürüyor.
   - **F1 ilk dilim** (planlar PR #100 ve #107): F1-1 hedefler köprü (#102, PR #106, `risk:orta`, denetçi ACCEPT), F1-2 günlük özet köprü (#104, PR #108), F1-3 hedefler telefon (#103, PR #105), F1-4 özet kartı telefon (#109, PR #110). Dört işte de tek teslim, düzeltme turu yok.
 - **Son test (mimarın koşusu):** köprü 1056/1056 (`1eca7f6`, F1-2 ucu; `main`'de yalnız telefon değişti), telefon 1237/1237 (`db6ae83` = `main` mobil ağacı). Format ve analiz temiz.
 - **Şema:** köprü veritabanı v5 (`goals`). İlk açılışta v4'ten geçer; eski veri korunur.
 - **Kurucu test ediyor:** köprü yeni `main` ile yeniden başlatılacak, debug APK telefona kurulacak. Bugün ekranında Hedefler bölümü ve "Son 24 saat" kartı görünmeli. Geri bildirim yeni issue olur.
-- **Kurucu geri bildirimi (30 Kasım 01:05):** F1 telefonda çalışıyor, ama tasarım ve fontlar beğenilmedi. Asıl yön: "öncelikle uygulamanın bel kemiği olan işlere odaklanalım; hedef ve son 24 saat gibi önemsiz ayrıntılara girmeyelim". F1'in sonraki dilimleri **durdu**.
-- **Sıradaki (öneri):** (1) ana akışın (fikir → ajan ekibi → çalışan ürün) güvenilirliği: telefonda "FO Sentetik" projesi "Index köprü dışında değiştirilmiş" ile takılı, nedeni bulunur; (2) ilk gerçek ürüne giden en kısa yol kurucuyla konuşulur; (3) tasarım yönü (font ve kart düzeni için 2–3 görsel seçenek) ana akış ekranlarından başlar; (3) GECE-1 pilotu yalnız gerçek iş değeri olan bir belge işiyle ve kurucunun "geceyi aç" sözüyle; kurulum için kurucu gece deposunu açar ve App'i yalnız oraya kurar.
-- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020 (saat penceresi yok, K-041). Y-024 PoC-C birleşmesiyle bitti ("Biten"e taşınması sonraki yönetim PR'ında). Y-025 PR #99 birleşince geçerli olur. Gözden geçirme: 13 Aralık 2026.
-- **Köprü kuralı (K-024 şart 2):** yalnız kurucu başındayken, yalnız sentetik projeyle. Gözetimsiz yerel çalışma kapalı. F0-2b BLOCKED (ertelendi).
+- **Kurucu geri bildirimi (30 Kasım 01:05):** F1 telefonda çalışıyor, ama tasarım ve fontlar beğenilmedi. Asıl yön: "öncelikle uygulamanın bel kemiği olan işlere odaklanalım; hedef ve son 24 saat gibi önemsiz ayrıntılara girmeyelim". F1'in sonraki dilimleri **durdu**. Bu yön ve "uçuş modu" (#55 yorum 7262764488) `KARARLAR.md`'de kayıtlı değil; kaydı kurucunun başında olduğu oturumun yönetim PR'ıdır.
+- **Sıradaki (öneri):** (1) ana akışın (fikir → ajan ekibi → çalışan ürün) güvenilirliği: telefonda "FO Sentetik" projesi "Index köprü dışında değiştirilmiş" ile takılı, nedeni bulunur; (2) ilk gerçek ürüne giden en kısa yol kurucuyla konuşulur; (3) tasarım yönü (font ve kart düzeni için 2–3 görsel seçenek) ana akış ekranlarından başlar; (4) GECE-1 pilotu yalnız gerçek iş değeri olan bir belge işiyle ve kurucunun "geceyi aç" sözüyle; kurulum için kurucu gece deposunu açar ve App'i yalnız oraya kurar.
+- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020 (saat penceresi yok, K-041). Y-024 PoC-C birleşmesiyle bitti ("Biten"e taşınması sonraki yönetim PR'ında). Y-025 yürürlükte değil; PR #99 birleşirse geçerli olur. Gözden geçirme: 13 Aralık 2026.
+- **Köprü kuralı (K-024 şart 2):** yalnız kurucu başındayken, yalnız sentetik projeyle; gerçek fikir ve gerçek proje yasak. N1, B2, B4 açık. Gözetimsiz yerel çalışma kapısı (F0-1…F0-6) kapalı. F0-2b BLOCKED.
 - **Worktree ve oturum artıkları:** `.claude/worktrees/` altında `cto-inceleme-98`, `cto-r105`, `cto-r106`, `cto-r108`, `cto-r110` ve `cto-apk` klasörleri. Git kaydından düştüler, ama klasörleri dosya kilidi yüzünden silinmedi; sonraki oturum `git worktree prune` ve klasör silme ile temizler. FOS-IS 96 arşivlendi. FOS-IS 102, 103, 104, 109 ve PoC-C'nin FOS-IS 16'sı arşivlenmedi: otomatik izin denetimi reddetti, kurucu kenar çubuğundan elle arşivleyebilir.
 - **Ölçüm (K-016, 29 Kasım akşam–30 Kasım gece):** F1'in dört işi yaklaşık 70 dakikada birleşti; düzeltme turu 0. Kurucu iletilerinin çoğu birleştirme bildirimi ya da "GitHub'a bak". Prompt ya da rapor taşıma 0. Token ölçülmedi.
 - **Dersler:**
@@ -26,7 +27,7 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
   - Yönetim dosyasındaki şartı plan blobuna bağlarken ön koşulun bu hesapta tuttuğunu `gh api` ile önceden gör (kural kümesi yok, 404).
   - Köprü ile telefon arasındaki sözleşme planda sabitlenince iki uygulayıcı aynı anda, çatışmasız yürüyor.
   - Y-020 grubuna sonradan iş eklenemiyor; yeni iş kurucunun iletisiyle işlenir. Grubu kurarken bilinen bütün işleri baştan yaz.
-- **Yeni oturumun ilk görevi:** `/fos-cto`; kurucunun telefon geri bildirimini oku, worktree artıklarını temizle, F1 sonraki dilim kartını hazırla.
+- **Yeni oturumun ilk görevi:** `/fos-cto`; kurucunun telefon geri bildirimini oku, worktree artıklarını temizle, "Sıradaki" (1)'den başla (ana akış takılması). F1 sonraki dilim kartı hazırlanmaz.
 
 ## Rol
 
