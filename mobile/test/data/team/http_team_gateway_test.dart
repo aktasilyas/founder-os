@@ -128,6 +128,24 @@ void main() {
       expect(body['overrideReason'], 'acil');
     });
 
+    test(
+      'createProject: sourceIdeaId doluysa gider, yoksa alan gitmez',
+      () async {
+        final g = build((_) async => json(projectDetailJson(), 201));
+        await g.createProject(
+          id: 'x-1',
+          name: 'Ad',
+          idea: 'Fikir',
+          sourceIdeaId: 'fikir-1',
+        );
+        await g.createProject(id: 'x-2', name: 'Ad', idea: 'Fikir');
+        final first = jsonDecode(bodies[0]) as Map<String, Object?>;
+        final second = jsonDecode(bodies[1]) as Map<String, Object?>;
+        expect(first['sourceIdeaId'], 'fikir-1');
+        expect(second.containsKey('sourceIdeaId'), isFalse);
+      },
+    );
+
     test('decide: onay notsuz, ret notlu', () async {
       final g = build((_) async => json({}));
       await g.decide('j1', approve: true);
@@ -624,6 +642,44 @@ void main() {
       f as Rejected;
       expect(f.rule, 'activeProjects');
       expect(f.activeNames, ['Birinci', 'İkinci']);
+    });
+
+    test('409 ideaHasProject: projectId dizeyse Rejected taşır', () async {
+      final g = build(
+        (_) async => json({
+          'error': 'Bu fikirden açılmış bir proje var.',
+          'rule': 'ideaHasProject',
+          'projectId': 'kalem',
+        }, 409),
+      );
+      final f = await failureOf(
+        () => g.createProject(id: 'c', name: 'C', idea: 'i'),
+      );
+      expect(f, isA<Rejected>());
+      f as Rejected;
+      expect(f.rule, 'ideaHasProject');
+      expect(f.projectId, 'kalem');
+      expect(f.message, 'Bu fikirden açılmış bir proje var.');
+    });
+
+    test('409: projectId yoksa ya da dize değilse null', () async {
+      for (final extra in <Map<String, Object?>>[
+        {},
+        {'projectId': 7},
+        {'projectId': null},
+      ]) {
+        final g = build(
+          (_) async => json({
+            'error': 'Bu fikirden açılmış bir proje var.',
+            'rule': 'ideaHasProject',
+            ...extra,
+          }, 409),
+        );
+        final f = await failureOf(
+          () => g.createProject(id: 'c', name: 'C', idea: 'i'),
+        );
+        expect((f as Rejected).projectId, isNull);
+      }
     });
 
     test('gövdesi JSON olmayan 409 Unexpected("409") (S2)', () async {

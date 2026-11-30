@@ -55,6 +55,9 @@ class FakeTeamGateway implements TeamGateway {
   /// `createProject` çağrıları: (id, ad, fikir, gerekçe).
   final List<(String, String, String, String?)> createCalls = [];
 
+  /// `createProject` çağrılarının `sourceIdeaId` değerleri, aynı sırayla.
+  final List<String?> createSourceIds = [];
+
   /// Sıradaki `createProject` çağrıları bunlarla sırayla başarısız olur.
   final List<TeamFailure> createFailures = [];
 
@@ -117,8 +120,10 @@ class FakeTeamGateway implements TeamGateway {
     required String name,
     required String idea,
     String? overrideReason,
+    String? sourceIdeaId,
   }) async {
     createCalls.add((id, name, idea, overrideReason));
+    createSourceIds.add(sourceIdeaId);
     if (createGate case final gate?) await gate.future;
     if (createFailures.isNotEmpty) {
       throw TeamException(createFailures.removeAt(0));

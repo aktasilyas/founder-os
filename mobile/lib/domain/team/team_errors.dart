@@ -20,12 +20,20 @@ final class NotConfigured extends TeamFailure {
 
 /// Köprü isteği kuralla reddetti (`400`/`409`). [message] köprünün Türkçe
 /// iletisidir; sınır aşımında [rule] `activeProjects` ve [activeNames] dolu gelir.
+/// Fikirden zaten proje açılmışsa [rule] `ideaHasProject` ve [projectId] o
+/// projenin kimliğidir (köprü göndermezse null).
 final class Rejected extends TeamFailure {
-  const Rejected(this.message, {this.rule, this.activeNames = const []});
+  const Rejected(
+    this.message, {
+    this.rule,
+    this.activeNames = const [],
+    this.projectId,
+  });
 
   final String message;
   final String? rule;
   final List<String> activeNames;
+  final String? projectId;
 }
 
 /// Beklenmeyen yanıt; [code] durum kodu ya da kısa bir etikettir.

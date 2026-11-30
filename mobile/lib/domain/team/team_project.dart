@@ -37,6 +37,7 @@ class TeamProjectSummary {
     this.archivedAt,
     this.lastActivity,
     this.roadmap,
+    this.sourceIdeaId,
   });
 
   final String id;
@@ -59,6 +60,10 @@ class TeamProjectSummary {
 
   /// Yol haritası sayıları; K4 köprüsü göndermezse null.
   final TeamRoadmap? roadmap;
+
+  /// Projenin açıldığı fikrin kimliği (RADAR-2). Opak bir bağdır; yetki ya da
+  /// karar kanıtı değildir. Eski köprü göndermez: null.
+  final String? sourceIdeaId;
 
   /// Kapı metninin türü; kapı yoksa null, tanınmayan metin `unknown`.
   TeamGate? get gateKind {
@@ -85,6 +90,7 @@ class TeamProject extends TeamProjectSummary {
     super.archivedAt,
     super.lastActivity,
     super.roadmap,
+    super.sourceIdeaId,
     this.jobs = const [],
     this.features = const [],
     this.usage,
