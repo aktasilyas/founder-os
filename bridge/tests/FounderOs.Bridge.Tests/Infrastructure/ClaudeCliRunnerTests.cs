@@ -107,7 +107,7 @@ public sealed class ClaudeCliRunnerTests : IDisposable
         return path;
     }
 
-    [Fact]
+    [WindowsFact("Süreç kapsama hatasını sınamak için cmd başlatır.")]
     public async Task Job_add_failure_throws_containment_exception()
     {
         var job = new ThrowingJob();

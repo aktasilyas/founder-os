@@ -6,7 +6,7 @@ Sürüyor.
 
 ## Kaldığı yer
 
-Görev 1, `main` tabanı `c6f9016b2892decbdf3e2868c5503e1c01b287db` üzerinde tamamlandı. Bu raporu ekleyen commit taban kanıtını kaydeder. Sırada Görev 2 var.
+Görev 1, `main` tabanı `c6f9016b2892decbdf3e2868c5503e1c01b287db` üzerinde tamamlandı (`bbca88e`). Görev 2 bu güncellemeyi içeren commit ile tamamlandı. Sırada Görev 2b var.
 
 ## Görev 1 — Linux tabanı
 
@@ -23,13 +23,17 @@ Codex Cloud Linux ortamında .NET SDK `10.0.404` ve Git `2.56.1` kullanıldı. `
 
 Linux'ta yeni betik dosyasının kipinde çalıştırma biti bulunmadığı `stat` ile görüldü. Git'in takma adı temiz bir örnek ortamda denendi. `!set; :` ile `GIT_TERMINAL_PROMPT='0'`, `!env` ile `GIT_TERMINAL_PROMPT=0` yazdırıldı.
 
+## Görev 2 — Windows özniteliği
+
+Üç Windows komutu testi `WindowsFact` özniteliğini kullanıyor. Linux'taki filtreli koşuda xUnit üçünü de `Yalnız Windows:` gerekçeleriyle `[SKIP]` olarak gösterdi. Sonuç `Test Run Successful.`, `Total tests: 3`, `Skipped: 3`. Uyarıları hata sayan derleme ve biçim denetimi geçti.
+
 ## Plandan sapmalar
 
 Yok.
 
 ## Sorunlar
 
-Hazır .NET SDK dizini komutun PATH'ine eklendi. Taban koşusunun geri yüklemesinde NuGet HTTP önbelleği salt okunur olduğu için `NU1900` (`Read-only file system`) ve `NU1905` uyarıları görüldü.
+Hazır .NET SDK dizini komutun PATH'ine eklendi. Taban koşusunun geri yüklemesinde NuGet HTTP önbelleği salt okunur olduğu için `NU1900` (`Read-only file system`) ve `NU1905` uyarıları görüldü. `NUGET_HTTP_CACHE_PATH` yazılabilir bir geçici dizine ayarlanıp `dotnet restore --locked-mode --force` çalıştırılınca uyarılar giderildi.
 
 ## Ertelenen bulgular
 
