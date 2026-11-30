@@ -4,34 +4,32 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Sürüm:** 30 Kasım 2026, ~17:00 (UTC+3). Yazan: Claude CTO (Code oturumu, `/fos-cto`).
-- **origin/main:** `dc58df0` (K-047 ve Y-028 yürürlükte; PR #153'ü kurucu birleştirdi). Ana kopya `main`'de ve temiz.
-- **Organizasyon (K-047, Y-028; pilot 13 Aralık'a dek):**
-  - İki CTO eş düzey. Claude CTO: mimari, sözleşme, entegrasyon; seri atama kaydının tek yazıcısı. Codex CTO: paketleme, test matrisi, teslim koordinasyonu, karşı inceleme. Codex CTO yalnız kurucu tetikleyince yorum yazar.
-  - En çok 6 etkin bağlam, 2 repo yazanı. Uygulayıcı kendi worktree'sinde sırayla yazan alt ajan kullanabilir.
-  - Program: `docs/superpowers/plans/2026-11-30-sprint-programi-alpha-beta.md`. Seri atama kaydı: #6 yorum 7280066128.
-- **Alpha hazır kuyruğu:**
-  - #150 TESLİM-1 (Codex): teslim PR #160'ta (uç `fb761b0`), mimar incelemesinde.
-  - #154 A2 kanıt modeli → #155 A3 kanıt ekranı → #157 A4 doğrulama adaylığı (Claude Code, sırayla).
-  - #156 YEDEK-1 (Codex, TESLİM-1'den sonra). #158 ARŞİV-1 (Claude Code, yedek iş).
-  - Planlar PR #159'da (denetçi incelemesinde). Birleşince onay bağları doldurulur ve A2 uygulayıcısı Y-011 ile başlar.
+- **Sürüm:** 30 Kasım 2026, ~23:30 (UTC+3). Yazan: Claude CTO (Code oturumu, `/fos-cto`).
+- **origin/main:** `03bd48d`. TESLİM-1, A2, A3, ARŞİV-1 ve YEDEK-1 birleşti. Ana kopya `main`'de ve temiz.
+- **Organizasyon:**
+  - K-047 ve Y-028 yürürlükte, pilot 13 Aralık'a dek.
+  - K-048 ve Y-029 (iki kuyruk ve AUTONOMY-READY; ayrıntı `docs/superpowers/specs/2026-11-30-iki-kuyruk-ve-autonomy-ready-design.md`): yürürlükte olup olmadığını `origin/main`'deki `KARARLAR.md` K-048 ve `YETKILER.md` Y-029 satırından oku. Yoksa PR #168 kurucuda bekliyor ve Y-028 (b) eski hâliyle geçerli.
+  - Denetçi kararı: #6 yorum 7289509246 (`DUAL-CTO-2/CODEX-T1` ADAPT).
+- **Alpha:**
+  - #155 A3: bitti. PR #167 Y-019 ile birleşti (`03bd48d`, uç `20c7afc`); kabuller aynı SHA'da (mimar, denetçi, Codex CTO). Ertelenen: `capture_sheet.dart` geç-kapanma kalıbı.
+  - #157 A4: `durum:onayli`, taban `03bd48d`; uygulayıcı Y-011 ile başlatıldı (tek yazan).
+- **Codex kuyruğu:** hazır iş yok. İlk adaylar YEDEK-2 teşhisi ve F0-2b karar kartı; ikisini de Codex CTO hazırlar. DURAN-1a bloklu.
 - **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020, Y-027, Y-028. Y-025 yürürlükte değil (PR #99).
 - **Köprü kuralı (K-024 şart 2):** köprü yalnız kurucu başındayken ve yalnız sentetik projeyle çalışır. N1, B2, B4 ve A54 açık. Gözetimsiz çalışma kapısı (F0-1…F0-6) kapalı. F0-2b BLOCKED.
-- **Bulgular:**
-  - Telefonda yedek mekanizması yok. A2'nin Drift v3 APK'sını kurucunun telefonuna kurmak ayrı karardır ve yedek yolunu da içerir.
-  - Köprüde `Schema.sql` v5'i tarif ediyor; YEDEK-1 düzeltir.
-  - Kararsız test adayı A57 izleniyor.
+- **Bulgular:** telefonda yedek yok; A2'nin Drift v3 APK'sını kurmak ayrı karardır. Kararsız test adayı A57 izleniyor.
 - **Worktree'ler:**
   - `sprint1`: birleşmemiş bir commit; dokunulmadı.
-  - `cto-sprint-pilot`: birleşti, silinebilir.
-  - `cto-alpha-plans`: PR #159.
-  - `cto-review-160`: inceleme kopyası.
-  - `cto-devir3`: bu PR.
+  - `cto-k048`: bu PR.
+  - A3'ün worktree'leri (`cto-review-167`, `unruffled-torvalds-a9f147`) birleşmiş işe ait; kaldırılabilir.
+  - `pensive-bhabha-b9cbb9`: yanlışlıkla açılan ikinci R1 oturumu; durduruldu, push yok, commit'siz deneme değişikliği var. Arşivleme uygulamada "canlı iş" hatasıyla başarısız; kurucu elle arşivleyebilir.
+  - Birleşmiş dalların worktree'leri silinebilir: `cto-alpha-plans`, `cto-devir3`, `ecstatic-nash-88fe4a`.
+- **Çalışan süreç:** A4 uygulayıcı oturumu (#157).
 - **Sıradaki:**
-  1. PR #160 kabulü. Denetçi ACCEPT verince Y-027 şart 6 ile birleştirilir; ardından YEDEK-1'in Codex istemi hazırlanır.
-  2. PR #159 birleşince A2.
-  3. A2 → A3 → A4 sırası. Alpha çıkışı A4'ün uçtan uca testidir.
-- **Yeni oturumun ilk görevi:** `/fos-cto`. Açık PR'lara ve #6'daki kayda bakılır, "Sıradaki" maddesinden başlanır.
+  1. A4 teslimini incelemek; `risk:orta`: aynı SHA'da denetçi ACCEPT'i, sonra Y-019.
+  2. YEDEK-2 planını (Codex CTO taslağı, #6 yorum 7290597966) plan PR'ı ve issue olarak kayda almak.
+  3. K-048 PR'ı (#168) R2: Codex CTO ve denetçinin aynı SHA son kontrolü, sonra kurucu birleştirir.
+  4. B1 planı.
+- **Yeni oturumun ilk görevi:** `/fos-cto`, ardından "Sıradaki" maddesi.
 
 ## Rol
 
