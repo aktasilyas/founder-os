@@ -3,7 +3,8 @@ using FounderOs.Bridge.Domain;
 
 namespace FounderOs.Bridge.Api;
 
-public sealed record CreateProjectRequest(string? Id, string? Name, string? Idea, string? OverrideReason = null);
+public sealed record CreateProjectRequest(string? Id, string? Name, string? Idea, string? OverrideReason = null,
+    string? SourceIdeaId = null);
 
 public sealed record PairRequest(string? Code);
 
@@ -13,6 +14,8 @@ public sealed record ActiveProject(string Id, string Name);
 
 /// <summary>Aktif proje sınırı aşıldı (<c>409</c>); <see cref="Active"/> sınırı dolduran projeler.</summary>
 public sealed record ActiveLimitResponse(string Error, string Rule, IReadOnlyList<ActiveProject> Active);
+
+public sealed record IdeaHasProjectResponse(string Error, string Rule, string ProjectId);
 
 /// <summary>Kapı kararı. <see cref="Action"/> (<c>approve</c> | <c>revise</c> | <c>reject</c>) varsa o geçerli; yoksa eski istemcinin <see cref="Approve"/> bool'u.</summary>
 public sealed record DecisionRequest(bool? Approve, string? Note, string? Action = null);
@@ -86,12 +89,13 @@ public sealed record UsageReport(UsageTotals Total, IReadOnlyDictionary<string, 
 /// <see cref="Roadmap"/> yol haritasının özeti (K5; maddesiz projede 0/0/null).
 /// </summary>
 public sealed record ProjectSummary(string Id, string Name, string Idea, DateTimeOffset CreatedAt, DateTimeOffset? ArchivedAt,
-    ProjectPhase? Phase, Stage? Stage, string? Gate, string? Branch, DateTimeOffset? LastEventAt, LastActivity? LastActivity, Roadmap Roadmap);
+    ProjectPhase? Phase, Stage? Stage, string? Gate, string? Branch, DateTimeOffset? LastEventAt, LastActivity? LastActivity, Roadmap Roadmap,
+    string? SourceIdeaId);
 
 /// <summary>Proje ayrıntısı (<c>GET /api/projects/{id}</c>): özet + işler (eski → yeni), maddeler (Seq artan) ve kullanım.</summary>
 public sealed record ProjectDetail(string Id, string Name, string Idea, DateTimeOffset CreatedAt, DateTimeOffset? ArchivedAt,
     ProjectPhase? Phase, Stage? Stage, string? Gate, string? Branch, DateTimeOffset? LastEventAt, LastActivity? LastActivity, IReadOnlyList<Job> Jobs,
-    Roadmap Roadmap, IReadOnlyList<FeatureView> Features, UsageReport Usage)
+    Roadmap Roadmap, IReadOnlyList<FeatureView> Features, UsageReport Usage, string? SourceIdeaId)
 {
     /// <param name="newestFirst">Projenin işleri, yeni → eski (<see cref="IJobStore.ListAsync"/> sırası).</param>
     /// <param name="features">Projenin yol haritası (<see cref="IJobStore.ListFeaturesAsync"/>); evre buna da bakar.</param>
@@ -109,10 +113,11 @@ public sealed record ProjectDetail(string Id, string Name, string Idea, DateTime
             [.. newestFirst.Reverse()],
             Roadmap.Of(features, newestFirst),
             [.. features.OrderBy(f => f.Seq).Select(f => FeatureView.Of(f, newestFirst))],
-            UsageReport.Of(newestFirst));
+            UsageReport.Of(newestFirst),
+            project.SourceIdeaId);
     }
 
-    public ProjectSummary ToSummary() => new(Id, Name, Idea, CreatedAt, ArchivedAt, Phase, Stage, Gate, Branch, LastEventAt, LastActivity, Roadmap);
+    public ProjectSummary ToSummary() => new(Id, Name, Idea, CreatedAt, ArchivedAt, Phase, Stage, Gate, Branch, LastEventAt, LastActivity, Roadmap, SourceIdeaId);
 }
 
 /// <summary>Yeni hedef isteği (<c>POST /api/goals</c>). <see cref="Horizon"/>: <c>day</c> | <c>week</c> | <c>month</c> | <c>quarter</c>.</summary>
@@ -155,6 +160,9 @@ public static class ApiMessages
     public const string LocalDecisionRejected = "Karar bu bilgisayardan verilemez; telefondan ver.";
     public const string EmptyBody = "İstek gövdesi boş olamaz.";
     public const string InvalidProject = "Proje kimliği geçersiz.";
+    public const string InvalidSourceIdea = "Fikir kimliği geçersiz.";
+    public const string IdeaHasProject = "Bu fikirden açılmış bir proje var.";
+    public const string IdeaHasProjectRule = "ideaHasProject";
     public const string EmptyName = "Proje adı boş olamaz.";
     public const string NameTooLong = "Proje adı en çok 80 karakter olabilir.";
     public const string EmptyInput = "Fikir metni boş olamaz.";

@@ -6,7 +6,7 @@ Sürüyor.
 
 ## Kaldığı yer
 
-Görev 1 bu commit'te tamamlandı. Görev 2 API sözleşme testleriyle başlayacak.
+Görev 1 tamamlandı (`6ee74bc`). Görev 2 API değişiklikleri ve testleriyle bu commit'te tamamlandı. Sırada Görev 3 teslim doğrulaması var.
 
 ## Doğrulama
 
@@ -14,6 +14,10 @@ Görev 1 bu commit'te tamamlandı. Görev 2 API sözleşme testleriyle başlayac
 - Görev 1, uygulamadan önce: göç testlerinde 9 başarısızlık (`Expected: 6`, `Actual: 5`), 18 geçiş. Depo testleri yeni parametre ve özellik eklenmeden önce `CS1739` ve `CS1061` ile derlenmedi.
 - Görev 1, uygulamadan sonra: derleme ve biçim denetimi geçti. Tam pakette 1127 geçti, 3 atlandı, 0 başarısız (1130 toplam).
 - v5 göç testi, projeleri, işleri, olayları, yol haritasını ve hedefleri göç öncesi ve sonrasında karşılaştırır. Yeni sütun mevcut projelerde `NULL` kalır. `foreign_key_check` temizdir.
+
+- Görev 2, uygulamadan önce: API testlerinde 19 başarısızlık, 2 geçiş (21 toplam). Eşzamanlı istekler iki `201` üretiyordu.
+- Görev 2, uygulamadan sonra: derleme ve biçim denetimi geçti. Tam pakette 1148 geçti, 3 atlandı, 0 başarısız (1151 toplam).
+- Eşzamanlı isteklerde bir `201` ve bir `409 ideaHasProject` ile tek proje, tek ilk araştırma işi ve tek klasör doğrulandı. Teklik `CreateLock` ile tek köprü sürecinde sağlanır. `sourceIdeaId` opak bir bağdır.
 
 ## Plandan sapmalar
 
