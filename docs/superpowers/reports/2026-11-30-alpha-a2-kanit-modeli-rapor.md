@@ -4,12 +4,12 @@ Plan: `docs/superpowers/plans/2026-11-30-alpha-a2-kanit-modeli.md` (blob `b0b0a3
 
 ## Durum
 
-Sürüyor.
+Bitti — İlyas'ın kabulünü bekliyor (mimar incelemesi, Codex CTO karşı incelemesi ve `risk:orta` için denetçi ACCEPT).
 
 ## Kaldığı yer
 
-- Son biten görev: Görev 3 (depo).
-- Sıradaki görev: Görev 4 (teslim).
+- Son biten görev: Görev 4 (teslim). Kod görevlerinin son commit'i `65bf56f`.
+- Sıradaki görev: yok; taslak PR #165 incelemede.
 - Yarım iş: yok.
 
 ## Test sayısı
@@ -21,7 +21,14 @@ Sürüyor.
 | Görev 2 | 1373 geçti (+25: `schema_test.dart` 20, `migration_test.dart` 5; v1→v3 ve v2→v3 `migrateAndValidate` döngüden) |
 | Görev 3 | 1398 geçti (+25, `test/data/evidence/evidence_repository_test.dart`) |
 
-Görev 1, 2 ve 3 denetimleri (her biri): `dart format` değişiklik yok, `flutter analyze` sıfır bulgu, `flutter test` yeşil, `flutter build apk --debug` geçti.
+Görev 1, 2, 3 ve teslim denetimleri (her biri, `mobile/` içinde): `dart format` değişiklik yok, `flutter analyze` sıfır bulgu, `flutter test` yeşil, `flutter build apk --debug` geçti.
+
+## Yeni testler
+
+- `test/domain/evidence/evidence_test.dart` (34): tekrar anahtarı aynı/ayrı anahtar tabloları (şema ve alan adı büyük harf, `#`, `utm_*`, sondaki `/`; yol, yolda büyük harf, izleme dışı sorgu, sorgu sırası, iki sondaki `/`), zıt yön, alan sınırları 280/281 ve 500/501 ile boş değerler, `3 − 2 − 1 = 0`, zıt yönde iki giriş sırasında aynı puan, `rankIdeas` üç permütasyon ve eşitlikler, kanıtsız fikir 0, `evidenceFromBrief` boş listeler ve iki kaynak türü.
+- `test/data/db/schema_test.dart` (+20, grup `idea_evidence`): her CHECK (tür, yön, güç, iddia ve kaynak uzunluğu ve kırpılmışlık, `brief` ⇔ `brief_suggestion_id` iki yönde), üç FK (sahip, fikir, öneri), UNIQUE (aynı sahip ve fikir; başka fikir ve başka sahip geçer), indeks.
+- `test/drift/founder_os/migration_test.dart` (+5): `migrateAndValidate` v1→v3 ve v2→v3; `testWithDataIntegrity` v2→v3 (iki sahip, iki fikir, kabul edilmiş dosya, karar, üç olay); dosya üzerinde v2→v3 üç dava (veri korunur ve `events` yalnız eklenir, yarıda kalmış geçiş, yeniden açılış).
+- `test/data/evidence/evidence_repository_test.dart` (25): elle ekleme (geçerli, tekrar, zıt yön, dört geçersiz alan, var olmayan ve başka sahibin fikri), sahiplik, `watchSummaries` yayını, `watchForIdea` sırası, içe aktarma (geçerli, art arda ve örtüşen çağrı, dosya içi tekrar ve geçersiz satır, aktarılmışı elle ekleme, bekleyen, reddedilmiş, önceki tur, dosyasız, eski kabul + yeni bekleyen, aynı turda iki kabul, başka fikir ve başka sahip, var olmayan fikir, olay yazımı başarısızlığında geri alma).
 
 ## Plandan sapmalar
 
