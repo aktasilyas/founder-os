@@ -318,6 +318,17 @@ class AppLocalizationsTr extends AppLocalizations {
       'Aktif bir projede hiç kanıtla kapanan adım yok. Önce onu ilerlet ya da duraklat.';
 
   @override
+  String get ruleKanitTitle => 'Destekleyen kanıt yok';
+
+  @override
+  String get ruleKanitBody =>
+      'Go için fikri destekleyen en az bir kanıt gerekir. Önce kanıt ekle ya da gerekçeyle aş.';
+
+  @override
+  String get ruleKanitViolation =>
+      'Destekleyen kanıt yok. Go kararı en az bir destekleyen kanıta dayanmalı.';
+
+  @override
   String get decisionTitle => 'Bu fikir yapılmalı mı?';
 
   @override
@@ -346,6 +357,32 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get decisionSubmit => 'Kararı kaydet';
+
+  @override
+  String get decisionEvidenceTitle => 'Kanıt';
+
+  @override
+  String decisionEvidenceCounts(int supports, int contradicts, int score) {
+    return '$supports destekleyen · $contradicts çelişen · puan $score';
+  }
+
+  @override
+  String get decisionEvidenceNone => 'Henüz kanıt yok.';
+
+  @override
+  String get decisionEvidenceContradictsHeading => 'Çelişen iddialar';
+
+  @override
+  String get decisionEvidenceError => 'Kanıtlar yüklenemedi.';
+
+  @override
+  String decisionEvidenceContradictNote(int count) {
+    return '$count çelişen kanıt var; gerekçende bunlara değin.';
+  }
+
+  @override
+  String get decisionEvidenceGoMeaning =>
+      'Go, fikri doğrulamaya aday yapar. Ticari onay değildir; deney ve kanıt sonra gelir.';
 
   @override
   String get goOnlyFromResearch =>

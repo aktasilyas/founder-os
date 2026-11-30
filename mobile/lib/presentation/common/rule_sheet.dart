@@ -15,6 +15,7 @@ IconData _ruleIcon(Violation v) => switch (v) {
   K3Violation() => LucideIcons.file_text,
   K4Violation() => LucideIcons.hourglass,
   K5Violation() => LucideIcons.clock,
+  EvidenceViolation() => LucideIcons.scale,
 };
 
 /// Kural sayfası. K1'de [onGoToResearching] "Fikre git", K3'te

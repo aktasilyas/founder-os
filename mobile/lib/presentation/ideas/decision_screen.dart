@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/domain/brief/brief_repository.dart';
+import 'package:founder_os/domain/evidence/evidence.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_errors.dart';
 import 'package:founder_os/domain/ideas/idea_repository.dart';
@@ -16,7 +17,9 @@ import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/rule_sheet.dart';
 import 'package:founder_os/presentation/common/screen_header.dart';
 import 'package:founder_os/presentation/common/stale_notice.dart';
+import 'package:founder_os/presentation/evidence/evidence_providers.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
+import 'package:founder_os/presentation/ideas/widgets/decision_evidence_card.dart';
 import 'package:founder_os/presentation/ideas/widgets/verdict_selector.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
@@ -198,6 +201,10 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
     final goEnabled = idea?.status == IdeaStatus.researching;
     // Durum değişip Go geçersiz kaldıysa seçim düşer.
     if (!goEnabled && _verdict == Verdict.go) _verdict = null;
+    final evidence = ref.watch(ideaEvidenceProvider(widget.ideaId));
+    final contradicts = evidence.value == null
+        ? 0
+        : summarize(evidence.value!).contradicts;
     final labelStyle = AppTextStyles.label.copyWith(color: c.textPrimary);
     final helperStyle = AppTextStyles.label.copyWith(
       color: c.textMuted,
@@ -240,6 +247,8 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
                                 ?.status ==
                             BriefStatus.accepted,
                   ),
+                  const SizedBox(height: AppSpacing.m),
+                  DecisionEvidenceCard(evidence: evidence),
                   const SizedBox(height: AppSpacing.section),
                   Text(l.decisionVerdictLegend, style: labelStyle),
                   const SizedBox(height: AppSpacing.s),
@@ -251,10 +260,13 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
                       _error = null;
                     }),
                   ),
-                  if (!goEnabled) ...[
-                    const SizedBox(height: AppSpacing.s),
-                    Text(l.goOnlyFromResearch, style: helperStyle),
-                  ],
+                  const SizedBox(height: AppSpacing.s),
+                  Text(
+                    goEnabled
+                        ? l.decisionEvidenceGoMeaning
+                        : l.goOnlyFromResearch,
+                    style: helperStyle,
+                  ),
                   const SizedBox(height: AppSpacing.section),
                   Text(l.decisionRationaleLabel, style: labelStyle),
                   const SizedBox(height: AppSpacing.s),
@@ -274,6 +286,18 @@ class _DecisionScreenState extends ConsumerState<DecisionScreen> {
                       Verdict.go => Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          // Yalnız hatırlatma; karar denetimi yapmaz.
+                          if (contradicts > 0) ...[
+                            const SizedBox(height: AppSpacing.inner),
+                            Text(
+                              l.decisionEvidenceContradictNote(contradicts),
+                              key: const ValueKey('decision-contradict-note'),
+                              style: AppTextStyles.label.copyWith(
+                                color: c.statusHoldFg,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: AppSpacing.section),
                           Text(l.decisionRejectedLabel, style: labelStyle),
                           const SizedBox(height: AppSpacing.s),

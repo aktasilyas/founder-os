@@ -24,6 +24,7 @@ import 'package:founder_os/presentation/ideas/widgets/verdict_selector.dart';
 import 'package:founder_os/presentation/evidence/evidence_providers.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/evidence_fixture.dart';
 import '../../support/fake_evidence.dart';
 import '../../support/fixed_clock.dart';
 import '../../support/pump_app.dart';
@@ -69,6 +70,8 @@ void main() {
     've karara bağlananlarda Go görünür',
     (tester) async {
       final (h, idea) = await _researching('Kalem SDK');
+      // ALPHA-A4: destekleyen kanıt; engel yalnız K3 kalır.
+      await addEvidence(h.db, h.clock, idea.id);
       await h.pump(tester);
 
       await tester.tap(

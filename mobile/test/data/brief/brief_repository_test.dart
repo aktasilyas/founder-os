@@ -13,6 +13,7 @@ import 'package:founder_os/domain/ideas/idea_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/domain/ideas/violation.dart';
 
+import '../../support/evidence_fixture.dart';
 import '../../support/fixed_clock.dart';
 import '../../support/test_database.dart';
 
@@ -88,6 +89,8 @@ void main() {
     )).id;
     clock.advance(day);
     await ideas.startResearch(ideaId);
+    // ALPHA-A4: go'yu KANIT kuralından geçiren destekleyen kanıt.
+    await addEvidence(db, clock, ideaId);
     clock.advance(h);
   });
   tearDown(() => db.close());
