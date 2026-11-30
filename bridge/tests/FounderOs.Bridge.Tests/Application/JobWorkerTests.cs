@@ -483,9 +483,9 @@ public sealed partial class JobWorkerTests : IDisposable
             var branch = BranchOf(develop);
 
             Assert.Equal(JobStatus.Done, verify.Status);
-            Assert.Equal(["flutter pub get", "flutter analyze", "flutter test"], _commands.Calls);
+            Assert.Equal(["flutter pub get", "flutter analyze", "flutter test", "flutter build apk --debug"], _commands.Calls);
             var events = await _store.ReadEventsAsync(verify.Id, 0, Ct);
-            Assert.Equal(["flutter pub get: geçti", "flutter analyze: geçti", "flutter test: geçti"],
+            Assert.Equal(["flutter pub get: geçti", "flutter analyze: geçti", "flutter test: geçti", "flutter build apk --debug: geçti"],
                 events.Where(e => e.Type == EventType.Tool).Select(e => e.Text));
             Assert.All(events, e => Assert.Equal("kopru", e.Agent));
             var report = GitRaw.Run(dir, "show", $"{branch}:cikti/dogrulama.md");

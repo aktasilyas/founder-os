@@ -178,6 +178,39 @@ public sealed partial class JobWorkerTests
     }
 
     [Fact]
+    public async Task Failed_apk_build_opens_verify_fix_on_the_same_branch()
+    {
+        var buildRuns = 0;
+        _commands.Handler = (_, command) => command switch
+        {
+            "flutter test" => new CommandResult(0, FakeCommandRunner.PassingTestOutput),
+            "flutter build apk --debug" when Interlocked.Increment(ref buildRuns) == 1
+                => new CommandResult(1, "Gradle derlemesi başarısız."),
+            _ => new CommandResult(0, ""),
+        };
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", new Team());
+            var jobs = await WaitForJobs("not-defteri", js => js.Any(MergedSeq(1)));
+
+            var verifies = Oldest(jobs, Stage.Verify);
+            Assert.Equal([JobStatus.Failed, JobStatus.Done], verifies.Select(j => j.Status));
+            var failed = verifies[0];
+            Assert.Equal("Doğrulama başarısız: flutter build apk --debug\nGradle derlemesi başarısız.", failed.Error);
+            Assert.Equal((false, true), (failed.Quality!.Passed, failed.Quality.Fixable));
+            var develops = Oldest(jobs, Stage.Develop);
+            Assert.Equal([JobReason.Initial, JobReason.VerifyFix], develops.Select(d => d.Reason));
+            Assert.Equal(develops[0].Branch, develops[1].Branch);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
     public async Task Fix_without_changes_stays_on_the_branch_with_a_clean_tree_and_retry_runs_with_real_git()
     {
         // S5 K2: dalda eklenen .gitignore'un yok saydığı üretilmiş dosya `main`'e dönülürse izlenmeyen kalır ve retry'ı engeller.

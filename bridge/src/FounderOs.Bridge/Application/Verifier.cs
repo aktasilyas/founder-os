@@ -89,6 +89,7 @@ public sealed partial class Verifier(ICommandRunner runner)
         ("flutter", ["pub", "get"]),
         ("flutter", ["analyze"]),
         ("flutter", ["test"]),
+        ("flutter", ["build", "apk", "--debug"]),
     ];
 
     /// <summary>`flutter test` başarı kapanışı (bridge/spike/K5.md, Adım 4: <c>00:00 +2 ~1: All tests passed!</c>).</summary>
