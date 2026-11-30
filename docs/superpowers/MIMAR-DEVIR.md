@@ -12,7 +12,7 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
   - Pilot ara ölçümü (Codex CTO, #6 yorum 7290982310): ilk teslim kabulü 2/5, %80 hedefinin altında; bir çift oturum olayı. Kapasite artışına dayanak değil.
 - **Alpha (Claude kuyruğu):**
   - #157 A4: bitti. PR #174 Y-019 ile birleşti (`a88aa5f`, uç `86e4390`); aynı SHA'da mimar ACCEPT (yorum 7291833126), denetçi ACCEPT (7291909738), Codex CTO karşı kontrolü (7292301084).
-  - #173 A3b: `durum:onayli`, plan blob `36e8533`. Y-020 grubu #173 → #171, kurucu 00:33'te yeniden başlattı; gözetim bitişi 02:30 (UTC+3, 1 Aralık; #173 yorum 7292771435). Bu yazılırken uzak dal ve PR yok.
+  - #173 A3b: `durum:onayli`, plan blob `36e8533`. Y-020 grubu #173 → #171, kurucu 00:33'te yeniden başlattı; gözetim bitişi 02:30 (UTC+3, 1 Aralık; #173 yorum 7292771435). Uygulama bitti: taslak PR #182, uç `e70facf`, tek commit, 8 dosya plan kapsamında; uygulayıcı beyanı 1759/1759. Kabul bekliyor (mimar testi, Codex CTO, denetçi).
   - #171 B1: `durum:onayli`, plan blob `d4dfb8b` (R2, denetçi ACCEPT 7292179639); A3b'den sonra, aynı grupta.
 - **Platform (Codex kuyruğu):**
   - #169 YEDEK-2: PR #175, uç `0715c93`. Mimar ACCEPT ve Windows 1227/1227 (yorum 7292311439), Codex CTO matrisi (7292856784). **Bekleyen:** aynı SHA'da denetçi kararı (istenen son tarih 1 Aralık 09:30 TRT); sonra Y-027 şart 6 ile birleştirme, gözetimli turda.
@@ -22,9 +22,9 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 - **Köprü kuralı (K-024 şart 2):** köprü yalnız kurucu başındayken ve yalnız sentetik projeyle çalışır. N1, B2, B4 ve A54 açık. Gözetimsiz çalışma kapısı (F0-1…F0-6) kapalı.
 - **Bulgular:** telefonda yedek yok; A2'nin Drift v3 APK'sını kurmak ayrı karardır. Kararsız test adayı A57 izleniyor. A3'ten ertelenen `capture_sheet.dart` geç-kapanma kalıbı A3b'nin konusu.
 - **Worktree'ler (30 Kasım 23:30 kaydı; bu oturumda doğrulanmadı):** `sprint1` birleşmemiş bir commit, dokunulmadı; `pensive-bhabha-b9cbb9` durdurulmuş ikinci R1 oturumu, commit'siz değişiklik var, kurucu elle arşivleyebilir; birleşmiş işlerin worktree'leri (`cto-review-167`, `unruffled-torvalds-a9f147`, `cto-alpha-plans`, `cto-devir3`, `ecstatic-nash-88fe4a`, `cto-k048`) silinebilir.
-- **Çalışan süreç:** A3b uygulayıcı oturumu (#173), gözetim 02:30'a dek. Gözetim bitince Y-020 şart 6 uygulanır.
+- **Çalışan süreç:** Y-020 grubu (#173 → #171), gözetim 02:30'a dek. A3b oturumu teslim etti; B1 oturumunun başlayıp başlamadığını #171'den oku. Gözetim bitince Y-020 şart 6 uygulanır.
 - **Sıradaki:**
-  1. A3b teslimi: `risk:orta`; aynı SHA'da denetçi ACCEPT'i, sonra Y-019. Ardından B1.
+  1. A3b PR #182 (`e70facf`): mimar incelemesi ve testi, `risk:orta` için aynı SHA'da denetçi ACCEPT'i, sonra Y-019. Ardından B1.
   2. YEDEK-2 #175: denetçi kararı gelince Y-027 şart 6 (kurucu gözetiminde).
   3. Platform plan PR'ları #177, #180, #181: plan kabulü denetçide; teslimde Windows denetimi ayrı kopyada.
   4. `ROADMAP.md` Alpha satırı A3b ve B1 kapanınca güncellenir.
