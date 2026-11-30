@@ -4,19 +4,20 @@ Plan: `docs/superpowers/plans/2026-11-30-bitis-1-sonuc-karti.md` (blob `27f8506`
 
 ## Durum
 
-Sürüyor.
+Bitti — İlyas'ın kabulünü bekliyor (önce mimar incelemesi; Y-019).
 
 ## Kaldığı yer
 
-- Son biten: Görev 2 (kart ve ekran). Görev 1 commit'i `48f0861`.
-- Sıradaki: Görev 3 (teslim).
+- Son biten: Görev 3 (teslim). Görev 1 `48f0861`, Görev 2 `f783e93`.
+- Sıradaki: yok; taslak PR #149 mimar incelemesinde.
 - Yarım iş: yok.
 
 ## Test sayısı
 
 - Başlangıç (`7ad9a66`): 1299 geçti (Görev 1 sonrası sayıdan yeni 7 test çıkarılarak).
 - Görev 1 sonrası (`48f0861`): 1306 geçti.
-- Görev 2 sonrası: 1314 geçti; `flutter analyze` sıfır bulgu; `dart format` temiz.
+- Görev 2 sonrası (`f783e93`): 1314 geçti; `flutter analyze` sıfır bulgu; `dart format` temiz.
+- Görev 3 (teslim): `dart format --set-exit-if-changed lib test` temiz, `flutter analyze` sıfır bulgu, `flutter test` 1314 geçti (önce 1299, +15), `flutter build apk --debug` başarılı. Cihaz ve köprü çalıştırılmadı.
 
 ## Plandan sapmalar
 
