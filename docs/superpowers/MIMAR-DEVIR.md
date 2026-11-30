@@ -4,22 +4,22 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Sürüm:** 30 Kasım 2026, ~13:45 (UTC+3). Yazan: CTO (Code oturumu, `/fos-cto`).
-- **origin/main:** `46e2560`. Ana kopya `main`'de ve temiz. Köprü kapalı. Etkin Claude Code uygulayıcı oturumu yok.
-- **Açık PR:** #141 (RADAR-2a teslimi, Codex Cloud, taslak, uç `6ee74bc`; inceleme bekliyor), #140 (RADAR-2b planı; denetçi incelemesi ve Y-008 birleştirmesi bekliyor), #99 (GECE-1, isteğe bağlı, çakışmalı) ve bu devir PR'ı.
+- **Sürüm:** 30 Kasım 2026, ~14:00 (UTC+3). Yazan: CTO (Code oturumu, `/fos-cto`).
+- **origin/main:** `7b90ff8`. Ana kopya `main`'de ve temiz. Köprü kapalı. Etkin uygulayıcı: FOS-IS 139 (RADAR-2b, Claude Code, Sonnet 5.5; Y-011 ile başlatıldı, kendi worktree'si).
+- **Açık PR:** #99 (GECE-1, isteğe bağlı, çakışmalı) ve bu devir PR'ı. RADAR-2b teslim PR'ı uygulayıcıdan gelecek.
 - **Yön:** K-044, odak Founder OS: ana akış (fikir → ajan ekibi → ürün) önce, Ink Kit yan hat. K-045 ve K-046: Codex Cloud sınıf içi sürekli uygulayıcı (Y-027). Yerel Codex yok.
 - **Sürmekte (fikir–proje bağı):** RADAR-1'de bağ kalıcı değildi; aynı "go" fikirden ikinci proje açılabiliyordu.
-  - **RADAR-2a** (#137, köprü, Codex, `risk:orta`): `sourceIdeaId` saklanır ve döner; aynı fikirden arşivlenmemiş proje varsa 409 `ideaHasProject` (var olan proje kimliğiyle); şema v6. Plan `main`'de (PR #138, denetçi Y-008), `durum:onayli`. Issue gövdesinde denetçinin bağlayıcı teslim notu (eşzamanlılık testi, kırpmasız ASCII doğrulama, geçişte veri korunması, restore/build/format/test kanıtı). Teslim PR #141: mimar farkı okur, Windows'ta `dotnet test` koşar; birleştirme aynı SHA için denetçi ACCEPT'inden sonra.
-  - **RADAR-2b** (#139, telefon, Claude Code, `risk:dusuk`, Y-017): "Projeye git", `sourceIdeaId` gönderimi, 409'da var olan projeyi açma. Plan PR #140. Birleşince onay bağı doldurulur, oturum Y-011 ile (kurucu oturumdayken) başlatılır. Yazma kapsamı yalnız `mobile/**`; #137 ile ayrık.
+  - **RADAR-2a** (#137, köprü, Codex, `risk:orta`): **bitti.** `sourceIdeaId` saklanır ve döner; aynı fikirden arşivlenmemiş proje varsa 409 `ideaHasProject` (var olan proje kimliğiyle); şema v6. PR #141 uç `959a1c6` (`6ee74bc` yalnız ara commit'ti); mimar ACCEPT ve Windows 1151/1151 (mimar beyanı), Codex Linux raporu 1148 geçti/3 atlandı; denetçi `RADAR-2A/TESLIM` T1 ACCEPT; mimar Y-027 şart 6 ile birleştirdi (`7b90ff8`). Düzeltme turu 0. Not: `Schema.sql` hâlâ v5'i tarif ediyor; sonraki şema işinde taşınabilir.
+  - **RADAR-2b** (#139, telefon, Claude Code, `risk:dusuk`, Y-017): plan `main`'de (PR #140, denetçi Y-008), `durum:onayli`, oturum başlatıldı (taban `7b90ff8`). Issue gövdesinde denetçinin bağlayıcı teslim notu: boş ya da geçersiz `projectId`'de yönlendirme yok, rota parametresi kodlanır, eski köprü yanıtı test edilir, 409'dan sonra ikinci istek yok. Yazma kapsamı yalnız `mobile/**`.
   - İkisi birleşince uçtan uca deneme yalnız kurucu başındayken ve sentetik fikirle (K-024 şart 2).
 - **Bugün biten (30 Kasım):** MA-1 ve MA-2 (PR #122, #121), RADAR-1 (PR #131), HAFIZA-1 ve HAFIZA-2 (PR #127, #134, Codex), BAKIM-1 (PR #135, Codex), Ink Kit ÜRÜN-1a (özel depo). Ayrıntı git geçmişinde (önceki blok: commit `3053edb`).
 - **Son test (mimarın koşuları, Windows):** köprü 1127/1127 (`19a71b0`), telefon 1275/1275 (`8f579e6`). Codex Linux: 0 düşen, 3 görünür atlama.
-- **K-016 ölçümü:** 30 Kasım, #10 yorum 7275892919. 25 PR birleşti (mimar 10, denetçi 6, kurucu 3, belirsiz 6); teslimlerde düzeltme turu 0; PR açılıştan birleşmeye ortanca 15 dk. Kurucu yükü: Codex görevini başlatmak (bugün 4) ve teslimden sonra "GitHub'a bak".
+- **K-016 ölçümü (mimar beyanı; birleştiren yorumdaki beyandan sayıldı, bağımsız doğrulanmadı):** 30 Kasım, #10 yorum 7275892919. 25 PR birleşti (mimar 10, denetçi 6, kurucu 3, belirsiz 6); teslimlerde düzeltme turu 0; PR açılıştan birleşmeye ortanca 15 dk. Kurucu yükü: Codex görevini başlatmak (bugün 4) ve teslimden sonra "GitHub'a bak".
 - **Bulgular:** Kararsız test adayı A57 izleniyor. İstek gövdesi okuma sınırı ve gerçek depo doğrulaması ileride bakım konusu (denetçi, #122).
 - **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020, Y-027. Y-025 yürürlükte değil (PR #99). Gözden geçirme: 13 Aralık 2026.
 - **Köprü kuralı (K-024 şart 2):** yalnız kurucu başındayken, yalnız sentetik projeyle. N1, B2, B4 ve A54 açık. Gözetimsiz yerel çalışma kapısı (F0-1…F0-6) kapalı. F0-2b BLOCKED.
-- **Worktree:** eski kopyalar ve FOS-IS 119, 120, 126 oturumları 30 Kasım'da temizlendi ve arşivlendi. Kalan: `sprint1` (birleşmemiş bir commit; dokunulmadı), `cto-radar2b` (PR #140 birleşince silinir), `cto-devir2` (bu PR).
-- **Sıradaki:** (1) PR #141'i incele (fark yalnız planın Kapsam'ı, rapor, Windows testi, denetçinin teslim notu); ACCEPT ise denetçiden aynı SHA için ACCEPT iste. (2) #140 birleşince #139'u başlat. (3) Sonraki Codex işi için ayrık köprü işi: istek gövdesi sınırı (#122 notu) aday.
+- **Worktree (mimar beyanı):** eski kopyalar ve FOS-IS 119, 120, 126 oturumları 30 Kasım'da temizlendi ve arşivlendi. Kalan: `sprint1` (birleşmemiş bir commit; dokunulmadı), `cto-devir2` (bu PR).
+- **Sıradaki:** (1) FOS-IS 139'un teslimini incele (fark yalnız planın Kapsam'ı, rapor, denetçinin teslim notu; `flutter test` ve `flutter analyze` kendi kopyanda); `risk:dusuk`, Y-019 ile birleştir. (2) İki dilim birleşince uçtan uca deneme yalnız kurucu başındayken, sentetik fikirle (K-024). (3) Sonraki Codex işi için ayrık köprü işi: istek gövdesi sınırı (#122 notu) aday.
 - **Dersler:** Codex Cloud teslimi bildirimsiz gelir; kurucunun iletisiyle gelen turda önce açık PR'lara bak. Birleştireni kayıttan sayarken yorumdaki beyana dayan; aynı GitHub hesabı her rolü gösterir.
 - **Yeni oturumun ilk görevi:** `/fos-cto`; "Sıradaki" (1)'den başla.
 
