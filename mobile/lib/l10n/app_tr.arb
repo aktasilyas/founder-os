@@ -282,6 +282,10 @@
   "@convertToProject": {
     "description": "RADAR-1: go kararlı fikrin detayında birincil eylem; yeni proje sayfasını doldurulmuş açar."
   },
+  "goToProject": "Projeye git",
+  "@goToProject": {
+    "description": "RADAR-2b: go kararlı fikirden açılmış aktif proje varsa fikir detayındaki birincil eylem; o projeyi açar."
+  },
   "projectSeedRationale": "Karar gerekçesi: {text}",
   "@projectSeedRationale": {
     "description": "Fikirden doldurulan proje metninde karar gerekçesi satırı.",

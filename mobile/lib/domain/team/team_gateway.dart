@@ -18,6 +18,9 @@ abstract interface class TeamGateway {
     required String name,
     required String idea,
     String? overrideReason,
+
+    /// Projenin açıldığı fikir (RADAR-2); yalnız doluysa gövdeye girer.
+    String? sourceIdeaId,
   });
 
   Future<void> decide(String jobId, {required bool approve, String? note});

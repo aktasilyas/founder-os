@@ -418,6 +418,12 @@ abstract class AppLocalizations {
   /// **'Projeye dönüştür'**
   String get convertToProject;
 
+  /// RADAR-2b: go kararlı fikirden açılmış aktif proje varsa fikir detayındaki birincil eylem; o projeyi açar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Projeye git'**
+  String get goToProject;
+
   /// Fikirden doldurulan proje metninde karar gerekçesi satırı.
   ///
   /// In tr, this message translates to:
