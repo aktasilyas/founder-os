@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/app/router.dart';
 import 'package:founder_os/domain/brief/research_brief.dart';
 import 'package:founder_os/domain/evidence/evidence.dart';
+import 'package:founder_os/domain/ideas/idea_errors.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
@@ -14,6 +15,7 @@ import 'package:founder_os/presentation/common/format.dart';
 import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/evidence/evidence_providers.dart';
 import 'package:founder_os/presentation/evidence/evidence_section.dart';
+import 'package:founder_os/presentation/evidence/evidence_sheet.dart';
 import 'package:founder_os/presentation/ideas/idea_detail_screen.dart';
 import 'package:founder_os/presentation/ideas/ideas_screen.dart';
 import 'package:founder_os/presentation/theme/app_theme.dart';
@@ -306,6 +308,92 @@ void main() {
     await _tap(tester, _inSection(find.text(l.evidenceAdd)));
     expect(tester.takeException(), isNull);
     await h.dispose(tester);
+  });
+
+  group('kayıt beklerken sayfa kapanırsa', () {
+    Evidence saved(String ideaId) => Evidence(
+      id: 'e1',
+      ideaId: ideaId,
+      kind: EvidenceKind.manual,
+      polarity: Polarity.supports,
+      strength: Strength.medium,
+      claim: 'Fiyat soruldu',
+      sourceRef: 'Görüşme 1',
+      observedAt: DateTime.utc(2026, 11, 30),
+      briefSuggestionId: null,
+      createdAt: _now,
+    );
+
+    Future<void> run(
+      WidgetTester tester,
+      void Function(Completer<Evidence> gate, String ideaId) finish,
+    ) async {
+      final h = AppHarness(_now);
+      final idea = await _poolIdea(h);
+      final gate = Completer<Evidence>();
+      await h.pump(
+        tester,
+        evidenceRepo: FakeEvidenceRepository(add: () => gate.future),
+      );
+      await _openDetail(tester, idea.id);
+      await _tap(tester, _inSection(find.text(l.evidenceAdd)));
+      await _fill(tester, claim: 'Fiyat soruldu', source: 'Görüşme 1');
+      await tester.ensureVisible(_inSheet(find.text(l.evidenceSubmit)));
+      await tester.tap(_inSheet(find.text(l.evidenceSubmit)));
+      await tester.pump();
+
+      // Geri tuşu ya da sürükleme: sayfa kapanış animasyonuna girer.
+      Navigator.of(tester.element(find.byType(EvidenceSheet))).pop();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(EvidenceSheet), findsOneWidget);
+
+      finish(gate, idea.id);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byType(IdeaDetailScreen), findsOneWidget);
+      await h.dispose(tester);
+    }
+
+    testWidgets('başarı: fikir ayrıntısı kapanmaz', (tester) async {
+      await run(tester, (gate, id) => gate.complete(saved(id)));
+    });
+
+    testWidgets('bulunamadı: fikir ayrıntısı kapanmaz, yönlendirme yok', (
+      tester,
+    ) async {
+      await run(tester, (gate, id) => gate.completeError(NotFoundError(id)));
+    });
+
+    testWidgets('İptal kayıt beklerken pasif', (tester) async {
+      final h = AppHarness(_now);
+      final idea = await _poolIdea(h);
+      final gate = Completer<Evidence>();
+      await h.pump(
+        tester,
+        evidenceRepo: FakeEvidenceRepository(add: () => gate.future),
+      );
+      await _openDetail(tester, idea.id);
+      await _tap(tester, _inSection(find.text(l.evidenceAdd)));
+      final cancel = find.ancestor(
+        of: _inSheet(find.text(l.cancel)),
+        matching: find.byType(TextButton),
+      );
+      expect(tester.widget<TextButton>(cancel).onPressed, isNotNull);
+
+      await _fill(tester, claim: 'Fiyat soruldu', source: 'Görüşme 1');
+      await tester.ensureVisible(_inSheet(find.text(l.evidenceSubmit)));
+      await tester.tap(_inSheet(find.text(l.evidenceSubmit)));
+      await tester.pump();
+      expect(tester.widget<TextButton>(cancel).onPressed, isNull);
+
+      gate.complete(saved(idea.id));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byType(IdeaDetailScreen), findsOneWidget);
+      await h.dispose(tester);
+    });
   });
 
   group('yükleniyor ve hata', () {

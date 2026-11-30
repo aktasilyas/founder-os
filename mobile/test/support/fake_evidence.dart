@@ -7,13 +7,16 @@ import 'package:founder_os/domain/evidence/evidence_repository.dart';
 /// Akışları elle sürülen kanıt deposu: yükleniyor ve hata hâllerini sınamak
 /// için. Varsayılan: boş liste, boş özet, aktarılamaz.
 class FakeEvidenceRepository implements EvidenceRepository {
-  FakeEvidenceRepository({this.forIdea, this.summaries});
+  FakeEvidenceRepository({this.forIdea, this.summaries, this.add});
 
   /// Fikrin kanıt akışı; null ise boş liste.
   final Stream<List<Evidence>> Function()? forIdea;
 
   /// Özet akışı; null ise boş harita.
   final Stream<Map<String, EvidenceSummary>> Function()? summaries;
+
+  /// Elle ekleme; null ise çağrı desteklenmez.
+  final Future<Evidence> Function()? add;
 
   int summaryCalls = 0;
 
@@ -38,7 +41,7 @@ class FakeEvidenceRepository implements EvidenceRepository {
     required String claim,
     required String sourceRef,
     required DateTime observedAt,
-  }) => throw UnimplementedError();
+  }) => add?.call() ?? (throw UnimplementedError());
 
   @override
   Future<EvidenceImport> importFromBrief(String ideaId) =>

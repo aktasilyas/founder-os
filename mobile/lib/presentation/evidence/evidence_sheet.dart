@@ -115,10 +115,9 @@ class _EvidenceSheetState extends ConsumerState<EvidenceSheet> {
             sourceRef: _source.text,
             observedAt: _day,
           );
-      if (mounted) {
-        closed = true;
-        Navigator.of(context).pop();
-      }
+      if (!_isCurrent) return;
+      closed = true;
+      Navigator.of(context).pop();
     } on ValidationError catch (e) {
       if (e.field == IdeaField.sourceRef) {
         _sourceError = l.evidenceSourceInvalid;
@@ -130,19 +129,24 @@ class _EvidenceSheetState extends ConsumerState<EvidenceSheet> {
     } on Object catch (e) {
       switch (mapActionError(e, code: 'evidence-add')) {
         case NotFoundIssue():
-          if (mounted) {
-            closed = true;
-            Navigator.of(context).pop();
-            GoRouter.of(context).go('/fikirler');
-          }
+          if (!_isCurrent) return;
+          closed = true;
+          Navigator.of(context).pop();
+          GoRouter.of(context).go('/fikirler');
         case final ActionIssue issue:
           _issue = issue;
       }
     } finally {
-      // Sayfa açık kalıyorsa düğme her durumda yeniden etkin olur.
-      if (mounted && !closed) setState(() => _busy = false);
+      // Sayfa açık ve en üstteyse düğme her durumda yeniden etkin olur.
+      // Kapanış animasyonundaki sayfa hâlâ `mounted` sayılır; ona gezinme
+      // ve setState yapılmaz (yoksa pop alttaki fikir ayrıntısını kapatır).
+      if (_isCurrent && !closed) setState(() => _busy = false);
     }
   }
+
+  /// Sayfa ağaçta ve kendi rotası en üstte mi.
+  bool get _isCurrent =>
+      mounted && (ModalRoute.of(context)?.isCurrent ?? false);
 
   @override
   Widget build(BuildContext context) {
@@ -179,7 +183,7 @@ class _EvidenceSheetState extends ConsumerState<EvidenceSheet> {
                 ),
               ),
               TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: _busy ? null : () => Navigator.of(context).pop(),
                 style: TextButton.styleFrom(
                   minimumSize: const Size(
                     AppSpacing.minTouch,
