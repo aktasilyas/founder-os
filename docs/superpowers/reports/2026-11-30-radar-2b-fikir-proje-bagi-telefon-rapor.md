@@ -8,18 +8,21 @@ Sürüyor.
 
 ## Kaldığı yer
 
-- Son biten: Görev 1 (veri; sözleşme 1–3).
-- Sıradaki: Görev 2 (sayfa).
+- Son biten: Görev 2 (sayfa; sözleşme 4).
+- Sıradaki: Görev 3 (fikir ekranı).
 - Yarım iş: yok.
 
 ## Test sayısı
 
 - Başlangıç (`7b90ff8`): 1275 geçti.
-- Görev 1 sonrası: 1281 geçti; `flutter analyze` sıfır bulgu; `dart format` değişiklik yok.
+- Görev 1 sonrası (`b84c263`): 1281 geçti; `flutter analyze` sıfır bulgu; `dart format` değişiklik yok.
+- Görev 2 sonrası: 1287 geçti; analyze sıfır; format temiz.
 
 ## Plandan sapmalar
 
 - Sahte ağ geçidinde `createCalls` dörtlüsü değişmedi (var olan testler onu açıyor); `sourceIdeaId` ayrı `createSourceIds` listesinde, aynı sırayla tutulur.
+- Başarı yolundaki `/proje/<id>` itişi de `Uri.encodeComponent` ile kodlanır (yönlendirme tek yardımcıda). Slug kimliklerinde sonuç aynıdır; var olan testler değişmeden geçti.
+- Denetçinin teslim notu: `projectId` yok, boş ya da yalnız boşluksa yönlendirme yapılmaz, köprünün iletisi görünür (3 test); özel karakterli kimlik (`a b/ç?#%`) kodlanır ve ekrana aynen ulaşır; 409'dan sonra ikinci `createProject` gitmez.
 
 ## Sorunlar
 

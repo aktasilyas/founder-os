@@ -26,13 +26,18 @@ const _projectIdTakenRule = 'projectIdTaken';
 /// Köprünün aktif proje sınırı kuralı.
 const _activeProjectsRule = 'activeProjects';
 
+/// Fikirden zaten proje açılmış (RADAR-2a); `projectId` o projedir.
+const _ideaHasProjectRule = 'ideaHasProject';
+
 /// D8 · Yeni proje alt sayfası. Başarıda sayfa kapanır ve `/proje/<id>` açılır.
 /// [initialName] ve [initialIdea] alanları doldurur (RADAR-1: "go" fikirden);
-/// kurucu düzenleyip kendisi gönderir.
+/// kurucu düzenleyip kendisi gönderir. [sourceIdeaId] (RADAR-2b) istekle
+/// köprüye gider; köprü o fikrin projesi zaten varsa onu açtırır.
 Future<void> showNewProjectSheet(
   BuildContext context, {
   String initialName = '',
   String initialIdea = '',
+  String? sourceIdeaId,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -47,6 +52,7 @@ Future<void> showNewProjectSheet(
       child: NewProjectSheet(
         initialName: initialName,
         initialIdea: initialIdea,
+        sourceIdeaId: sourceIdeaId,
       ),
     ),
   );
@@ -56,11 +62,13 @@ class NewProjectSheet extends ConsumerStatefulWidget {
   const NewProjectSheet({
     this.initialName = '',
     this.initialIdea = '',
+    this.sourceIdeaId,
     super.key,
   });
 
   final String initialName;
   final String initialIdea;
+  final String? sourceIdeaId;
 
   @override
   ConsumerState<NewProjectSheet> createState() => _NewProjectSheetState();
@@ -107,6 +115,8 @@ class _NewProjectSheetState extends ConsumerState<NewProjectSheet> {
   /// Kimlik çakışırsa (`rule: projectIdTaken`) `-2`, `-3` … ile en çok 5 kez
   /// dener. Sınır yanıtında kural sayfasını açar; gerekçe verilirse aynı istek
   /// `overrideReason` ile yalnızca o dokunuştan sonra bir kez daha gönderilir.
+  /// `ideaHasProject` + `projectId`: istek yinelenmez, var olan proje açılır;
+  /// teklik otoritesi köprüdür.
   Future<void> _create(String? overrideReason) async {
     final l = AppLocalizations.of(context);
     final router = GoRouter.of(context);
@@ -124,18 +134,18 @@ class _NewProjectSheetState extends ConsumerState<NewProjectSheet> {
           name: name,
           idea: idea,
           overrideReason: overrideReason,
+          sourceIdeaId: widget.sourceIdeaId,
         );
       } on TeamException catch (e) {
         last = e.failure;
         if (last is Rejected && last.rule == _projectIdTakenRule) continue;
+        if (_existingProject(last) case final existing?) {
+          _openProject(container, router, existing);
+          return;
+        }
         break;
       }
-      // Sayfa isteğin ortasında kapatılmış olabilir; liste yine yenilenir.
-      container.invalidate(projectsProvider);
-      container.invalidate(activeProjectLimitProvider);
-      if (!mounted) return;
-      Navigator.of(context).pop();
-      unawaited(router.push<void>('/proje/$id'));
+      _openProject(container, router, id);
       return;
     }
     if (!mounted) return;
@@ -153,6 +163,23 @@ class _NewProjectSheetState extends ConsumerState<NewProjectSheet> {
       return;
     }
     setState(() => _error = _failureText(l, last));
+  }
+
+  /// `ideaHasProject` yanıtındaki proje; kimlik boşsa null (hata gösterilir).
+  static String? _existingProject(TeamFailure failure) => switch (failure) {
+    Rejected(rule: _ideaHasProjectRule, :final projectId?)
+        when projectId.trim().isNotEmpty =>
+      projectId,
+    _ => null,
+  };
+
+  void _openProject(ProviderContainer container, GoRouter router, String id) {
+    // Sayfa isteğin ortasında kapatılmış olabilir; liste yine yenilenir.
+    container.invalidate(projectsProvider);
+    container.invalidate(activeProjectLimitProvider);
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    unawaited(router.push<void>('/proje/${Uri.encodeComponent(id)}'));
   }
 
   String? _failureText(AppLocalizations l, TeamFailure? failure) =>
