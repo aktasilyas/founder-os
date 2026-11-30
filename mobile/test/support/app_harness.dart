@@ -6,6 +6,7 @@ import 'package:founder_os/data/brief/drift_brief_repository.dart';
 import 'package:founder_os/data/db/app_database.dart';
 import 'package:founder_os/data/evidence/drift_evidence_repository.dart';
 import 'package:founder_os/data/ideas/drift_idea_repository.dart';
+import 'package:founder_os/domain/evidence/evidence_repository.dart';
 import 'package:founder_os/presentation/brief/agent_bridge.dart';
 import 'package:founder_os/presentation/brief/brief_providers.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
@@ -51,7 +52,13 @@ class AppHarness {
   final MemorySettingsStore settings = MemorySettingsStore();
 
   /// Uygulamanın tamamını 390 × 844 (piksel oranı 2) ekranda çizer.
-  Future<void> pump(WidgetTester t, {double topInset = 0}) async {
+  /// [evidenceRepo] verilirse veritabanı kanıt deposunun yerine geçer
+  /// (yükleniyor ve hata hâlleri için).
+  Future<void> pump(
+    WidgetTester t, {
+    double topInset = 0,
+    EvidenceRepository? evidenceRepo,
+  }) async {
     t.view.physicalSize = const Size(780, 1688);
     t.view.devicePixelRatio = 2;
     t.view.padding = FakeViewPadding(top: topInset * 2);
@@ -63,7 +70,9 @@ class AppHarness {
           clockProvider.overrideWithValue(clock),
           ideaRepositoryProvider.overrideWithValue(repo),
           briefRepositoryProvider.overrideWithValue(briefs),
-          evidenceRepositoryProvider.overrideWithValue(evidence),
+          evidenceRepositoryProvider.overrideWithValue(
+            evidenceRepo ?? evidence,
+          ),
           agentBridgeProvider.overrideWithValue(bridge),
           teamGatewayProvider.overrideWithValue(team),
           bridgeSettingsStoreProvider.overrideWithValue(settings),

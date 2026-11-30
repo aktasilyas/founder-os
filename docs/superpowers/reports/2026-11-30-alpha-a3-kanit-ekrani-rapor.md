@@ -10,14 +10,22 @@ Sürüyor.
 
 ## Kaldığı yer
 
-- Son biten görev: Görev 1 (bölüm ve elle giriş).
-- Sıradaki: Görev 2 (aktarım ve kısa liste).
+- Son biten görev: Görev 2 (aktarım ve kısa liste).
+- Sıradaki: Görev 3 (teslim).
 - Yarım iş: yok.
 
 ## Test sayısı
 
 - Önce (taban `28df1af`): 1695 (Görev 1 sonrası 1705 eksi 10 yeni test; Görev 3'te taban kopyasında yeniden ölçülür).
 - Görev 1 sonrası: 1705, hepsi yeşil.
+- Görev 2 sonrası: 1716, hepsi yeşil.
+
+## Görev 2: aktarım ve kısa liste
+
+- Aktarım düğmesi ve bildirim Görev 1'deki bölümde yazıldı (`evidenceImportableProvider` → A2 `watchImportable`; bildirim "n kanıt eklendi, m atlandı", issue'daki bağlayıcı nota göre). Görev 2 testleri bunu sınar.
+- `ideas_screen.dart`: havuz `rankPool` ile sıralanır (`rankIdeas` + ilk üçten puanı pozitif olanlar). Özetler yüklenirken ya da hatada depo sırası kalır, etiket verilmez; hatada havuz bölümünde `LoadFailure` (`evidence-summaries`). `_partition` değişmedi.
+- `widgets/idea_card.dart`: isteğe bağlı `shortlistScore`; varsa "Kısa liste" etiketi ve "Puan n". Etiketler `Wrap` içinde, bekleme çipiyle 390 px'te taşmaz.
+- Testler (`test/presentation/evidence/import_and_shortlist_test.dart`, 11): kabul edilmiş dosyada düğme ve aktarım, ikinci aktarımda "0 kanıt eklendi, 3 atlandı"; bekleyen dosyada ve dosyasızda düğme yok; eski kabul + yeni bekleyen dosyada aktarım kabul edilmiş dosyadan; puana göre sıra; tam eşitlikte depodaki `z, a` ekranda `a, z` (kimlikler fikstürle sabit, depo sırası testte doğrulanır); negatif kanıtsızın altında; dört pozitiften üçü etiketli; pozitif yoksa etiket yok; ayrıntıda ekleyip dönünce sıra ve etiket kendiliğinden değişir; özetler yüklenirken etiket yok; hata satırı.
 
 ## Görev 1: bölüm ve giriş
 
