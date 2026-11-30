@@ -3285,6 +3285,156 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'{label}: {count}'**
   String digestStatSemantics(String label, int count);
+
+  /// Fikir ayrıntısı: kanıt bölümünün başlığı (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Kanıt'**
+  String get evidenceTitle;
+
+  /// Kanıt bölümü: özet satırı (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'{supports} destekler · {contradicts} çelişir · Puan {score}'**
+  String evidenceSummary(int supports, int contradicts, int score);
+
+  /// Kanıt bölümü: boş durum (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz kanıt yok. Bir gözlem ekle ya da araştırma dosyasından aktar.'**
+  String get evidenceEmpty;
+
+  /// Kanıt bölümü: elle giriş sayfasını açan düğme (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Kanıt ekle'**
+  String get evidenceAdd;
+
+  /// Kanıt bölümü: kabul edilmiş araştırma dosyasından aktarma düğmesi (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosyadan aktar'**
+  String get evidenceImport;
+
+  /// Aktarım sonucu bildirimi. Atlanan yalnız tekrar değildir (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'{added} kanıt eklendi, {skipped} atlandı'**
+  String evidenceImported(int added, int skipped);
+
+  /// Kanıt yönü: destekler (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Destekler'**
+  String get evidenceSupports;
+
+  /// Kanıt yönü: çelişir (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Çelişir'**
+  String get evidenceContradicts;
+
+  /// Kanıt gücü (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'{strength, select, weak{Zayıf} medium{Orta} strong{Güçlü} other{}}'**
+  String evidenceStrength(String strength);
+
+  /// Elle kanıt giriş sayfasının başlığı (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Kanıt ekle'**
+  String get evidenceSheetTitle;
+
+  /// Elle giriş: yön seçimi başlığı (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Yön'**
+  String get evidencePolarityLegend;
+
+  /// Elle giriş: güç seçimi başlığı (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Güç'**
+  String get evidenceStrengthLegend;
+
+  /// Elle giriş: iddia alanı (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'İddia'**
+  String get evidenceClaimLabel;
+
+  /// Elle giriş: iddia alanı ipucu (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Ne gözlemledin?'**
+  String get evidenceClaimHint;
+
+  /// Elle giriş: kaynak alanı (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaynak'**
+  String get evidenceSourceLabel;
+
+  /// Elle giriş: kaynak alanı ipucu (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Adres ya da not: \"Görüşme 3\"'**
+  String get evidenceSourceHint;
+
+  /// Elle giriş: gözlem tarihi (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Tarih'**
+  String get evidenceDateLabel;
+
+  /// Elle giriş: tarih seçiciyi açan düğme (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Değiştir'**
+  String get evidenceDateChange;
+
+  /// Elle giriş: kaydet düğmesi (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Kanıtı kaydet'**
+  String get evidenceSubmit;
+
+  /// Elle giriş: iddia alan hatası (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'İddia 1–280 karakter olmalı; denetim karakteri içeremez.'**
+  String get evidenceClaimInvalid;
+
+  /// Elle giriş: kaynak alan hatası (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaynak 1–500 karakter olmalı; denetim karakteri içeremez.'**
+  String get evidenceSourceInvalid;
+
+  /// Elle giriş: aynı kanıt var; var olan kaydın türü ve gücü (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu kanıt zaten kayıtlı ({kind, select, manual{elle} brief{dosyadan} other{}}, {strength, select, weak{zayıf} medium{orta} strong{güçlü} other{}}).'**
+  String evidenceDuplicate(String kind, String strength);
+
+  /// Havuz kartı: kanıt puanına göre ilk üç fikrin etiketi (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Kısa liste'**
+  String get evidenceShortlist;
+
+  /// Havuz kartı: kanıt puanı (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Puan {score}'**
+  String evidenceScore(int score);
+
+  /// Kanıt satırı: güç ve gözlem tarihi (ALPHA-A3).
+  ///
+  /// In tr, this message translates to:
+  /// **'{strength} · {date}'**
+  String evidenceMeta(String strength, String date);
 }
 
 class _AppLocalizationsDelegate

@@ -13,7 +13,9 @@ import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
 import 'package:founder_os/presentation/ideas/widgets/focus_card.dart';
+import 'package:founder_os/presentation/evidence/evidence_providers.dart';
 
+import '../../support/fake_evidence.dart';
 import '../../support/app_harness.dart';
 
 final _now = DateTime(2026, 11, 24, 12).toUtc();
@@ -61,6 +63,7 @@ Future<(AppHarness, _StreamBriefs)> _pump(WidgetTester tester) async {
       overrides: [
         clockProvider.overrideWithValue(h.clock),
         ideaRepositoryProvider.overrideWithValue(h.repo),
+        evidenceRepositoryProvider.overrideWithValue(FakeEvidenceRepository()),
         briefRepositoryProvider.overrideWithValue(briefs),
         agentBridgeProvider.overrideWithValue(h.bridge),
       ],

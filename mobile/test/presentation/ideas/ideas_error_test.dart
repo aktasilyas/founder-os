@@ -9,7 +9,9 @@ import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/brief/agent_bridge.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
+import 'package:founder_os/presentation/evidence/evidence_providers.dart';
 
+import '../../support/fake_evidence.dart';
 import '../../support/app_harness.dart';
 
 /// İlk `watchLists` çağrısı hata verir, sonrakiler gerçek depoya gider.
@@ -106,6 +108,9 @@ void main() {
         overrides: [
           clockProvider.overrideWithValue(h.clock),
           ideaRepositoryProvider.overrideWithValue(repo),
+          evidenceRepositoryProvider.overrideWithValue(
+            FakeEvidenceRepository(),
+          ),
           agentBridgeProvider.overrideWithValue(h.bridge),
         ],
         child: const FounderOsApp(),

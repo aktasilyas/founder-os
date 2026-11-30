@@ -2650,5 +2650,73 @@
   "@digestStatSemantics": {
     "description": "D1 özet kartı: bir sayının ekran okuyucu metni (F1-4).",
     "placeholders": {"label": {"type": "String"}, "count": {"type": "int"}}
+  },
+  "evidenceTitle": "Kanıt",
+  "@evidenceTitle": {"description": "Fikir ayrıntısı: kanıt bölümünün başlığı (ALPHA-A3)."},
+  "evidenceSummary": "{supports} destekler · {contradicts} çelişir · Puan {score}",
+  "@evidenceSummary": {
+    "description": "Kanıt bölümü: özet satırı (ALPHA-A3).",
+    "placeholders": {"supports": {"type": "int"}, "contradicts": {"type": "int"}, "score": {"type": "int"}}
+  },
+  "evidenceEmpty": "Henüz kanıt yok. Bir gözlem ekle ya da araştırma dosyasından aktar.",
+  "@evidenceEmpty": {"description": "Kanıt bölümü: boş durum (ALPHA-A3)."},
+  "evidenceAdd": "Kanıt ekle",
+  "@evidenceAdd": {"description": "Kanıt bölümü: elle giriş sayfasını açan düğme (ALPHA-A3)."},
+  "evidenceImport": "Dosyadan aktar",
+  "@evidenceImport": {"description": "Kanıt bölümü: kabul edilmiş araştırma dosyasından aktarma düğmesi (ALPHA-A3)."},
+  "evidenceImported": "{added} kanıt eklendi, {skipped} atlandı",
+  "@evidenceImported": {
+    "description": "Aktarım sonucu bildirimi. Atlanan yalnız tekrar değildir (ALPHA-A3).",
+    "placeholders": {"added": {"type": "int"}, "skipped": {"type": "int"}}
+  },
+  "evidenceSupports": "Destekler",
+  "@evidenceSupports": {"description": "Kanıt yönü: destekler (ALPHA-A3)."},
+  "evidenceContradicts": "Çelişir",
+  "@evidenceContradicts": {"description": "Kanıt yönü: çelişir (ALPHA-A3)."},
+  "evidenceStrength": "{strength, select, weak{Zayıf} medium{Orta} strong{Güçlü} other{}}",
+  "@evidenceStrength": {
+    "description": "Kanıt gücü (ALPHA-A3).",
+    "placeholders": {"strength": {"type": "String"}}
+  },
+  "evidenceSheetTitle": "Kanıt ekle",
+  "@evidenceSheetTitle": {"description": "Elle kanıt giriş sayfasının başlığı (ALPHA-A3)."},
+  "evidencePolarityLegend": "Yön",
+  "@evidencePolarityLegend": {"description": "Elle giriş: yön seçimi başlığı (ALPHA-A3)."},
+  "evidenceStrengthLegend": "Güç",
+  "@evidenceStrengthLegend": {"description": "Elle giriş: güç seçimi başlığı (ALPHA-A3)."},
+  "evidenceClaimLabel": "İddia",
+  "@evidenceClaimLabel": {"description": "Elle giriş: iddia alanı (ALPHA-A3)."},
+  "evidenceClaimHint": "Ne gözlemledin?",
+  "@evidenceClaimHint": {"description": "Elle giriş: iddia alanı ipucu (ALPHA-A3)."},
+  "evidenceSourceLabel": "Kaynak",
+  "@evidenceSourceLabel": {"description": "Elle giriş: kaynak alanı (ALPHA-A3)."},
+  "evidenceSourceHint": "Adres ya da not: \"Görüşme 3\"",
+  "@evidenceSourceHint": {"description": "Elle giriş: kaynak alanı ipucu (ALPHA-A3)."},
+  "evidenceDateLabel": "Tarih",
+  "@evidenceDateLabel": {"description": "Elle giriş: gözlem tarihi (ALPHA-A3)."},
+  "evidenceDateChange": "Değiştir",
+  "@evidenceDateChange": {"description": "Elle giriş: tarih seçiciyi açan düğme (ALPHA-A3)."},
+  "evidenceSubmit": "Kanıtı kaydet",
+  "@evidenceSubmit": {"description": "Elle giriş: kaydet düğmesi (ALPHA-A3)."},
+  "evidenceClaimInvalid": "İddia 1–280 karakter olmalı; denetim karakteri içeremez.",
+  "@evidenceClaimInvalid": {"description": "Elle giriş: iddia alan hatası (ALPHA-A3)."},
+  "evidenceSourceInvalid": "Kaynak 1–500 karakter olmalı; denetim karakteri içeremez.",
+  "@evidenceSourceInvalid": {"description": "Elle giriş: kaynak alan hatası (ALPHA-A3)."},
+  "evidenceDuplicate": "Bu kanıt zaten kayıtlı ({kind, select, manual{elle} brief{dosyadan} other{}}, {strength, select, weak{zayıf} medium{orta} strong{güçlü} other{}}).",
+  "@evidenceDuplicate": {
+    "description": "Elle giriş: aynı kanıt var; var olan kaydın türü ve gücü (ALPHA-A3).",
+    "placeholders": {"kind": {"type": "String"}, "strength": {"type": "String"}}
+  },
+  "evidenceShortlist": "Kısa liste",
+  "@evidenceShortlist": {"description": "Havuz kartı: kanıt puanına göre ilk üç fikrin etiketi (ALPHA-A3)."},
+  "evidenceScore": "Puan {score}",
+  "@evidenceScore": {
+    "description": "Havuz kartı: kanıt puanı (ALPHA-A3).",
+    "placeholders": {"score": {"type": "int"}}
+  },
+  "evidenceMeta": "{strength} · {date}",
+  "@evidenceMeta": {
+    "description": "Kanıt satırı: güç ve gözlem tarihi (ALPHA-A3).",
+    "placeholders": {"strength": {"type": "String"}, "date": {"type": "String"}}
   }
 }

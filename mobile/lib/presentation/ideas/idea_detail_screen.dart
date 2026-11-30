@@ -19,6 +19,7 @@ import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/screen_header.dart';
 import 'package:founder_os/presentation/common/stale_notice.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
+import 'package:founder_os/presentation/evidence/evidence_section.dart';
 import 'package:founder_os/presentation/ideas/idea_actions.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
 import 'package:founder_os/presentation/ideas/widgets/cooldown_box.dart';
@@ -153,6 +154,8 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
             onRefresh: _refresh,
           ),
         ],
+        const SizedBox(height: AppSpacing.m),
+        EvidenceSection(ideaId: idea.id),
         if (!idea.status.isDecided) ...[
           const SizedBox(height: AppSpacing.m),
           _ImportanceCard(

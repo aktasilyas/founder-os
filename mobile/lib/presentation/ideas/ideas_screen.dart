@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/evidence/evidence.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/app_bottom_nav.dart';
@@ -9,6 +10,7 @@ import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/common/format.dart';
 import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
+import 'package:founder_os/presentation/evidence/evidence_providers.dart';
 import 'package:founder_os/presentation/ideas/capture_sheet.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
 import 'package:founder_os/presentation/ideas/widgets/counters_row.dart';
@@ -39,16 +41,43 @@ class IdeasScreen extends ConsumerWidget {
 void _openIdea(BuildContext context, Idea idea) =>
     context.push('/fikir/${idea.id}');
 
-class _IdeasList extends StatelessWidget {
+/// Kısa liste: sıralamadaki ilk bu kadar fikir (yalnız puanı pozitifse).
+const shortlistSize = 3;
+
+/// Havuz sırası ve kısa liste (ALPHA-A3 sözleşme 4). Özetler yokken
+/// (yükleniyor ya da hata) depo sırası kalır ve etiket verilmez.
+({List<Idea> pool, Map<String, int> shortlist}) rankPool(
+  List<Idea> pool,
+  Map<String, EvidenceSummary>? summaries,
+) {
+  if (summaries == null) return (pool: pool, shortlist: const {});
+  final ranked = rankIdeas(pool, summaries);
+  final shortlist = <String, int>{};
+  for (final idea in ranked.take(shortlistSize)) {
+    final score = summaries[idea.id]?.score ?? 0;
+    if (score > 0) shortlist[idea.id] = score;
+  }
+  return (pool: ranked, shortlist: shortlist);
+}
+
+class _IdeasList extends ConsumerWidget {
   const _IdeasList({required this.lists, required this.now});
 
   final IdeaLists lists;
   final DateTime now;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
+    final summariesAsync = ref.watch(evidenceSummariesProvider);
+    final summariesError = summariesAsync is AsyncError
+        ? summariesAsync.error
+        : null;
+    final (:pool, :shortlist) = rankPool(
+      lists.pool,
+      summariesError == null ? summariesAsync.value : null,
+    );
     final sectionStyle = AppTextStyles.cardTitle.copyWith(color: c.textPrimary);
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -100,14 +129,27 @@ class _IdeasList extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.titleGap),
-        if (lists.pool.isEmpty)
+        if (summariesError != null) ...[
+          LoadFailure(
+            error: summariesError,
+            code: 'evidence-summaries',
+            onRefresh: () => ref.invalidate(evidenceSummariesProvider),
+          ),
+          const SizedBox(height: AppSpacing.s),
+        ],
+        if (pool.isEmpty)
           Text(
             l.emptyPool,
             style: AppTextStyles.body.copyWith(color: c.textSecondary),
           ),
-        for (final (i, idea) in lists.pool.indexed) ...[
+        for (final (i, idea) in pool.indexed) ...[
           if (i > 0) const SizedBox(height: AppSpacing.m),
-          IdeaCard(idea: idea, now: now, onTap: () => _openIdea(context, idea)),
+          IdeaCard(
+            idea: idea,
+            now: now,
+            shortlistScore: shortlist[idea.id],
+            onTap: () => _openIdea(context, idea),
+          ),
         ],
       ],
     );

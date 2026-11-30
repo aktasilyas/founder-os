@@ -21,8 +21,10 @@ import 'package:founder_os/presentation/ideas/idea_providers.dart';
 import 'package:founder_os/presentation/ideas/ideas_screen.dart';
 import 'package:founder_os/presentation/ideas/widgets/focus_card.dart';
 import 'package:founder_os/presentation/ideas/widgets/verdict_selector.dart';
+import 'package:founder_os/presentation/evidence/evidence_providers.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/fake_evidence.dart';
 import '../../support/fixed_clock.dart';
 import '../../support/pump_app.dart';
 
@@ -344,6 +346,9 @@ void main() {
         const DecisionScreen(ideaId: 'x'),
         overrides: [
           ideaRepositoryProvider.overrideWithValue(repo),
+          evidenceRepositoryProvider.overrideWithValue(
+            FakeEvidenceRepository(),
+          ),
           clockProvider.overrideWithValue(FixedClock(_now)),
         ],
       );
@@ -389,6 +394,9 @@ void main() {
         const DecisionScreen(ideaId: 'x'),
         overrides: [
           ideaRepositoryProvider.overrideWithValue(repo),
+          evidenceRepositoryProvider.overrideWithValue(
+            FakeEvidenceRepository(),
+          ),
           clockProvider.overrideWithValue(FixedClock(_now)),
         ],
       );

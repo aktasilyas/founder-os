@@ -14,12 +14,16 @@ class IdeaCard extends StatelessWidget {
     required this.idea,
     required this.now,
     required this.onTap,
+    this.shortlistScore,
     super.key,
   });
 
   final Idea idea;
   final DateTime now;
   final VoidCallback onTap;
+
+  /// Kısa listedeyse kanıt puanı (ALPHA-A3); değilse null, etiket yok.
+  final int? shortlistScore;
 
   @override
   Widget build(BuildContext context) {
@@ -63,13 +67,36 @@ class IdeaCard extends StatelessWidget {
                 Row(
                   children: [
                     ImportanceDots(idea.importance),
-                    const Spacer(),
-                    if (hoursLeft > 0)
-                      StatusTag(
-                        label: l.cooldownChip(hoursLeft),
-                        tone: StatusTone.hold,
-                        small: true,
+                    const SizedBox(width: AppSpacing.s),
+                    Expanded(
+                      child: Wrap(
+                        alignment: WrapAlignment.end,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: AppSpacing.s,
+                        runSpacing: AppSpacing.xs,
+                        children: [
+                          if (shortlistScore case final score?) ...[
+                            StatusTag(
+                              label: l.evidenceShortlist,
+                              tone: StatusTone.go,
+                              small: true,
+                            ),
+                            Text(
+                              l.evidenceScore(score),
+                              style: AppTextStyles.label.copyWith(
+                                color: c.textSecondary,
+                              ),
+                            ),
+                          ],
+                          if (hoursLeft > 0)
+                            StatusTag(
+                              label: l.cooldownChip(hoursLeft),
+                              tone: StatusTone.hold,
+                              small: true,
+                            ),
+                        ],
                       ),
+                    ),
                   ],
                 ),
               ],
