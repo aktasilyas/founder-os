@@ -71,11 +71,13 @@ Gövdeye `overrideReason` (kırpılmış, boş değil, en çok 500 karakter) ekl
 | `plan` | `mimar` | `Read,Glob,Grep` | `opus` | `cikti/mimari.md`, `cikti/yol-haritasi.md`, `cikti/kararlar.md` | `docs: plan` | **kapı `plan`** |
 | `spec` | `mimar` | `Read,Glob,Grep` | `opus` | `<klasör>/gorev.md` | `docs: gorev <no>` | kendiliğinden `develop` |
 | `develop` | `gelistirici` | `Read,Glob,Grep,Edit,Write,Bash` (Bash yalnız `flutter`, `dart`; `pub publish` reddedilir) | `sonnet`; ikinci inceleme düzeltmesinde `Bridge__EscalationModel` | kod + `<klasör>/gelistirme.md`, `<klasör>/degisiklik.patch` | `feat: <madde adı>` (düzeltmede `fix: <madde adı>`), `docs: degisiklik` (dal `ozellik/<no>-<işin ilk 8 hanesi>`) | kendiliğinden `verify` |
-| `verify` | `kopru` (ajan yok) | — (köprü `flutter pub get`, `flutter analyze`, `flutter test` koşar; her biri en çok 10 dakika, biri düşerse sonrakiler koşmaz) | — | `<klasör>/dogrulama.md` | `chore: dogrulama` (aynı dalda) | geçerse kendiliğinden `review`; düşerse bkz. Düzeltme turları |
+| `verify` | `kopru` (ajan yok) | — (köprü sırayla `flutter pub get`, `flutter analyze`, `flutter test`, `flutter build apk --debug` koşar; her biri en çok 10 dakika, biri düşerse sonrakiler koşmaz) | — | `<klasör>/dogrulama.md` | `chore: dogrulama` (aynı dalda) | geçerse kendiliğinden `review`; düşerse bkz. Düzeltme turları |
 | `review` | `inceleyici` | `Read,Glob,Grep` | `opus` | `<klasör>/inceleme.md` | `docs: inceleme` (aynı dalda) | kalite eşiği geçerse kendiliğinden `merge`; geçmezse düzeltme turu ya da **kapı `birlestirme`** |
 | `merge` | `kopru` (ajan yok) | — | — | — | `merge: <madde adı>` (`--no-ff`, yalnız `main`'e) | sıradaki bekleyen maddenin `spec` işi; madde kalmadıysa proje `merged` |
 
 Süre sınırı: `develop` 45 dakika, diğerleri 30. Aynı anda tek koşu çalışır. Her aşama başında proje klasörünün ağacı temiz olmalıdır; değilse iş "Proje klasöründe commit edilmemiş değişiklik var; aşama başlatılmadı." ile düşer. Uzak depo yoktur, hiçbir şey gönderilmez.
+
+**Doğrulama.** APK derleme adımı Android SDK gerektirir ve sonucu `dogrulama.md` dosyasına yazılır. APK proje klasöründeki `build/` altında olduğu yerde kalır.
 
 **Yol haritası.** `plan` işi bitince mimarın `# Yol haritası` bölümü en çok 12 numaralı maddeye ayrıştırılır ve kaydedilir; bölüm yoksa, numaralı satır yoksa ya da 12'den çok madde varsa iş anlaşılır bir hatayla `failed` olur, yol haritası yazılmaz ve `retry` plan işini yeniden koşar. Plan kapısını onaylayınca zincir maddeleri sırayla işler (`fix` türü maddeler önce, sonra `feature` ve `request`, Seq artan). Madde durumu saklanmaz, işlerinden türetilir: `pending` (işi yok), `active` (işi var), `merged` (birleştirme bitti), `dropped` (çıkarıldı).
 

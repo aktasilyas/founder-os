@@ -6,9 +6,9 @@ Sürüyor. İş #150, dal `is/150-teslim-1`. Onay tabanı `b78c75c`. Dal, köpr�
 
 ## Kaldığı yer
 
-Görev 1'de `flutter build apk --debug`, testten sonra dördüncü doğrulama komutu olarak eklendi. İlk hatada durma, adım başına 10 dakikalık sınır ve test özeti denetimi mevcut doğrulama döngüsünden geliyor. Derleme hatası komutu ve çıktı kuyruğuyla rapora giriyor. Maddeli işte hata düzeltilebilir olarak kaydediliyor ve aynı dalda `VerifyFix` açılıyor.
+Görev 1 (`00cd6b7`), `flutter build apk --debug` komutunu testten sonra dördüncü doğrulama adımı olarak ekledi. İlk hatada durma, adım başına 10 dakikalık sınır ve test özeti denetimi mevcut doğrulama döngüsünden geliyor. Derleme hatası komutu ve çıktı kuyruğuyla rapora giriyor. Maddeli işte hata düzeltilebilir olarak kaydediliyor ve aynı dalda `VerifyFix` açılıyor.
 
-Sıradaki görev README'deki doğrulama akışını güncellemek.
+Görev 2, README'ye dört adımın sırasını, Android SDK gereksinimini ve `build/` çıktı konumunu ekledi. Sıradaki adım taslak PR #160 üzerinden teslim.
 
 ## Doğrulama
 
@@ -19,8 +19,9 @@ Sıradaki görev README'deki doğrulama akışını güncellemek.
 | Değişiklik öncesi tam paket | 1155 | 0 | 3 | 1158 |
 | Derleme komutu eklenmeden önce odaklı koşu | 34 | 7 | 0 | 41 |
 | Görev 1 sonrası tam paket | 1158 | 0 | 3 | 1161 |
+| Teslim öncesi tam paket | 1158 | 0 | 3 | 1161 |
 
-Görev 1 sonunda `dotnet build -warnaserror` ve `dotnet format --verify-no-changes` geçti.
+Teslim öncesi `dotnet restore --locked-mode`, `dotnet build -warnaserror` (0 uyarı ve 0 hata), `dotnet format --verify-no-changes` ve `dotnet test FounderOs.Bridge.sln` geçti.
 
 Sahte çalıştırıcı ile dört komutun sırası, önceki test başarısızsa derlemenin atlanması, derleme hatasının raporlanması, zaman aşımının `-1` dönmesi ve `VerifyFix` senaryosu sınandı. `pubspec.yaml` olmayan proje ve önceki test özeti hata yollarının testleri korundu. Gerçek Flutter, APK derlemesi, cihaz ve köprü koşusu yapılmadı. Test sonuçları sahte komut çağrılarının ve köprü iş akışının kanıtıdır.
 
