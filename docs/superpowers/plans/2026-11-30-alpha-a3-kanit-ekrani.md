@@ -37,7 +37,7 @@
    - `importFromBrief` çağrılır. Sonuç bildirimle gösterilir: "n kanıt eklendi, m tekrar atlandı".
 4. **Kısa liste (R2).**
    - `ideas_screen.dart` havuz bölümü sıralamayı `rankIdeas(pool, summaries)` ile yapar.
-   - Kanıtı olmayan fikir 0 puan sayılır. Bu yüzden puanlar eşitken sıra bugünkünün aynısıdır: önem büyükten küçüğe, `pooledAt` eskiden yeniye; son eşitlikte `id`.
+   - Kanıtı olmayan fikir 0 puan sayılır. Puanlar eşitken sıra bugünküyle aynı ölçütleri izler: önem büyükten küçüğe, `pooledAt` eskiden yeniye. Tek fark tam eşitlikte (aynı puan, önem ve `pooledAt`) çıkar: bugünkü depo sıralayıcısı (`_partition`) giriş sırasını korur, `rankIdeas` ise `id`'ye göre dizer. Belirlenimci olduğu için `id` sırası geçerlidir.
    - Negatif puanlı fikir, kanıtsız fikirlerin altına düşer.
    - "Kısa liste" etiketi yalnız **puanı 0'dan büyük** fikirlerde, sıralamadaki ilk üç fikirde görünür; kartta puan da yazar.
    - Sıfır ya da negatif puanlı fikir etiket almaz.
@@ -80,7 +80,7 @@
   - **İkinci aktarım:** "0 eklendi" bildirimi gösterilir.
   - **Havuz sırası:**
     - puana göre sıralanır;
-    - bütün puanlar eşitse sıra bugünküyle birebir aynıdır;
+    - bütün puanlar eşitse sıra bugünküyle aynı ölçütleri izler; tam eşitlikte (aynı önem ve `pooledAt`) iki kanıtsız fikir depodan `z, a` sırasıyla gelse de ekranda `a, z` görünür (fikstürle sabitlenir);
     - negatif puanlı fikir kanıtsız fikrin altında kalır.
   - **Etiket sınırları:**
     - puanı pozitif dört fikir varsa üçü etiket alır;
