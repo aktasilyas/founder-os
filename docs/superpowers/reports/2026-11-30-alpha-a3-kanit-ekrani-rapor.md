@@ -6,12 +6,12 @@
 
 ## Durum
 
-Bitti — İlyas'ın kabulünü bekliyor (mimar incelemesi ve denetçi ACCEPT'i, Y-019).
+Bitti — İlyas'ın kabulünü bekliyor. Düzeltme turu R1 (#155 yorum 7289859944) uygulandı; `4fc0916` için yazılan ACCEPT'ler geçersiz, yeni uçta mimar incelemesi ve denetçi ile Codex CTO karşı kontrolü bekleniyor.
 
 ## Kaldığı yer
 
-- Son biten görev: Görev 3 (teslim).
-- Sıradaki: yok; taslak PR #167 incelemede.
+- Son biten görev: R1-2 (`fa06dc9`); R1-1 `d7dec25` ve `5d03a68`.
+- Sıradaki: yok; PR #167 incelemede.
 - Yarım iş: yok.
 
 ## Test sayısı
@@ -19,6 +19,17 @@ Bitti — İlyas'ın kabulünü bekliyor (mimar incelemesi ve denetçi ACCEPT'i,
 - Önce (taban `28df1af`, ayrı worktree'de ölçüldü): 1695.
 - Görev 1 sonrası: 1705, hepsi yeşil.
 - Görev 2 sonrası: 1716, hepsi yeşil.
+- R1 sonrası: 1720, hepsi yeşil (önce 1716; +4).
+
+## Düzeltme turu R1
+
+Taban `4fc0916`. Kaynak: Codex CTO CHALLENGE (PR #167 yorum 7289837697), mimarın turu (#155 yorum 7289859944).
+
+- **R1-1** (`evidence_sheet.dart`; `d7dec25`, `5d03a68`): `addManual` sonrasındaki gezinme (başarı ve `NotFoundIssue`) ve `setState` yalnız `mounted` ve `ModalRoute.of(context)?.isCurrent` iken yapılır; kapanış animasyonundaki sayfa artık alttaki fikir ayrıntısını kapatmaz. İptal `_busy` iken pasif. İkinci commit yalnız `use_build_context_synchronously` için `mounted` denetimini açık yazar.
+  - Testler önce yazıldı ve kırmızı görüldü (`IdeaDetailScreen` bulunamadı): `evidence_section_test.dart` "kayıt beklerken sayfa kapanırsa" grubu: başarı, `NotFoundError` (ikisinde de ayrıntı ekranda kalır, istisna yok), İptal'in beklerken pasifliği. Sahte depo `test/support/fake_evidence.dart` isteğe bağlı `add` alır (`Completer` ile bekletilir). Sayfa testte `Navigator.pop` ile kapatılır (geri tuşu ve sürüklemeyle aynı yol).
+- **R1-2** (`ideas_screen.dart`; `fa06dc9`): `summariesError != null` iken havuz boş olsa da `LoadFailure` (`evidence-summaries`) ve Yenile görünür; boş havuz metni altında kalır.
+  - Test önce kırmızı görüldü: `import_and_shortlist_test.dart` "boş havuzda da özet hatası görünür; Yenile yeniden okur" (araştırmadaki tek fikir, boş havuz; hata satırı metnin üstünde; Yenile ile `summaryCalls` 2 olur ve hata kalkar).
+- Denetimler (`mobile`): `dart format --set-exit-if-changed lib test` 0 değişiklik; `flutter analyze` sıfır bulgu; `flutter test` 1720/1720; `flutter build apk --debug` başarılı. Golden değişmedi.
 
 ## Görev 2: aktarım ve kısa liste
 
@@ -59,7 +70,7 @@ Görev 1'de değişenler (ayrıntı sayfalarına kanıt bölümü girdi): `A3.pn
 
 ## Ertelenen bulgular
 
-Yok.
+- `presentation/ideas/capture_sheet.dart` aynı kalıbı taşıyor: İptal kayıt beklerken etkin ve `await` sonrası `pop` yalnız `mounted` ile korunuyor; geç biten kayıt alttaki rotayı kapatabilir. A3'ten önce vardı; R1 kapsamı dışında, düzeltilmedi (mimarın notu: ayrı iş).
 
 ## İlyas'tan beklenen
 
