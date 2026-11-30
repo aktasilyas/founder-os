@@ -214,10 +214,18 @@ class FakeTeamGateway implements TeamGateway {
     return _action();
   }
 
+  /// `retry` notları, çağrı sırasıyla (notsuz çağrıda null).
+  final List<String?> retryNotes = [];
+
+  /// `retry` yanıtı; null ise köprü gövdesini çözülemez sayar.
+  TeamJob? retryResult;
+
   @override
-  Future<void> retry(String jobId) {
+  Future<TeamJob?> retry(String jobId, {String? note}) async {
     retryCalls.add(jobId);
-    return _action();
+    retryNotes.add(note);
+    await _action();
+    return retryResult;
   }
 
   @override

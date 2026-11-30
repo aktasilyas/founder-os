@@ -38,6 +38,10 @@ TeamFeature decodeFeature(Map<String, Object?> json) {
   return _feature(json, seq, title);
 }
 
+/// Tek iş (`POST /api/jobs/{id}/retry` yanıtı); zorunlu alan eksikse
+/// `FormatException` atar.
+TeamJob decodeJob(Map<String, Object?> json) => _job(json);
+
 List<TeamProjectSummary> decodeProjectList(Object? json) =>
     _list(json, _summary);
 

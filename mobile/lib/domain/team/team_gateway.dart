@@ -2,6 +2,7 @@ import 'package:founder_os/domain/team/digest.dart';
 import 'package:founder_os/domain/team/goal.dart';
 import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_event.dart';
+import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 
 /// Köprüye açılan kapı. Hatalar `TeamException` (içinde `TeamFailure`) olarak
@@ -38,7 +39,12 @@ abstract interface class TeamGateway {
     String? overrideReason,
   });
 
-  Future<void> retry(String jobId);
+  /// Son (düşen ya da iptal edilen) işi yeniden sıraya koyar; köprünün açtığı
+  /// yeni işi döner. [note] doluysa JSON gövdede gider (`{"note": …}`), yoksa
+  /// istek gövdesizdir. Düzeltmeye mi gideceğine köprü karar verir; telefon
+  /// bunu dönen işin `stage`'inden anlar. `201` geldiyse istek kabul
+  /// edilmiştir: gövde çözülemezse null döner, hata atılmaz.
+  Future<TeamJob?> retry(String jobId, {String? note});
 
   Future<void> cancel(String jobId);
 
