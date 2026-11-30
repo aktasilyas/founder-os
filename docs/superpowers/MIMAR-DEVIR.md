@@ -4,31 +4,25 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Sürüm:** 30 Kasım 2026, öğleden önce (UTC+3). Yazan: CTO (Code oturumu, `/fos-cto`).
-- **origin/main:** `a40ae89`. Açık PR: yalnız #99 (GECE-1, isteğe bağlı; kurucu birleştirir) ve bu devir PR'ı. Etkin uygulayıcı oturumu yok. Köprü kapalı. Ana kopya `main`'de ve temiz.
+- **Sürüm:** 30 Kasım 2026, ~14:35 (UTC+3). Yazan: CTO (Code oturumu, `/fos-cto`).
+- **origin/main:** `e2f5839`. Ana kopya `main`'de ve temiz. Köprü kurucunun penceresinde açık olabilir (30 Kasım uçtan uca denemesi için kurucu başlattı); mimar kapatmaz. Etkin uygulayıcı oturumu yok.
+- **Açık PR:** #145 (BAKIM-2 planı; denetçi incelemesi ve Y-008 birleştirmesi bekliyor), #99 (GECE-1, isteğe bağlı, çakışmalı) ve bu devir PR'ı.
 - **Yön:** K-044, odak Founder OS: ana akış (fikir → ajan ekibi → ürün) önce, Ink Kit yan hat. K-045 ve K-046: Codex Cloud sınıf içi sürekli uygulayıcı (Y-027). Yerel Codex yok.
-- **Bugün biten (30 Kasım):**
-  - **MA-1 ve MA-2** (#119, #120; PR #122, #121): doğrulaması iki kez düşen iş telefondan "Geliştiriciye geri gönder" ile kurtarılır; retry isteğe bağlı not alır, klasör ya da depo yoksa 409 `MissingRepo`.
-  - **RADAR-1** (#126, PR #131): "go" fikirden doldurulmuş yeni proje sayfası. K-024 yüzünden yalnız sentetik fikirle.
-  - **HAFIZA-1** (#124, PR #127, Codex), **HAFIZA-2** (#130, PR #134, Codex): bilinen kalite bulgu kategorileri sabit ders metinlerine eşlenir; `Spec` ve `Develop`/`Initial` istemlerine "Geçmiş dersler" girer. Ham bulgu metni hiçbir isteme taşınmaz (denetçinin T1 bulgusu).
-  - **BAKIM-1** (#133, PR #135, Codex): köprü testleri Linux'ta 0 hata (3 görünür Windows atlaması); git güvenlik testleri Linux'ta da koşar.
-  - **Ink Kit ÜRÜN-1a** (#114; özel depo `aktasilyas/ink-kit` PR #1, kurucu birleştirdi): `ink_core`, `ink_canvas`, örnek. ÜRÜN-1b (#116) planı `main`'de, yalnız boş kapasiteyle.
-  - Talep araştırması ve Android kalem hatası notu #111'de (ödeyen talep kanıtlanmadı).
-- **Son test (mimarın koşuları, Windows):** köprü 1127/1127 (`19a71b0`, BAKIM-1 ucu), telefon 1275/1275 (`8f579e6`, RADAR-1 ucu). Codex Linux: 1124 geçti, 3 atlandı, 0 düştü.
-- **Codex ölçümü (K-045, K-046):** üç iş, üç tek teslim, düzeltme turu 0. Kurucu yükü: ortamı bir kez kurmak, her görevde istemi yapıştırmak, bitince "PR oluştur" ve "GitHub'a bak". Codex Cloud mimara bildirim göndermez; teslimi mimar ancak kurucunun iletisiyle görür.
-- **Bulgular:**
-  - Korumalı dosya çıkmazı gerçek akışta oluşmaz: korumalı adlar köprünün `.git/info/exclude` bloğunda; yalnız `git add -f` ile oluşur, ajanın git izni yok. Karar kartı gerekmedi.
-  - Kararsız test adayı: `JobWorkerTests.Recovery_survives_a_refused_interrupted_save_and_keeps_serving(containment)` (MA-1 raporu).
-  - İstek gövdesi okuma sınırı ve gerçek depo doğrulaması ileride bakım konusu (denetçi, #122).
-- **Sıradaki (öneri):** (1) Ana akışta kalan en küçük işlevsel eksik koddan seçilir; F0 kapısı açılmadan gerçek kullanım yok. (2) HAFIZA-3 adayı: dersleri telefonda göstermek ya da kategori listesini genişletmek (sabit metin kuralı sürer). (3) Codex'e sıradaki bağımsız iş. (4) Y-020 gözetim penceresi: kurucu bitiş saati söylerse Claude işleri bildirimle sürer.
-- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020, Y-027. Y-026 bitti. Y-025 yürürlükte değil (PR #99). Gözden geçirme: 13 Aralık 2026.
-- **Köprü kuralı (K-024 şart 2):** yalnız kurucu başındayken, yalnız sentetik projeyle; gerçek fikir ve gerçek proje yasak. N1, B2, B4 ve A54 açık. Gözetimsiz yerel çalışma kapısı (F0-1…F0-6) kapalı. F0-2b BLOCKED.
-- **Worktree artıkları:** `.claude/worktrees/` altında mimarın inceleme ve belge kopyaları (`cto-*`) ile eski uygulayıcı worktree'leri. Temizlik sonraki oturumda `git worktree remove` ile yapılır; uygulayıcı oturumları (FOS-IS 119, 120, 126) arşivlenebilir.
-- **Dersler:**
-  - Kalite bulgusu gibi dinamik metni başka projenin istemine taşımadan önce içeriğini koddan oku (HAFIZA-2 T1).
-  - "Windows'a özgü" demeden önce testin neden düştüğünü doğrula (BAKIM-1 T1).
-  - Bir çıkmaz için kart yazmadan önce gerçek akışta oluşup oluşmadığını koddan kontrol et.
-- **Yeni oturumun ilk görevi:** `/fos-cto`; açık PR ve issue'ları oku, worktree artıklarını temizle, "Sıradaki" (1)'den başla.
+- **Sürmekte (fikir–proje bağı):** RADAR-1'de bağ kalıcı değildi; aynı "go" fikirden ikinci proje açılabiliyordu.
+  - **RADAR-2a** (#137, köprü, Codex, `risk:orta`): **bitti.** `sourceIdeaId` saklanır ve döner; aynı fikirden arşivlenmemiş proje varsa 409 `ideaHasProject` (var olan proje kimliğiyle); şema v6. PR #141 uç `959a1c6` (`6ee74bc` yalnız ara commit'ti); mimar ACCEPT ve Windows 1151/1151 (mimar beyanı), Codex Linux raporu 1148 geçti/3 atlandı; denetçi `RADAR-2A/TESLIM` T1 ACCEPT; mimar Y-027 şart 6 ile birleştirdi (`7b90ff8`). Düzeltme turu 0. Not: `Schema.sql` hâlâ v5'i tarif ediyor; sonraki şema işinde taşınabilir.
+  - **RADAR-2b** (#139, telefon, Claude Code, `risk:dusuk`, Y-017): **bitti.** PR #143 uç `3502fc0`; mimar ACCEPT, Windows 1299/1299 (mimar beyanı); Y-019 ile birleşti (`e2f5839`). Düzeltme turu 0. "Geçersiz `projectId`" boş ya da yalnız boşluk olarak yorumlandı; öteki değerler kodlanarak açılır (mimar kabul etti).
+  - **Uçtan uca deneme (köprü tarafı)** 30 Kasım ~14:23, kurucu başındayken, sentetik projeyle, mimar yürüttü (#139 yorum 7276969897): aynı fikirden ikinci proje 409 `ideaHasProject`, ikinci klasör yok; araştırma işi iptal edildi, proje arşivlendi. Telefon dokunuşları sürülmedi (widget testli). **Bulgu:** kurucunun v5 yedeği yalnız `.db`, WAL'sız; tam olmayabilir. Sonraki şema planı `.db`, `-wal`, `-shm` üçlüsünü köprü kapalıyken kopyalamayı yazmalı.
+- **BAKIM-2** (#144, köprü, Codex, `risk:orta`, Y-027): 256 KB istek gövdesi sınırı (ara katman, belirteçten önce; sunucu sınırı; `retry` okumada 413). Plan PR #145; birleşince onay bağı doldurulur, `durum:onayli`, kurucu Codex'te başlatır.
+- **Bugün biten (30 Kasım):** MA-1 ve MA-2 (PR #122, #121), RADAR-1 (PR #131), HAFIZA-1 ve HAFIZA-2 (PR #127, #134, Codex), BAKIM-1 (PR #135, Codex), Ink Kit ÜRÜN-1a (özel depo). Ayrıntı git geçmişinde (önceki blok: commit `3053edb`).
+- **Son test (mimarın koşuları, Windows):** köprü 1127/1127 (`19a71b0`), telefon 1275/1275 (`8f579e6`). Codex Linux: 0 düşen, 3 görünür atlama.
+- **K-016 ölçümü (mimar beyanı; birleştiren yorumdaki beyandan sayıldı, bağımsız doğrulanmadı):** 30 Kasım, #10 yorum 7275892919. 25 PR birleşti (mimar 10, denetçi 6, kurucu 3, belirsiz 6); teslimlerde düzeltme turu 0; PR açılıştan birleşmeye ortanca 15 dk. Kurucu yükü: Codex görevini başlatmak (bugün 4) ve teslimden sonra "GitHub'a bak".
+- **Bulgular:** Kararsız test adayı A57 izleniyor. İstek gövdesi okuma sınırı ve gerçek depo doğrulaması ileride bakım konusu (denetçi, #122).
+- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020, Y-027. Y-025 yürürlükte değil (PR #99). Gözden geçirme: 13 Aralık 2026.
+- **Köprü kuralı (K-024 şart 2):** yalnız kurucu başındayken, yalnız sentetik projeyle. N1, B2, B4 ve A54 açık. Gözetimsiz yerel çalışma kapısı (F0-1…F0-6) kapalı. F0-2b BLOCKED.
+- **Worktree (mimar beyanı):** eski kopyalar ve FOS-IS 119, 120, 126 oturumları 30 Kasım'da temizlendi ve arşivlendi. Kalan: `sprint1` (birleşmemiş bir commit; dokunulmadı), `cto-devir2` (bu PR).
+- **Sıradaki:** (1) #145 birleşince #144 onay bağı ve Codex istemi. (2) BAKIM-2 teslimini incele (fark yalnız Kapsam, Windows testi). (3) Ana akışta sonraki işlevsel eksik koddan seçilir (Claude Code için, `mobile/**` ya da köprü; Codex işiyle yazma kapsamı ayrık).
+- **Dersler:** Codex Cloud teslimi bildirimsiz gelir; kurucunun iletisiyle gelen turda önce açık PR'lara bak. Birleştireni kayıttan sayarken yorumdaki beyana dayan; aynı GitHub hesabı her rolü gösterir.
+- **Yeni oturumun ilk görevi:** `/fos-cto`; "Sıradaki" (1)'den başla.
 
 ## Rol
 
