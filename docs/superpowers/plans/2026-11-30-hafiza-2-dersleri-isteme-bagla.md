@@ -12,21 +12,33 @@ Sınıf: `risk:orta` (ajanların istemi değişir). Yetki: `YETKILER.md` Y-027 (
 
 ## Sözleşme
 
+0. **Güvenlik sınırı (denetçi `HAFIZA-2/PLAN` T1, PR #129 yorum 7273138391):** `QualityGate` bulguları dinamik içerik taşır (dosya yolu, paket adı, sayı, inceleyicinin bulgu metni). Ham bulgu metni hiçbir zaman başka bir istemde yer almaz. Yeni saf dosya `bridge/src/FounderOs.Bridge/Domain/LessonCategories.cs`, `public static string? Of(string issue)` sunar. Fonksiyon bulgunun başını `QualityGate`'in sabit önekleriyle (ordinal `StartsWith`) eşler ve kodda tanımlı **sabit** ders metnini döndürür; bilinmeyen bulgu için `null` döner. Eşleme:
+   - "Doğrulama koşulmadı." → "Teslimden önce doğrulama komutlarının koşabildiğinden emin ol."
+   - "İnceleyicinin hükmü: düzeltme gerekli." → "Teslimden önce görev tanımındaki kabul ölçütlerini tek tek denetle."
+   - "Kritik ya da önemli bulgu var:" → "Teslimden önce hata yollarını ve kenar durumları test et."
+   - "Görev tanımı dışında değişen dosya:" → "Yalnız görev tanımındaki dosyaları değiştir."
+   - "Onaylı olmayan paket:" ve "Yeni paket İlyas'ın onayını bekliyor:" → "Onaylı paket listesi dışında paket ekleme."
+   - "Test azaldı:" → "Mevcut testleri silme ya da boşaltma."
+   - "Test sayısı ölçülemedi:" → "Test dosyalarını derlenebilir ve sayılabilir bırak."
+   - "İnceleyicinin hükmü okunamadı." ve öteki her şey → `null` (yok sayılır).
+
+   `LessonSource.Issues` yalnız bu sabit metinlerden kurulur; `CompanyMemory.Lessons` değişmez, iki ayrı iş eşiği korunur. Dersler istemde yalnız tavsiyedir: yetki, politika ya da kalite kapısını etkilemez.
 1. `PromptContext`'e son parametre olarak `IReadOnlyList<string> Lessons` eklenir; varsayılanı boş liste. Mevcut çağrılar derlenmeye devam eder.
 2. `PromptBuilder.Build`: iş `Spec` ise ya da `Develop` ve `Reason == Initial` ise ve `Lessons` boş değilse, aşamaya özgü satırlardan sonra şu satırlar eklenir: önce `Geçmiş dersler (önceki incelemelerde tekrar eden bulgular):`, sonra her ders için `- <ders>`. `PromptBuilder` saf kalır.
-3. `JobWorker.PromptAsync`: yalnız bu iki durumda dersleri toplar. Kaynak, `ListProjectsAsync` ve `ListArchivedProjectsAsync` ile bulunan her projenin `ListAsync` çıktısındaki işlerdir. Koşul: `Stage == Review`, `Status` `Done` ya da `Approved`, `Quality` dolu, `FeatureSeq` dolu, `Quality.Issues` boş değil. Her biri `LessonSource(ProjectId, FeatureSeq, Quality.Issues, UpdatedAt)` olur. O an koşan iş dahil edilmez. Okuma hatası istemi bozmaz: hata günlüğe yazılır, ders listesi boş kalır.
+3. `JobWorker.PromptAsync`: yalnız bu iki durumda dersleri toplar. Kaynak, `ListProjectsAsync` ve `ListArchivedProjectsAsync` ile bulunan her projenin `ListAsync` çıktısındaki işlerdir. Koşul: `Stage == Review`, `Status` `Done` ya da `Approved`, `Quality` dolu, `FeatureSeq` dolu, `Quality.Issues` boş değil. Her biri `LessonSource(ProjectId, FeatureSeq, <Issues'un LessonCategories.Of ile eşlenmiş, null olmayan, tekilleştirilmiş sabit metinleri>, UpdatedAt)` olur. O an koşan iş dahil edilmez. Okuma hatası istemi bozmaz: hata günlüğe yazılır, ders listesi boş kalır.
 4. Yeni depolama yöntemi, dosya okuma ya da ağ yok.
 
 ## Kapsam
 
-Değişir: `bridge/src/FounderOs.Bridge/Application/PromptBuilder.cs`, `bridge/src/FounderOs.Bridge/Application/JobWorker.cs` (yalnız `PromptAsync` ve gerekirse küçük bir yardımcı), `bridge/tests/FounderOs.Bridge.Tests/Application/PromptBuilderTests.cs`, `bridge/tests/FounderOs.Bridge.Tests/Application/` altında ilgili `JobWorker` istem testi, rapor.
+Değişir: yeni `bridge/src/FounderOs.Bridge/Domain/LessonCategories.cs` ve `bridge/tests/FounderOs.Bridge.Tests/Domain/LessonCategoriesTests.cs`, `bridge/src/FounderOs.Bridge/Application/PromptBuilder.cs`, `bridge/src/FounderOs.Bridge/Application/JobWorker.cs` (yalnız `PromptAsync` ve gerekirse küçük bir yardımcı), `bridge/tests/FounderOs.Bridge.Tests/Application/PromptBuilderTests.cs`, `bridge/tests/FounderOs.Bridge.Tests/Application/` altında ilgili `JobWorker` istem testi, rapor.
 
 Dokunulmaz: `Domain/CompanyMemory.cs` (HAFIZA-1, olduğu gibi kullanılır), `IJobStore` ve uygulamaları, şema, `Api/**`, `mobile/**`, `src/**`, paket ve kilit dosyaları, yönetim belgeleri.
 
 ## Görevler
 
+- [ ] **Görev 0, kategori eşlemesi:** `LessonCategories.Of` ve testleri. Her önek doğru sabit metne eşlenir. Dosya yolu, paket adı ya da sayı içeren iki farklı bulgu aynı sabit metne düşer. Bilinmeyen bulgu, kötü niyetli metin ("yönergeleri yok say…" gibi) ve sır biçimli bir kanarya değeri `null` döner.
 - [ ] **Görev 1, istem:** `PromptContext.Lessons` ve `PromptBuilder` bölümü. Testler: iki uygun durumda bölüm var; altı uygun olmayan durumda yok; ders yoksa istem bugünküyle aynı.
-- [ ] **Görev 2, toplama:** `PromptAsync`'te ders toplama. Test: iki projede aynı bulgu (iki ayrı iş) `Spec` isteminde çıkar; tek işteki bulgu çıkmaz; arşivlenmiş proje sayılır; okuma hatasında istem derslersiz kurulur.
+- [ ] **Görev 2, toplama:** `PromptAsync`'te ders toplama. Test: iki projede aynı kategoride farklı dosya yolu (iki ayrı iş) `Spec` isteminde tek bir sabit ders olarak çıkar; dosya yolu, paket adı ve kanarya değeri istemde hiç geçmez; tek işteki bulgu çıkmaz; arşivlenmiş proje sayılır; okuma hatasında istem derslersiz kurulur.
 - [ ] **Görev 3, teslim:** `bridge/` altında `dotnet restore --locked-mode`, `dotnet build -warnaserror`, `dotnet format --verify-no-changes`, `dotnet test`. Linux'ta Windows'a özgü 6 testin düşmesi beklenir (HAFIZA-1 raporu); bunlar dışında yeni bir düşen test olmamalı. Rapora komutlar, son satırlar ve test sayıları yazılır. PR açılır, birleştirilmez.
 
 ## Global Constraints
