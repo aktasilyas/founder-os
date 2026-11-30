@@ -2,6 +2,8 @@ import 'dart:async' show unawaited;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/brief/research_brief.dart';
+import 'package:founder_os/domain/evidence/evidence.dart';
 import 'package:founder_os/app/app.dart';
 import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
@@ -22,6 +24,7 @@ import 'package:go_router/go_router.dart';
 
 import '../support/app_harness.dart';
 import '../support/brief_fixture.dart';
+import '../support/evidence_fixture.dart';
 import '../support/team_details.dart';
 import '../support/team_projects.dart';
 import '../support/team_usage.dart';
@@ -223,6 +226,22 @@ void main() {
   _golden('A9 · Karar ver', (tester) async {
     final h = await _figmaSample();
     await _acceptedBrief(h);
+    // ALPHA-A4: kanıt özeti kartı ve çelişen kanıt notu.
+    final id = (await h.repo.lists()).researching.single.id;
+    await addEvidence(
+      h.db,
+      h.clock,
+      id,
+      strength: Strength.strong,
+      claim: 'Üç Flutter ekibi imza ve işaretleme için paket arıyor',
+    );
+    await addEvidence(
+      h.db,
+      h.clock,
+      id,
+      polarity: Polarity.contradicts,
+      claim: 'Ücretsiz paketler temel işaretlemeyi karşılıyor',
+    );
     await h.pump(tester, topInset: _statusBar);
     await tester.tap(find.text(l.decide));
     await tester.pumpAndSettle();
@@ -287,6 +306,12 @@ void main() {
 
   _golden('C2 · K3', (tester) async {
     final h = await _figmaSample();
+    // ALPHA-A4: destekleyen kanıt; sayfada yalnız K3 durur.
+    await addEvidence(
+      h.db,
+      h.clock,
+      (await h.repo.lists()).researching.single.id,
+    );
     await h.pump(tester, topInset: _statusBar);
     await _tapText(tester, l.decide);
     await tester.tap(find.byKey(const ValueKey('verdict-go')));
