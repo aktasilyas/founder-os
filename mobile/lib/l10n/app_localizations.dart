@@ -1450,6 +1450,36 @@ abstract class AppLocalizations {
   /// **'Tamamlanan'**
   String get projectsGroupDone;
 
+  /// D2 ikincil bağlantı: arşivlenmiş projeler ekranını açar (ARSIV-1).
+  ///
+  /// In tr, this message translates to:
+  /// **'Arşiv'**
+  String get archiveLink;
+
+  /// Arşivlenmiş projeler ekranının başlığı (ARSIV-1).
+  ///
+  /// In tr, this message translates to:
+  /// **'Arşivlenen projeler'**
+  String get archiveTitle;
+
+  /// Arşivlenmiş projeler ekranı boş durum (ARSIV-1).
+  ///
+  /// In tr, this message translates to:
+  /// **'Arşivde proje yok.'**
+  String get archiveEmpty;
+
+  /// Arşiv satırında projenin kaldırılma tarihi (ARSIV-1).
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaldırıldı: {date}'**
+  String archiveArchivedOn(String date);
+
+  /// Arşiv satırında projenin son evresi (ARSIV-1).
+  ///
+  /// In tr, this message translates to:
+  /// **'Son evre: {stage}'**
+  String archiveLastStage(String stage);
+
   /// Köprü adresi ya da belirteci yok.
   ///
   /// In tr, this message translates to:

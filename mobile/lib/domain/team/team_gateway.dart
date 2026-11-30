@@ -11,6 +11,11 @@ import 'package:founder_os/domain/team/team_project.dart';
 abstract interface class TeamGateway {
   Future<List<TeamProjectSummary>> listProjects();
 
+  /// Arşivlenmiş projeler (`GET /api/projects?archived=true`, ARSIV-1). Sıra
+  /// köprüden geldiği gibidir (oluşturma tarihine göre, yeniden eskiye);
+  /// telefon yeniden sıralamaz. Hatalar [listProjects] ile aynıdır.
+  Future<List<TeamProjectSummary>> listArchivedProjects();
+
   Future<TeamProject> getProject(String id);
 
   Future<TeamProject> createProject({

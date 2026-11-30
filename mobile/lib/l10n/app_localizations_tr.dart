@@ -832,6 +832,25 @@ class AppLocalizationsTr extends AppLocalizations {
   String get projectsGroupDone => 'Tamamlanan';
 
   @override
+  String get archiveLink => 'Arşiv';
+
+  @override
+  String get archiveTitle => 'Arşivlenen projeler';
+
+  @override
+  String get archiveEmpty => 'Arşivde proje yok.';
+
+  @override
+  String archiveArchivedOn(String date) {
+    return 'Kaldırıldı: $date';
+  }
+
+  @override
+  String archiveLastStage(String stage) {
+    return 'Son evre: $stage';
+  }
+
+  @override
   String get bridgeNotConfigured => 'Köprü bağlantısı kurulmadı.';
 
   @override

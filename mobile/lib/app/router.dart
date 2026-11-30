@@ -8,6 +8,7 @@ import 'package:founder_os/presentation/ideas/ideas_screen.dart';
 import 'package:founder_os/presentation/settings/settings_screen.dart';
 import 'package:founder_os/presentation/shell/home_shell.dart';
 import 'package:founder_os/presentation/team/all_steps_screen.dart';
+import 'package:founder_os/presentation/team/archived_projects_screen.dart';
 import 'package:founder_os/presentation/team/document_screen.dart';
 import 'package:founder_os/presentation/team/project_detail_screen.dart';
 import 'package:founder_os/presentation/team/projects_screen.dart';
@@ -43,7 +44,21 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          _branch('/projeler', (_) => const ProjectsScreen()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/projeler',
+                builder: (context, state) => const ProjectsScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'arsiv',
+                    parentNavigatorKey: rootKey,
+                    builder: (context, state) => const ArchivedProjectsScreen(),
+                  ),
+                ],
+              ),
+            ],
+          ),
           _branch('/ayarlar', (_) => const SettingsScreen()),
         ],
       ),

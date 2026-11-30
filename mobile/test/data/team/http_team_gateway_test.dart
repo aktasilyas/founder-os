@@ -8,6 +8,7 @@ import 'package:founder_os/domain/team/bridge_settings.dart';
 import 'package:founder_os/domain/team/goal.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_job.dart';
+import 'package:founder_os/domain/team/team_project.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -579,6 +580,70 @@ void main() {
       final f = await failureOf(() => g.pair(_base, '000000'));
       expect(f, isA<Rejected>());
       expect((f as Rejected).message, 'Kod yanlış ya da süresi dolmuş.');
+    });
+  });
+
+  group('arşiv listesi (ARSIV-1)', () {
+    test('GET /api/projects?archived=true, Bearer başlığı', () async {
+      final g = build((_) async => json([]));
+      await g.listArchivedProjects();
+      expect(requests.single.method, 'GET');
+      expect(requests.single.url.path, '/api/projects');
+      expect(requests.single.url.queryParameters, {'archived': 'true'});
+      expect(requests.single.headers['Authorization'], 'Bearer sir');
+    });
+
+    test('archivedAt ve evre çözülür', () async {
+      final g = build(
+        (_) async => json([
+          projectSummaryJson(
+            phase: 'merged',
+            stage: 'merge',
+            gate: null,
+            archivedAt: '2026-11-29T10:00:00+00:00',
+          ),
+        ]),
+      );
+      final p = (await g.listArchivedProjects()).single;
+      expect(p.archivedAt, DateTime.utc(2026, 11, 29, 10));
+      expect(p.phase, TeamPhase.merged);
+      expect(p.stage, TeamStage.merge);
+    });
+
+    test('köprünün sırası korunur (arşiv tarihine göre sıralanmaz)', () async {
+      final g = build(
+        (_) async => json([
+          projectSummaryJson(
+            id: 'eski-arsiv',
+            archivedAt: '2026-11-27T10:00:00+00:00',
+          ),
+          projectSummaryJson(
+            id: 'yeni-arsiv',
+            archivedAt: '2026-11-29T10:00:00+00:00',
+          ),
+        ]),
+      );
+      final list = await g.listArchivedProjects();
+      expect(list.map((p) => p.id), ['eski-arsiv', 'yeni-arsiv']);
+    });
+
+    test('boş liste', () async {
+      final g = build((_) async => json([]));
+      expect(await g.listArchivedProjects(), isEmpty);
+    });
+
+    test('archivedAt boş -> null, çökmez', () async {
+      final g = build((_) async => json([projectSummaryJson()]));
+      expect((await g.listArchivedProjects()).single.archivedAt, isNull);
+    });
+
+    test('hata listProjects ile aynı eşlenir', () async {
+      final g = build((_) async => json({}, 401));
+      expect(await failureOf(g.listArchivedProjects), isA<Unauthorized>());
+      final g2 = build((_) async => json([]), settings: null);
+      expect(await failureOf(g2.listArchivedProjects), isA<NotConfigured>());
+      final g3 = build((_) async => throw const SocketException('yok'));
+      expect(await failureOf(g3.listArchivedProjects), isA<Unreachable>());
     });
   });
 
