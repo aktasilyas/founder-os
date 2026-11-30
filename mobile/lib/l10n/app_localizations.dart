@@ -2326,7 +2326,61 @@ abstract class AppLocalizations {
   /// **'Hata ayrıntısını gör'**
   String get failureSeeDetails;
 
-  /// D6 eylem çubuğu: "Projeyi kaldır" ile aynı eylem.
+  /// BİTİŞ-1: birleşmiş projede sonuç kartı başlığı. Ürün hazır, yayın ya da çalışan ürün iddiası değildir.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geliştirme tamamlandı'**
+  String get resultMergedTitle;
+
+  /// BİTİŞ-1: birleşmiş projede sonuç kartı gövdesi; yalnız proje kimliği, bilgisayar yolu yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Son iş ana dala birleştirildi. Kod bilgisayarındaki proje kökünde, {projectId} klasöründe.'**
+  String resultMergedBody(String projectId);
+
+  /// BİTİŞ-1: birleşmiş projede sonuç kartı düğmesi; yol haritasını açar.
+  ///
+  /// In tr, this message translates to:
+  /// **'İstek ekle'**
+  String get resultAddRequest;
+
+  /// BİTİŞ-1: durdurulmuş proje, kapsam kapısında reddedildi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapsam kararında reddettin.'**
+  String get resultStoppedAtScope;
+
+  /// BİTİŞ-1: durdurulmuş proje, plan kapısında reddedildi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Plan kararında reddettin.'**
+  String get resultStoppedAtPlan;
+
+  /// BİTİŞ-1: durdurulmuş proje, birleştirme kapısında reddedildi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Birleştirme kararında reddettin.'**
+  String get resultStoppedAtMerge;
+
+  /// BİTİŞ-1: durdurulmuş proje, reddedilen kapı bulunamadı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Proje durduruldu.'**
+  String get resultStoppedGeneric;
+
+  /// BİTİŞ-1: son reddedilmiş işin kurucu notu, düz metin.
+  ///
+  /// In tr, this message translates to:
+  /// **'Notun: {note}'**
+  String resultStoppedNote(String note);
+
+  /// BİTİŞ-1: durdurulmuş projede tek yönlendirme; kendiliğinden yeniden başlatma yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Projeyi kaldırınca aynı fikirden yeni proje açabilirsin.'**
+  String get resultStoppedNext;
+
+  /// Kapı eylem çubuğundaki ret bağlantısı (plan ve birleştirme kapısı).
   ///
   /// In tr, this message translates to:
   /// **'Projeyi durdur'**

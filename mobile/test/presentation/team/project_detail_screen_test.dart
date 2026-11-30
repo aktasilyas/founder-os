@@ -469,16 +469,24 @@ void main() {
       await h.dispose(t);
     });
 
-    testWidgets('"Projeyi durdur" onay ister ve archiveProject çağırır', (
+    testWidgets('"Projeyi kaldır" onay ister ve archiveProject çağırır', (
       t,
     ) async {
       final h = await open(t, failedProject());
-      await tapText(t, l.projectStop);
+      final archive = find.byKey(const ValueKey('failed-archive'));
+      expect(
+        find.descendant(of: archive, matching: find.text(l.projectArchive)),
+        findsOneWidget,
+      );
+      expect(find.text(l.projectStop), findsNothing);
+      await t.tap(archive);
+      await t.pumpAndSettle();
       expect(find.text(l.projectArchiveBody), findsOneWidget);
       await t.tap(find.text(l.cancel).last);
       await t.pumpAndSettle();
       expect(h.team.archiveCalls, isEmpty);
-      await tapText(t, l.projectStop);
+      await t.tap(archive);
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey('confirm-sheet-ok')));
       await t.pumpAndSettle();
       expect(h.team.archiveCalls, ['not-defteri']);
@@ -511,7 +519,8 @@ void main() {
       expect(fix, findsOneWidget);
       expect(find.text(l.retryFix), findsOneWidget);
       expect(find.text(l.retry), findsNothing);
-      expect(find.text(l.projectStop), findsOneWidget);
+      expect(find.text(l.projectArchive), findsOneWidget);
+      expect(find.text(l.projectStop), findsNothing);
       await h.dispose(t);
     });
 
@@ -638,7 +647,10 @@ void main() {
           ],
         ),
       );
-      expect(find.text(l.teamPhaseStopped), findsOneWidget);
+      expect(
+        find.text(l.teamPhaseStopped),
+        findsNWidgets(2),
+      ); // etiket ve sonuç kartı
       expect(find.text(l.gateApprove), findsNothing);
       expect(find.text(l.scopeQuestion), findsNothing);
       await h.dispose(t);
@@ -917,7 +929,10 @@ void main() {
 
     testWidgets('durdurulmuş projede kart yok', (t) async {
       final h = await open(t, buildingProject(phase: TeamPhase.stopped));
-      expect(find.text(l.teamPhaseStopped), findsOneWidget);
+      expect(
+        find.text(l.teamPhaseStopped),
+        findsNWidgets(2),
+      ); // etiket ve sonuç kartı
       expect(find.text(l.roadmapTitle), findsNothing);
       await h.dispose(t);
     });
@@ -1526,6 +1541,159 @@ void main() {
       expect(find.text('CSV çıkar'), findsOneWidget);
       expect(find.text(l.actionNotSent), findsOneWidget);
       await h.dispose(t);
+    });
+  });
+
+  group('BİTİŞ-1 sonuç kartı', () {
+    final card = find.byKey(const ValueKey('result-card'));
+    final addRequest = find.byKey(const ValueKey('result-add-request'));
+    Finder inCard(String text) =>
+        find.descendant(of: card, matching: find.text(text));
+
+    TeamProject mergedWithRoadmap() => buildingProject(
+      active: 0,
+      phase: TeamPhase.merged,
+      stage: TeamStage.merge,
+    );
+
+    TeamProject stoppedAt(
+      TeamStage stage, {
+      String? note,
+      TeamJobStatus status = TeamJobStatus.rejected,
+    }) => project(
+      phase: TeamPhase.stopped,
+      stage: stage,
+      jobs: [
+        job('j-research', TeamStage.research, TeamJobStatus.done),
+        job('j-last', stage, status, decisionNote: note),
+      ],
+    );
+
+    testWidgets('birleşmiş: "Geliştirme tamamlandı", proje kimliği; ürün '
+        'hazır iddiası yok', (t) async {
+      final h = await open(t, mergedWithRoadmap());
+      expect(card, findsOneWidget);
+      expect(inCard(l.resultMergedTitle), findsOneWidget);
+      expect(inCard(l.resultMergedBody('not-defteri')), findsOneWidget);
+      expect(find.textContaining('Ürün hazır'), findsNothing);
+      expect(find.textContaining('bütün işler'), findsNothing);
+      // Kart yol haritası kartının üstünde.
+      expect(
+        t.getTopLeft(card).dy,
+        lessThan(t.getTopLeft(find.text(l.roadmapTitle)).dy),
+      );
+      await h.dispose(t);
+    });
+
+    testWidgets(
+      'birleşmiş ve istek eklenebilir: "İstek ekle" yol haritasını açar',
+      (t) async {
+        final h = await open(t, mergedWithRoadmap());
+        expect(
+          find.descendant(
+            of: addRequest,
+            matching: find.text(l.resultAddRequest),
+          ),
+          findsOneWidget,
+        );
+        await t.ensureVisible(addRequest);
+        await t.pumpAndSettle();
+        await t.tap(addRequest);
+        await t.pumpAndSettle();
+        expect(routerLocation(t), '/proje/not-defteri/yol-haritasi');
+        await h.dispose(t);
+      },
+    );
+
+    testWidgets('birleşmiş, yol haritasız (K4): kart var, düğme yok', (
+      t,
+    ) async {
+      final h = await open(
+        t,
+        project(
+          phase: TeamPhase.merged,
+          stage: TeamStage.merge,
+          jobs: [job('j-merge', TeamStage.merge, TeamJobStatus.done)],
+        ),
+      );
+      expect(inCard(l.resultMergedTitle), findsOneWidget);
+      expect(addRequest, findsNothing);
+      await h.dispose(t);
+    });
+
+    testWidgets('durdurulmuş: kapıya göre metin, not ve yönlendirme', (
+      t,
+    ) async {
+      for (final (stage, text) in [
+        (TeamStage.scope, l.resultStoppedAtScope),
+        (TeamStage.plan, l.resultStoppedAtPlan),
+        (TeamStage.review, l.resultStoppedAtMerge),
+      ]) {
+        final h = await open(t, stoppedAt(stage, note: 'Pazar çok küçük.'));
+        expect(inCard(l.teamPhaseStopped), findsOneWidget, reason: '$stage');
+        expect(inCard(text), findsOneWidget, reason: '$stage');
+        expect(
+          inCard(l.resultStoppedNote('Pazar çok küçük.')),
+          findsOneWidget,
+          reason: '$stage',
+        );
+        expect(inCard(l.resultStoppedNext), findsOneWidget);
+        expect(addRequest, findsNothing);
+        expect(find.text(l.retry), findsNothing);
+        await h.dispose(t);
+      }
+    });
+
+    testWidgets('durdurulmuş: not boş ya da yalnız boşluksa satır yok; ret '
+        'yoksa genel metin', (t) async {
+      var h = await open(t, stoppedAt(TeamStage.scope, note: '   '));
+      expect(inCard(l.resultStoppedAtScope), findsOneWidget);
+      expect(find.textContaining('Notun:'), findsNothing);
+      await h.dispose(t);
+      h = await open(
+        t,
+        stoppedAt(TeamStage.develop, status: TeamJobStatus.cancelled),
+      );
+      expect(inCard(l.resultStoppedGeneric), findsOneWidget);
+      expect(find.textContaining('Notun:'), findsNothing);
+      await h.dispose(t);
+    });
+
+    testWidgets('not markdown olarak işlenmez, düz metin kalır', (t) async {
+      const note = '**Kalın** _değil_ [bağ](x)';
+      final h = await open(t, stoppedAt(TeamStage.plan, note: note));
+      expect(inCard(l.resultStoppedNote(note)), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('çalışan, kapıda ve başarısız projede kart yok', (t) async {
+      for (final p in [
+        workingProject(),
+        scopeGateProject(),
+        planGateProject(),
+        mergeGateProject(),
+        failedProject(),
+      ]) {
+        final h = await open(t, p);
+        expect(card, findsNothing, reason: p.phase.name);
+        await h.dispose(t);
+      }
+    });
+
+    testWidgets('390 dp ve metin ölçeği 2.0: kart taşmaz', (t) async {
+      for (final p in [
+        mergedWithRoadmap(),
+        stoppedAt(TeamStage.review, note: 'Uzun bir ret notu: ' * 20),
+      ]) {
+        final h = await open(t, p);
+        t.view.physicalSize = const Size(780, 1688);
+        t.platformDispatcher.textScaleFactorTestValue = 2;
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull, reason: p.phase.name);
+        expect(card, findsOneWidget);
+        t.platformDispatcher.clearTextScaleFactorTestValue();
+        await h.dispose(t);
+      }
     });
   });
 }

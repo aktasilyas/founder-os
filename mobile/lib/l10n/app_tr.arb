@@ -1904,9 +1904,47 @@
   "@failureSeeDetails": {
     "description": "D6: hata metnini D7'de açar."
   },
+  "resultMergedTitle": "Geliştirme tamamlandı",
+  "@resultMergedTitle": {
+    "description": "BİTİŞ-1: birleşmiş projede sonuç kartı başlığı. Ürün hazır, yayın ya da çalışan ürün iddiası değildir."
+  },
+  "resultMergedBody": "Son iş ana dala birleştirildi. Kod bilgisayarındaki proje kökünde, {projectId} klasöründe.",
+  "@resultMergedBody": {
+    "description": "BİTİŞ-1: birleşmiş projede sonuç kartı gövdesi; yalnız proje kimliği, bilgisayar yolu yok.",
+    "placeholders": {"projectId": {"type": "String"}}
+  },
+  "resultAddRequest": "İstek ekle",
+  "@resultAddRequest": {
+    "description": "BİTİŞ-1: birleşmiş projede sonuç kartı düğmesi; yol haritasını açar."
+  },
+  "resultStoppedAtScope": "Kapsam kararında reddettin.",
+  "@resultStoppedAtScope": {
+    "description": "BİTİŞ-1: durdurulmuş proje, kapsam kapısında reddedildi."
+  },
+  "resultStoppedAtPlan": "Plan kararında reddettin.",
+  "@resultStoppedAtPlan": {
+    "description": "BİTİŞ-1: durdurulmuş proje, plan kapısında reddedildi."
+  },
+  "resultStoppedAtMerge": "Birleştirme kararında reddettin.",
+  "@resultStoppedAtMerge": {
+    "description": "BİTİŞ-1: durdurulmuş proje, birleştirme kapısında reddedildi."
+  },
+  "resultStoppedGeneric": "Proje durduruldu.",
+  "@resultStoppedGeneric": {
+    "description": "BİTİŞ-1: durdurulmuş proje, reddedilen kapı bulunamadı."
+  },
+  "resultStoppedNote": "Notun: {note}",
+  "@resultStoppedNote": {
+    "description": "BİTİŞ-1: son reddedilmiş işin kurucu notu, düz metin.",
+    "placeholders": {"note": {"type": "String"}}
+  },
+  "resultStoppedNext": "Projeyi kaldırınca aynı fikirden yeni proje açabilirsin.",
+  "@resultStoppedNext": {
+    "description": "BİTİŞ-1: durdurulmuş projede tek yönlendirme; kendiliğinden yeniden başlatma yok."
+  },
   "projectStop": "Projeyi durdur",
   "@projectStop": {
-    "description": "D6 eylem çubuğu: \"Projeyi kaldır\" ile aynı eylem."
+    "description": "Kapı eylem çubuğundaki ret bağlantısı (plan ve birleştirme kapısı)."
   },
   "roadmapTitle": "Yol haritası",
   "@roadmapTitle": {

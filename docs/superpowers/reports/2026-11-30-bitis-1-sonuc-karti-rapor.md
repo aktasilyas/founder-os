@@ -8,19 +8,26 @@ Sürüyor.
 
 ## Kaldığı yer
 
-- Son biten: Görev 1 (seçim).
-- Sıradaki: Görev 2 (kart ve ekran).
+- Son biten: Görev 2 (kart ve ekran). Görev 1 commit'i `48f0861`.
+- Sıradaki: Görev 3 (teslim).
 - Yarım iş: yok.
 
 ## Test sayısı
 
 - Başlangıç (`7ad9a66`): 1299 geçti (Görev 1 sonrası sayıdan yeni 7 test çıkarılarak).
-- Görev 1 sonrası: 1306 geçti.
+- Görev 1 sonrası (`48f0861`): 1306 geçti.
+- Görev 2 sonrası: 1314 geçti; `flutter analyze` sıfır bulgu; `dart format` temiz.
 
 ## Plandan sapmalar
 
 - `stoppedReason` yeni dosyada: `mobile/lib/domain/team/stopped_reason.dart` (plan "yeni ya da var olan" diyor). İnceleme işi (`review`) ret de birleştirme kapısı sayılır: köprüde birleştirme kapısında bekleyen iş inceleme işidir (`isMergeGate`).
 - Test yardımcısı `job()`'a isteğe bağlı `decisionNote` eklendi (`mobile/test/support/team_details.dart`).
+- Kart metni denetçinin bağlayıcı notuna göre: birleşmiş başlık "Geliştirme tamamlandı", gövde "Son iş ana dala birleştirildi. Kod bilgisayarındaki proje kökünde, `{projectId}` klasöründe." Durdurulmuşta son satır yalnız yönlendirme: "Projeyi kaldırınca aynı fikirden yeni proje açabilirsin." (plandaki "sürdürülemez" cümlesi yok). Ret notu `Text` ile düz metin; boş ya da yalnız boşluksa satır yok.
+- Kapı metinleri: "Kapsam kararında reddettin." / "Plan kararında reddettin." / "Birleştirme kararında reddettin." / genel "Proje durduruldu."
+- `projectStop` kapı çubuğunda (plan ve birleştirme kapısının ret bağlantısı) hâlâ kullanıldığı için arb'den silinmedi; yalnız açıklaması güncellendi. Başarısız projedeki düğme `l.projectArchive`, davranış `_archive` aynen (onay sorusu korunur, klasör silinmez).
+- Durdurulmuş projede kartın başlığı `l.teamPhaseStopped` olduğundan iki var olan testte "Durduruldu" metni artık iki kez (etiket ve kart) bulunur; beklenti buna göre güncellendi.
+- Golden'lar yenilendi (yalnız `mobile/test/goldens/`): `D3-birlestirildi.png` ve `D3-durduruldu.png` (sonuç kartı eklendi), `D6.png` ve `D6-yol-haritasi.png` (düğme etiketi "Projeyi kaldır"). Dördü de gözle denetlendi.
+- Kartın Figma'da çizimi yok; var olan `DetailCard` kalıbından ve tema sabitlerinden türetildi (birleşmişte `statusGo` zemini, durdurulmuşta beyaz kart).
 
 ## Sorunlar
 
@@ -28,7 +35,8 @@ Yok.
 
 ## Ertelenen bulgular
 
-Yok.
+- `mobile/lib/presentation/team/widgets/failure_card.dart:23` belge yorumu hâlâ "Projeyi durdur" diyor; dosya kapsam dışında olduğu için değiştirilmedi (yalnız yorum, davranış yok).
+- Görev 1 commit iletisi Türkçe özetle yazıldı; `mobile/AGENTS.md` §12 İngilizce özet ister. Push edildiği için yeniden yazılmadı (force push yok); sonraki commit'ler İngilizce.
 
 ## İlyas'tan beklenen
 
