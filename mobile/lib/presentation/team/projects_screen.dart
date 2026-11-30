@@ -176,6 +176,26 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
           ),
           const SizedBox(height: AppSpacing.group),
           body,
+          // Arşiv (ARSIV-1): "Yeni proje"nin altında; liste boşken de görünür,
+          // çünkü bütün projeler kaldırılmış olabilir.
+          if (projects.hasValue) ...[
+            const SizedBox(height: AppSpacing.s),
+            Center(
+              child: TextButton(
+                key: const ValueKey('projects-archive-link'),
+                onPressed: () => context.push('/projeler/arsiv'),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(
+                    AppSpacing.minTouch,
+                    AppSpacing.minTouch,
+                  ),
+                  foregroundColor: c.accentStrong,
+                  textStyle: AppTextStyles.label,
+                ),
+                child: Text(l.archiveLink),
+              ),
+            ),
+          ],
         ],
       ),
     );

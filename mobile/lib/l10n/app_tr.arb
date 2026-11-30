@@ -1158,6 +1158,36 @@
   "@projectsGroupDone": {
     "description": "D2 grup başlığı: birleştirilen ve durdurulan projeler."
   },
+  "archiveLink": "Arşiv",
+  "@archiveLink": {
+    "description": "D2 ikincil bağlantı: arşivlenmiş projeler ekranını açar (ARSIV-1)."
+  },
+  "archiveTitle": "Arşivlenen projeler",
+  "@archiveTitle": {
+    "description": "Arşivlenmiş projeler ekranının başlığı (ARSIV-1)."
+  },
+  "archiveEmpty": "Arşivde proje yok.",
+  "@archiveEmpty": {
+    "description": "Arşivlenmiş projeler ekranı boş durum (ARSIV-1)."
+  },
+  "archiveArchivedOn": "Kaldırıldı: {date}",
+  "@archiveArchivedOn": {
+    "description": "Arşiv satırında projenin kaldırılma tarihi (ARSIV-1).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "archiveLastStage": "Son evre: {stage}",
+  "@archiveLastStage": {
+    "description": "Arşiv satırında projenin son evresi (ARSIV-1).",
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
   "bridgeNotConfigured": "Köprü bağlantısı kurulmadı.",
   "@bridgeNotConfigured": {
     "description": "Köprü adresi ya da belirteci yok."

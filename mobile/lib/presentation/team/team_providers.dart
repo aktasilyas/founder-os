@@ -36,3 +36,11 @@ final projectsProvider = FutureProvider.autoDispose<List<TeamProjectSummary>>((
   final projects = await ref.watch(teamGatewayProvider).listProjects();
   return sortForList(projects);
 }, retry: _noRetry);
+
+/// Arşivlenmiş projeler (ARSIV-1). Sıra köprüden geldiği gibidir; telefon
+/// yeniden sıralamaz. Yenilemek için `ref.invalidate`.
+final archivedProjectsProvider =
+    FutureProvider.autoDispose<List<TeamProjectSummary>>(
+      (ref) => ref.watch(teamGatewayProvider).listArchivedProjects(),
+      retry: _noRetry,
+    );
