@@ -13,7 +13,9 @@ import 'package:founder_os/presentation/ideas/decision_screen.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
 import 'package:founder_os/presentation/ideas/widgets/verdict_selector.dart';
 import 'package:founder_os/presentation/theme/app_theme.dart';
+import 'package:founder_os/presentation/evidence/evidence_providers.dart';
 
+import '../../support/fake_evidence.dart';
 import '../../support/fixed_clock.dart';
 
 final _now = DateTime.utc(2026, 12, 1, 12);
@@ -65,6 +67,7 @@ Future<void> _pump(WidgetTester t, Widget screen, IdeaRepository repo) async {
       retry: (_, _) => null,
       overrides: [
         ideaRepositoryProvider.overrideWithValue(repo),
+        evidenceRepositoryProvider.overrideWithValue(FakeEvidenceRepository()),
         clockProvider.overrideWithValue(FixedClock(_now)),
       ],
       child: MaterialApp(

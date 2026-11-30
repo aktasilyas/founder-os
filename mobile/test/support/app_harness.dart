@@ -4,10 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/app/app.dart';
 import 'package:founder_os/data/brief/drift_brief_repository.dart';
 import 'package:founder_os/data/db/app_database.dart';
+import 'package:founder_os/data/evidence/drift_evidence_repository.dart';
 import 'package:founder_os/data/ideas/drift_idea_repository.dart';
 import 'package:founder_os/presentation/brief/agent_bridge.dart';
 import 'package:founder_os/presentation/brief/brief_providers.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
+import 'package:founder_os/presentation/evidence/evidence_providers.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
 import 'package:founder_os/presentation/team/team_providers.dart';
 
@@ -18,9 +20,16 @@ import 'test_database.dart';
 
 /// Test için bellek içi veritabanı, depolar, sahte ajan köprüsü ve sabit saat.
 class AppHarness {
-  AppHarness(DateTime start) : clock = FixedClock(start) {
+  AppHarness(DateTime start, {String Function()? newId})
+    : clock = FixedClock(start) {
     db = memoryDatabase(clock);
     repo = DriftIdeaRepository(
+      db,
+      userId: AppDatabase.localUserId,
+      clock: clock,
+      newId: newId,
+    );
+    evidence = DriftEvidenceRepository(
       db,
       userId: AppDatabase.localUserId,
       clock: clock,
@@ -36,6 +45,7 @@ class AppHarness {
   late final AppDatabase db;
   late final DriftIdeaRepository repo;
   late final DriftBriefRepository briefs;
+  late final DriftEvidenceRepository evidence;
   final FakeAgentBridge bridge = FakeAgentBridge();
   final FakeTeamGateway team = FakeTeamGateway();
   final MemorySettingsStore settings = MemorySettingsStore();
@@ -53,6 +63,7 @@ class AppHarness {
           clockProvider.overrideWithValue(clock),
           ideaRepositoryProvider.overrideWithValue(repo),
           briefRepositoryProvider.overrideWithValue(briefs),
+          evidenceRepositoryProvider.overrideWithValue(evidence),
           agentBridgeProvider.overrideWithValue(bridge),
           teamGatewayProvider.overrideWithValue(team),
           bridgeSettingsStoreProvider.overrideWithValue(settings),

@@ -1899,4 +1899,111 @@ class AppLocalizationsTr extends AppLocalizations {
   String digestStatSemantics(String label, int count) {
     return '$label: $count';
   }
+
+  @override
+  String get evidenceTitle => 'Kanıt';
+
+  @override
+  String evidenceSummary(int supports, int contradicts, int score) {
+    return '$supports destekler · $contradicts çelişir · Puan $score';
+  }
+
+  @override
+  String get evidenceEmpty =>
+      'Henüz kanıt yok. Bir gözlem ekle ya da araştırma dosyasından aktar.';
+
+  @override
+  String get evidenceAdd => 'Kanıt ekle';
+
+  @override
+  String get evidenceImport => 'Dosyadan aktar';
+
+  @override
+  String evidenceImported(int added, int skipped) {
+    return '$added kanıt eklendi, $skipped atlandı';
+  }
+
+  @override
+  String get evidenceSupports => 'Destekler';
+
+  @override
+  String get evidenceContradicts => 'Çelişir';
+
+  @override
+  String evidenceStrength(String strength) {
+    String _temp0 = intl.Intl.selectLogic(strength, {
+      'weak': 'Zayıf',
+      'medium': 'Orta',
+      'strong': 'Güçlü',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get evidenceSheetTitle => 'Kanıt ekle';
+
+  @override
+  String get evidencePolarityLegend => 'Yön';
+
+  @override
+  String get evidenceStrengthLegend => 'Güç';
+
+  @override
+  String get evidenceClaimLabel => 'İddia';
+
+  @override
+  String get evidenceClaimHint => 'Ne gözlemledin?';
+
+  @override
+  String get evidenceSourceLabel => 'Kaynak';
+
+  @override
+  String get evidenceSourceHint => 'Adres ya da not: \"Görüşme 3\"';
+
+  @override
+  String get evidenceDateLabel => 'Tarih';
+
+  @override
+  String get evidenceDateChange => 'Değiştir';
+
+  @override
+  String get evidenceSubmit => 'Kanıtı kaydet';
+
+  @override
+  String get evidenceClaimInvalid =>
+      'İddia 1–280 karakter olmalı; denetim karakteri içeremez.';
+
+  @override
+  String get evidenceSourceInvalid =>
+      'Kaynak 1–500 karakter olmalı; denetim karakteri içeremez.';
+
+  @override
+  String evidenceDuplicate(String kind, String strength) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'manual': 'elle',
+      'brief': 'dosyadan',
+      'other': '',
+    });
+    String _temp1 = intl.Intl.selectLogic(strength, {
+      'weak': 'zayıf',
+      'medium': 'orta',
+      'strong': 'güçlü',
+      'other': '',
+    });
+    return 'Bu kanıt zaten kayıtlı ($_temp0, $_temp1).';
+  }
+
+  @override
+  String get evidenceShortlist => 'Kısa liste';
+
+  @override
+  String evidenceScore(int score) {
+    return 'Puan $score';
+  }
+
+  @override
+  String evidenceMeta(String strength, String date) {
+    return '$strength · $date';
+  }
 }

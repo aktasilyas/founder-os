@@ -20,8 +20,10 @@ import 'package:founder_os/presentation/ideas/widgets/cooldown_box.dart';
 import 'package:founder_os/presentation/ideas/widgets/decision_card.dart';
 import 'package:founder_os/presentation/ideas/widgets/history_list.dart';
 import 'package:founder_os/presentation/theme/app_theme.dart';
+import 'package:founder_os/presentation/evidence/evidence_providers.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/fake_evidence.dart';
 import '../../support/fixed_clock.dart';
 
 // Yerel öğle: 1 saat önce de aynı yerel gün (saat diliminden bağımsız).
@@ -117,6 +119,13 @@ void main() {
       expect(find.widgetWithText(SecondaryButton, l.decide), findsOne);
       expect(find.text(l.startResearch), findsNothing);
       final history = find.byType(HistoryList);
+      // Kanıt bölümü (ALPHA-A3) geçmişi aşağı itti: önce görünür yap.
+      await tester.scrollUntilVisible(
+        history,
+        200,
+        scrollable: _inDetail(find.byType(Scrollable)).first,
+      );
+      await tester.pumpAndSettle();
       expect(
         find.descendant(of: history, matching: find.text(l.evResearch)),
         findsOneWidget,
@@ -286,6 +295,9 @@ void main() {
         ProviderScope(
           overrides: [
             ideaRepositoryProvider.overrideWithValue(repo),
+            evidenceRepositoryProvider.overrideWithValue(
+              FakeEvidenceRepository(),
+            ),
             clockProvider.overrideWithValue(FixedClock(_now)),
           ],
           child: MaterialApp(
@@ -355,12 +367,18 @@ void main() {
 }
 
 Future<void> _pumpScreen(WidgetTester tester, IdeaRepository repo) async {
+  // Kanıt bölümü (ALPHA-A3) sayfayı uzattı: hata satırı eylem çubuğunun
+  // altında kalmasın diye ekran uzun.
+  tester.view.physicalSize = const Size(800, 1600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
       // Riverpod'un kendi yeniden denemesi kapalı: Yenile'yi sınıyoruz.
       retry: (_, _) => null,
       overrides: [
         ideaRepositoryProvider.overrideWithValue(repo),
+        evidenceRepositoryProvider.overrideWithValue(FakeEvidenceRepository()),
         clockProvider.overrideWithValue(FixedClock(_now)),
       ],
       child: MaterialApp(

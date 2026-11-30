@@ -1,0 +1,53 @@
+# ALPHA-A3 kanıt ekranı ve kısa liste: rapor
+
+- **Plan:** `docs/superpowers/plans/2026-11-30-alpha-a3-kanit-ekrani.md` (blob `e16cc9f`)
+- **Issue:** #155. **Dal:** `is/155-alpha-a3`. **Taban:** `28df1af`.
+- **Uygulayan:** Claude Code (Opus 5.5), tek oturum, kendi worktree'si. Alt ajan yok.
+
+## Durum
+
+Sürüyor.
+
+## Kaldığı yer
+
+- Son biten görev: Görev 1 (bölüm ve elle giriş).
+- Sıradaki: Görev 2 (aktarım ve kısa liste).
+- Yarım iş: yok.
+
+## Test sayısı
+
+- Önce (taban `28df1af`): 1695 (Görev 1 sonrası 1705 eksi 10 yeni test; Görev 3'te taban kopyasında yeniden ölçülür).
+- Görev 1 sonrası: 1705, hepsi yeşil.
+
+## Görev 1: bölüm ve giriş
+
+- `presentation/evidence/evidence_section.dart`: özet satırı (destekler, çelişir, puan), "Dosyadan aktar" (yalnız `watchImportable` `true` iken), en yeni üstte liste. Satırda metinli yön etiketi (`StatusTag`; Destekler / Çelişir), güç ve tarih, iddia, kaynak (adreste yalnız alan adı). Yüklenirken gösterge, hatada `LoadFailure` (`evidence-load`), boş metin yalnız gerçekten boşken.
+- `presentation/evidence/evidence_sheet.dart`: yakalama sayfasıyla aynı biçim. Yön, güç, iddia (280), kaynak (500), tarih (varsayılan `clockProvider` ile bugün; UTC gece yarısı olarak yazılır, dosyadan gelen kanıtlarla aynı). `ValidationError` alanın altında, `DuplicateEvidenceError` var olan kaydın türü ve gücüyle sayfada; sayfa kapanmaz.
+- `idea_detail_screen.dart`: bölüm `_statusBlock` (ve karar yükleme hatası) sonrasında, `_ImportanceCard`'dan önce; her durumda görünür.
+- Metinler `app_tr.arb` içinde `evidence*` önekiyle.
+- Testler (`test/presentation/evidence/evidence_section_test.dart`, 10): boş durum; araştırmada ve karara bağlanmışta görünür; liste, özet, sıra, alan adı; elle destekleyen; elle çelişen; tekrar; geçersiz alan (iddia ve kaynakta denetim karakteri); 390 px taşma yok; yükleniyor; hata ve Yenile.
+
+## Plandan sapmalar
+
+- **Üçüncü sağlayıcı.** Sözleşme 5 iki sağlayıcı sayar. Sözleşme 3'ün istediği `watchImportable` akışını ekranda tutmak için `evidenceImportableProvider(id)` de eklendi; yeni bir seçim değil, A2 akışının aynısıdır.
+- **Var olan testlere dokunuldu (kapsam `mobile/test/**`).** `AppHarness` kanıt deposunu bağlar ve isteğe bağlı `newId` alır. Kendi `ProviderScope`'unu kuran beş test dosyasına `FakeEvidenceRepository` (yeni, `test/support/fake_evidence.dart`) eklendi. `idea_detail_screen_test.dart` içinde iki test bölümün uzattığı sayfaya uyarlandı (geçmişe kaydırma; hata testinde uzun ekran). Beklentiler değişmedi.
+
+## Golden görüntüler
+
+Görev 1'de değişenler (ayrıntı sayfalarına kanıt bölümü girdi): `A3.png`, `A3-karar.png`, `A4.png`, `A5.png`, `A5-reddedildi.png`, `A6.png`, `C2-K1.png`.
+
+## Sorunlar
+
+- Çözülen: `pageBack` go_router sayfasında geri düğmesi bulamadı; testte `GoRouter.pop` kullanıldı.
+
+## Ertelenen bulgular
+
+Yok.
+
+## İlyas'tan beklenen
+
+Yok (cihaz ve köprü çalıştırılmaz).
+
+## Mimara sorular
+
+Yok.
