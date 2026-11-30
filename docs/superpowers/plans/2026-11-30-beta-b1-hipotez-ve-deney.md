@@ -8,7 +8,7 @@
 | Rapor | `docs/superpowers/reports/2026-11-30-beta-b1-hipotez-ve-deney-rapor.md` |
 | Program | `docs/superpowers/plans/2026-11-30-sprint-programi-alpha-beta.md` §3 (Beta) |
 | Bağımlılık | A4 (#157) birleşmiş; aynı Claude yazan yeri |
-| Sürüm | R1: denetçi `BETA-B1/PLAN` T1 CHALLENGE (PR #172 yorum 7291118455) |
+| Sürüm | R2: denetçi R1 CHALLENGE ve Codex CTO R1 CHALLENGE (PR #172 yorum 7291463082); R1: denetçi T1 CHALLENGE (yorum 7291118455) |
 
 ## Beş satır
 
@@ -27,7 +27,7 @@
 | Sütun | Tanım |
 |---|---|
 | `id` | TEXT PK (UUID) |
-| `owner_id` | FK `users` |
+| `owner_id` | NOT NULL, FK `users` |
 | `idea_id` | NOT NULL, FK `ideas` |
 | `kind` | `icp`, `problem`, `channel`, `price`, `willingness_to_pay` |
 | `statement` | kırpılmış, 1–280 karakter |
@@ -38,14 +38,14 @@
 | Sütun | Tanım |
 |---|---|
 | `id` | TEXT PK (UUID) |
-| `owner_id` | FK `users` |
+| `owner_id` | NOT NULL, FK `users` |
 | `hypothesis_id` | NOT NULL, FK `hypotheses` |
 | `method` | kırpılmış, 1–280 |
 | `metric` | kırpılmış, 1–120; ölçülen tek büyüklük (örnek: "ödeme isteyen görüşme") |
 | `unit` | kırpılmış, 1–40 (örnek: "kişi", "%", "TL") |
 | `direction` | `higher_is_better` ya da `lower_is_better` |
-| `success_value` | REAL, sonlu |
-| `stop_value` | REAL, sonlu; `higher_is_better` için `stop_value < success_value`, `lower_is_better` için `stop_value > success_value` |
+| `success_value` | REAL, NOT NULL, sonlu |
+| `stop_value` | REAL, NOT NULL, sonlu; `higher_is_better` için `stop_value < success_value`, `lower_is_better` için `stop_value > success_value` |
 | `deadline` | INTEGER, UTC gün başı; oluşturma gününden önce olamaz |
 | `result_value` | REAL, boş olabilir; sonlu; aynı `metric` ve `unit` cinsinden |
 | `result_source` | boş olabilir; `synthetic`, `real` ya da `unknown` |
@@ -53,7 +53,8 @@
 | `result_recorded_at` | INTEGER, boş olabilir; `>= created_at` |
 | `created_at` | INTEGER, `UtcMillisConverter` |
 
-- **Sonuç bütünlüğü (CHECK):** `result_value`, `result_source` ve `result_recorded_at` ya üçü boş ya üçü dolu. `result_source = 'real'` ise `result_ref` dolu.
+- **Sonuç bütünlüğü (CHECK):** `result_value`, `result_source` ve `result_recorded_at` ya üçü boş ya üçü dolu. Sonuç yokken `result_ref` de boş (`result_ref IS NULL OR result_recorded_at IS NOT NULL`). Sonuç varsa `real` için `result_ref` zorunlu, `synthetic` ve `unknown` için isteğe bağlı. Sonuç doluyken her değer kendi tipinde ve aralığında.
+- **SQLite NaN davranışı:** SQLite, REAL sütuna yazılan NaN'ı NULL'a çevirir. Bu yüzden eşiklerde NaN `NOT NULL` ile, `result_value`'da kısmi sonuç kuralıyla reddedilir; ikisi de testte ayrı sınanır.
 - **Sonlu değer:** REAL sütunlarda NaN ve sonsuz reddedilir (CHECK `x = x AND x BETWEEN -1e15 AND 1e15`).
 - **Etiket gerçeklik kanıtı değildir:** `real` yalnız kurucunun beyanıdır. B2, `synthetic` ve `unknown` sonuçla ticari GO vermez; `real` için de ayrı kanıt kuralı B2'dedir. B1 değerlendirme yapmaz.
 - Kısıtlar mevcut biçimde (`CONSTRAINT <tablo>_<ad> CHECK`). İndeksler `(owner_id, idea_id)` ve `(owner_id, hypothesis_id)`.
@@ -63,10 +64,12 @@
 `events_no_update` biçiminde, `RAISE(ABORT, ...)`:
 
 - `hypotheses_no_update`, `hypotheses_no_delete`, `experiments_no_delete`.
+- `experiments_insert_empty` (BEFORE INSERT): yeni deneyde `result_value`, `result_source`, `result_ref` ve `result_recorded_at`'ın hepsi NULL değilse reddedilir. Sonuç yalnız aşağıdaki tek UPDATE ile yazılır; bekleyen deney → sonuç geçişi atlanamaz.
 - `experiments_result_once` (BEFORE UPDATE): yalnız tek geçişe izin verir: eski satırda `result_recorded_at IS NULL`, yeni satırda dört sonuç sütunu geçerli; `id`, `owner_id`, `hypothesis_id`, `method`, `metric`, `unit`, `direction`, `success_value`, `stop_value`, `deadline`, `created_at` aynı (`IS` ile karşılaştırılır). Öteki her UPDATE reddedilir.
 - `hypotheses_no_reinsert`, `experiments_no_reinsert` (BEFORE INSERT): aynı `id` zaten varsa reddedilir. Neden: `INSERT OR REPLACE` satırı silip yeniden yazar; SQLite, `recursive_triggers` kapalıyken bu silmede DELETE tetikleyicisini çalıştırmaz.
-- `hypotheses_owner_chain` (BEFORE INSERT): `NEW.owner_id` fikrin `owner_id`'sine eşit değilse reddedilir.
-- `experiments_owner_chain` (BEFORE INSERT): `NEW.owner_id` hipotezin `owner_id`'sine eşit değilse reddedilir. Ham FK sahip eşitliğini sağlamaz.
+- `hypotheses_owner_chain` (BEFORE INSERT): `WHEN NEW.owner_id IS NULL OR NOT EXISTS (SELECT 1 FROM ideas WHERE id = NEW.idea_id AND owner_id = NEW.owner_id)` reddedilir.
+- `experiments_owner_chain` (BEFORE INSERT): `WHEN NEW.owner_id IS NULL OR NOT EXISTS (SELECT 1 FROM hypotheses WHERE id = NEW.hypothesis_id AND owner_id = NEW.owner_id)` reddedilir.
+- Neden `EXISTS`: ham FK sahip eşitliğini sağlamaz ve NULL'ı reddetmez; `NEW.owner_id <> (SELECT ...)` ise NULL'da ya da ana satır yokken bilinmeyen döner ve tetikleyici çalışmaz. `EXISTS` ana satır yok, ana satırın sahibi NULL ya da başka sahip durumlarının üçünde de reddeder (fail-closed).
 
 ### 3. Geçiş v3 → v4
 
@@ -119,6 +122,7 @@ Ajan telefona ve canlı veritabanına dokunmaz. Geçiş yalnız tablo ve tetikle
 - [ ] **Görev 1: alan (sözleşme 4).** Önce testler: sınırlar (280/281, 120/121, 40/41, 500/501); NUL ve C0 reddi (sekme, satır sonu, satır başı hariç); NaN, sonsuz ve aralık dışı değer reddi; yön ile eşik sırası (iki yön, eşit eşik reddi); `deadline` dünü reddi; `experimentState` üç durumu ve UTC gün sınırı. A2'nin mevcut kanıt testleri taşımadan sonra değişmeden yeşil.
 - [ ] **Görev 2: şema, tetikleyici ve geçiş (sözleşme 1–3).**
   - `schema_test.dart`, normal uygulama bağlantısında: her CHECK ve FK; sonuç üçlüsünün kısmi dolumu; `real` ile boş `result_ref`; `result_recorded_at < created_at`; NaN. Kilitli her sütun ve `id` için ayrı UPDATE reddi; ikinci sonuç yazımı reddi; sonuç sütunlarını boşaltma reddi; DELETE reddi; aynı kimlikle `INSERT` ve `INSERT OR REPLACE` reddi ve eşiğin değişmediği; başka sahibin fikrine hipotez ve başka sahibin hipotezine deney reddi.
+  - R2 eklemeleri (ham SQL): yeni deney INSERT'inde dört sonuç sütunundan her biri tek başına doluyken ve dördü birlikte geçerli doluyken red; tek başına `result_ref` red; ardından boş INSERT → tek geçerli UPDATE geçer, ikinci UPDATE red. İki tabloda `owner_id = NULL` red; olmayan `idea_id` ya da `hypothesis_id` ile red; eşiklerde NaN (NULL'a döner) red; `result_value` NaN ile sonuç UPDATE'i red. Her redde satır sayısı ve var olan satır değişmez.
   - `migration_test.dart`: `migrateAndValidate` v1/v2/v3 → v4; `testWithDataIntegrity` v3 → v4, fikstürde iki sahip, fikir, kanıt, karar ve olaylar korunur; mevcut dosya davaları (yarım kalan geçiş, yeniden açılış, `events` yalnız ekleme); deney yazılmış bir dosyanın kapatılıp yeniden açılınca aynı satırı ve tetikleyicileri taşıması.
 - [ ] **Görev 3: depo (sözleşme 5).** Bellek içi veritabanı ve `FixedClock`: geçerli eklemeler; `go` olmayan fikirde (`pool`, `researching`, `no_go`, `parked`) hipotez reddi; fikir yeniden açıldıktan sonra yeni deney ve sonuç reddi ve eski kayıtların okunması; üç yöntemde başka sahip ve yok kimlik için `NotFoundError` ile sıfır yazım ve sıfır olay; sonucun bir kez yazılması; olay tipi, aktör ve yük; olay yazımı reddedilince geri alma (A2'deki geçici tetikleyici yöntemi). Codex CTO'nun test matrisi bu listeye dahildir.
 - [ ] **Görev 4: teslim.** `mobile` klasöründe `dart format --set-exit-if-changed lib test`, `flutter analyze` (sıfır bulgu), `flutter test` (sayı önce ve sonra), `flutter build apk --debug`.
