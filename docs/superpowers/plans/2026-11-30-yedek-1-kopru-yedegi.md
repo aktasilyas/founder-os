@@ -5,7 +5,7 @@
 - **Uygulayan:** Codex (Codex Cloud), tek görev.
 - **Dal:** Codex'in açtığı `is/<no>-yedek-1`.
 - **Rapor:** `docs/superpowers/reports/2026-11-30-yedek-1-kopru-yedegi-rapor.md`, PR içinde.
-- **Bağımlılık:** TESLİM-1 (#150) birleşmiş olmalı. Codex için tek yazan yeri var.
+- **Bağımlılık:** TESLİM-1 (#150) birleşti (PR #160, `58c1340`). Codex yazan yeri boş.
 
 ## Beş satır
 
@@ -16,23 +16,42 @@
   Bu iki komutla web sunucusu başlamaz. `Schema.sql` v6'yı tarif eder.
 - **Neden:** Denetçinin şartı (PR #142): sonraki şema işinden önce WAL dahil tutarlı yedek, `integrity_check` ve geri yükleme denemesi gerekir. Kurucunun v5 yedeği yalnız `.db` dosyası, WAL'sız ve güvenilmez. Bugün köprüde yedek kodu yok.
 - **En küçük kanıt:** WAL'da duran veriyle alınan yedek o veriyi taşır. Bozuk yedek geri yüklenmez. Şema eşitliği testi yeşil.
-- **Maliyet:** Codex'te tek görev, tahmini 45–60 dk. Kurucu yükü: görevi başlatmak.
+- **Maliyet:** Codex'te tek görev, tahmini 60–90 dk. Kurucu yükü: görevi başlatmak.
 - **Kapsam dışı:** kurucunun canlı veritabanında ya da var olan yedeğinde komut çalıştırmak (ayrı adım, kurucu başındayken), zamanlanmış yedek, işletim sistemi işlemleri.
 
 ## Sözleşme
 
-1. **`Infrastructure/SqliteBackup.cs` (yeni).**
-   - `BackupResult Backup(string sourceDbPath, string destinationPath)`
-     - Hedef dosya ve hedefin `-wal`/`-shm` dosyaları varsa yedek alınmaz: sonuç `DestinationExists`. Hiçbir dosyanın üzerine yazılmaz.
-     - Kaynak `Pooling=False` ile açılır. `SqliteConnection.BackupDatabase` ile hedefe kopyalanır.
-     - Hedefte `PRAGMA integrity_check` `ok` dönmezse sonuç `IntegrityFailed` olur ve hedef silinir.
-     - Sonuç `user_version` değerini ve tablo başına satır sayısını taşır.
-   - `RestoreResult Restore(string backupPath, string targetDbPath)`
-     - Önce yedekte `integrity_check` koşar. Başarısızsa geri yükleme yapılmaz.
-     - Hedef dosyalardan biri varsa sonuç `DestinationExists`.
-     - `user_version` `Migrations.CurrentVersion` değerinden büyükse sonuç `NewerSchema`.
-     - Geri yükleme `BackupDatabase` ile yapılır. Hedef sonra `SqliteJobStore` ile açılabilmelidir.
-2. **Komut satırı.** `Program.cs`'te `BridgeOptions` yapılandırmadan okunduktan sonra ve `builder.Build()`'den önce, `args[0]` `yedek` ya da `geri-yukle` ise test edilebilir bir `BackupCommand.Run(args, options, TextWriter)` çağrılır ve program çıkış koduyla biter. Web sunucusu kurulmaz. `CreateBuilder(args)` bu argümanları yapılandırma sanmaz; sanıyorsa bu "takıldı" sayılır.
+1. **`Infrastructure/SqliteBackup.cs` (yeni).** Kopyalama motoru SQLite'ın kendi `SqliteConnection.BackupDatabase` yoludur; kendi kopyalama kodu yazılmaz.
+
+   **Ortak kurallar (R2).**
+   - **Kaynak:** `Mode=ReadOnly`, `Pooling=False` ile açılır. Dosya yoksa SQLite onu oluşturmaz; sonuç `SourceMissing`.
+   - **Aynı dosya:** kaynak ile hedefin tam yolu aynıysa sonuç `SameFile`. Windows'ta karşılaştırma büyük/küçük harf duyarsızdır.
+   - **Bağlantılı yol:** hedefin klasörü ya da hedef bir bağlantı veya yeniden ayrıştırma noktasıysa (`FileAttributes.ReparsePoint`) sonuç `UnsafePath`.
+   - **Atomik yayın:** çıktı önce hedefle aynı klasörde `<hedef>.tmp-<guid>` dosyasına `FileMode.CreateNew` ile yazılır. Bütün denetimler geçerse `File.Move(geçici, hedef, overwrite: false)` ile yayınlanır.
+   - **Var olan hedef:** hedef, `-wal` ya da `-shm` dosyalarından biri varsa ya da taşıma sırasında belirdiyse sonuç `DestinationExists`. Hiçbir dosyanın üzerine yazılmaz; var olan dosyaların baytları değişmez.
+   - **Temizlik:** hata durumunda yalnız o çağrının kendi geçici dosyası ve onun yan dosyaları silinir.
+   - **Güven sınırı:** aynı klasörde eşzamanlı başka bir yazanın yarışı bu düzeyde karşılanır. Daha güçlü bir güvence verilemiyorsa bu rapora sınır olarak yazılır. Güvenli bir yol bulunamazsa uygulayıcı "takıldı" der ve durur.
+   - **Köprü veritabanı kimliği:** `integrity_check` tek başına kimlik sayılmaz. Bir dosya ancak üç koşul birlikte tutarsa köprü veritabanıdır:
+     - `integrity_check` tam olarak `ok`, `foreign_key_check` boş;
+     - `projects`, `jobs`, `features`, `goals`, `events` tablolarının hepsi var;
+     - `user_version` 1 ile `Migrations.CurrentVersion` arasında.
+
+     Boş, ilgisiz ya da bozuk dosyanın sonucu `NotBridgeDatabase` ya da `IntegrityFailed`. Daha yeni sürümün sonucu `NewerSchema`.
+
+   **`BackupResult Backup(string sourceDbPath, string destinationPath)`**
+   - Kaynağın köprü veritabanı kimliği önce denetlenir, kopya yayından önce yeniden denetlenir.
+   - Sonuç `user_version` değerini ve tablo başına satır sayısını taşır.
+
+   **`RestoreResult Restore(string backupPath, string targetDbPath)`**
+   - Önce yedeğin kimliği denetlenir.
+   - Kopya aynı atomik yolla boş hedefe yayınlanır.
+   - Geri yükleme geçiş yapmaz. Eski sürümden alınmış bir yedek, ilk açılışta `SqliteJobStore` (`Migrations.Apply`) tarafından bugünkü sürüme geçirilir. Bu davranış testle gösterilir.
+2. **Komut satırı.** `Program.cs`'te, `BridgeOptions` yapılandırmadan okunduktan sonra ve `builder.Build()`'den önce, tek bir satır `BackupCommand.TryRun(args, options, Console.Out, out var exitCode)` çağırır.
+   - `true` dönerse program `exitCode` ile biter. Sunucu, işçi ve eşleştirme başlamaz.
+   - `TryRun` yalnız `args[0]` `yedek` ya da `geri-yukle` olduğunda `true` döner. Öteki argümanlarda `false` döner ve bugünkü yol değişmez.
+   - Argüman sayısı eksik ya da fazlaysa kullanım satırı yazılır ve çıkış kodu 1 olur.
+   - Çıktı her durumda Türkçe tek satırdır: yığın izi, belirteç ve sır yazılmaz.
+   - `CreateBuilder(args)` bu argümanları yapılandırma sanıyorsa iş "takıldı" sayılır.
    - `yedek` için kaynak, yapılandırmadaki `Bridge:DbPath` değeridir.
    - Çıkış kodu: başarıda 0, öteki her sonuçta 1. Sonuç Türkçe tek satırla yazılır.
    - Belirteç, yol dışında kullanıcı bilgisi ya da sır yazılmaz.
@@ -64,19 +83,27 @@
 
 ## Görevler
 
-- [ ] **Görev 1, yedek ve geri yükleme (sözleşme 1).** Testler önce, `TempDb` ve `TempDir` ile. Test durumları:
-  - Açık tutulan bir bağlantıyla WAL'a yazılan ve henüz `checkpoint` edilmemiş satırlar yedekte bulunur.
-  - Hedef varsa yedek alınmaz ve var olan dosya bayt bayt aynı kalır.
-  - Bozulmuş yedek (dosyanın ortasından bayt değiştirilmiş) geri yüklenmez.
-  - Dolu hedefe geri yükleme yapılmaz.
-  - Daha yeni `user_version` taşıyan yedek reddedilir.
-  - Geri yüklenen veritabanı `SqliteJobStore` ile açılır; projeler ve olaylar aynıdır.
-  - Olay tetikleyicileri geri yüklemeden sonra da işler.
+- [ ] **Görev 1, yedek ve geri yükleme (sözleşme 1).** Testler önce yazılır, `TempDb` ve `TempDir` ile. Codex CTO'nun #156 yorum 7280448869'daki matrisi bu listeye dahildir.
+  - **WAL içeriği:** otomatik checkpoint kapalıyken yazan bağlantı açık tutulur ve bir işaret satırı commit edilir. Testte WAL'ın dolu olduğu doğrulanır. Bu satır yedekte bulunur. Commit edilmemiş açık bir işlemin satırı yedekte bulunmaz.
+  - **Var olan hedef:** hedef, yalnız `-wal` ya da yalnız `-shm` varsa sonuç `DestinationExists`; var olan dosyalar bayt bayt aynı kalır. Kaynakla aynı yol için sonuç `SameFile`.
+  - **Eşzamanlı çağrı:** aynı hedefe eşzamanlı iki çağrıdan tam biri başarılı olur. Hedef tutarlı kalır, artık geçici dosya kalmaz.
+  - **Geçersiz kaynak ya da yedek:** eksik kaynak ya da yedek (dosya oluşmaz), başlığı bozuk dosya, sayfası kırpılmış dosya, açılabilen ama boş ya da ilgisiz bir SQLite dosyası ve `CurrentVersion + 1` sürümlü yedek. Her biri kendi sonucunu verir, başarı dönmez, kullanılabilir görünen bir hedef bırakılmaz.
+  - **Geri yükleme sonrası:** ham SQLite ile açılınca `foreign_key_check` temizdir. Sonra `SqliteJobStore` ile açılır; projeler, işler ve olaylar ile `source_idea_id` aynıdır. Olay tetikleyicileri hâlâ UPDATE ve DELETE'i reddeder. Kaynak ve yedek okunabilir kalır.
+  - **Eski sürümlü yedek:** v4 fikstüründen alınmış yedek geri yüklenir. İlk açılışta v6'ya geçer.
 - [ ] **Görev 2, komut ve şema (sözleşme 2–4).**
-  - `BackupCommand` testleri: iki komut, eksik argüman, çıkış kodları.
-  - Taze veritabanı `user_version = 6` ve `source_idea_id` sütununu taşır.
-  - v1–v4 fikstürleri v6'ya geçer.
-  - Şema eşitliği testi yeşil.
+  - **`BackupCommand` testleri:**
+    - İki komut, boşluk içeren geçici yollarla çalışır.
+    - Eksik ya da fazla argüman, var olan hedef ve bozuk girdi doğru sonucu verir.
+    - Çıkış kodu başarıda 0, hatada 1.
+    - Çıktı tek satırdır.
+    - `TryRun`, sunucuya ait argümanlarda `false` döner.
+  - **Taze veritabanı:** `user_version = 6` ve tek bir `source_idea_id` sütunu taşır.
+  - **Geçişler:**
+    - v1–v4 fikstürleri v6'ya geçer.
+    - Yeni fikstür: `Fixtures/bridge-v5.db` ve `bridge-v5-data.sql`, v4 fikstürleriyle aynı biçimde. Değiştirilmeden önceki `Schema.sql` metninden üretilir; üretim adımı raporda yazar.
+    - Dolu v5 → v6 geçişinde satırlar korunur; eski kayıtlarda `source_idea_id` null olur.
+    - Yeniden açılışta geçiş tekrar koşmaz.
+  - **Şema eşitliği:** taze ve geçirilmiş şemanın eşitlik testi (sütun, indeks ve tetikleyici) yeşil.
 - [ ] **Görev 3, teslim.** `bridge` klasöründe şu komutlar koşulur:
   - `dotnet restore --locked-mode`
   - `dotnet build -warnaserror`

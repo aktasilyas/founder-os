@@ -33,13 +33,20 @@
    - `addManual` çağrılır.
    - `DuplicateEvidenceError` ve `ValidationError` sayfada iletiyle gösterilir; sayfa kapanmaz.
 3. **Aktarım.**
-   - "Dosyadan aktar" düğmesi yalnız fikrin kabul edilmiş araştırma dosyası varsa görünür. Bilgi `currentBriefProvider` ile ve dosyanın durumuna bakılarak alınır.
+   - "Dosyadan aktar" düğmesi yalnız A2'nin `watchImportable(ideaId)` akışı `true` verdiğinde görünür. Bu, aktarımla aynı seçimdir (R2). `currentBriefProvider` bu karar için kullanılmaz.
    - `importFromBrief` çağrılır. Sonuç bildirimle gösterilir: "n kanıt eklendi, m tekrar atlandı".
-4. **Kısa liste.**
-   - `ideas_screen.dart` havuz bölümü, sıralamayı `rankIdeas(pool, summaries)` ile yapar.
-   - Kanıtı olan ilk üç fikrin `IdeaCard`'ında "Kısa liste" etiketi ve puan görünür.
-   - Kanıtı olmayan fikirlerde etiket yoktur ve sıralama bugünkü gibidir. Depo sıralaması (`_partition`) değişmez.
-5. **Sağlayıcılar.** `evidence_providers.dart` içine `ideaEvidenceProvider(id)` ve `evidenceSummariesProvider` eklenir. `_refresh` bunları da geçersiz kılar.
+4. **Kısa liste (R2).**
+   - `ideas_screen.dart` havuz bölümü sıralamayı `rankIdeas(pool, summaries)` ile yapar.
+   - Kanıtı olmayan fikir 0 puan sayılır. Bu yüzden puanlar eşitken sıra bugünkünün aynısıdır: önem büyükten küçüğe, `pooledAt` eskiden yeniye; son eşitlikte `id`.
+   - Negatif puanlı fikir, kanıtsız fikirlerin altına düşer.
+   - "Kısa liste" etiketi yalnız **puanı 0'dan büyük** fikirlerde, sıralamadaki ilk üç fikirde görünür; kartta puan da yazar.
+   - Sıfır ya da negatif puanlı fikir etiket almaz.
+   - Depo sıralaması (`_partition`) değişmez.
+   - Özetler yüklenirken ya da yüklenemediyse etiket gösterilmez ve bugünkü sıra kullanılır. Hata durumunda havuz bölümünde `LoadFailure` satırı çıkar. Kanıt yokmuş gibi bir görünüm verilmez.
+5. **Sağlayıcılar.**
+   - `evidence_providers.dart` içine iki sağlayıcı eklenir: `ideaEvidenceProvider(id)` ve `evidenceSummariesProvider`. İkincisi A2'nin `watchSummaries` akışından beslenir.
+   - Kanıt eklenince ya da aktarılınca havuz sırası kendiliğinden güncellenir; çekip yenileme gerekmez.
+   - Kanıt bölümü de aynı şekilde davranır. Yüklenirken yükleme göstergesi, hata olursa `LoadFailure` gösterir; boş durum metni yalnız gerçekten boşken çıkar.
 6. **Metin ve görünüm.**
    - Bütün metinler `app_tr.arb`'ye `evidence*` önekiyle yazılır.
    - Renk, aralık ve yazı tipi `presentation/theme/` sabitlerinden alınır.
@@ -66,10 +73,20 @@
   - elle ekleme: destekleyen, çelişen, tekrar hatası, geçersiz alan;
   - 390 px'te taşma yok.
 - [ ] **Görev 2, aktarım ve kısa liste (sözleşme 3, 4).** Testler:
-  - kabul edilmiş dosyada düğme var; bekleyen dosyada ve dosya yokken yok;
-  - aktarım iki kez yapılınca ikincisinde "0 eklendi";
-  - havuz sırası puana göre; eşitlikte bugünkü sıra;
-  - etiket yalnız kanıtlı ilk üç fikirde.
+  - **Aktarım düğmesi:**
+    - kabul edilmiş dosyada düğme görünür;
+    - bekleyen dosyada ve dosya yokken görünmez;
+    - eski kabul edilmiş dosya ile yeni bekleyen dosya bir aradayken düğme ve aktarım sonucu A2'deki seçimle aynıdır.
+  - **İkinci aktarım:** "0 eklendi" bildirimi gösterilir.
+  - **Havuz sırası:**
+    - puana göre sıralanır;
+    - bütün puanlar eşitse sıra bugünküyle birebir aynıdır;
+    - negatif puanlı fikir kanıtsız fikrin altında kalır.
+  - **Etiket sınırları:**
+    - puanı pozitif dört fikir varsa üçü etiket alır;
+    - pozitif puanlı fikir yoksa hiçbiri almaz.
+  - **Kendiliğinden güncelleme:** ayrıntıda kanıt eklenip geri dönülünce yenileme çekmeden sıra ve etiket değişir.
+  - **Yüklenme ve hata:** özetler yüklenirken ve hata verince etiket yok; hata satırı görünür.
 - [ ] **Görev 3, teslim.**
   - `flutter test --update-goldens test/goldens`. Değişen görüntüler raporda tek tek sayılır.
   - `mobile` klasöründe: `dart format --set-exit-if-changed lib test`, `flutter analyze` (sıfır bulgu), `flutter test`, `flutter build apk --debug`.

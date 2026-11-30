@@ -63,10 +63,20 @@ Düzenleme ve silme bu dilimde yok.
 Saf kod: yalnız `mobile/AGENTS.md` l.56'daki içe aktarımlar; `DateTime.now()` yok; Türkçe cümle kurulmaz.
 
 - `Evidence`, `EvidenceKind`, `Polarity` ve var olan `Strength` (`domain/brief/research_brief.dart`).
-- **`dedupeKey(sourceRef, claim)`:**
-  - Adres ise şema ve alan adı küçük harfe çevrilir; `#…`, `utm_*` parametreleri ve sondaki `/` atılır.
+- **`dedupeKey(sourceRef, claim, polarity)`:**
+  - Kaynak adres ise:
+    - yalnız şema ve alan adı küçük harfe çevrilir;
+    - `#…`, `utm_*` parametreleri ve yolun sonundaki tek `/` atılır;
+    - yol, öteki sorgu parametreleri ve onların sırası korunur.
+  - Kaynak adres değilse kırpılır, boşluklar teke indirilir.
   - İddia metninde boşluklar teke indirilir, metin kırpılır ve `toLowerCase()` uygulanır.
-  - Anahtar `"$kaynak\n$iddia"`.
+  - Anahtar `"$kaynak\n$iddia\n${polarity.json}"`.
+- **Tekrar politikası (R2):**
+  - **Zıt yön:** yön anahtarın parçasıdır. Aynı kaynak ve iddia zıt yönle gelirse iki kayıt da saklanır. Çelişki kaybolmaz; puan giriş sırasından bağımsızdır.
+  - **Aynı anahtar:** ikinci kez gelirse türü (`manual`, `brief`) ve gücü ne olursa olsun ilk kayıt kalır. İkinci deneme görünür biçimde reddedilir:
+    - elle girişte `DuplicateEvidenceError`, var olan kaydın türünü ve gücünü taşır;
+    - aktarımda atlanan sayı döner.
+  - **Açık sınır:** aynı anahtar farklı güçle iki kez gelirse kalan güç ilk kaydınkidir. Bu dilimde düzenleme yok; kurucu bunu ekranda görür.
 - **`summarize(List<Evidence>)`:**
   - `EvidenceSummary{supports, contradicts, score}`.
   - Ağırlık: `weak` 1, `medium` 2, `strong` 3. Destekleyen artı, çelişen eksi.
@@ -83,15 +93,20 @@ Saf kod: yalnız `mobile/AGENTS.md` l.56'daki içe aktarımlar; `DateTime.now()`
 Arayüz `domain/evidence/evidence_repository.dart`, uygulama `data/evidence/drift_evidence_repository.dart`. Kurucu yöntem ve kurallar `drift_brief_repository.dart` ile aynı (`_userId`, `_clock`, `newId`, sahip süzgeci, aynı işlemde olay).
 
 - `watchForIdea(ideaId)`.
-- `Future<Map<String, EvidenceSummary>> summaries()`.
+- `Stream<Map<String, EvidenceSummary>> watchSummaries()`: tabloya her yazımda yeni değer verir. A3'ün havuz sırası bu akıştan beslenir.
+- `Stream<bool> watchImportable(ideaId)` ve `importFromBrief` **aynı seçimi** kullanır (R2).
+  - Seçim, `drift_idea_repository.dart` içindeki `_hasAcceptedBrief` ile aynı koşuldur: `kind = research_brief`, `status = accepted`, `created_at >= idea.research_started_at`, aynı sahip ve fikir.
+  - Birden çok kayıt uyarsa en yeni `created_at` alınır; o da eşitse `id`.
+  - Seçim tek bir yardımcıda yazılır; iki yöntem de onu çağırır.
 - `addManual({ideaId, polarity, strength, claim, sourceRef, observedAt})`:
   - Geçersiz alan: `ValidationError`. Tekrar: yeni `DuplicateEvidenceError` (`idea_errors.dart`). Fikir yoksa: `NotFoundError`.
   - Olay `idea_evidence.added` {evidenceId, kind, polarity}, aktör `user`.
 - `importFromBrief(ideaId)`:
-  - Fikrin `accepted` araştırma dosyası alınır; yoksa `BriefStateError`.
-  - Tekrarlar atlanır. Tek işlem; dönen `({int added, int skipped})`.
-  - Olay `idea_evidence.imported` {suggestionId, added, skipped}.
-  - İkinci çağrı `added = 0` döner.
+  - Dosya yukarıdaki seçimle alınır; yoksa `BriefStateError`.
+  - Tekrarlar atlanır. Tek işlemdir; `({int added, int skipped})` döner.
+  - `added > 0` ise tek olay yazılır: `idea_evidence.imported` {suggestionId, added, skipped}.
+  - `added = 0` ise durum değişmemiştir: ne kayıt ne olay yazılır. İkinci çağrı bu yüzden `added = 0` döner.
+  - Olay yazımı başarısız olursa işlemdeki bütün kanıtlar geri alınır.
 - Sağlayıcılar:
   - `presentation/evidence/evidence_providers.dart`: `evidenceRepositoryProvider`, `briefRepositoryProvider` örneği gibi.
   - `app/bootstrap.dart`'ta bağlanır.
@@ -123,21 +138,39 @@ Arayüz `domain/evidence/evidence_repository.dart`, uygulama `data/evidence/drif
 ## Görevler
 
 - [ ] **Görev 1: alan (sözleşme 3).** Önce testler. Test matrisi:
-  - iki kaynak türü;
-  - aynı girdinin ikinci kez alınması;
-  - üç farklı giriş sırasında aynı `rankIdeas` sonucu;
-  - `utm_` ve `#` farkının aynı anahtarı vermesi;
-  - aynı fikirde olumlu ve olumsuz kanıt;
-  - boş `demandSignals` ve `complaints`.
+  - İki kaynak türü. Boş `demandSignals` ve `complaints` kayıt üretmez.
+  - Anahtar eşliği:
+    - şema ya da alan adında büyük harf, `#`, `utm_*` ve sondaki `/` farkı aynı anahtarı verir;
+    - yol farkı ve izleme dışı sorgu farkı ayrı anahtar verir.
+  - Aynı kaynak ve iddia zıt yönle iki kayıt olur; iki giriş sırasında da puan aynıdır.
+  - Güçlü destek, orta çelişki ve zayıf çelişki: puan `3 − 2 − 1 = 0`.
+  - `rankIdeas`:
+    - üç farklı giriş sırasında aynı sonuç;
+    - puan, önem ve tarih eşitse `id` belirler;
+    - özeti olmayan fikir 0 sayılır.
+  - 280/281 ve 500/501 karakter sınırları.
+  - Codex CTO matrisi (#154 yorum 7280451930) bu listeye dahildir.
 - [ ] **Görev 2: şema ve geçiş (sözleşme 1–2).**
-  - `schema_test.dart`: her CHECK, FK ve UNIQUE reddeder.
-  - `migration_test.dart`: `migrateAndValidate` v3'ü de kapsar; `testWithDataIntegrity` v2 → v3.
+  - `schema_test.dart`: her CHECK, FK ve UNIQUE ihlali reddedilir. `brief` ⇔ `brief_suggestion_id` koşulu iki yönde de sınanır.
+  - `migration_test.dart`:
+    - `migrateAndValidate` döngüsü v1 → v3 ve v2 → v3 geçişlerini kapsar.
+    - `testWithDataIntegrity` v2 → v3: fikstürde iki sahip, bir fikir, bir dosya, bir karar ve olaylar bulunur. Kimlikler, sahipler ve değerler korunur.
   - Dosya üzerinde v2 → v3 için mevcut üç dava: veri korunur ve `events` hâlâ yalnız eklenir; yarım kalmış geçiş; yeniden açılış.
 - [ ] **Görev 3: depo (sözleşme 4).** Bellek içi veritabanı ve `FixedClock`.
-  - Elle ekleme; tekrar hatası; geçersiz alanlar.
-  - Başka sahibin kaydı görünmez.
-  - İçe aktarma: kabul edilmiş dosya; bekleyen ya da reddedilmiş dosyada hata; iki kez çağrı.
-  - Olaylar ve aktör.
+  - **Elle ekleme:**
+    - geçerli ekleme;
+    - tekrar hatası (yeni kayıt ve olay yazılmaz);
+    - geçersiz alanlar;
+    - başka sahibin ya da var olmayan fikrin kimliği.
+  - **Sahiplik:** başka sahibin kaydı `watchForIdea` ve `watchSummaries` akışlarında görünmez.
+  - **İçe aktarma:**
+    - geçerli kabul edilmiş dosya aktarılır;
+    - bekleyen, reddedilmiş ya da önceki araştırma turunda kabul edilmiş dosyada hata;
+    - **eski kabul edilmiş dosya ile yeni bekleyen dosya** birlikteyken `watchImportable` ve `importFromBrief` aynı sonucu verir;
+    - başka fikrin ya da başka sahibin dosyası alınmaz;
+    - art arda iki çağrıda ikincisi `added = 0` döner ve olay yazmaz.
+  - **Geri alma:** testte `events` tablosuna yalnız `idea_evidence.imported` eklemesini reddeden geçici bir tetikleyici kurulur. Aktarım hata verir ve hiçbir kanıt kalmaz.
+  - **Olaylar:** tip, aktör, sahip, fikir ve yükteki sayılar.
 - [ ] **Görev 4: teslim.**
   - `mobile` klasöründe: `dart format --set-exit-if-changed lib test`, `flutter analyze` (sıfır bulgu), `flutter test`, `flutter build apk --debug`.
   - Test sayısı önce ve sonra.

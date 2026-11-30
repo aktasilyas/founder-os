@@ -36,8 +36,19 @@
    - Go seçilince ve çelişen kanıt varsa not çıkar: "n çelişen kanıt var; gerekçende bunlara değin." Bu not denetim yapmaz.
    - Go'nun anlamı yeni bir metinle yazılır: "Go, fikri doğrulamaya aday yapar. Ticari onay değildir; deney ve kanıt sonra gelir."
    - Kural sayfası (`common/rule_sheet.dart`) `KANIT` için başlık ve gövde metnini gösterir. Gerekçe alanı ve "İstisna olay kaydına yazılır." notu bugünkü gibidir.
-4. **Var olan testler.** Kanıtsız go kararı veren testler artık engellenir. Bu testler kanıt eklenerek ya da gerekçe verilerek güncellenir. Hiçbir test silinmez ya da atlanmaz; güncellenen her test raporda sayılır.
-5. **Metinler.** `app_tr.arb` içinde `ruleKanit*` ve `decisionEvidence*`.
+4. **Var olan testler.**
+   - Kanıtsız go kararı veren testler artık engellenir. Bu testler **destekleyen kanıt fikstürü** eklenerek normal akıştan geçirilir. Genel bir gerekçeyle aşmak bu düzeltmede kullanılmaz; aşma ayrı testlerde sınanır.
+   - Var olan kural testlerinin beklentileri korunur. Hiçbir test silinmez ya da atlanmaz.
+   - Güncellenen her test raporda sayılır.
+5. **İşlem bütünlüğü (R2).**
+   - Engellenen kararda fikrin durumu, karar ve olaylar yazılmaz.
+   - Aşılan kararda şunlar aynı işlemde yazılır: durum, karar, `idea.decided` (kanıt özetiyle) ve her ihlal için ayrı `limit.overridden`.
+   - K3 ve `KANIT` ayrı ayrı denetlenir ve ayrı olaylarda kaydedilir.
+   - Destek sorgusu ve kanıt özeti aynı sahip ve aynı işlem içindedir.
+6. **Adaylık ile proje ayrımı.**
+   - Go'dan sonra fikir ayrıntısındaki "Projeye dönüştür" eylemi (RADAR-1) yerinde kalır. Proje açmak ayrı ve elle yapılan bir adımdır.
+   - Go kararı kendiliğinden proje açmaz. Proje açmak da ticari GO değildir; Gamma'ya geçiş gerçek kanıt ve kurucu kararı ister (K-047).
+7. **Metinler.** `app_tr.arb` içinde `ruleKanit*` ve `decisionEvidence*`.
 
 ## Kapsam
 
@@ -58,15 +69,16 @@
 
 ## Görevler
 
-- [ ] **Görev 1, kural ve depo (sözleşme 1, 2, 4).** Testler önce:
-  - kanıtsız go engellenir;
+- [ ] **Görev 1, kural ve depo (sözleşme 1, 2, 4, 5).** Testler önce:
+  - kanıtsız go engellenir; durum, karar ve olay yazılmaz;
   - yalnız çelişen kanıtla go engellenir;
+  - K3 ve `KANIT` birlikte aşılınca iki ayrı `limit.overridden` olayı yazılır;
   - destekleyen kanıtla go geçer;
   - gerekçeyle aşma `limit.overridden` olayını yazar;
   - K3 ve `KANIT` birlikte döner;
   - `idea.decided` yükünde kanıt özeti bulunur;
   - no-go ve park serbesttir.
-- [ ] **Görev 2, ekran (sözleşme 3, 5).** Widget testleri:
+- [ ] **Görev 2, ekran (sözleşme 3, 6, 7).** Widget testleri:
   - özet kartı;
   - çelişen kanıt notu;
   - Go'nun anlamını anlatan metin;
@@ -76,7 +88,8 @@
   - fikir yakalanır, araştırmaya alınır, araştırma dosyası kabul edilir;
   - kanıtlar aktarılır;
   - çelişen bir kanıt elle girilir;
-  - gerekçeli go verilir; fikir `go` durumuna geçer ve olay kaydında kanıt özeti bulunur.
+  - gerekçeli go verilir; fikir `go` durumuna geçer ve olay kaydında kanıt özeti bulunur;
+  - kendiliğinden proje açılmaz; "Projeye dönüştür" eylemi görünür ama dokunulmaz.
 
   İkinci test: kanıtsız fikirde go engellenir, sonra gerekçeyle geçilir.
 - [ ] **Görev 4, teslim.**

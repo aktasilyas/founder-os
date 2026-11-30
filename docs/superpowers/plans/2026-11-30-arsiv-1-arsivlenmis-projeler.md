@@ -26,7 +26,9 @@
    - Test sahtesi (`test/support/fake_team.dart`) aynı yöntemi alır.
 2. **Sağlayıcı.** `team_providers.dart` içine `archivedProjectsProvider` (autoDispose) eklenir.
 3. **Ekran.** Yeni `presentation/team/archived_projects_screen.dart`, yol `/projeler/arsiv`.
-   - Sıra köprüden geldiği gibidir (en yeni üstte).
+   - Sıra köprüden geldiği gibidir: `ListArchivedProjectsAsync`, `created_at DESC, rowid DESC`. Yani oluşturma tarihine göre, yeniden eskiye; arşivlenme tarihine göre değil. Telefon yeniden sıralamaz.
+   - Liste öğesi var olan `TeamProjectSummary` tipidir.
+   - `archivedAt` boşsa tarih satırı gösterilmez ve ekran çökmez.
    - Her satır: ad, fikrin ilk satırı, kaldırılma tarihi (`archivedAt`), son evre etiketi.
    - Satıra dokunulunca bir şey olmaz.
    - Boş durumda tek satır metin; hata durumunda var olan `LoadFailure` ile yeniden deneme.
@@ -50,8 +52,11 @@
 ## Görevler
 
 - [ ] **Görev 1, ağ geçidi (sözleşme 1).** Testler önce:
-  - doğru adres ve sorgu;
+  - doğru adres ve `archived=true` sorgusu;
+  - `archivedAt` ve evre alanlarının çözümlenmesi;
+  - sıra: aynı oluşturma tarihli ama farklı arşiv tarihli iki fikstürle, köprünün sırası korunur;
   - boş liste;
+  - `archivedAt` boş;
   - hata.
 - [ ] **Görev 2, ekran (sözleşme 2–5).** Widget testleri:
   - bağlantı ekranı açar;
