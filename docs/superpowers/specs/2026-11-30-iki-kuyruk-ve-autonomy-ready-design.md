@@ -27,11 +27,12 @@
 | | Claude CTO | Codex CTO |
 |---|---|---|
 | Alan | Ürün ve telefon: Mission Control, Decision Center, Opportunity Radar, Validation Engine, şirket hafızasının alan kuralları | Platform: ajan yürütme, güvenli otonomi, kurtarma, sağlayıcı sözleşmeleri, altyapı |
-| Yazma kapsamı (bağlayıcı, tek liste) | `mobile/**`, `docs/flutter/**`; köprüde yalnız `bridge/src/FounderOs.Bridge/Domain/CompanyMemory.cs` ve `Domain/LessonCategories.cs` | `bridge/src/FounderOs.Bridge/{Application,Infrastructure,Api}/**`, `bridge/src/FounderOs.Bridge/Domain/**` (Claude'un iki dosyası hariç), `bridge/tests/**`, `bridge/README.md` |
+| Yazma kapsamı (bağlayıcı, tek liste) | `mobile/**`, `docs/flutter/**`; köprüde yalnız `bridge/src/FounderOs.Bridge/Domain/CompanyMemory.cs` ve `Domain/LessonCategories.cs` | `bridge/src/FounderOs.Bridge/{Application,Infrastructure,Api}/**`, `bridge/src/FounderOs.Bridge/Program.cs` (kilitli), `bridge/src/FounderOs.Bridge/Domain/**` (Claude'un iki dosyası hariç), `bridge/tests/**`, `bridge/README.md` |
+| Belge yolları (her iki hat, yalnız kendi işi için) | `docs/superpowers/plans/<tarih>-<iş>.md`, `docs/superpowers/reports/<plan>-rapor.md` | aynı |
 | Uygulayan | Claude Code (Y-017) | Codex Cloud (Y-027) |
 | Kuyruk ve atama kaydı | Kendi kuyruğu: plan, issue, onay bağı, öncelik, tek yazan kaydı | Kendi kuyruğu, aynı kalemlerle (Y-029) |
 
-- **Yazma kapsamı:** yalnız bu tablodaki liste geçerlidir. Y-017 ve Y-027'nin sınıf dışı saydığı yollar (yönetim dosyaları, `bridge/AGENTS.md`, `bridge/roles/**`, `.claude/**`, `.agents/**`, `.github/**`) her iki kuyruğun da dışındadır. Listede olmayan bir yol yalnız issue'sunda açıkça yazılırsa ve §3'teki kilit teyidiyle yazılır.
+- **Yazma kapsamı:** yalnız bu tablodaki liste geçerlidir. Y-017 ve Y-027'nin sınıf dışı saydığı yollar (yönetim dosyaları, `bridge/AGENTS.md`, `bridge/roles/**`, `.claude/**`, `.agents/**`, `.github/**`) her iki kuyruğun da dışındadır. **Tek norm:** issue kapsamı, kilit ve iki CTO teyidi bu listeyi daraltır, genişletmez. Listede olmayan bir yol ayrı ve açık kurucu yetkisi ister. Claude'un iki Domain dosyasını yalnız Claude hattı yazar; Codex hattı ayrı yetki olmadan yazamaz. Güvenlik ve yönetim değişiklikleri her durumda hariçtir.
 - **Rol adları (yetki kayıtlarında):**
   - "Mimar (CTO)" diye geçen satırlar Claude CTO'dur: Y-005, Y-011, Y-018, Y-019, Y-020.
   - Codex CTO'nun yetkisi yalnız Y-028 (a) ve Y-029'dur.
@@ -74,8 +75,8 @@
   - İki alanın birlikte kullandığı test ve fixture yolları: sözleşme fixture'ları ve ortak test yardımcıları.
 - **Kilit kuralı:**
   - Kilit yalnız koordinasyondur, kendi başına yazma izni vermez.
-  - Kilitli bir yolu yalnız issue'sunda yazma kapsamına açıkça alınmış iş yazar. O iş için iki CTO aynı kapsamı GitHub'da teyit eder ve tek yazan kaydedilir.
-  - Codex alanındaki bir iş Claude'un iki dosyasına yazacaksa Claude CTO'nun teyidi şarttır.
+  - Kilitli bir yolu yalnız, o yol kendi hattının §2 listesinde olan ve issue'sunda yazma kapsamına açıkça alınmış iş yazar. O iş için iki CTO aynı kapsamı GitHub'da teyit eder ve tek yazan kaydedilir. Teyit yazımı planlar, yetki vermez.
+  - Claude'un iki Domain dosyası Claude hattındadır; Codex işi bunlara yazmaz (§2 tek norm). Ortak test ve fixture kilidi de ayrı yetki değildir: Claude hattı Y-017, Codex hattı Y-027 kapsamında kalır.
 - **Yazan yeri:** dur komutu ya da süre dolması yeri kendiliğinden boşaltmaz. Eski yazanın durduğu doğrulanır.
 - **Paralellik:** fake ile yürür. Sır, gerçek veri, ücretli API, production ve gözetimsiz yerel işlem yoktur.
 
