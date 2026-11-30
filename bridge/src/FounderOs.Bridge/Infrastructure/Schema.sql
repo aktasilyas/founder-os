@@ -1,11 +1,12 @@
--- Şema v5 (boş veritabanı). v1 → v2 → v3 → v4 → v5 geçişleri: Migrations.cs. Sürüm PRAGMA user_version ile tutulur.
+-- Şema v6 (boş veritabanı). v1 → v2 → v3 → v4 → v5 → v6 geçişleri: Migrations.cs. Sürüm PRAGMA user_version ile tutulur.
 
 CREATE TABLE projects (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     idea TEXT NOT NULL,
     created_at INTEGER NOT NULL,
-    archived_at INTEGER
+    archived_at INTEGER,
+    source_idea_id TEXT
 );
 
 CREATE INDEX projects_created ON projects (created_at);
