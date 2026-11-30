@@ -4,28 +4,34 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Sürüm:** 30 Kasım 2026, ~15:30 (UTC+3). Yazan: CTO (Code oturumu, `/fos-cto`). Bu oturum uzadı; kurucuya yeni CTO oturumu önerildi.
-- **origin/main:** `66d4031`. Ana kopya `main`'de ve temiz. Etkin uygulayıcı oturumu yok. Köprü kurucunun penceresinde açık olabilir (30 Kasım uçtan uca denemesi için kurucu başlattı); mimar kapatmaz.
-- **Açık PR:** #151 (TESLİM-1 planı; denetçi incelemesi ve Y-008 birleştirmesi bekliyor), #99 (GECE-1, isteğe bağlı, çakışmalı) ve bu devir PR'ı.
-- **Yön:** K-044, odak Founder OS: ana akış (fikir → ajan ekibi → ürün) önce, Ink Kit yan hat. K-045 ve K-046: Codex Cloud sınıf içi sürekli uygulayıcı (Y-027). Denetçi: sıradaki işler kozmetik değil; teslim, doğrulama ya da ticari kanıt eksiği (PR #148, #147).
-- **Bugün öğleden sonra biten (hepsi düzeltme turu 0):**
-  - RADAR-2a (#137, Codex, PR #141): köprü `sourceIdeaId`, aynı fikirden ikinci proje 409 `ideaHasProject`, şema v6. Not: `Schema.sql` hâlâ v5'i tarif ediyor.
-  - RADAR-2b (#139, Claude Code, PR #143): telefonda "Projeye git", 409'da var olan projeyi açma.
-  - BİTİŞ-1 (#146, Claude Code, PR #149): biten projede sonuç kartı ("Geliştirme tamamlandı" ya da kapı ve ret notu); başarısız projede "Projeyi kaldır".
-  - BAKIM-2 (#144, Codex, PR #148): 262144 bayt istek gövdesi sınırı (belirteçten önce ara katman, sunucu sınırı, `retry` 413).
-  - Köprü tarafı uçtan uca deneme (#139 yorum 7276969897; mimar beyanı): sentetik projeyle ikinci proje 409, klasör yok. Telefon dokunuşları sürülmedi.
-- **Sürmekte, TESLİM-1** (#150, köprü, Codex, `risk:orta`, Y-027): doğrulamaya dördüncü adım `flutter build apk --debug`; derlenmeyen iş doğrulamayı geçemez. Plan PR #151. Birleşince: onay bağı, `durum:onayli`, kurucu Codex'te başlatır. APK'yı telefona taşımak kapsam dışı ve ayrı güvenlik kararı (ajan kodunun kurucunun telefonunda çalışması; K-024, N1).
-- **Son test (mimarın koşuları, Windows; mimar beyanı):** köprü 1158/1158 (`df3e143`, BAKIM-2 ucu), telefon 1314/1314 (`955bc59`, BİTİŞ-1 ucu). Codex Linux: 1155 geçti, 3 görünür atlama.
+- **Sürüm:** 30 Kasım 2026, ~17:00 (UTC+3). Yazan: Claude CTO (Code oturumu, `/fos-cto`).
+- **origin/main:** `dc58df0` (K-047 ve Y-028 yürürlükte; PR #153'ü kurucu birleştirdi). Ana kopya `main`'de ve temiz.
+- **Organizasyon (K-047, Y-028; pilot 13 Aralık'a dek):**
+  - İki CTO eş düzey. Claude CTO: mimari, sözleşme, entegrasyon; seri atama kaydının tek yazıcısı. Codex CTO: paketleme, test matrisi, teslim koordinasyonu, karşı inceleme. Codex CTO yalnız kurucu tetikleyince yorum yazar.
+  - En çok 6 etkin bağlam, 2 repo yazanı. Uygulayıcı kendi worktree'sinde sırayla yazan alt ajan kullanabilir.
+  - Program: `docs/superpowers/plans/2026-11-30-sprint-programi-alpha-beta.md`. Seri atama kaydı: #6 yorum 7280066128.
+- **Alpha hazır kuyruğu:**
+  - #150 TESLİM-1 (Codex): teslim PR #160'ta (uç `fb761b0`), mimar incelemesinde.
+  - #154 A2 kanıt modeli → #155 A3 kanıt ekranı → #157 A4 doğrulama adaylığı (Claude Code, sırayla).
+  - #156 YEDEK-1 (Codex, TESLİM-1'den sonra). #158 ARŞİV-1 (Claude Code, yedek iş).
+  - Planlar PR #159'da (denetçi incelemesinde). Birleşince onay bağları doldurulur ve A2 uygulayıcısı Y-011 ile başlar.
+- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020, Y-027, Y-028. Y-025 yürürlükte değil (PR #99).
+- **Köprü kuralı (K-024 şart 2):** köprü yalnız kurucu başındayken ve yalnız sentetik projeyle çalışır. N1, B2, B4 ve A54 açık. Gözetimsiz çalışma kapısı (F0-1…F0-6) kapalı. F0-2b BLOCKED.
 - **Bulgular:**
-  - Kurucunun v5 yedeği (`bridge-v5-yedek.db`) WAL'sız; güvenilmez. Sonraki şema planında şart: köprü kapalıyken tutarlı SQLite yedeği (yedekleme mekanizması ya da yan dosyalarla tutarlı kopya), kopyada `integrity_check` ve geri yükleme denemesi (denetçi, PR #142). Mevcut yedeğe ve canlı veritabanına dokunulmaz.
-  - Köprü gerektiren telefon çıkmazları (salt okunur tarama, 30 Kasım): durdurulmuş projeyi yeniden başlatma yok; arşivdeki projeler telefonda listelenmiyor (`?archived=true` var, telefon çağırmıyor); proje evresi kapıda ama kapı işi yoksa düğme yok.
+  - Telefonda yedek mekanizması yok. A2'nin Drift v3 APK'sını kurucunun telefonuna kurmak ayrı karardır ve yedek yolunu da içerir.
+  - Köprüde `Schema.sql` v5'i tarif ediyor; YEDEK-1 düzeltir.
   - Kararsız test adayı A57 izleniyor.
-- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020, Y-027. Y-025 yürürlükte değil (PR #99). Gözden geçirme: 13 Aralık 2026.
-- **Köprü kuralı (K-024 şart 2):** yalnız kurucu başındayken, yalnız sentetik projeyle. N1, B2, B4 ve A54 açık. Gözetimsiz yerel çalışma kapısı (F0-1…F0-6) kapalı. F0-2b BLOCKED.
-- **Worktree:** `sprint1` (birleşmemiş bir commit; dokunulmadı) ve bu PR'ın `cto-devir3` kopyası. Uygulayıcı oturumları (FOS-IS 139, 146) arşivlendi.
-- **Sıradaki:** (1) #151 birleşince #150'nin onay bağı ve Codex istemi. (2) TESLİM-1 teslimini incele (fark yalnız Kapsam; Windows `dotnet test`); birleşince gerçek derleme kurucu başındayken sentetik projeyle gözlenir. (3) Paralel Claude Code işi: teslim, doğrulama ya da ticari kanıt eksiği (K-044 sıra 1–2); yazma kapsamı Codex işinden ayrık. Aday: elle girilen doğrulama kanıtı (fikir başına talep sinyali) ya da telefona teslim kararı kartı.
-- **Dersler:** Alt ajan taramasının bulgularını plana koymadan önce koddan doğrula (aday 2 köprü kuralı yüzünden düştü). `merged` evresi yayın ya da çalışan ürün kanıtı değildir; arayüz metni bunu iddia etmez.
-- **Yeni oturumun ilk görevi:** `/fos-cto`; açık PR'lara bak, "Sıradaki" (1)'den başla.
+- **Worktree'ler:**
+  - `sprint1`: birleşmemiş bir commit; dokunulmadı.
+  - `cto-sprint-pilot`: birleşti, silinebilir.
+  - `cto-alpha-plans`: PR #159.
+  - `cto-review-160`: inceleme kopyası.
+  - `cto-devir3`: bu PR.
+- **Sıradaki:**
+  1. PR #160 kabulü. Denetçi ACCEPT verince Y-027 şart 6 ile birleştirilir; ardından YEDEK-1'in Codex istemi hazırlanır.
+  2. PR #159 birleşince A2.
+  3. A2 → A3 → A4 sırası. Alpha çıkışı A4'ün uçtan uca testidir.
+- **Yeni oturumun ilk görevi:** `/fos-cto`. Açık PR'lara ve #6'daki kayda bakılır, "Sıradaki" maddesinden başlanır.
 
 ## Rol
 
