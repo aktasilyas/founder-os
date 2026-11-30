@@ -133,7 +133,7 @@ public static class JobEndpoints
         var (note, bodyError) = await ReadRetryNoteAsync(http, jsonOptions.Value.SerializerOptions, ct);
         if (bodyError is not null)
         {
-            return BadRequest(bodyError);
+            return bodyError;
         }
         if (job.Status is JobStatus.Failed or JobStatus.Cancelled)
         {
@@ -160,13 +160,21 @@ public static class JobEndpoints
 
     /// <summary>
     /// Gövde isteğe bağlıdır: yoksa, boşsa ya da <c>note</c> boşsa not yok. İçerik türüne bakılmaz (eski istemci gövdesiz gönderir).
-    /// Geçersiz JSON ve <see cref="ApiMessages.MaxRetryNoteLength"/> üstü not hata iletisi döner.
+    /// Geçersiz JSON ve <see cref="ApiMessages.MaxRetryNoteLength"/> üstü not 400, okuma sırasında gövde sınırının aşılması 413 döner.
     /// </summary>
-    private static async Task<(string? Note, string? Error)> ReadRetryNoteAsync(HttpContext http, JsonSerializerOptions serializer,
+    private static async Task<(string? Note, IResult? Error)> ReadRetryNoteAsync(HttpContext http, JsonSerializerOptions serializer,
         CancellationToken ct)
     {
         using var reader = new StreamReader(http.Request.Body);
-        var text = await reader.ReadToEndAsync(ct);
+        string text;
+        try
+        {
+            text = await reader.ReadToEndAsync(ct);
+        }
+        catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            return (null, Results.Json(new ErrorResponse(ApiMessages.RequestBodyTooLarge), statusCode: StatusCodes.Status413PayloadTooLarge));
+        }
         if (string.IsNullOrWhiteSpace(text))
         {
             return (null, null);
@@ -178,10 +186,10 @@ public static class JobEndpoints
         }
         catch (JsonException)
         {
-            return (null, ApiMessages.InvalidRetryBody);
+            return (null, BadRequest(ApiMessages.InvalidRetryBody));
         }
         var note = string.IsNullOrWhiteSpace(body?.Note) ? null : body.Note.Trim();
-        return note is { Length: > ApiMessages.MaxRetryNoteLength } ? (null, ApiMessages.RetryNoteTooLong) : (note, null);
+        return note is { Length: > ApiMessages.MaxRetryNoteLength } ? (null, BadRequest(ApiMessages.RetryNoteTooLong)) : (note, null);
     }
 
     private static async Task<IResult> CancelAsync(Guid id, IJobStore store, EventHub hub, JobQueue queue, CancellationToken ct)

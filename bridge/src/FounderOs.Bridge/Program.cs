@@ -6,6 +6,7 @@ using FounderOs.Bridge.Domain;
 using FounderOs.Bridge.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = ApiMessages.MaxRequestBodyBytes);
 
 var urls = builder.Configuration[$"{BridgeOptions.SectionName}:Urls"];
 builder.WebHost.UseUrls((string.IsNullOrWhiteSpace(urls) ? new BridgeOptions().Urls : urls)
