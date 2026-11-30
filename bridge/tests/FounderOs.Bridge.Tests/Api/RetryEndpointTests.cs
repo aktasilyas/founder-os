@@ -5,6 +5,7 @@ using System.Text.Json;
 using FounderOs.Bridge.Application;
 using FounderOs.Bridge.Domain;
 using FounderOs.Bridge.Tests.Support;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FounderOs.Bridge.Tests.Api;
@@ -129,6 +130,32 @@ public sealed class RetryEndpointTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("İstek gövdesi geçersiz.", await Error(response));
         Assert.Equal(5, await JobCount());
+    }
+
+    [Fact]
+    public async Task Body_read_rejected_with_413_creates_no_job()
+    {
+        var failed = await FailedVerify();
+        using var body = new OversizedBodyStream();
+
+        var context = await _factory.Server.SendAsync(http =>
+        {
+            http.Request.Method = HttpMethods.Post;
+            http.Request.Path = $"/api/jobs/{failed.Id}/retry";
+            http.Request.Headers.Authorization = _client.DefaultRequestHeaders.Authorization!.ToString();
+            http.Request.Body = body;
+        });
+
+        Assert.Equal(StatusCodes.Status413PayloadTooLarge, context.Response.StatusCode);
+        using var json = await JsonDocument.ParseAsync(context.Response.Body);
+        Assert.Equal("İstek gövdesi çok büyük.", json.RootElement.GetProperty("error").GetString());
+        Assert.Equal(5, await JobCount());
+    }
+
+    private sealed class OversizedBodyStream : MemoryStream
+    {
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            ValueTask.FromException<int>(new BadHttpRequestException("Request body too large.", StatusCodes.Status413PayloadTooLarge));
     }
 
     [Fact]

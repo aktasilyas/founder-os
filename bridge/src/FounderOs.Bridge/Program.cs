@@ -6,6 +6,7 @@ using FounderOs.Bridge.Domain;
 using FounderOs.Bridge.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = ApiMessages.MaxRequestBodyBytes);
 
 var urls = builder.Configuration[$"{BridgeOptions.SectionName}:Urls"];
 builder.WebHost.UseUrls((string.IsNullOrWhiteSpace(urls) ? new BridgeOptions().Urls : urls)
@@ -74,6 +75,7 @@ if (!Program.SkipSelfContainmentForTests)
 // Kod yalnız burada, açılışta konsola yazılır; belirteç hiçbir yere yazılmaz.
 Console.WriteLine($"Eşleştirme kodu: {app.Services.GetRequiredService<PairingService>().CurrentCode} ({PairingService.Validity.TotalMinutes:0} dakika geçerli)");
 
+app.UseMiddleware<RequestBodyLimitMiddleware>();
 app.UseMiddleware<BearerTokenMiddleware>();
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok", activeProjectLimit = ProjectLimits.MaxActiveProjects }));
 app.MapPairEndpoints();
