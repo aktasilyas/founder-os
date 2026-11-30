@@ -20,15 +20,58 @@ public sealed class VerifierTests : IDisposable
     private Task<VerifyReport> Run() => new Verifier(_commands).RunAsync(_dir, Ct);
 
     [Fact]
-    public async Task All_three_pass()
+    public async Task All_four_pass_in_order()
     {
         var report = await Run();
 
         Assert.True(report.Ran);
         Assert.True(report.Passed);
-        Assert.Equal(["flutter pub get", "flutter analyze", "flutter test"], report.Steps.Select(s => s.Command));
-        Assert.Equal(["flutter pub get", "flutter analyze", "flutter test"], _commands.Calls);
+        Assert.Equal(["flutter pub get", "flutter analyze", "flutter test", "flutter build apk --debug"], report.Steps.Select(s => s.Command));
+        Assert.Equal(["flutter pub get", "flutter analyze", "flutter test", "flutter build apk --debug"], _commands.Calls);
         Assert.All(report.Steps, s => Assert.Equal(0, s.ExitCode));
+    }
+
+    [Fact]
+    public async Task Failed_build_fails_verification_and_appears_in_the_report()
+    {
+        _commands.Handler = (_, command) => command switch
+        {
+            "flutter test" => new CommandResult(0, FakeCommandRunner.PassingTestOutput),
+            "flutter build apk --debug" => new CommandResult(1, "Gradle derlemesi başarısız."),
+            _ => new CommandResult(0, ""),
+        };
+
+        var report = await Run();
+
+        Assert.True(report.Ran);
+        Assert.False(report.Passed);
+        Assert.Equal(4, report.Steps.Count);
+        Assert.True(report.Steps[2].Passed);
+        Assert.Equal("flutter build apk --debug", report.Steps[^1].Command);
+        Assert.Equal(1, report.Steps[^1].ExitCode);
+        var markdown = report.ToMarkdown();
+        Assert.Contains("## `flutter build apk --debug`: başarısız (çıkış 1)", markdown);
+        Assert.Contains("Gradle derlemesi başarısız.", markdown);
+    }
+
+    [Fact]
+    public async Task Build_timeout_is_exit_minus_one_and_fails()
+    {
+        _commands.Handler = (_, command) => command switch
+        {
+            "flutter test" => new CommandResult(0, FakeCommandRunner.PassingTestOutput),
+            "flutter build apk --debug" => throw new TimeoutException(),
+            _ => new CommandResult(0, ""),
+        };
+
+        var report = await Run();
+
+        Assert.False(report.Passed);
+        Assert.Equal(4, report.Steps.Count);
+        var step = report.Steps[^1];
+        Assert.Equal("flutter build apk --debug", step.Command);
+        Assert.Equal(-1, step.ExitCode);
+        Assert.Contains("10 dakikayı aştı", step.Tail);
     }
 
     [Fact]
@@ -94,7 +137,7 @@ public sealed class VerifierTests : IDisposable
         _commands.Handler = (_, c) =>
         {
             seen.Add("koşu " + c);
-            return new CommandResult(0, "");
+            return new CommandResult(0, c == "flutter test" ? FakeCommandRunner.PassingTestOutput : "");
         };
 
         await new Verifier(_commands).RunAsync(_dir, Ct, step =>
@@ -104,7 +147,12 @@ public sealed class VerifierTests : IDisposable
         });
 
         Assert.Equal(
-            ["koşu flutter pub get", "bitti flutter pub get", "koşu flutter analyze", "bitti flutter analyze", "koşu flutter test", "bitti flutter test"],
+            [
+                "koşu flutter pub get", "bitti flutter pub get",
+                "koşu flutter analyze", "bitti flutter analyze",
+                "koşu flutter test", "bitti flutter test",
+                "koşu flutter build apk --debug", "bitti flutter build apk --debug",
+            ],
             seen);
     }
 
@@ -239,8 +287,8 @@ public sealed class VerifierTests : IDisposable
         var report = await Run();
 
         Assert.Equal(passed, report.Passed);
-        Assert.Equal(3, report.Steps.Count);
-        Assert.Equal(described, Verifier.Describe(report.Steps[^1]));
+        Assert.Equal(passed ? 4 : 3, report.Steps.Count);
+        Assert.Equal(described, Verifier.Describe(report.Steps[2]));
     }
 
     [Fact]
@@ -251,6 +299,7 @@ public sealed class VerifierTests : IDisposable
         var report = await Run();
 
         Assert.False(report.Passed);
+        Assert.DoesNotContain("flutter build apk --debug", _commands.Calls);
         Assert.Equal("başarısız (çıkış 1)", Verifier.Describe(report.Steps[^1]));
     }
 
@@ -262,7 +311,8 @@ public sealed class VerifierTests : IDisposable
         var report = await Run();
 
         Assert.True(report.Passed);
-        Assert.Equal(3, report.Steps[^1].TestsRan);
+        Assert.Equal(3, report.Steps[2].TestsRan);
         Assert.Null(report.Steps[0].TestsRan);
+        Assert.Null(report.Steps[^1].TestsRan);
     }
 }
