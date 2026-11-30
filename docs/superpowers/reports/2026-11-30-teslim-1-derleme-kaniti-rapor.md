@@ -2,13 +2,13 @@
 
 ## Durum
 
-Sürüyor. İş #150, dal `is/150-teslim-1`. Onay tabanı `b78c75c`. Dal, köprü kapsamı ve plan blob'u aynı olan güncel `main` (`dc58df0`) üzerinden açıldı.
+Bitti. İş #150, dal `is/150-teslim-1`. Onay tabanı `b78c75c`. Dal, köprü kapsamı ve plan blob'u aynı olan güncel `main` (`dc58df0`) üzerinden açıldı. Mimarın incelemesi, Windows test koşusu ve aynı PR ucu için bağımsız denetçi kabulü bekleniyor.
 
 ## Kaldığı yer
 
 Görev 1 (`00cd6b7`), `flutter build apk --debug` komutunu testten sonra dördüncü doğrulama adımı olarak ekledi. İlk hatada durma, adım başına 10 dakikalık sınır ve test özeti denetimi mevcut doğrulama döngüsünden geliyor. Derleme hatası komutu ve çıktı kuyruğuyla rapora giriyor. Maddeli işte hata düzeltilebilir olarak kaydediliyor ve aynı dalda `VerifyFix` açılıyor.
 
-Görev 2, README'ye dört adımın sırasını, Android SDK gereksinimini ve `build/` çıktı konumunu ekledi. Sıradaki adım taslak PR #160 üzerinden teslim.
+Görev 2 (`414ed3e`), README'ye dört adımın sırasını, Android SDK gereksinimini ve `build/` çıktı konumunu ekledi. Görev 3'ün son test sonuçları aşağıda. Teslim [taslak PR #160](https://github.com/aktasilyas/founder-os/pull/160) üzerinden yapıldı.
 
 ## Doğrulama
 
