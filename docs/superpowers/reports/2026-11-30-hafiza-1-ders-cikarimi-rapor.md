@@ -6,7 +6,7 @@ Bitti. Mimarın incelemesi ve kendi kopyasındaki test koşusu bekleniyor.
 
 ## Kaldığı yer
 
-Görev 1 SDK doğrulamasıyla tamamlandı (`d78b44a`). Görev 2'de sözleşme testleri yazıldı ve uygulama öncesi koşuldu. Görev 3'te `CompanyMemory.Lessons` eklendi. Görev 4'ün doğrulama sonuçları uygulama ve testlerle aynı commit'te bu rapora işlendi.
+Görev 1 SDK doğrulamasıyla tamamlandı (`d78b44a`). Görev 2'de sözleşme testleri yazıldı ve uygulama öncesi koşuldu. Görev 3'te `CompanyMemory.Lessons` eklendi (`bb3e7bd`). Görev 4'te doğrulamalar tamamlandı.
 
 Eşit `At` değerlerinde gösterim için kırpılmış metinler arasından ordinal sıradaki ilk metin seçilir. Bu seçim, giriş sırası değiştiğinde de aynı sonucu verir.
 
@@ -22,6 +22,10 @@ Eşit `At` değerlerinde gösterim için kırpılmış metinler arasından ordin
 | `dotnet test --no-restore --filter FullyQualifiedName~CompanyMemoryTests` | `Passed!  - Failed:     0, Passed:    10, Skipped:     0, Total:    10, Duration: 199 ms - FounderOs.Bridge.Tests.dll (net10.0)` | 10/10 geçti |
 | `dotnet test` (iş dalı) | `Failed!  - Failed:     6, Passed:  1060, Skipped:     0, Total:  1066, Duration: 18 s - FounderOs.Bridge.Tests.dll (net10.0)` | 1060/1066 geçti |
 | `dotnet test` (değişikliksiz `main`, `9bb06db`) | `Failed!  - Failed:     6, Passed:  1050, Skipped:     0, Total:  1056, Duration: 19 s - FounderOs.Bridge.Tests.dll (net10.0)` | 1050/1056 geçti |
+| `dotnet test` (güncel `main`, `6ecb763`) | `Failed!  - Failed:     6, Passed:  1081, Skipped:     0, Total:  1087, Duration: 41 s - FounderOs.Bridge.Tests.dll (net10.0)` | 1081/1087 geçti |
+| `dotnet test` (`6ecb763` üzerine HAFIZA-1 uygulanmış hâli) | `Failed!  - Failed:     6, Passed:  1091, Skipped:     0, Total:  1097, Duration: 20 s - FounderOs.Bridge.Tests.dll (net10.0)` | 1091/1097 geçti |
+
+MA-1 birleştikten sonra planın blob SHA'sı ve kapsam klasörleri yeniden denetlendi. HAFIZA-1'in iki kod dosyasını güncel `main` üzerine uygulayan geçici kopyada `dotnet restore --locked-mode`, `dotnet build -warnaserror` (0 uyarı, 0 hata) ve `dotnet format --verify-no-changes` geçti. Tam pakette aynı altı hata iki güncel kopyada da tekrarlandı.
 
 ## Plandan sapmalar
 
