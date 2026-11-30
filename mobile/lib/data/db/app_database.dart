@@ -15,7 +15,7 @@ class AppDatabase extends _$AppDatabase {
   final Clock clock;
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -29,6 +29,13 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           'CREATE INDEX IF NOT EXISTS suggestions_owner_idea_status_idx '
           'ON suggestions (owner_id, idea_id, status)',
+        );
+      }),
+      from2To3: (m, schema) => transaction(() async {
+        await m.createTable(schema.ideaEvidence);
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idea_evidence_owner_idea_idx '
+          'ON idea_evidence (owner_id, idea_id)',
         );
       }),
     ),

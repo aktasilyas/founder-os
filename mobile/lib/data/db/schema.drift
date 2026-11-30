@@ -100,3 +100,32 @@ CREATE TABLE suggestions (
 ) AS SuggestionRow;
 
 CREATE INDEX suggestions_owner_idea_status_idx ON suggestions (owner_id, idea_id, status);
+
+-- Fikir kanıtı (ALPHA-A2). Ad `evidence` değil: o ad KAPSAM §4.2'de proje
+-- adımı kanıtına ayrılmış. Düzenleme ve silme bu dilimde yok.
+CREATE TABLE idea_evidence (
+  id TEXT NOT NULL PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  idea_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  polarity TEXT NOT NULL,
+  strength TEXT NOT NULL,
+  claim TEXT NOT NULL,
+  source_ref TEXT NOT NULL,
+  observed_at INTEGER NOT NULL MAPPED BY `const UtcMillisConverter()`,
+  brief_suggestion_id TEXT,
+  dedupe_key TEXT NOT NULL,
+  created_at INTEGER NOT NULL MAPPED BY `const UtcMillisConverter()`,
+  FOREIGN KEY (owner_id) REFERENCES users (id),
+  FOREIGN KEY (idea_id) REFERENCES ideas (id),
+  FOREIGN KEY (brief_suggestion_id) REFERENCES suggestions (id),
+  CONSTRAINT idea_evidence_kind CHECK (kind IN ('manual', 'brief')),
+  CONSTRAINT idea_evidence_polarity CHECK (polarity IN ('supports', 'contradicts')),
+  CONSTRAINT idea_evidence_strength CHECK (strength IN ('weak', 'medium', 'strong')),
+  CONSTRAINT idea_evidence_claim_len CHECK (length(trim(claim)) BETWEEN 1 AND 280 AND claim = trim(claim)),
+  CONSTRAINT idea_evidence_source_ref_len CHECK (length(trim(source_ref)) BETWEEN 1 AND 500 AND source_ref = trim(source_ref)),
+  CONSTRAINT idea_evidence_brief CHECK ((kind = 'brief') = (brief_suggestion_id IS NOT NULL)),
+  CONSTRAINT idea_evidence_dedupe UNIQUE (owner_id, idea_id, dedupe_key)
+) AS IdeaEvidenceRow;
+
+CREATE INDEX idea_evidence_owner_idea_idx ON idea_evidence (owner_id, idea_id);

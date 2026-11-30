@@ -4,6 +4,9 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/data/db/app_database.dart';
+import 'package:founder_os/domain/brief/research_brief.dart';
+import 'package:founder_os/domain/evidence/evidence.dart';
+import 'package:founder_os/domain/ideas/idea_errors.dart';
 
 import '../../support/fixed_clock.dart';
 import '../../support/test_database.dart';
@@ -197,6 +200,188 @@ void main() {
         throwsContaining('CHECK'),
       );
       expect(await db.select(db.suggestions).get(), isEmpty);
+    });
+  });
+
+  group('idea_evidence', () {
+    var n = 0;
+    IdeaEvidenceCompanion e({
+      String ownerId = AppDatabase.localUserId,
+      String ideaId = 'i1',
+      String kind = 'manual',
+      String polarity = 'supports',
+      String strength = 'medium',
+      String claim = 'Ekipler açık fiyat istiyor',
+      String sourceRef = 'https://example.com/a',
+      String? briefSuggestionId,
+      String? dedupeKey,
+    }) => IdeaEvidenceCompanion.insert(
+      id: 'e-${n++}',
+      ownerId: ownerId,
+      ideaId: ideaId,
+      kind: kind,
+      polarity: polarity,
+      strength: strength,
+      claim: claim,
+      sourceRef: sourceRef,
+      observedAt: t0,
+      briefSuggestionId: Value(briefSuggestionId),
+      dedupeKey: dedupeKey ?? 'k-$n',
+      createdAt: t0,
+    );
+
+    setUp(() async {
+      await db.into(db.ideas).insert(idea());
+      await db
+          .into(db.suggestions)
+          .insert(
+            SuggestionsCompanion.insert(
+              id: 's1',
+              ownerId: AppDatabase.localUserId,
+              ideaId: const Value('i1'),
+              kind: 'research_brief',
+              payload: '{}',
+              source: 'agent:x',
+              createdAt: t0,
+            ),
+          );
+    });
+
+    test('geçerli elle ve dosyadan kayıt eklenir', () async {
+      await db.into(db.ideaEvidence).insert(e());
+      await db
+          .into(db.ideaEvidence)
+          .insert(e(kind: 'brief', briefSuggestionId: 's1'));
+      final rows = await db.select(db.ideaEvidence).get();
+      expect(rows.map((r) => r.kind), ['manual', 'brief']);
+      expect(rows.first.observedAt, t0);
+      expect(rows.first.observedAt.isUtc, isTrue);
+    });
+
+    final rejected = <(String, IdeaEvidenceCompanion Function(), String)>[
+      ('bilinmeyen tür', () => e(kind: 'note'), 'CHECK'),
+      ('bilinmeyen yön', () => e(polarity: 'neutral'), 'CHECK'),
+      ('bilinmeyen güç', () => e(strength: 'huge'), 'CHECK'),
+      ('boş iddia', () => e(claim: '   '), 'CHECK'),
+      ('281 karakter iddia', () => e(claim: 'a' * 281), 'CHECK'),
+      ('kırpılmamış iddia', () => e(claim: ' a '), 'CHECK'),
+      ('boş kaynak', () => e(sourceRef: ''), 'CHECK'),
+      ('501 karakter kaynak', () => e(sourceRef: 'k' * 501), 'CHECK'),
+      ('kırpılmamış kaynak', () => e(sourceRef: 'k '), 'CHECK'),
+      ('brief türü öneri kimliksiz', () => e(kind: 'brief'), 'CHECK'),
+      ('manual türü öneri kimlikli', () => e(briefSuggestionId: 's1'), 'CHECK'),
+      ('bilinmeyen sahip', () => e(ownerId: 'yok'), 'FOREIGN KEY'),
+      ('bilinmeyen fikir', () => e(ideaId: 'yok'), 'FOREIGN KEY'),
+      (
+        'bilinmeyen öneri',
+        () => e(kind: 'brief', briefSuggestionId: 'yok'),
+        'FOREIGN KEY',
+      ),
+    ];
+    for (final (name, row, part) in rejected) {
+      test('idea_evidence reddeder: $name', () async {
+        await expectLater(
+          db.into(db.ideaEvidence).insert(row()),
+          throwsContaining(part),
+        );
+        expect(await db.select(db.ideaEvidence).get(), isEmpty);
+      });
+    }
+
+    test('sınırlar: 280 karakter iddia ve 500 karakter kaynak geçer', () async {
+      await db
+          .into(db.ideaEvidence)
+          .insert(e(claim: 'a' * 280, sourceRef: 'k' * 500));
+      expect(await db.select(db.ideaEvidence).get(), hasLength(1));
+    });
+
+    test(
+      'aynı sahip, fikir ve anahtar reddedilir; başka fikir geçer',
+      () async {
+        await db.into(db.ideas).insert(idea(id: 'i2'));
+        await db.into(db.ideaEvidence).insert(e(dedupeKey: 'k'));
+        await expectLater(
+          db.into(db.ideaEvidence).insert(e(dedupeKey: 'k')),
+          throwsContaining('UNIQUE'),
+        );
+        await db.into(db.ideaEvidence).insert(e(ideaId: 'i2', dedupeKey: 'k'));
+        expect(await db.select(db.ideaEvidence).get(), hasLength(2));
+      },
+    );
+
+    test('başka sahip aynı anahtarı kullanabilir', () async {
+      await db
+          .into(db.users)
+          .insert(UsersCompanion.insert(id: 'other', name: '', createdAt: t0));
+      await db.into(db.ideaEvidence).insert(e(dedupeKey: 'k'));
+      await db
+          .into(db.ideaEvidence)
+          .insert(e(ownerId: 'other', dedupeKey: 'k'));
+      expect(await db.select(db.ideaEvidence).get(), hasLength(2));
+    });
+
+    // R2: Dart doğrulaması ile CHECK kısıtının kararı karşılaştırılır.
+    // Dart'ın kabul ettiği her metni veritabanı da kabul eder. NUL'u ikisi
+    // de reddeder (SQLite `length()` ilk NUL'da durur). Öteki C0 denetim
+    // karakterlerini CHECK geçirir, Dart reddeder: Dart bilerek daha katıdır.
+    final samples = <(String, String, bool, bool)>[
+      ('NUL yalnız', '\u0000', false, false),
+      ('NUL başta', '\u0000abc', false, false),
+      ('NUL ortada', 'ab\u0000cd', false, true),
+      ('NUL sonda', 'abc\u0000', false, true),
+      ('U+0001 ortada', 'a\u0001b', false, true),
+      ('U+001F yalnız', '\u001F', false, true),
+      ('U+001B başta', '\u001Babc', false, true),
+      ('iç sekme', 'a\tb', true, true),
+      ('iç satır sonu', 'a\nb', true, true),
+      ('iç satır başı ve sonu', 'a\r\nb', true, true),
+      ('kenarda boşluk, sekme ve satır sonu', ' \t a \n ', true, true),
+    ];
+    bool dartAccepts(String claim, String sourceRef) {
+      try {
+        EvidenceDraft(
+          kind: EvidenceKind.manual,
+          polarity: Polarity.supports,
+          strength: Strength.medium,
+          claim: claim,
+          sourceRef: sourceRef,
+          observedAt: t0,
+        ).validated();
+        return true;
+      } on ValidationError {
+        return false;
+      }
+    }
+
+    Future<bool> dbAccepts(IdeaEvidenceCompanion row) async {
+      try {
+        await db.into(db.ideaEvidence).insert(row);
+        return true;
+      } on Object catch (e) {
+        expect('$e', contains('CHECK'));
+        return false;
+      }
+    }
+
+    for (final (name, text, dartOk, dbOk) in samples) {
+      test('Dart ve CHECK aynı kararda: iddia, $name', () async {
+        expect(dartAccepts(text, 'k'), dartOk);
+        expect(await dbAccepts(e(claim: text.trim())), dbOk);
+      });
+      test('Dart ve CHECK aynı kararda: kaynak, $name', () async {
+        expect(dartAccepts('iddia', text), dartOk);
+        expect(await dbAccepts(e(sourceRef: text.trim())), dbOk);
+      });
+    }
+
+    test('sahip ve fikir indeksi var', () async {
+      final rows = await db
+          .customSelect("PRAGMA index_list('idea_evidence')")
+          .get();
+      expect(
+        rows.map((r) => r.read<String>('name')),
+        contains('idea_evidence_owner_idea_idx'),
+      );
     });
   });
 

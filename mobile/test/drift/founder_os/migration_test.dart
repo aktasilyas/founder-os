@@ -13,6 +13,7 @@ import 'generated/schema.dart';
 
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 final t0 = DateTime.utc(2026, 12, 1, 12);
 final ms0 = t0.millisecondsSinceEpoch;
@@ -265,8 +266,8 @@ void main() {
 
       final db = openApp(NativeDatabase(file));
       addTearDown(db.close);
-      expect(db.schemaVersion, 2);
-      expect(await userVersion(db), 2);
+      expect(db.schemaVersion, 3);
+      expect(await userVersion(db), 3);
       expect(await rawRows(db), rawBefore);
 
       final idea = await db.select(db.ideas).getSingle();
@@ -323,7 +324,7 @@ void main() {
 
         final db = openApp(NativeDatabase(file));
         addTearDown(db.close);
-        expect(await userVersion(db), 2);
+        expect(await userVersion(db), 3);
         expect(await rawRows(db), rawBefore);
         expect(await db.select(db.suggestions).get(), isEmpty);
       },
@@ -352,11 +353,254 @@ void main() {
       // ya da öneri satırı kaybolurdu.
       final second = openApp(NativeDatabase(file));
       addTearDown(second.close);
-      expect(await userVersion(second), 2);
+      expect(await userVersion(second), 3);
       expect(await rawRows(second), rawFirst);
       expect((await second.select(second.suggestions).get()).map((s) => s.id), [
         's1',
       ]);
+    });
+  });
+
+  // --- v2 → v3 (ALPHA-A2: idea_evidence) ------------------------------------
+
+  /// İki sahip; yerel sahipte fikir, kabul edilmiş dosya, karar ve olaylar.
+  void insertV2Fixture(Batch b, v2.DatabaseAtV2 old) {
+    b.insertAll(old.users, [
+      v2.UsersData(id: AppDatabase.localUserId, name: '', createdAt: ms0),
+      v2.UsersData(id: 'other', name: 'Öteki', createdAt: ms0),
+    ]);
+    b.insertAll(old.ideas, [
+      v2.IdeasData(
+        id: 'i1',
+        ownerId: AppDatabase.localUserId,
+        title: 'Araştırılan fikir',
+        pitch: 'neden',
+        importance: 3,
+        status: 'go',
+        createdAt: ms0,
+        pooledAt: ms0,
+        researchStartedAt: ms0 + day,
+        decidedAt: ms0 + 3 * day,
+      ),
+      v2.IdeasData(
+        id: 'i2',
+        ownerId: 'other',
+        title: 'Ötekinin fikri',
+        pitch: '',
+        importance: 1,
+        status: 'pool',
+        createdAt: ms0,
+        pooledAt: ms0,
+      ),
+    ]);
+    b.insert(
+      old.suggestions,
+      v2.SuggestionsData(
+        id: 's1',
+        ownerId: AppDatabase.localUserId,
+        ideaId: 'i1',
+        kind: 'research_brief',
+        payload: '{"ideaId":"i1"}',
+        status: 'accepted',
+        source: 'agent:test',
+        createdAt: ms0 + 2 * day,
+        resolvedAt: ms0 + 2 * day,
+      ),
+    );
+    b.insert(
+      old.decisions,
+      v2.DecisionsData(
+        id: 'd1',
+        ownerId: AppDatabase.localUserId,
+        ideaId: 'i1',
+        category: 'idea',
+        question: 'q',
+        choice: 'go',
+        rationale: 'r',
+        alternatives: '[]',
+        status: 'accepted',
+        decidedAt: ms0 + 3 * day,
+      ),
+    );
+    b.insertAll(old.events, [
+      v2.EventsData(
+        id: 1,
+        ownerId: AppDatabase.localUserId,
+        ideaId: 'i1',
+        actor: 'user',
+        type: 'idea.captured',
+        payload: '{}',
+        createdAt: ms0,
+      ),
+      v2.EventsData(
+        id: 2,
+        ownerId: AppDatabase.localUserId,
+        ideaId: 'i1',
+        actor: 'user',
+        type: 'brief.accepted',
+        payload: '{"suggestionId":"s1"}',
+        createdAt: ms0 + 2 * day,
+      ),
+      v2.EventsData(
+        id: 3,
+        ownerId: 'other',
+        ideaId: 'i2',
+        actor: 'user',
+        type: 'idea.captured',
+        payload: '{}',
+        createdAt: ms0,
+      ),
+    ]);
+  }
+
+  const v3Tables = ['users', 'ideas', 'suggestions', 'decisions', 'events'];
+
+  Future<Map<String, List<Map<String, Object?>>>> rawRowsV3(
+    DatabaseConnectionUser db,
+  ) async => {
+    for (final t in v3Tables)
+      t: [
+        for (final r
+            in await db.customSelect('SELECT * FROM $t ORDER BY rowid').get())
+          r.data,
+      ],
+  };
+
+  test('migration from v2 to v3 does not corrupt data', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 2,
+      newVersion: 3,
+      createOld: v2.DatabaseAtV2.new,
+      createNew: v3.DatabaseAtV3.new,
+      openTestedDatabase: openApp,
+      createItems: (batch, oldDb) => insertV2Fixture(batch, oldDb),
+      validateItems: (newDb) async {
+        final rows = await rawRowsV3(newDb);
+        expect(rows['users']!.map((r) => r['id']), [
+          AppDatabase.localUserId,
+          'other',
+        ]);
+        expect(rows['ideas']!.map((r) => (r['id'], r['owner_id'])), [
+          ('i1', AppDatabase.localUserId),
+          ('i2', 'other'),
+        ]);
+        expect(rows['suggestions']!.single, containsPair('status', 'accepted'));
+        expect(rows['decisions']!.single, containsPair('choice', 'go'));
+        expect(rows['events']!.map((r) => (r['id'], r['owner_id'])), [
+          (1, AppDatabase.localUserId),
+          (2, AppDatabase.localUserId),
+          (3, 'other'),
+        ]);
+        expect(await newDb.select(newDb.ideaEvidence).get(), isEmpty);
+      },
+    );
+  });
+
+  group('dosya üzerinde v2 → v3', () {
+    late File file;
+
+    setUp(() {
+      final dir = Directory.systemTemp.createTempSync('fos-mig3-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      file = File('${dir.path}/founder_os.sqlite');
+    });
+
+    Future<int> userVersion(DatabaseConnectionUser db) async =>
+        (await db.customSelect('PRAGMA user_version').getSingle()).read<int>(
+          'user_version',
+        );
+
+    Future<void> writeV2File() async {
+      final old = v2.DatabaseAtV2(NativeDatabase(file));
+      await old.batch((b) => insertV2Fixture(b, old));
+      expect(await userVersion(old), 2);
+      await old.close();
+    }
+
+    IdeaEvidenceCompanion evidence(String id) => IdeaEvidenceCompanion.insert(
+      id: id,
+      ownerId: AppDatabase.localUserId,
+      ideaId: 'i1',
+      kind: 'brief',
+      polarity: 'supports',
+      strength: 'strong',
+      claim: 'iddia',
+      sourceRef: 'https://example.com/a',
+      observedAt: t0,
+      briefSuggestionId: const Value('s1'),
+      dedupeKey: 'k',
+      createdAt: t0,
+    );
+
+    test('v2 → v3: veri korunur, olaylar yalnız eklenir', () async {
+      await writeV2File();
+      final before = v2.DatabaseAtV2(NativeDatabase(file));
+      final rawBefore = await rawRowsV3(before);
+      await before.close();
+
+      final db = openApp(NativeDatabase(file));
+      addTearDown(db.close);
+      expect(db.schemaVersion, 3);
+      expect(await userVersion(db), 3);
+      expect(await rawRowsV3(db), rawBefore);
+      await expectLater(
+        db.customStatement("UPDATE events SET type = 'x'"),
+        throwsA(predicate<Object>((e) => '$e'.contains('append-only'))),
+      );
+      await expectLater(
+        db.customStatement('DELETE FROM events'),
+        throwsA(predicate<Object>((e) => '$e'.contains('append-only'))),
+      );
+
+      expect(await db.select(db.ideaEvidence).get(), isEmpty);
+      await db.into(db.ideaEvidence).insert(evidence('e1'));
+      expect((await db.select(db.ideaEvidence).getSingle()).ideaId, 'i1');
+      // UNIQUE (owner_id, idea_id, dedupe_key) geçişle de kurulmuş.
+      await expectLater(
+        db.into(db.ideaEvidence).insert(evidence('e2')),
+        throwsA(predicate<Object>((e) => '$e'.contains('UNIQUE'))),
+      );
+    });
+
+    test(
+      'yarıda kalmış geçiş: tablo ve indeks var, sürüm 2 iken açılır',
+      () async {
+        await writeV2File();
+        // from2To3 DDL'i yazıldı ama user_version yazılmadan süreç öldü.
+        final half = v2.DatabaseAtV2(NativeDatabase(file));
+        await half.createMigrator().createTable(v3.IdeaEvidence(half));
+        await half.customStatement(
+          'CREATE INDEX idea_evidence_owner_idea_idx '
+          'ON idea_evidence (owner_id, idea_id)',
+        );
+        expect(await userVersion(half), 2);
+        final rawBefore = await rawRowsV3(half);
+        await half.close();
+
+        final db = openApp(NativeDatabase(file));
+        addTearDown(db.close);
+        expect(await userVersion(db), 3);
+        expect(await rawRowsV3(db), rawBefore);
+        expect(await db.select(db.ideaEvidence).get(), isEmpty);
+      },
+    );
+
+    test('v3 açılışı ikinci kez geçiş çalıştırmaz', () async {
+      await writeV2File();
+      final first = openApp(NativeDatabase(file));
+      await first.into(first.ideaEvidence).insert(evidence('e1'));
+      final rawFirst = await rawRowsV3(first);
+      await first.close();
+
+      // Geçiş yeniden çalışsaydı kanıt satırı kaybolur ya da DDL düşerdi.
+      final second = openApp(NativeDatabase(file));
+      addTearDown(second.close);
+      expect(await userVersion(second), 3);
+      expect(await rawRowsV3(second), rawFirst);
+      expect(
+        (await second.select(second.ideaEvidence).get()).map((e) => e.id),
+        ['e1'],
+      );
     });
   });
 }

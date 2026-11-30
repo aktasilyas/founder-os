@@ -2823,6 +2823,736 @@ class SuggestionsCompanion extends UpdateCompanion<SuggestionRow> {
   }
 }
 
+class IdeaEvidence extends Table with TableInfo<IdeaEvidence, IdeaEvidenceRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  IdeaEvidence(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _ownerIdMeta = const VerificationMeta(
+    'ownerId',
+  );
+  late final GeneratedColumn<String> ownerId = GeneratedColumn<String>(
+    'owner_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _ideaIdMeta = const VerificationMeta('ideaId');
+  late final GeneratedColumn<String> ideaId = GeneratedColumn<String>(
+    'idea_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _polarityMeta = const VerificationMeta(
+    'polarity',
+  );
+  late final GeneratedColumn<String> polarity = GeneratedColumn<String>(
+    'polarity',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _strengthMeta = const VerificationMeta(
+    'strength',
+  );
+  late final GeneratedColumn<String> strength = GeneratedColumn<String>(
+    'strength',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _claimMeta = const VerificationMeta('claim');
+  late final GeneratedColumn<String> claim = GeneratedColumn<String>(
+    'claim',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _sourceRefMeta = const VerificationMeta(
+    'sourceRef',
+  );
+  late final GeneratedColumn<String> sourceRef = GeneratedColumn<String>(
+    'source_ref',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  late final GeneratedColumnWithTypeConverter<DateTime, int> observedAt =
+      GeneratedColumn<int>(
+        'observed_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+        $customConstraints: 'NOT NULL',
+      ).withConverter<DateTime>(IdeaEvidence.$converterobservedAt);
+  static const VerificationMeta _briefSuggestionIdMeta = const VerificationMeta(
+    'briefSuggestionId',
+  );
+  late final GeneratedColumn<String> briefSuggestionId =
+      GeneratedColumn<String>(
+        'brief_suggestion_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        $customConstraints: '',
+      );
+  static const VerificationMeta _dedupeKeyMeta = const VerificationMeta(
+    'dedupeKey',
+  );
+  late final GeneratedColumn<String> dedupeKey = GeneratedColumn<String>(
+    'dedupe_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+        $customConstraints: 'NOT NULL',
+      ).withConverter<DateTime>(IdeaEvidence.$convertercreatedAt);
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    ownerId,
+    ideaId,
+    kind,
+    polarity,
+    strength,
+    claim,
+    sourceRef,
+    observedAt,
+    briefSuggestionId,
+    dedupeKey,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'idea_evidence';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<IdeaEvidenceRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('owner_id')) {
+      context.handle(
+        _ownerIdMeta,
+        ownerId.isAcceptableOrUnknown(data['owner_id']!, _ownerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerIdMeta);
+    }
+    if (data.containsKey('idea_id')) {
+      context.handle(
+        _ideaIdMeta,
+        ideaId.isAcceptableOrUnknown(data['idea_id']!, _ideaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ideaIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('polarity')) {
+      context.handle(
+        _polarityMeta,
+        polarity.isAcceptableOrUnknown(data['polarity']!, _polarityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_polarityMeta);
+    }
+    if (data.containsKey('strength')) {
+      context.handle(
+        _strengthMeta,
+        strength.isAcceptableOrUnknown(data['strength']!, _strengthMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_strengthMeta);
+    }
+    if (data.containsKey('claim')) {
+      context.handle(
+        _claimMeta,
+        claim.isAcceptableOrUnknown(data['claim']!, _claimMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_claimMeta);
+    }
+    if (data.containsKey('source_ref')) {
+      context.handle(
+        _sourceRefMeta,
+        sourceRef.isAcceptableOrUnknown(data['source_ref']!, _sourceRefMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceRefMeta);
+    }
+    if (data.containsKey('brief_suggestion_id')) {
+      context.handle(
+        _briefSuggestionIdMeta,
+        briefSuggestionId.isAcceptableOrUnknown(
+          data['brief_suggestion_id']!,
+          _briefSuggestionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('dedupe_key')) {
+      context.handle(
+        _dedupeKeyMeta,
+        dedupeKey.isAcceptableOrUnknown(data['dedupe_key']!, _dedupeKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dedupeKeyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {ownerId, ideaId, dedupeKey},
+  ];
+  @override
+  IdeaEvidenceRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return IdeaEvidenceRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      ownerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_id'],
+      )!,
+      ideaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}idea_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      polarity: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}polarity'],
+      )!,
+      strength: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}strength'],
+      )!,
+      claim: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}claim'],
+      )!,
+      sourceRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_ref'],
+      )!,
+      observedAt: IdeaEvidence.$converterobservedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}observed_at'],
+        )!,
+      ),
+      briefSuggestionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}brief_suggestion_id'],
+      ),
+      dedupeKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dedupe_key'],
+      )!,
+      createdAt: IdeaEvidence.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  IdeaEvidence createAlias(String alias) {
+    return IdeaEvidence(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterobservedAt =
+      const UtcMillisConverter();
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const UtcMillisConverter();
+  @override
+  List<String> get customConstraints => const [
+    'FOREIGN KEY(owner_id)REFERENCES users(id)',
+    'FOREIGN KEY(idea_id)REFERENCES ideas(id)',
+    'FOREIGN KEY(brief_suggestion_id)REFERENCES suggestions(id)',
+    'CONSTRAINT idea_evidence_kind CHECK(kind IN (\'manual\', \'brief\'))',
+    'CONSTRAINT idea_evidence_polarity CHECK(polarity IN (\'supports\', \'contradicts\'))',
+    'CONSTRAINT idea_evidence_strength CHECK(strength IN (\'weak\', \'medium\', \'strong\'))',
+    'CONSTRAINT idea_evidence_claim_len CHECK(length(trim(claim)) BETWEEN 1 AND 280 AND claim = trim(claim))',
+    'CONSTRAINT idea_evidence_source_ref_len CHECK(length(trim(source_ref)) BETWEEN 1 AND 500 AND source_ref = trim(source_ref))',
+    'CONSTRAINT idea_evidence_brief CHECK((kind = \'brief\')=(brief_suggestion_id IS NOT NULL))',
+    'CONSTRAINT idea_evidence_dedupe UNIQUE(owner_id, idea_id, dedupe_key)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class IdeaEvidenceRow extends DataClass implements Insertable<IdeaEvidenceRow> {
+  final String id;
+  final String ownerId;
+  final String ideaId;
+  final String kind;
+  final String polarity;
+  final String strength;
+  final String claim;
+  final String sourceRef;
+  final DateTime observedAt;
+  final String? briefSuggestionId;
+  final String dedupeKey;
+  final DateTime createdAt;
+  const IdeaEvidenceRow({
+    required this.id,
+    required this.ownerId,
+    required this.ideaId,
+    required this.kind,
+    required this.polarity,
+    required this.strength,
+    required this.claim,
+    required this.sourceRef,
+    required this.observedAt,
+    this.briefSuggestionId,
+    required this.dedupeKey,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['owner_id'] = Variable<String>(ownerId);
+    map['idea_id'] = Variable<String>(ideaId);
+    map['kind'] = Variable<String>(kind);
+    map['polarity'] = Variable<String>(polarity);
+    map['strength'] = Variable<String>(strength);
+    map['claim'] = Variable<String>(claim);
+    map['source_ref'] = Variable<String>(sourceRef);
+    {
+      map['observed_at'] = Variable<int>(
+        IdeaEvidence.$converterobservedAt.toSql(observedAt),
+      );
+    }
+    if (!nullToAbsent || briefSuggestionId != null) {
+      map['brief_suggestion_id'] = Variable<String>(briefSuggestionId);
+    }
+    map['dedupe_key'] = Variable<String>(dedupeKey);
+    {
+      map['created_at'] = Variable<int>(
+        IdeaEvidence.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    return map;
+  }
+
+  IdeaEvidenceCompanion toCompanion(bool nullToAbsent) {
+    return IdeaEvidenceCompanion(
+      id: Value(id),
+      ownerId: Value(ownerId),
+      ideaId: Value(ideaId),
+      kind: Value(kind),
+      polarity: Value(polarity),
+      strength: Value(strength),
+      claim: Value(claim),
+      sourceRef: Value(sourceRef),
+      observedAt: Value(observedAt),
+      briefSuggestionId: briefSuggestionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(briefSuggestionId),
+      dedupeKey: Value(dedupeKey),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory IdeaEvidenceRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return IdeaEvidenceRow(
+      id: serializer.fromJson<String>(json['id']),
+      ownerId: serializer.fromJson<String>(json['owner_id']),
+      ideaId: serializer.fromJson<String>(json['idea_id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      polarity: serializer.fromJson<String>(json['polarity']),
+      strength: serializer.fromJson<String>(json['strength']),
+      claim: serializer.fromJson<String>(json['claim']),
+      sourceRef: serializer.fromJson<String>(json['source_ref']),
+      observedAt: serializer.fromJson<DateTime>(json['observed_at']),
+      briefSuggestionId: serializer.fromJson<String?>(
+        json['brief_suggestion_id'],
+      ),
+      dedupeKey: serializer.fromJson<String>(json['dedupe_key']),
+      createdAt: serializer.fromJson<DateTime>(json['created_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'owner_id': serializer.toJson<String>(ownerId),
+      'idea_id': serializer.toJson<String>(ideaId),
+      'kind': serializer.toJson<String>(kind),
+      'polarity': serializer.toJson<String>(polarity),
+      'strength': serializer.toJson<String>(strength),
+      'claim': serializer.toJson<String>(claim),
+      'source_ref': serializer.toJson<String>(sourceRef),
+      'observed_at': serializer.toJson<DateTime>(observedAt),
+      'brief_suggestion_id': serializer.toJson<String?>(briefSuggestionId),
+      'dedupe_key': serializer.toJson<String>(dedupeKey),
+      'created_at': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  IdeaEvidenceRow copyWith({
+    String? id,
+    String? ownerId,
+    String? ideaId,
+    String? kind,
+    String? polarity,
+    String? strength,
+    String? claim,
+    String? sourceRef,
+    DateTime? observedAt,
+    Value<String?> briefSuggestionId = const Value.absent(),
+    String? dedupeKey,
+    DateTime? createdAt,
+  }) => IdeaEvidenceRow(
+    id: id ?? this.id,
+    ownerId: ownerId ?? this.ownerId,
+    ideaId: ideaId ?? this.ideaId,
+    kind: kind ?? this.kind,
+    polarity: polarity ?? this.polarity,
+    strength: strength ?? this.strength,
+    claim: claim ?? this.claim,
+    sourceRef: sourceRef ?? this.sourceRef,
+    observedAt: observedAt ?? this.observedAt,
+    briefSuggestionId: briefSuggestionId.present
+        ? briefSuggestionId.value
+        : this.briefSuggestionId,
+    dedupeKey: dedupeKey ?? this.dedupeKey,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  IdeaEvidenceRow copyWithCompanion(IdeaEvidenceCompanion data) {
+    return IdeaEvidenceRow(
+      id: data.id.present ? data.id.value : this.id,
+      ownerId: data.ownerId.present ? data.ownerId.value : this.ownerId,
+      ideaId: data.ideaId.present ? data.ideaId.value : this.ideaId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      polarity: data.polarity.present ? data.polarity.value : this.polarity,
+      strength: data.strength.present ? data.strength.value : this.strength,
+      claim: data.claim.present ? data.claim.value : this.claim,
+      sourceRef: data.sourceRef.present ? data.sourceRef.value : this.sourceRef,
+      observedAt: data.observedAt.present
+          ? data.observedAt.value
+          : this.observedAt,
+      briefSuggestionId: data.briefSuggestionId.present
+          ? data.briefSuggestionId.value
+          : this.briefSuggestionId,
+      dedupeKey: data.dedupeKey.present ? data.dedupeKey.value : this.dedupeKey,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('IdeaEvidenceRow(')
+          ..write('id: $id, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('ideaId: $ideaId, ')
+          ..write('kind: $kind, ')
+          ..write('polarity: $polarity, ')
+          ..write('strength: $strength, ')
+          ..write('claim: $claim, ')
+          ..write('sourceRef: $sourceRef, ')
+          ..write('observedAt: $observedAt, ')
+          ..write('briefSuggestionId: $briefSuggestionId, ')
+          ..write('dedupeKey: $dedupeKey, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    ownerId,
+    ideaId,
+    kind,
+    polarity,
+    strength,
+    claim,
+    sourceRef,
+    observedAt,
+    briefSuggestionId,
+    dedupeKey,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is IdeaEvidenceRow &&
+          other.id == this.id &&
+          other.ownerId == this.ownerId &&
+          other.ideaId == this.ideaId &&
+          other.kind == this.kind &&
+          other.polarity == this.polarity &&
+          other.strength == this.strength &&
+          other.claim == this.claim &&
+          other.sourceRef == this.sourceRef &&
+          other.observedAt == this.observedAt &&
+          other.briefSuggestionId == this.briefSuggestionId &&
+          other.dedupeKey == this.dedupeKey &&
+          other.createdAt == this.createdAt);
+}
+
+class IdeaEvidenceCompanion extends UpdateCompanion<IdeaEvidenceRow> {
+  final Value<String> id;
+  final Value<String> ownerId;
+  final Value<String> ideaId;
+  final Value<String> kind;
+  final Value<String> polarity;
+  final Value<String> strength;
+  final Value<String> claim;
+  final Value<String> sourceRef;
+  final Value<DateTime> observedAt;
+  final Value<String?> briefSuggestionId;
+  final Value<String> dedupeKey;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const IdeaEvidenceCompanion({
+    this.id = const Value.absent(),
+    this.ownerId = const Value.absent(),
+    this.ideaId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.polarity = const Value.absent(),
+    this.strength = const Value.absent(),
+    this.claim = const Value.absent(),
+    this.sourceRef = const Value.absent(),
+    this.observedAt = const Value.absent(),
+    this.briefSuggestionId = const Value.absent(),
+    this.dedupeKey = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  IdeaEvidenceCompanion.insert({
+    required String id,
+    required String ownerId,
+    required String ideaId,
+    required String kind,
+    required String polarity,
+    required String strength,
+    required String claim,
+    required String sourceRef,
+    required DateTime observedAt,
+    this.briefSuggestionId = const Value.absent(),
+    required String dedupeKey,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       ownerId = Value(ownerId),
+       ideaId = Value(ideaId),
+       kind = Value(kind),
+       polarity = Value(polarity),
+       strength = Value(strength),
+       claim = Value(claim),
+       sourceRef = Value(sourceRef),
+       observedAt = Value(observedAt),
+       dedupeKey = Value(dedupeKey),
+       createdAt = Value(createdAt);
+  static Insertable<IdeaEvidenceRow> custom({
+    Expression<String>? id,
+    Expression<String>? ownerId,
+    Expression<String>? ideaId,
+    Expression<String>? kind,
+    Expression<String>? polarity,
+    Expression<String>? strength,
+    Expression<String>? claim,
+    Expression<String>? sourceRef,
+    Expression<int>? observedAt,
+    Expression<String>? briefSuggestionId,
+    Expression<String>? dedupeKey,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ownerId != null) 'owner_id': ownerId,
+      if (ideaId != null) 'idea_id': ideaId,
+      if (kind != null) 'kind': kind,
+      if (polarity != null) 'polarity': polarity,
+      if (strength != null) 'strength': strength,
+      if (claim != null) 'claim': claim,
+      if (sourceRef != null) 'source_ref': sourceRef,
+      if (observedAt != null) 'observed_at': observedAt,
+      if (briefSuggestionId != null) 'brief_suggestion_id': briefSuggestionId,
+      if (dedupeKey != null) 'dedupe_key': dedupeKey,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  IdeaEvidenceCompanion copyWith({
+    Value<String>? id,
+    Value<String>? ownerId,
+    Value<String>? ideaId,
+    Value<String>? kind,
+    Value<String>? polarity,
+    Value<String>? strength,
+    Value<String>? claim,
+    Value<String>? sourceRef,
+    Value<DateTime>? observedAt,
+    Value<String?>? briefSuggestionId,
+    Value<String>? dedupeKey,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return IdeaEvidenceCompanion(
+      id: id ?? this.id,
+      ownerId: ownerId ?? this.ownerId,
+      ideaId: ideaId ?? this.ideaId,
+      kind: kind ?? this.kind,
+      polarity: polarity ?? this.polarity,
+      strength: strength ?? this.strength,
+      claim: claim ?? this.claim,
+      sourceRef: sourceRef ?? this.sourceRef,
+      observedAt: observedAt ?? this.observedAt,
+      briefSuggestionId: briefSuggestionId ?? this.briefSuggestionId,
+      dedupeKey: dedupeKey ?? this.dedupeKey,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (ownerId.present) {
+      map['owner_id'] = Variable<String>(ownerId.value);
+    }
+    if (ideaId.present) {
+      map['idea_id'] = Variable<String>(ideaId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (polarity.present) {
+      map['polarity'] = Variable<String>(polarity.value);
+    }
+    if (strength.present) {
+      map['strength'] = Variable<String>(strength.value);
+    }
+    if (claim.present) {
+      map['claim'] = Variable<String>(claim.value);
+    }
+    if (sourceRef.present) {
+      map['source_ref'] = Variable<String>(sourceRef.value);
+    }
+    if (observedAt.present) {
+      map['observed_at'] = Variable<int>(
+        IdeaEvidence.$converterobservedAt.toSql(observedAt.value),
+      );
+    }
+    if (briefSuggestionId.present) {
+      map['brief_suggestion_id'] = Variable<String>(briefSuggestionId.value);
+    }
+    if (dedupeKey.present) {
+      map['dedupe_key'] = Variable<String>(dedupeKey.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        IdeaEvidence.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('IdeaEvidenceCompanion(')
+          ..write('id: $id, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('ideaId: $ideaId, ')
+          ..write('kind: $kind, ')
+          ..write('polarity: $polarity, ')
+          ..write('strength: $strength, ')
+          ..write('claim: $claim, ')
+          ..write('sourceRef: $sourceRef, ')
+          ..write('observedAt: $observedAt, ')
+          ..write('briefSuggestionId: $briefSuggestionId, ')
+          ..write('dedupeKey: $dedupeKey, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2855,6 +3585,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'suggestions_owner_idea_status_idx',
     'CREATE INDEX suggestions_owner_idea_status_idx ON suggestions (owner_id, idea_id, status)',
   );
+  late final IdeaEvidence ideaEvidence = IdeaEvidence(this);
+  late final Index ideaEvidenceOwnerIdeaIdx = Index(
+    'idea_evidence_owner_idea_idx',
+    'CREATE INDEX idea_evidence_owner_idea_idx ON idea_evidence (owner_id, idea_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2871,6 +3606,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     eventsNoDelete,
     suggestions,
     suggestionsOwnerIdeaStatusIdx,
+    ideaEvidence,
+    ideaEvidenceOwnerIdeaIdx,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -4273,6 +5010,353 @@ typedef $SuggestionsProcessedTableManager =
       SuggestionRow,
       PrefetchHooks Function()
     >;
+typedef $IdeaEvidenceCreateCompanionBuilder = IdeaEvidenceCompanion Function({
+  required String id,
+  required String ownerId,
+  required String ideaId,
+  required String kind,
+  required String polarity,
+  required String strength,
+  required String claim,
+  required String sourceRef,
+  required DateTime observedAt,
+  Value<String?> briefSuggestionId,
+  required String dedupeKey,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $IdeaEvidenceUpdateCompanionBuilder = IdeaEvidenceCompanion Function({
+  Value<String> id,
+  Value<String> ownerId,
+  Value<String> ideaId,
+  Value<String> kind,
+  Value<String> polarity,
+  Value<String> strength,
+  Value<String> claim,
+  Value<String> sourceRef,
+  Value<DateTime> observedAt,
+  Value<String?> briefSuggestionId,
+  Value<String> dedupeKey,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+class $IdeaEvidenceFilterComposer
+    extends Composer<_$AppDatabase, IdeaEvidence> {
+  $IdeaEvidenceFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ideaId => $composableBuilder(
+    column: $table.ideaId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get polarity => $composableBuilder(
+    column: $table.polarity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get strength => $composableBuilder(
+    column: $table.strength,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get claim => $composableBuilder(
+    column: $table.claim,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceRef => $composableBuilder(
+    column: $table.sourceRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get observedAt =>
+      $composableBuilder(
+        column: $table.observedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get briefSuggestionId => $composableBuilder(
+    column: $table.briefSuggestionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dedupeKey => $composableBuilder(
+    column: $table.dedupeKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get createdAt =>
+      $composableBuilder(
+        column: $table.createdAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+}
+
+class $IdeaEvidenceOrderingComposer
+    extends Composer<_$AppDatabase, IdeaEvidence> {
+  $IdeaEvidenceOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ideaId => $composableBuilder(
+    column: $table.ideaId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get polarity => $composableBuilder(
+    column: $table.polarity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get strength => $composableBuilder(
+    column: $table.strength,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get claim => $composableBuilder(
+    column: $table.claim,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceRef => $composableBuilder(
+    column: $table.sourceRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get observedAt => $composableBuilder(
+    column: $table.observedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get briefSuggestionId => $composableBuilder(
+    column: $table.briefSuggestionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dedupeKey => $composableBuilder(
+    column: $table.dedupeKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $IdeaEvidenceAnnotationComposer
+    extends Composer<_$AppDatabase, IdeaEvidence> {
+  $IdeaEvidenceAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerId =>
+      $composableBuilder(column: $table.ownerId, builder: (column) => column);
+
+  GeneratedColumn<String> get ideaId =>
+      $composableBuilder(column: $table.ideaId, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get polarity =>
+      $composableBuilder(column: $table.polarity, builder: (column) => column);
+
+  GeneratedColumn<String> get strength =>
+      $composableBuilder(column: $table.strength, builder: (column) => column);
+
+  GeneratedColumn<String> get claim =>
+      $composableBuilder(column: $table.claim, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceRef =>
+      $composableBuilder(column: $table.sourceRef, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get observedAt =>
+      $composableBuilder(
+        column: $table.observedAt,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<String> get briefSuggestionId => $composableBuilder(
+    column: $table.briefSuggestionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dedupeKey =>
+      $composableBuilder(column: $table.dedupeKey, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $IdeaEvidenceTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          IdeaEvidence,
+          IdeaEvidenceRow,
+          $IdeaEvidenceFilterComposer,
+          $IdeaEvidenceOrderingComposer,
+          $IdeaEvidenceAnnotationComposer,
+          $IdeaEvidenceCreateCompanionBuilder,
+          $IdeaEvidenceUpdateCompanionBuilder,
+          (
+            IdeaEvidenceRow,
+            BaseReferences<_$AppDatabase, IdeaEvidence, IdeaEvidenceRow>,
+          ),
+          IdeaEvidenceRow,
+          PrefetchHooks Function()
+        > {
+  $IdeaEvidenceTableManager(_$AppDatabase db, IdeaEvidence table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $IdeaEvidenceFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $IdeaEvidenceOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $IdeaEvidenceAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> ownerId = const Value.absent(),
+                Value<String> ideaId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> polarity = const Value.absent(),
+                Value<String> strength = const Value.absent(),
+                Value<String> claim = const Value.absent(),
+                Value<String> sourceRef = const Value.absent(),
+                Value<DateTime> observedAt = const Value.absent(),
+                Value<String?> briefSuggestionId = const Value.absent(),
+                Value<String> dedupeKey = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => IdeaEvidenceCompanion(
+                id: id,
+                ownerId: ownerId,
+                ideaId: ideaId,
+                kind: kind,
+                polarity: polarity,
+                strength: strength,
+                claim: claim,
+                sourceRef: sourceRef,
+                observedAt: observedAt,
+                briefSuggestionId: briefSuggestionId,
+                dedupeKey: dedupeKey,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String ownerId,
+                required String ideaId,
+                required String kind,
+                required String polarity,
+                required String strength,
+                required String claim,
+                required String sourceRef,
+                required DateTime observedAt,
+                Value<String?> briefSuggestionId = const Value.absent(),
+                required String dedupeKey,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => IdeaEvidenceCompanion.insert(
+                id: id,
+                ownerId: ownerId,
+                ideaId: ideaId,
+                kind: kind,
+                polarity: polarity,
+                strength: strength,
+                claim: claim,
+                sourceRef: sourceRef,
+                observedAt: observedAt,
+                briefSuggestionId: briefSuggestionId,
+                dedupeKey: dedupeKey,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<IdeaEvidence, IdeaEvidenceRow>(table),
+                  BaseReferences<_$AppDatabase, IdeaEvidence, IdeaEvidenceRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $IdeaEvidenceProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      IdeaEvidence,
+      IdeaEvidenceRow,
+      $IdeaEvidenceFilterComposer,
+      $IdeaEvidenceOrderingComposer,
+      $IdeaEvidenceAnnotationComposer,
+      $IdeaEvidenceCreateCompanionBuilder,
+      $IdeaEvidenceUpdateCompanionBuilder,
+      (
+        IdeaEvidenceRow,
+        BaseReferences<_$AppDatabase, IdeaEvidence, IdeaEvidenceRow>,
+      ),
+      IdeaEvidenceRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4284,4 +5368,6 @@ class $AppDatabaseManager {
   $EventsTableManager get events => $EventsTableManager(_db, _db.events);
   $SuggestionsTableManager get suggestions =>
       $SuggestionsTableManager(_db, _db.suggestions);
+  $IdeaEvidenceTableManager get ideaEvidence =>
+      $IdeaEvidenceTableManager(_db, _db.ideaEvidence);
 }
