@@ -4,17 +4,27 @@ Plan: `docs/superpowers/plans/2026-11-30-ma-2-dogrulama-kurtarma-telefon.md`. Is
 
 ## Durum
 
-Sürüyor. Başlangıç: 30 Kasım 2026, 10:04.
+Bitti — İlyas'ın kabulünü bekliyor (mimar incelemesi, Y-019). Başlangıç: 30 Kasım 2026, 10:04. Bitiş: 10:24 (~20 dk).
 
 ## Kaldığı yer
 
-- Son biten görev: Görev 2 (durum ve ekran).
-- Sıradaki: Görev 3 (teslim).
+- Son biten görev: Görev 3 (teslim). Taslak PR #121.
+- Sıradaki: yok; mimar incelemesi.
 - Yarım iş: yok.
 
 ## Test sayısı
 
 - Önce: 1237 (`flutter test`, `main` `a594fd1`).
+- Sonra: 1260 (+23: ağ geçidi 6, notifier 9, ekran 7, not sayfası 1).
+
+## Teslim denetimleri (`mobile/`)
+
+- `dart format --set-exit-if-changed lib test`: 0 değişiklik.
+- `flutter analyze`: sıfır bulgu.
+- `flutter test`: 1260/1260.
+- `flutter build apk --debug`: derlendi.
+- Cihaz ve köprü çalıştırılmadı. Sözleşmeye uyum testlerle: gövdesiz ve notlu istek, kırpma, `201` + çözülemeyen gövde, `409`/`400` metninin `Rejected` gelmesi; uygunluk kuralı (Failed + Verify + madde + fixable) ve olumsuz durumları (iptal, maddesiz, fixable değil, quality yok, başka aşama); eşzamanlı retry'da tek istek; eski köprü (dönen iş verify) iletisi.
+- Denetçi sınırı 7'deki "UserFix'ten sonra VerifyFix bütçesinin yeniden açılması" köprü tarafıdır (MA-1); telefonda karşılığı yok.
 
 ## Plandan sapmalar
 
