@@ -51,7 +51,7 @@ internal static class BackupCommand
         BackupStatus.SourceMissing => isBackup ? "Kaynak veritabanı bulunamadı." : "Yedek dosyası bulunamadı.",
         BackupStatus.SameFile => "Kaynak ve hedef aynı dosya.",
         BackupStatus.UnsafePath => "Dosya yolu veya çıktı sahipliği güvenli biçimde doğrulanamadı.",
-        BackupStatus.DestinationExists => "Hedef veya hedefin WAL/SHM dosyası zaten var.",
+        BackupStatus.DestinationExists => "Hedef veya hedefin WAL, SHM ya da günlük (-journal) dosyası zaten var.",
         BackupStatus.UnsupportedSchema => "Bu eski şema desteklenmiyor. Yalnız v5 ve v6 kabul edilir.",
         BackupStatus.NewerSchema => "Veritabanı bu köprüden daha yeni bir şemaya sahip.",
         BackupStatus.NotBridgeDatabase => "Dosya geçerli bir köprü veritabanı değil.",

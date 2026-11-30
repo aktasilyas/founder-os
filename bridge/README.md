@@ -117,7 +117,7 @@ dotnet run --project src/FounderOs.Bridge -- geri-yukle "C:\FounderOS\yedekler\k
 
 `yedek`, yapılandırılmış `Bridge__DbPath` dosyasının commit edilmiş WAL içeriğini de kapsayan tutarlı bir kopyasını alır ve kaynak şema sürümünü korur. İki komut yalnız v5 ve v6 kabul eder. `geri-yukle` v5 yedeği geçici kopyada v6'ya yükseltip denetimlerden sonra boş bir hedefe yazar. Kurtarılan dosyayı kullanmak için köprüyü sonraki açışında `Bridge__DbPath` değerini o dosyaya ayarla.
 
-Üst klasörler önceden var olmalı. Hedef, `-wal` ve `-shm` dosyaları bulunmamalı. Kurucunun güvendiği ve dışarıdan başka bir yazanın yazmadığı klasörleri kullan. Eşzamanlı yayın güvencesi aynı protokolü izleyen çağrılar için geçerlidir. Dış yazanın yarışına karşı mutlak güvence yoktur. Komutlar web sunucusunu başlatmadan bir Türkçe sonuç satırı verir. Çıkış kodu başarıda `0`, hatada `1` olur.
+Üst klasörler önceden var olmalı. Hedef ve yanındaki `-wal`, `-shm` ve `-journal` dosyaları bulunmamalı; biri varsa komut hiçbir dosyaya dokunmadan durur. Eski bir `-journal` (sıcak geri alma günlüğü), SQLite ilk açılışta onu yeni dosyaya uygulayacağı için kabul edilmez; yayın sırasında ortaya çıkarsa da komut yalnız kendi çıktısını geri alır. Kurucunun güvendiği ve dışarıdan başka bir yazanın yazmadığı klasörleri kullan. Eşzamanlı yayın güvencesi aynı protokolü izleyen çağrılar için geçerlidir. Dış yazanın yarışına karşı mutlak güvence yoktur. Komutlar web sunucusunu başlatmadan bir Türkçe sonuç satırı verir. Çıkış kodu başarıda `0`, hatada `1` olur.
 
 ## Uçlar
 

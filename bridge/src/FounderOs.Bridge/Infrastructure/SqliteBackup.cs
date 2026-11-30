@@ -279,7 +279,7 @@ internal sealed class SqliteBackup(
             }
         }
 
-        // Yayımlanan dosya WAL/SHM olmadan salt okunur açılabilsin.
+        // Yayımlanan dosya WAL/SHM/-journal olmadan salt okunur açılabilsin.
         command.CommandText = "PRAGMA journal_mode = DELETE";
         return Equals(command.ExecuteScalar(), "delete");
     }
@@ -503,10 +503,13 @@ internal sealed class SqliteBackup(
         return SidecarsExist(path) || main;
     }
 
+    // Sıcak bir -journal, SQLite'ın ilk açılışında yeni dosyaya eski sayfaları geri yazar.
+    // Bu yüzden -wal ve -shm ile aynı kurala bağlıdır. Her biri denetlenir; reparse noktası kısa devre ile atlanmaz.
     private static bool SidecarsExist(string path)
     {
         var wal = SafeEntryExists(path + "-wal");
-        return SafeEntryExists(path + "-shm") || wal;
+        var shm = SafeEntryExists(path + "-shm");
+        return SafeEntryExists(path + "-journal") || wal || shm;
     }
 
     private static void CheckSourceSidecars(string path)
@@ -573,7 +576,7 @@ internal sealed class SqliteBackup(
 
         public void VerifyStandalone()
         {
-            if (!Owns(Path) || SidecarsExist(Path) || SafeEntryExists(Path + "-journal"))
+            if (!Owns(Path) || SidecarsExist(Path))
             {
                 throw new UnsafePathException();
             }

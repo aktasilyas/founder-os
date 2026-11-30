@@ -86,6 +86,8 @@ public sealed class SqliteBackupTests
     [InlineData(true, "")]
     [InlineData(true, "-wal")]
     [InlineData(true, "-shm")]
+    [InlineData(false, "-journal")]
+    [InlineData(true, "-journal")]
     public void Existing_destination_or_sidecar_is_preserved(bool restore, string suffix)
     {
         using var source = new TempDb();
@@ -158,6 +160,72 @@ public sealed class SqliteBackupTests
         Assert.Equal(BackupStatus.UnsafePath, Run(copier, restore, source.Path, target));
         Assert.Equal(external, File.ReadAllBytes(target + "-wal"));
         AssertOnly(destination, target + "-wal");
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Journal_appearing_around_publish_is_preserved_and_own_output_is_rolled_back(bool restore, bool afterPublish)
+    {
+        using var source = new TempDb();
+        using var destination = new TempDir("late journal");
+        MigrationTests.CreatePopulatedV5(source);
+        var target = destination.Combine("target.db");
+        byte[] external = [217, 213, 5, 249];
+        void Appear() => File.WriteAllBytes(target + "-journal", external);
+        var copier = afterPublish ? new SqliteBackup(afterPublish: Appear) : new SqliteBackup(beforePublish: Appear);
+
+        Assert.Equal(BackupStatus.UnsafePath, Run(copier, restore, source.Path, target));
+        Assert.Equal(external, File.ReadAllBytes(target + "-journal"));
+        AssertOnly(destination, target + "-journal");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Stale_hot_journal_at_destination_is_rejected_and_never_applied(bool restore)
+    {
+        using var source = new TempDb();
+        using var old = new TempDir("old database");
+        using var destination = new TempDir("hot journal");
+        MigrationTests.CreatePopulatedV5(source);
+        var oldDb = old.Combine("old.db");
+        var target = destination.Combine("target.db");
+        var crashed = old.Combine("crashed.db");
+
+        // Eski veritabanı geri alma günlüğü kipinde. Küçük önbellek, commit'ten önce sayfaları ana dosyaya yazdırır.
+        using (var writer = Open(oldDb, SqliteOpenMode.ReadWriteCreate))
+        {
+            Execute(writer, """
+                PRAGMA journal_mode=DELETE; PRAGMA cache_size=1;
+                CREATE TABLE filler (v BLOB);
+                WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 64)
+                INSERT INTO filler SELECT randomblob(2000) FROM n;
+                """);
+            using var interrupted = writer.BeginTransaction();
+            Execute(writer, "UPDATE filler SET v = zeroblob(2000)", interrupted);
+            // Süreç bu anda kesilmiş gibi: ana dosya ve günlük olduğu gibi kopyalanır.
+            File.WriteAllBytes(crashed, ReadShared(oldDb));
+            File.WriteAllBytes(crashed + "-journal", ReadShared(oldDb + "-journal"));
+            File.WriteAllBytes(target + "-journal", ReadShared(oldDb + "-journal"));
+            interrupted.Rollback();
+        }
+        var journal = File.ReadAllBytes(target + "-journal");
+        Assert.Equal(new byte[] { 0xd9, 0xd5, 0x05, 0xf9, 0x20, 0xa1, 0x63, 0xd7 }, journal[..8]);
+
+        // Günlük gerçekten sıcak: yanındaki dosya ilk açılışta geri alınır.
+        using (var replay = Open(crashed, SqliteOpenMode.ReadWrite))
+        {
+            Assert.Equal(0L, Scalar(replay, "SELECT count(*) FROM filler WHERE v = zeroblob(2000)"));
+            Assert.Equal(64L, Scalar(replay, "SELECT count(*) FROM filler"));
+        }
+        Assert.False(File.Exists(crashed + "-journal"));
+
+        Assert.Equal(BackupStatus.DestinationExists, Run(new(), restore, source.Path, target));
+        Assert.Equal(journal, File.ReadAllBytes(target + "-journal"));
+        AssertOnly(destination, target + "-journal");
     }
 
     [Fact]
@@ -492,6 +560,15 @@ public sealed class SqliteBackupTests
             }
         }
         return rows.ToArray();
+    }
+
+    // SQLite dosyayı yazma erişimiyle açık tutarken Windows yalnız okumayı paylaşan bir açılışı reddeder.
+    private static byte[] ReadShared(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
     }
 
     private static TempDir StandaloneCopy(string path)

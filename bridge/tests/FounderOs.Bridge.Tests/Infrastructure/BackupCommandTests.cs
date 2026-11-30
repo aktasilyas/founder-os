@@ -47,7 +47,7 @@ public sealed class BackupCommandTests
         File.WriteAllText(corrupt, new string('x', 512));
         var options = new BridgeOptions { DbPath = source.Path, Token = "sır-örneği" };
 
-        AssertCommand(["yedek", backup], options, 1, "Hedef veya hedefin WAL/SHM dosyası zaten var.");
+        AssertCommand(["yedek", backup], options, 1, "Hedef veya hedefin WAL, SHM ya da günlük (-journal) dosyası zaten var.");
         AssertCommand(["geri-yukle", corrupt, target], options, 1, "Veritabanı bütünlük denetiminden geçmedi.");
         Assert.Equal("dokunma", File.ReadAllText(backup));
         Assert.False(File.Exists(target));
@@ -76,7 +76,7 @@ public sealed class BackupCommandTests
 
         await AssertEntry(dir.Path, source.Path, ["yedek", backup], 0, "Yedek alındı (şema v5).");
         await AssertEntry(dir.Path, source.Path, ["geri-yukle", backup, restored], 0, "Geri yükleme tamamlandı (şema v6).");
-        await AssertEntry(dir.Path, source.Path, ["yedek", backup], 1, "Hedef veya hedefin WAL/SHM dosyası zaten var.");
+        await AssertEntry(dir.Path, source.Path, ["yedek", backup], 1, "Hedef veya hedefin WAL, SHM ya da günlük (-journal) dosyası zaten var.");
         Assert.True(File.Exists(restored));
     }
 
