@@ -1,4 +1,6 @@
 import 'package:founder_os/domain/brief/brief_repository.dart';
+import 'package:founder_os/domain/brief/research_brief.dart';
+import 'package:founder_os/domain/evidence/evidence.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 
 /// Fikir yok ya da başka kullanıcıya ait.
@@ -35,7 +37,14 @@ final class StaleStateError implements Exception {
   String toString() => 'StaleStateError: idea changed elsewhere: $ideaId';
 }
 
-enum IdeaField { title, rationale, rejectedAlternative, reason }
+enum IdeaField {
+  title,
+  rationale,
+  rejectedAlternative,
+  reason,
+  claim,
+  sourceRef,
+}
 
 /// Alan doğrulama hatası.
 final class ValidationError implements Exception {
@@ -57,4 +66,23 @@ final class BriefStateError implements Exception {
   @override
   String toString() =>
       'BriefStateError: brief $suggestionId is ${status.dbValue}, not pending';
+}
+
+/// Aynı kanıt (aynı tekrar anahtarı) bu fikirde zaten var; ilk kayıt kalır.
+final class DuplicateEvidenceError implements Exception {
+  const DuplicateEvidenceError(this.existingId, this.kind, this.strength);
+
+  /// Var olan kaydın kimliği.
+  final String existingId;
+
+  /// Var olan kaydın türü.
+  final EvidenceKind kind;
+
+  /// Var olan kaydın gücü.
+  final Strength strength;
+
+  @override
+  String toString() =>
+      'DuplicateEvidenceError: evidence exists: $existingId '
+      '(${kind.json}, ${strength.json})';
 }

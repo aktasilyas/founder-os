@@ -1,0 +1,329 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/brief/brief_decoding.dart';
+import 'package:founder_os/domain/brief/research_brief.dart';
+import 'package:founder_os/domain/evidence/evidence.dart';
+import 'package:founder_os/domain/ideas/idea.dart';
+import 'package:founder_os/domain/ideas/idea_errors.dart';
+import 'package:founder_os/domain/ideas/idea_status.dart';
+
+import '../../support/brief_fixture.dart';
+
+final t0 = DateTime.utc(2026, 12, 1, 12);
+
+Evidence ev(
+  String id, {
+  String ideaId = 'i1',
+  Polarity polarity = Polarity.supports,
+  Strength strength = Strength.medium,
+  EvidenceKind kind = EvidenceKind.manual,
+}) => Evidence(
+  id: id,
+  ideaId: ideaId,
+  kind: kind,
+  polarity: polarity,
+  strength: strength,
+  claim: 'iddia $id',
+  sourceRef: 'kaynak $id',
+  observedAt: t0,
+  briefSuggestionId: kind == EvidenceKind.brief ? 's1' : null,
+  createdAt: t0,
+);
+
+Idea idea(
+  String id, {
+  Importance importance = Importance.medium,
+  DateTime? pooledAt,
+}) => Idea(
+  id: id,
+  title: 'Fikir $id',
+  pitch: '',
+  importance: importance,
+  status: IdeaStatus.pool,
+  revisitAt: null,
+  createdAt: t0,
+  pooledAt: pooledAt ?? t0,
+  researchStartedAt: null,
+  decidedAt: null,
+);
+
+EvidenceDraft draft({
+  String claim = 'Kullanıcılar fiyatı açık istiyor',
+  String sourceRef = 'https://example.com/a',
+  Polarity polarity = Polarity.supports,
+}) => EvidenceDraft(
+  kind: EvidenceKind.manual,
+  polarity: polarity,
+  strength: Strength.medium,
+  claim: claim,
+  sourceRef: sourceRef,
+  observedAt: t0,
+);
+
+ResearchBrief brief(Map<String, Object?> over) =>
+    decodeStoredBrief(briefJson('i1', over: over));
+
+void main() {
+  group('tekrar anahtarı: aynı anahtar', () {
+    const base = 'https://example.com/yol/a?x=1&y=2';
+    final same = <String, String>{
+      'şema büyük harf': 'HTTPS://example.com/yol/a?x=1&y=2',
+      'alan adı büyük harf': 'https://Example.COM/yol/a?x=1&y=2',
+      'parça (#)': 'https://example.com/yol/a?x=1&y=2#bolum',
+      'utm_* parametreleri':
+          'https://example.com/yol/a?utm_source=x&x=1&utm_medium=y&y=2',
+      'sondaki /': 'https://example.com/yol/a/?x=1&y=2',
+      'baş ve sondaki boşluk': '  https://example.com/yol/a?x=1&y=2 ',
+    };
+    for (final MapEntry(:key, :value) in same.entries) {
+      test(key, () {
+        expect(
+          evidenceDedupeKey(value, 'iddia', Polarity.supports),
+          evidenceDedupeKey(base, 'iddia', Polarity.supports),
+        );
+      });
+    }
+
+    test('kök adreste sondaki / ve yalnız utm sorgusu', () {
+      expect(
+        normalizeSourceRef('https://Example.com/?utm_source=a'),
+        'https://example.com',
+      );
+    });
+
+    test('iddiada boşluk ve büyük harf farkı', () {
+      expect(
+        evidenceDedupeKey('k', '  Fiyat   NET\tdeğil ', Polarity.supports),
+        evidenceDedupeKey('k', 'fiyat net değil', Polarity.supports),
+      );
+    });
+
+    test('adres olmayan kaynak kırpılır, boşluklar teke iner', () {
+      expect(
+        normalizeSourceRef('  Kurucu   görüşmesi \n 3 '),
+        'Kurucu görüşmesi 3',
+      );
+    });
+  });
+
+  group('tekrar anahtarı: ayrı anahtar', () {
+    const base = 'https://example.com/yol/a?x=1&y=2';
+    final different = <String, String>{
+      'yol farkı': 'https://example.com/yol/b?x=1&y=2',
+      'yolda büyük harf': 'https://example.com/Yol/a?x=1&y=2',
+      'izleme dışı sorgu farkı': 'https://example.com/yol/a?x=1&y=3',
+      'sorgu sırası': 'https://example.com/yol/a?y=2&x=1',
+      'iki sondaki /': 'https://example.com/yol/a//?x=1&y=2',
+    };
+    for (final MapEntry(:key, :value) in different.entries) {
+      test(key, () {
+        expect(
+          evidenceDedupeKey(value, 'iddia', Polarity.supports),
+          isNot(evidenceDedupeKey(base, 'iddia', Polarity.supports)),
+        );
+      });
+    }
+
+    test('zıt yön ayrı anahtar verir', () {
+      expect(
+        evidenceDedupeKey(base, 'iddia', Polarity.contradicts),
+        isNot(evidenceDedupeKey(base, 'iddia', Polarity.supports)),
+      );
+    });
+
+    test('farklı iddia ayrı anahtar verir', () {
+      expect(
+        evidenceDedupeKey(base, 'iddia 1', Polarity.supports),
+        isNot(evidenceDedupeKey(base, 'iddia 2', Polarity.supports)),
+      );
+    });
+  });
+
+  group('alan doğrulama', () {
+    test('iddia 280 geçer, 281 reddedilir', () {
+      expect(draft(claim: 'a' * 280).validated().claim.length, 280);
+      expect(
+        () => draft(claim: 'a' * 281).validated(),
+        throwsA(
+          isA<ValidationError>().having(
+            (e) => e.field,
+            'field',
+            IdeaField.claim,
+          ),
+        ),
+      );
+    });
+
+    test('kaynak 500 geçer, 501 reddedilir', () {
+      expect(draft(sourceRef: 'k' * 500).validated().sourceRef.length, 500);
+      expect(
+        () => draft(sourceRef: 'k' * 501).validated(),
+        throwsA(
+          isA<ValidationError>().having(
+            (e) => e.field,
+            'field',
+            IdeaField.sourceRef,
+          ),
+        ),
+      );
+    });
+
+    test('sınır kırpılmış metne uygulanır', () {
+      expect(draft(claim: '  ${'a' * 280}  ').validated().claim, 'a' * 280);
+    });
+
+    for (final blank in ['', '   ', '\n\t']) {
+      test('boş iddia "${blank.length}" reddedilir', () {
+        expect(
+          () => draft(claim: blank).validated(),
+          throwsA(isA<ValidationError>()),
+        );
+      });
+      test('boş kaynak "${blank.length}" reddedilir', () {
+        expect(
+          () => draft(sourceRef: blank).validated(),
+          throwsA(isA<ValidationError>()),
+        );
+      });
+    }
+  });
+
+  group('özet ve puan', () {
+    test('güçlü destek, orta ve zayıf çelişki: 3 − 2 − 1 = 0', () {
+      final s = summarize([
+        ev('a', strength: Strength.strong),
+        ev('b', polarity: Polarity.contradicts),
+        ev('c', polarity: Polarity.contradicts, strength: Strength.weak),
+      ]);
+      expect(s, const EvidenceSummary(supports: 1, contradicts: 2, score: 0));
+    });
+
+    test('kanıtsız özet sıfırdır', () {
+      expect(summarize(const []), EvidenceSummary.empty);
+    });
+
+    test('aynı kaynak ve iddia zıt yönle: iki sırada da puan aynı', () {
+      final a = ev('a', strength: Strength.strong);
+      final b = ev(
+        'b',
+        polarity: Polarity.contradicts,
+        strength: Strength.weak,
+      );
+      expect(summarize([a, b]), summarize([b, a]));
+      expect(summarize([a, b]).score, 2);
+    });
+  });
+
+  group('rankIdeas', () {
+    final a = idea('a', importance: Importance.low);
+    final b = idea('b', importance: Importance.high);
+    final c = idea('c', importance: Importance.high);
+    final summaries = {
+      'a': const EvidenceSummary(supports: 2, contradicts: 0, score: 5),
+      'b': const EvidenceSummary(supports: 1, contradicts: 0, score: 1),
+    };
+
+    test('üç giriş sırasında aynı sonuç', () {
+      for (final order in [
+        [a, b, c],
+        [c, b, a],
+        [b, a, c],
+      ]) {
+        expect(rankIdeas(order, summaries).map((i) => i.id), ['a', 'b', 'c']);
+      }
+    });
+
+    test('özeti olmayan fikir 0 sayılır', () {
+      final neg = {
+        ...summaries,
+        'b': const EvidenceSummary(supports: 0, contradicts: 1, score: -1),
+      };
+      expect(rankIdeas([a, b, c], neg).map((i) => i.id), ['a', 'c', 'b']);
+    });
+
+    test('puan eşitse önem, sonra eski pooledAt', () {
+      final older = idea('z', pooledAt: t0.subtract(const Duration(days: 1)));
+      final newer = idea('y');
+      final high = idea(
+        'x',
+        pooledAt: t0.add(const Duration(days: 3)),
+        importance: Importance.high,
+      );
+      expect(rankIdeas([newer, older, high], const {}).map((i) => i.id), [
+        'x',
+        'z',
+        'y',
+      ]);
+    });
+
+    test('puan, önem ve tarih eşitse id belirler', () {
+      expect(
+        rankIdeas([idea('q'), idea('m'), idea('p')], const {}).map((i) => i.id),
+        ['m', 'p', 'q'],
+      );
+    });
+  });
+
+  group('evidenceFromBrief', () {
+    test('boş demandSignals ve complaints kayıt üretmez', () {
+      expect(evidenceFromBrief(brief(const {}), 's1'), isEmpty);
+    });
+
+    test('talep sinyali kendi gücüyle, şikâyet zayıf; ikisi de destekler', () {
+      final drafts = evidenceFromBrief(
+        brief({
+          'demandSignals': [
+            {
+              'sourceUrl': 'https://forum.example.com/t/1',
+              'accessedAt': '2026-11-24',
+              'claim': 'Ekipler açık fiyat istiyor',
+              'strength': 'strong',
+            },
+          ],
+          'complaints': [
+            {
+              'sourceUrl': 'https://reviews.example.com/r',
+              'accessedAt': '2026-11-25',
+              'theme': 'Fiyat',
+              'paraphrase': 'Teklif almak zor',
+            },
+          ],
+        }),
+        's1',
+      );
+      expect(
+        drafts.map(
+          (d) => (
+            d.kind,
+            d.polarity,
+            d.strength,
+            d.claim,
+            d.sourceRef,
+            d.observedAt,
+            d.briefSuggestionId,
+          ),
+        ),
+        [
+          (
+            EvidenceKind.brief,
+            Polarity.supports,
+            Strength.strong,
+            'Ekipler açık fiyat istiyor',
+            'https://forum.example.com/t/1',
+            DateTime.utc(2026, 11, 24),
+            's1',
+          ),
+          (
+            EvidenceKind.brief,
+            Polarity.supports,
+            Strength.weak,
+            'Fiyat: Teklif almak zor',
+            'https://reviews.example.com/r',
+            DateTime.utc(2026, 11, 25),
+            's1',
+          ),
+        ],
+      );
+      expect(drafts.every((d) => d.observedAt.isUtc), isTrue);
+    });
+  });
+}
