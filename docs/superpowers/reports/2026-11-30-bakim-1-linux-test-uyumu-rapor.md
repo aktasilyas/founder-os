@@ -6,7 +6,7 @@ Sürüyor.
 
 ## Kaldığı yer
 
-Görev 1, `main` tabanı `c6f9016b2892decbdf3e2868c5503e1c01b287db` üzerinde tamamlandı (`bbca88e`). Görev 2 bu güncellemeyi içeren commit ile tamamlandı. Sırada Görev 2b var.
+Görev 1, `main` tabanı `c6f9016b2892decbdf3e2868c5503e1c01b287db` üzerinde tamamlandı (`bbca88e`). Görev 2 `7cdf8bf` ile tamamlandı. Görev 2b bu güncellemeyi içeren commit ile tamamlandı. Sırada Görev 3 var.
 
 ## Görev 1 — Linux tabanı
 
@@ -26,6 +26,12 @@ Linux'ta yeni betik dosyasının kipinde çalıştırma biti bulunmadığı `sta
 ## Görev 2 — Windows özniteliği
 
 Üç Windows komutu testi `WindowsFact` özniteliğini kullanıyor. Linux'taki filtreli koşuda xUnit üçünü de `Yalnız Windows:` gerekçeleriyle `[SKIP]` olarak gösterdi. Sonuç `Test Run Successful.`, `Total tests: 3`, `Skipped: 3`. Uyarıları hata sayan derleme ve biçim denetimi geçti.
+
+## Görev 2b — Git testleri
+
+Linux'ta depo kancaları ve fsmonitor betiğine dosya sahibinin çalıştırma biti eklendi. İki testin köprü içindeki engelleme ve köprü dışındaki çalıştırma doğrulamaları geçti. `envdump` için Linux'ta `!env`, Windows'ta mevcut `!set; :` kullanılır. Git çocuk sürecinde hem kanaryanın yokluğu hem `GIT_TERMINAL_PROMPT=0` doğrulandı.
+
+Üç testi seçen `dotnet test --no-build --filter … --logger 'console;verbosity=normal'` koşusu her birini adıyla `Passed` olarak gösterdi. Sonuç `Test Run Successful.`, `Total tests: 3`, `Passed: 3`. Uyarıları hata sayan derleme ve biçim denetimi geçti.
 
 ## Plandan sapmalar
 
