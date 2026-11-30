@@ -400,5 +400,39 @@ void main() {
       expect(find.text(l.emptyPool), findsNothing);
       await h.dispose(tester);
     });
+
+    testWidgets('boş havuzda da özet hatası görünür; Yenile yeniden okur', (
+      tester,
+    ) async {
+      final h = AppHarness(_now.subtract(_day));
+      await _researching(h);
+      var calls = 0;
+      final repo = FakeEvidenceRepository(
+        summaries: () {
+          calls++;
+          return calls == 1
+              ? Stream.error(StateError('disk'))
+              : Stream.value(const {});
+        },
+      );
+      await h.pump(tester, evidenceRepo: repo);
+
+      expect(
+        find.text(l.unexpectedError('evidence-summaries')),
+        findsOneWidget,
+      );
+      expect(find.text(l.emptyPool), findsOneWidget);
+      final error = tester.getTopLeft(find.byType(LoadFailure));
+      final empty = tester.getTopLeft(find.text(l.emptyPool));
+      expect(error.dy, lessThan(empty.dy));
+
+      await tester.ensureVisible(find.text(l.refresh));
+      await tester.tap(find.text(l.refresh));
+      await tester.pumpAndSettle();
+      expect(repo.summaryCalls, 2);
+      expect(find.byType(LoadFailure), findsNothing);
+      expect(find.text(l.emptyPool), findsOneWidget);
+      await h.dispose(tester);
+    });
   });
 }

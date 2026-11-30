@@ -129,7 +129,7 @@ class _IdeasList extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.titleGap),
-        if (summariesError != null && pool.isNotEmpty) ...[
+        if (summariesError != null) ...[
           LoadFailure(
             error: summariesError,
             code: 'evidence-summaries',
