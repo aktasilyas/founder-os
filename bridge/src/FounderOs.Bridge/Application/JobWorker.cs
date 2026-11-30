@@ -672,10 +672,42 @@ public sealed class JobWorker(
         var lastMerge = jobs.FirstOrDefault(j => j.Stage == Stage.Merge && j.Status == JobStatus.Done && j.FeatureSeq is not null);
         var merged = lastMerge is null ? null : features.FirstOrDefault(f => f.Seq == lastMerge.FeatureSeq);
         var reviews = jobs.Where(j => j.FeatureSeq == seq && j.Stage == Stage.Review && j.Id != job.Id).ToList();
+        var lessons = feature is not null && PromptBuilder.UsesLessons(job) ? await LessonsAsync(job, jobs) : [];
         return PromptBuilder.Build(new PromptContext(project, job, feature, fixedItem,
             merged is null ? null : $"{Features.Folder(merged)}/inceleme.md",
             reviews.FirstOrDefault()?.Quality?.Issues ?? [],
-            reviews.Any(j => j.Result is not null)));
+            reviews.Any(j => j.Result is not null), lessons));
+    }
+
+    private async Task<IReadOnlyList<string>> LessonsAsync(Job job, IReadOnlyList<Job> currentProjectJobs)
+    {
+        try
+        {
+            var projects = await store.ListProjectsAsync(None);
+            var archived = await store.ListArchivedProjectsAsync(None);
+            var sources = new List<LessonSource>();
+            foreach (var projectId in projects.Concat(archived).Select(project => project.Id).Distinct(StringComparer.Ordinal))
+            {
+                var jobs = projectId == job.ProjectId ? currentProjectJobs : await store.ListAsync(projectId, None);
+                foreach (var review in jobs)
+                {
+                    if (review.Id == job.Id || review.Stage != Stage.Review || review.Status is not (JobStatus.Done or JobStatus.Approved)
+                        || review.FeatureSeq is not { } seq || review.Quality is not { Issues.Count: > 0 } quality)
+                    {
+                        continue;
+                    }
+                    var issues = quality.Issues.Select(LessonCategories.Of).OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
+                    sources.Add(new LessonSource(review.ProjectId, seq, issues, review.UpdatedAt));
+                }
+            }
+            return CompanyMemory.Lessons(sources);
+        }
+        catch (Exception ex)
+        {
+            // İstisna ayrıntıları depodaki ham içerik taşıyabilir.
+            logger.LogWarning("İş {JobId}: geçmiş dersler okunamadı ({ErrorType}).", job.Id, ex.GetType().Name);
+            return [];
+        }
     }
 
     private async Task<Feature?> FeatureOfAsync(Job job) => job.FeatureSeq is { } seq

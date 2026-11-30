@@ -6,7 +6,9 @@ Sürüyor.
 
 ## Kaldığı yer
 
-Görev 0 `7ac3c9a` commit'inde tamamlandı. Görev 1 bu raporla aynı commit'te tamamlandı. Sırada Görev 2, derslerin toplanması var.
+Görev 0 `7ac3c9a` commit'inde tamamlandı. Görev 1 `06f93db` commit'inde tamamlandı. Görev 2 bu raporla aynı commit'te tamamlandı. Sırada Görev 3, teslim denetimleri var.
+
+İşçi aktif ve arşivlenmiş projelerin geçmişinden sabit dersleri topluyor. Uygun iki aşamada da aynı kategorinin iki ayrı maddede tekrarlanmasıyla tek satır çıkıyor. Geçmiş okunamazsa o koşunun dersleri atılıyor ve uyarıya yalnız iş kimliği ile istisna türü yazılıyor.
 
 ## Doğrulama
 
@@ -17,8 +19,10 @@ Onaylı taban `f0edc31`, plan blob'u `39e60c666232a7185c89d50d0015d390702450ae`.
 | Değişikliksiz taban | 1091 | 6 | 0 | 1097 |
 | Görev 0 | 1108 | 6 | 0 | 1114 |
 | Görev 1 | 1118 | 6 | 0 | 1124 |
+| Görev 2 | 1121 | 6 | 0 | 1127 |
+| Ders ve istem odaklı testler | 61 | 0 | 0 | 61 |
 
-Görev 0 ve 1'de kilitli geri yükleme, uyarıları hata sayan derleme ve biçim denetimi geçti. Altı testin adı ve hata mesajı tabanla eşleşti. Yalnız bir hata mesajında koşuya göre üretilen geçici klasör adı karşılaştırma dışında bırakıldı.
+Görev 0–2'de kilitli geri yükleme, uyarıları hata sayan derleme ve biçim denetimi geçti. Altı testin adı ve hata mesajı tabanla eşleşti. Yalnız bir hata mesajında koşuya göre üretilen geçici klasör adı karşılaştırma dışında bırakıldı.
 
 ## Plandan sapmalar
 
