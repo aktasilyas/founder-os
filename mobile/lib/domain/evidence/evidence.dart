@@ -91,10 +91,10 @@ final class EvidenceDraft {
     final s = sourceRef.trim();
     final cl = c.runes.length;
     final sl = s.runes.length;
-    if (cl < 1 || cl > evidenceClaimMaxLength) {
+    if (cl < 1 || cl > evidenceClaimMaxLength || _hasControl(claim)) {
       throw const ValidationError(IdeaField.claim);
     }
-    if (sl < 1 || sl > evidenceSourceRefMaxLength) {
+    if (sl < 1 || sl > evidenceSourceRefMaxLength || _hasControl(sourceRef)) {
       throw const ValidationError(IdeaField.sourceRef);
     }
     if ((kind == EvidenceKind.brief) != (briefSuggestionId != null)) {
@@ -111,6 +111,14 @@ final class EvidenceDraft {
     );
   }
 }
+
+/// NUL ve sekme, satır sonu, satır başı dışındaki C0 denetim karakterleri
+/// (U+0000–U+001F). SQLite `length()` ilk NUL'da durduğundan NUL'lu metin
+/// CHECK kısıtına takılır; Dart doğrulaması aynı kararı önce verir (R2).
+/// Kırpılmamış girdiye bakılır: `trim()` kenardaki U+000B ve U+000C'yi
+/// sessizce silerdi.
+bool _hasControl(String s) =>
+    s.codeUnits.any((u) => u < 0x20 && u != 0x09 && u != 0x0A && u != 0x0D);
 
 /// Saklanmış kanıt (`idea_evidence` satırı).
 @immutable

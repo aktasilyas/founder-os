@@ -167,6 +167,55 @@ void main() {
       expect(draft(claim: '  ${'a' * 280}  ').validated().claim, 'a' * 280);
     });
 
+    // R2: NUL ve sekme, satır sonu, satır başı dışındaki C0 denetim
+    // karakterleri (U+0000–U+001F) iddiada ve kaynakta reddedilir.
+    final controls = [
+      for (var c = 0; c < 0x20; c++)
+        if (c != 0x09 && c != 0x0A && c != 0x0D) c,
+    ];
+    for (final c in controls) {
+      final hex = c.toRadixString(16).padLeft(4, '0').toUpperCase();
+      final ch = String.fromCharCode(c);
+      for (final (where, text) in [
+        ('yalnız', ch),
+        ('başta', '${ch}abc'),
+        ('ortada', 'ab${ch}cd'),
+        ('sonda', 'abc$ch'),
+      ]) {
+        test('U+$hex iddiada reddedilir ($where)', () {
+          expect(
+            () => draft(claim: text).validated(),
+            throwsA(
+              isA<ValidationError>().having(
+                (e) => e.field,
+                'field',
+                IdeaField.claim,
+              ),
+            ),
+          );
+        });
+        test('U+$hex kaynakta reddedilir ($where)', () {
+          expect(
+            () => draft(sourceRef: text).validated(),
+            throwsA(
+              isA<ValidationError>().having(
+                (e) => e.field,
+                'field',
+                IdeaField.sourceRef,
+              ),
+            ),
+          );
+        });
+      }
+    }
+
+    test('iç sekme, satır sonu ve satır başı geçerlidir', () {
+      for (final text in ['a\tb', 'a\nb', 'a\r\nb']) {
+        expect(draft(claim: text).validated().claim, text);
+        expect(draft(sourceRef: text).validated().sourceRef, text);
+      }
+    });
+
     for (final blank in ['', '   ', '\n\t']) {
       test('boş iddia "${blank.length}" reddedilir', () {
         expect(

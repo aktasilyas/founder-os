@@ -239,6 +239,11 @@ void main() {
       ('281 karakter iddia', 'a' * 281, 'k', IdeaField.claim),
       ('boş kaynak', 'iddia', '', IdeaField.sourceRef),
       ('501 karakter kaynak', 'iddia', 'k' * 501, IdeaField.sourceRef),
+      ('NUL iddia', '\u0000', 'k', IdeaField.claim),
+      ('NUL içeren iddia', 'Ekipler\u0000istiyor', 'k', IdeaField.claim),
+      ('denetim karakterli iddia', 'a\u0001b', 'k', IdeaField.claim),
+      ('NUL kaynak', 'iddia', '\u0000', IdeaField.sourceRef),
+      ('denetim karakterli kaynak', 'iddia', 'k\u001F', IdeaField.sourceRef),
     ];
     for (final (name, claim, source, field) in invalid) {
       test('geçersiz alan: $name', () async {
@@ -482,6 +487,64 @@ void main() {
       expect(await rows(), isEmpty);
       expect(await events(), hasLength(before));
     });
+  });
+
+  group('düzeltme turu R2: denetim karakterli satır', () {
+    Future<List<EventRow>> importEvents() async => [
+      for (final e in await events())
+        if (e.type == 'idea_evidence.imported') e,
+    ];
+
+    Future<void> expectOneAddedOneSkipped(String s, String keptClaim) async {
+      expect(await importOnce(), (added: 1, skipped: 1));
+      expect((await rows()).single.claim, keptClaim);
+      expect(jsonDecode((await importEvents()).single.payload), {
+        'suggestionId': s,
+        'added': 1,
+        'skipped': 1,
+      });
+      final before = (await events()).length;
+      expect(await importOnce(), (added: 0, skipped: 2));
+      expect(await events(), hasLength(before));
+      expect(await rows(), hasLength(1));
+    }
+
+    test(
+      'NUL iddialı talep sinyali atlanır; geçerli kardeş aktarılır',
+      () async {
+        final s = await acceptedBrief(
+          ideaId,
+          json: briefWithEvidence(
+            ideaId,
+            signals: [signal('Ekipler açık fiyat istiyor'), signal('\u0000')],
+            complaints: [],
+          ),
+        );
+        await expectOneAddedOneSkipped(s, 'Ekipler açık fiyat istiyor');
+      },
+    );
+
+    test(
+      'NUL ile başlayan açıklama ve boş tema atlanır; kardeş aktarılır',
+      () async {
+        final s = await acceptedBrief(
+          ideaId,
+          json: briefWithEvidence(
+            ideaId,
+            signals: [signal('Ekipler açık fiyat istiyor')],
+            complaints: [
+              {
+                'sourceUrl': 'https://reviews.example.com/r',
+                'accessedAt': '2026-11-25',
+                'theme': '',
+                'paraphrase': '\u0000Destek yavaş',
+              },
+            ],
+          ),
+        );
+        await expectOneAddedOneSkipped(s, 'Ekipler açık fiyat istiyor');
+      },
+    );
   });
 
   group('içe aktarma', () {

@@ -4,6 +4,9 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/data/db/app_database.dart';
+import 'package:founder_os/domain/brief/research_brief.dart';
+import 'package:founder_os/domain/evidence/evidence.dart';
+import 'package:founder_os/domain/ideas/idea_errors.dart';
 
 import '../../support/fixed_clock.dart';
 import '../../support/test_database.dart';
@@ -316,6 +319,60 @@ void main() {
           .insert(e(ownerId: 'other', dedupeKey: 'k'));
       expect(await db.select(db.ideaEvidence).get(), hasLength(2));
     });
+
+    // R2: Dart doğrulaması ile CHECK kısıtının kararı karşılaştırılır.
+    // Dart'ın kabul ettiği her metni veritabanı da kabul eder. NUL'u ikisi
+    // de reddeder (SQLite `length()` ilk NUL'da durur). Öteki C0 denetim
+    // karakterlerini CHECK geçirir, Dart reddeder: Dart bilerek daha katıdır.
+    final samples = <(String, String, bool, bool)>[
+      ('NUL yalnız', '\u0000', false, false),
+      ('NUL başta', '\u0000abc', false, false),
+      ('NUL ortada', 'ab\u0000cd', false, true),
+      ('NUL sonda', 'abc\u0000', false, true),
+      ('U+0001 ortada', 'a\u0001b', false, true),
+      ('U+001F yalnız', '\u001F', false, true),
+      ('U+001B başta', '\u001Babc', false, true),
+      ('iç sekme', 'a\tb', true, true),
+      ('iç satır sonu', 'a\nb', true, true),
+      ('iç satır başı ve sonu', 'a\r\nb', true, true),
+      ('kenarda boşluk, sekme ve satır sonu', ' \t a \n ', true, true),
+    ];
+    bool dartAccepts(String claim, String sourceRef) {
+      try {
+        EvidenceDraft(
+          kind: EvidenceKind.manual,
+          polarity: Polarity.supports,
+          strength: Strength.medium,
+          claim: claim,
+          sourceRef: sourceRef,
+          observedAt: t0,
+        ).validated();
+        return true;
+      } on ValidationError {
+        return false;
+      }
+    }
+
+    Future<bool> dbAccepts(IdeaEvidenceCompanion row) async {
+      try {
+        await db.into(db.ideaEvidence).insert(row);
+        return true;
+      } on Object catch (e) {
+        expect('$e', contains('CHECK'));
+        return false;
+      }
+    }
+
+    for (final (name, text, dartOk, dbOk) in samples) {
+      test('Dart ve CHECK aynı kararda: iddia, $name', () async {
+        expect(dartAccepts(text, 'k'), dartOk);
+        expect(await dbAccepts(e(claim: text.trim())), dbOk);
+      });
+      test('Dart ve CHECK aynı kararda: kaynak, $name', () async {
+        expect(dartAccepts('iddia', text), dartOk);
+        expect(await dbAccepts(e(sourceRef: text.trim())), dbOk);
+      });
+    }
 
     test('sahip ve fikir indeksi var', () async {
       final rows = await db

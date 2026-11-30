@@ -10,6 +10,7 @@ Bitti — İlyas'ın kabulünü bekliyor (mimar incelemesi, Codex CTO karşı in
 
 - Son biten görev: Görev 4 (teslim). Kod görevlerinin son commit'i `65bf56f`.
 - Düzeltme turu R1 bitti (issue #154 yorum 7281927791); aşağıda.
+- Düzeltme turu R2 bitti (mimarın R2 yorumu, kaynak Codex CTO karşı kontrolü 7285195762); aşağıda. Son tur.
 - Sıradaki görev: yok; taslak PR #165 incelemede.
 - Yarım iş: yok.
 
@@ -22,6 +23,7 @@ Bitti — İlyas'ın kabulünü bekliyor (mimar incelemesi, Codex CTO karşı in
 | Görev 2 | 1373 geçti (+25: `schema_test.dart` 20, `migration_test.dart` 5; v1→v3 ve v2→v3 `migrateAndValidate` döngüden) |
 | Görev 3 | 1398 geçti (+25, `test/data/evidence/evidence_repository_test.dart`) |
 | R1 | 1419 geçti (+21: alan +17, depo uçtan uca +4) |
+| R2 | 1681 geçti (+262: alan +233, şema +22, depo +7) |
 
 Görev 1, 2, 3 ve teslim denetimleri (her biri, `mobile/` içinde): `dart format` değişiklik yok, `flutter analyze` sıfır bulgu, `flutter test` yeşil, `flutter build apk --debug` geçti.
 
@@ -42,6 +44,16 @@ Kaynak: denetçinin `ALPHA-A2/TESLIM` T1 CHALLENGE'ı; mimarın R1 yorumu (#154,
 - Depo: `skipped = rejected + alan sınırı + tekrar`. Elle giriş değişmedi.
 - Yeni testler: alan (`evidence_test.dart`, grup `evidenceFromBrief`): artık yıl, dokuz bozuk tarih biçimi (kardeş satır kalır), boş şikâyet, boş tema, boş iddia, http(s) olmayan kaynak, bilinmeyen ya da eksik güç, nesne olmayan öğe, bozuk dosya. Depo (`düzeltme turu R1: uçtan uca`): geçersiz takvim günü, boş şikâyet ve boş tema, saklanmış eski dosyada eksik ve bozuk tarih, hiç geçerli satırı olmayan dosya. Her birinde `added`/`skipped`, olay yükü, ikinci çağrı (`added = 0`, olay yok) ve UTC gün başı doğrulanır.
 - Denetimler: format değişiklik yok, analyze sıfır bulgu, `flutter test` 1419 geçti, debug APK geçti.
+
+## Düzeltme turu R2
+
+Kaynak: Codex CTO'nun teslim karşı kontrolü (CHALLENGE, 7285195762); mimarın R2 yorumu. Testler önce yazıldı ve kırmızı görüldü: NUL'lu ve öteki denetim karakterli iddia ve kaynak `validated()`'dan geçiyordu; şema karşılaştırmasında NUL'lu metni Dart kabul ediyor, CHECK reddediyordu.
+
+- `EvidenceDraft.validated()` NUL'u ve sekme, satır sonu, satır başı dışındaki C0 denetim karakterlerini (U+0000–U+001F) iddiada ve kaynakta reddeder: `ValidationError(IdeaField.claim)` ya da `(IdeaField.sourceRef)`. Kırpılmamış girdiye bakılır; Dart `trim()` kenardaki U+000B ve U+000C'yi sessizce silerdi, kural yazıldığı gibi uygulanır.
+- Aktarım değişmedi: döngü `ValidationError`'ı zaten `skipped`'a sayıyordu; NUL'lu satır artık CHECK'e varmadan elenir ve geçerli kardeşlerin aktarımını geri aldırmaz. Elle girişte hata döner, kayıt ve olay yazılmaz.
+- Şema değişmedi. Dart ⇒ CHECK: Dart'ın kabul ettiği her örneği veritabanı da kabul eder. NUL'u başta ve yalnızken ikisi de reddeder. Ortada ya da sonda NUL'u ve öteki denetim karakterlerini CHECK geçirir, Dart reddeder; Dart bilerek daha katıdır.
+- Yeni testler: alan (`evidence_test.dart`, `alan doğrulama`): 29 denetim karakteri × dört konum (yalnız, başta, ortada, sonda) × iki alan, ayrıca iç sekme, satır sonu ve satır başının geçtiği test. Şema (`schema_test.dart`, `idea_evidence`): 11 örnekte iki alan için Dart kararı ile CHECK kararı. Depo: `addManual` için beş yeni geçersiz alan satırı (kayıt ve olay yok); `düzeltme turu R2` grubunda geçerli kardeş + `"\u0000"` iddialı sinyal ve geçerli kardeş + NUL ile başlayan açıklamalı, teması boş şikâyet: ilk aktarım `(added: 1, skipped: 1)` ve bir olay, ikincisi `(added: 0, skipped: 2)` ve olay yok.
+- Denetimler: format değişiklik yok, analyze sıfır bulgu, `flutter test` 1681 geçti, debug APK geçti.
 
 ## Plandan sapmalar
 
