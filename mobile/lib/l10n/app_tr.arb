@@ -278,6 +278,28 @@
   "@reopen": {
     "description": "Geri alma eylemi."
   },
+  "convertToProject": "Projeye dönüştür",
+  "@convertToProject": {
+    "description": "RADAR-1: go kararlı fikrin detayında birincil eylem; yeni proje sayfasını doldurulmuş açar."
+  },
+  "projectSeedRationale": "Karar gerekçesi: {text}",
+  "@projectSeedRationale": {
+    "description": "Fikirden doldurulan proje metninde karar gerekçesi satırı.",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "projectSeedBriefSummary": "Araştırma özeti: {text}",
+  "@projectSeedBriefSummary": {
+    "description": "Fikirden doldurulan proje metninde kabul edilmiş araştırma dosyasının özeti satırı.",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "reopenBody": "Fikir havuza döner ve 24 saat bekleme yeniden başlar.",
   "@reopenBody": {
     "description": "Geri alma sayfasının açıklaması."

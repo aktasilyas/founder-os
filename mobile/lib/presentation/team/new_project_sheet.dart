@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/ideas/project_seed.dart';
 import 'package:founder_os/domain/ideas/violation.dart';
 import 'package:founder_os/domain/team/project_slug.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
@@ -15,8 +16,8 @@ import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 import 'package:go_router/go_router.dart';
 
-const _nameMax = 80;
-const _ideaMax = 8000;
+const _nameMax = projectNameMaxLength;
+const _ideaMax = projectIdeaMaxLength;
 const _maxAttempts = 5;
 
 /// Köprünün kimlik çakışması kuralı (`rule`); iletinin metnine bakılmaz.
@@ -26,7 +27,13 @@ const _projectIdTakenRule = 'projectIdTaken';
 const _activeProjectsRule = 'activeProjects';
 
 /// D8 · Yeni proje alt sayfası. Başarıda sayfa kapanır ve `/proje/<id>` açılır.
-Future<void> showNewProjectSheet(BuildContext context) {
+/// [initialName] ve [initialIdea] alanları doldurur (RADAR-1: "go" fikirden);
+/// kurucu düzenleyip kendisi gönderir.
+Future<void> showNewProjectSheet(
+  BuildContext context, {
+  String initialName = '',
+  String initialIdea = '',
+}) {
   return showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
@@ -37,21 +44,31 @@ Future<void> showNewProjectSheet(BuildContext context) {
       padding: EdgeInsets.only(
         bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
       ),
-      child: const NewProjectSheet(),
+      child: NewProjectSheet(
+        initialName: initialName,
+        initialIdea: initialIdea,
+      ),
     ),
   );
 }
 
 class NewProjectSheet extends ConsumerStatefulWidget {
-  const NewProjectSheet({super.key});
+  const NewProjectSheet({
+    this.initialName = '',
+    this.initialIdea = '',
+    super.key,
+  });
+
+  final String initialName;
+  final String initialIdea;
 
   @override
   ConsumerState<NewProjectSheet> createState() => _NewProjectSheetState();
 }
 
 class _NewProjectSheetState extends ConsumerState<NewProjectSheet> {
-  final _name = TextEditingController();
-  final _idea = TextEditingController();
+  late final _name = TextEditingController(text: widget.initialName);
+  late final _idea = TextEditingController(text: widget.initialIdea);
   bool _busy = false;
   String? _error;
 

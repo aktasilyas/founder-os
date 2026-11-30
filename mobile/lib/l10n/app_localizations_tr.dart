@@ -207,6 +207,19 @@ class AppLocalizationsTr extends AppLocalizations {
   String get reopen => 'Havuza geri al';
 
   @override
+  String get convertToProject => 'Projeye dönüştür';
+
+  @override
+  String projectSeedRationale(String text) {
+    return 'Karar gerekçesi: $text';
+  }
+
+  @override
+  String projectSeedBriefSummary(String text) {
+    return 'Araştırma özeti: $text';
+  }
+
+  @override
   String get reopenBody =>
       'Fikir havuza döner ve 24 saat bekleme yeniden başlar.';
 

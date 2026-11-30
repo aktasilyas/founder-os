@@ -412,6 +412,24 @@ abstract class AppLocalizations {
   /// **'Havuza geri al'**
   String get reopen;
 
+  /// RADAR-1: go kararlı fikrin detayında birincil eylem; yeni proje sayfasını doldurulmuş açar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Projeye dönüştür'**
+  String get convertToProject;
+
+  /// Fikirden doldurulan proje metninde karar gerekçesi satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Karar gerekçesi: {text}'**
+  String projectSeedRationale(String text);
+
+  /// Fikirden doldurulan proje metninde kabul edilmiş araştırma dosyasının özeti satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırma özeti: {text}'**
+  String projectSeedBriefSummary(String text);
+
   /// Geri alma sayfasının açıklaması.
   ///
   /// In tr, this message translates to:
