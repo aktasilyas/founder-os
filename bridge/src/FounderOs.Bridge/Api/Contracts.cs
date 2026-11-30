@@ -150,6 +150,8 @@ public sealed record DigestView(long Since, long Until, int Done, int WaitingGat
 
 public static class ApiMessages
 {
+    public const int MaxRequestBodyBytes = 256 * 1024;
+    public const string RequestBodyTooLarge = "İstek gövdesi çok büyük.";
     public const int MaxInputLength = 8000;
     public const int MaxNameLength = 80;
     public const int MaxOverrideReasonLength = 500;
