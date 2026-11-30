@@ -1,63 +1,81 @@
 # İki kuyruk ve AUTONOMY-READY (K-048)
 
-- **Durum:** öneri. Bu belgeyi taşıyan PR'ı kurucu birleştirince K-048 ve Y-029 ile birlikte yürürlüğe girer.
-- **Kaynak:** #6'daki görüşler. Claude CTO görüşü yorum 7288485144, Codex CTO görüşü yorum 7288581375. Denetçinin kararı `DUAL-CTO-2/CODEX-T1` ADAPT, yorum 7289509246. Taban `1d9ce8b`.
-- **Kapsam:** yön, iki CTO'nun kuyrukları, ortak sözleşme ve dosya kilitleri, AUTONOMY-READY kabulü, iki sprintin ilk işleri.
+- **Durum:** öneri. Yürürlük, bu belgeyi taşıyan PR'ın kurucu tarafından birleştirilmesine bağlıdır. Geçerli olup olmadığı `origin/main`'deki `KARARLAR.md` (K-048) ve `YETKILER.md` (Y-029) satırlarından okunur.
+- **Kaynak:** #6 ve PR #168'deki kayıtlar.
+  - Görüşler: Claude CTO 7288485144, Codex CTO 7288581375.
+  - Denetçinin `DUAL-CTO-2/CODEX-T1` ADAPT kararı: #6 yorum 7289509246.
+  - R1 düzeltmesinin dayanağı: Codex CTO CHALLENGE (PR #168 yorum 7289854303) ve denetçinin `K-048/YONETIM` T1 CHALLENGE'ı (yorum 7290472560).
+- **Kapsam:** yön, iki CTO'nun kuyrukları ve rol adları, ortak sözleşme ve dosya kilitleri, AUTONOMY-READY kabulü, iki sprintin ilk işleri.
 - **Kapsamadığı:** yeni birleştirme yetkisi, gözetimsiz yürütme, Codex'in otomatik başlatılması, harcama, gerçek veri, production.
 
 ## 1. Yön
 
-- Founder OS güvenli ve yarı otonom çalışana (AUTONOMY-READY, §4) kadar satış amaçlı ürün geliştirilmez.
-- Sentetik ve deneysel ürünler yalnız sistemi kanıtlamak için yapılır.
+- AUTONOMY-READY (§4) kabul edilene kadar **satış ve yayın amaçlı** ürün geliştirilmez.
 - Askıya alınanlar, AUTONOMY-READY'ye ve ayrı bir ticari başlatma kararına dek:
   - K-043/K-044'teki ilk gerçek ürün hattı;
   - Ink Kit yan hattı (ÜRÜN-1b, #116);
-  - programdaki Gamma ve Delta aşamaları.
-- AUTONOMY-READY tek başına gerçek veri, ticari geliştirme, harcama ya da production yetkisi vermez. Ürün GO'su için ayrıca gerçek talep kanıtı gerekir (K-047).
+  - programdaki Gamma ve Delta aşamaları;
+  - yol haritasındaki F5 (ilk ürün ve yayın) ve ilk gelir.
+- **Askıda olmayanlar:**
+  - sentetik ve deneysel ürünlerle sistem kanıtı;
+  - yarı otonomi çalışması (F0 kapıları, F7'nin otonomi hazırlığı);
+  - Founder OS'un kendi ürün yüzeyi (Alpha, Beta, Mission Control, şirket hafızası).
+- AUTONOMY-READY tek başına gerçek veri, ticari geliştirme, harcama ya da production yetkisi vermez. Ticari GO için ayrıca gerçek talep kanıtı gerekir (K-047).
 
-## 2. İki kuyruk
+## 2. İki kuyruk ve rol adları
 
 | | Claude CTO | Codex CTO |
 |---|---|---|
 | Alan | Ürün ve telefon: Mission Control, Decision Center, Opportunity Radar, Validation Engine, şirket hafızasının alan kuralları | Platform: ajan yürütme, güvenli otonomi, kurtarma, sağlayıcı sözleşmeleri, altyapı |
-| Yazma kapsamı | `mobile/**`, `docs/flutter/**`. Köprüde yalnız `Domain/CompanyMemory.cs` ve `Domain/LessonCategories.cs` | `bridge/src/FounderOs.Bridge/{Application,Infrastructure,Api}/**`, ilgili yürütme alanı dosyaları, `bridge/tests/**`, `bridge/README.md` |
+| Yazma kapsamı (bağlayıcı, tek liste) | `mobile/**`, `docs/flutter/**`; köprüde yalnız `bridge/src/FounderOs.Bridge/Domain/CompanyMemory.cs` ve `Domain/LessonCategories.cs` | `bridge/src/FounderOs.Bridge/{Application,Infrastructure,Api}/**`, `bridge/src/FounderOs.Bridge/Domain/**` (Claude'un iki dosyası hariç), `bridge/tests/**`, `bridge/README.md` |
 | Uygulayan | Claude Code (Y-017) | Codex Cloud (Y-027) |
-| Kuyruk ve atama kaydı | Kendi kuyruğu: plan, issue, onay bağı, öncelik ve tek yazan kaydı | Kendi kuyruğu, aynı kalemlerle (Y-029) |
+| Kuyruk ve atama kaydı | Kendi kuyruğu: plan, issue, onay bağı, öncelik, tek yazan kaydı | Kendi kuyruğu, aynı kalemlerle (Y-029) |
 
-- **Kayıt:** her CTO kendi kuyruğunu #6'da ayrı bir yorumla tutar. Issue'nun Sahiplik tablosu bağlayıcıdır.
+- **Yazma kapsamı:** yalnız bu tablodaki liste geçerlidir. Y-017 ve Y-027'nin sınıf dışı saydığı yollar (yönetim dosyaları, `bridge/AGENTS.md`, `bridge/roles/**`, `.claude/**`, `.agents/**`, `.github/**`) her iki kuyruğun da dışındadır. Listede olmayan bir yol yalnız issue'sunda açıkça yazılırsa ve §3'teki kilit teyidiyle yazılır.
+- **Rol adları (yetki kayıtlarında):**
+  - "Mimar (CTO)" diye geçen satırlar Claude CTO'dur: Y-005, Y-011, Y-018, Y-019, Y-020.
+  - Codex CTO'nun yetkisi yalnız Y-028 (a) ve Y-029'dur.
+  - "Uygulayan (Codex)" Codex Cloud görevidir (Y-027). "Uygulayan (Claude Code)" Y-017'dir.
+  - Bu kayıt mevcut birleştirme yetkilerini değiştirmez.
+- **Kayıt:** her CTO kendi kuyruğunu #6'da ayrı bir yorumla tutar; issue'nun Sahiplik tablosu bağlayıcıdır.
 - **Veto yok:** CTO'lar birbirinin planını veto etmez ve ön onaya bağlamaz. Teslimin bağımsız kabulü ayrı bir şeydir ve sürer (§3).
-- **Plan:** her plan bağımsız yoldan `main`'e girer: kurucunun ya da Y-008 ile denetçinin birleştirdiği bir PR ile.
-- **Sürenler:** risk sınıfları, iki yazan ve altı bağlam sınırı, bir düzeltme turu ve dur koşulları (Y-028 d, f).
+- **Plan:** hazırlık ön koşulsuzdur: issue `durum:taslak` ve risk sınıfıyla açılır, plan taslağı PR ile önerilir (Codex kuyruğunda Y-029 hazırlık maddeleri). `durum:onayli`'ya geçiş ayrıdır: plan bağımsız yoldan `main`'e girmiş (kurucunun ya da Y-008 ile denetçinin birleştirdiği PR), onay bağı tutuyor, Y-027 (1–3), gerekiyorsa kilit teyidi ve kapasite denetimi geçmiş olmalı.
+- **Sürenler:** risk sınıfları, iki yazan ve altı bağlam sınırı, bir düzeltme turu, dur koşulları (Y-028 d, f).
 - **Başlatma:**
-  - Claude Code oturumunu Y-011 ve Y-020 ile Claude CTO başlatır.
-  - Codex Cloud görevini kurucu başlatır (Y-027 şart 5).
-  - Uzun ömürlü uygulayıcı oturumu ve bir grup için tek tetik, ayrı platform kanıtı ve ayrı karar ister. Bu kayıtla açılmaz (§6, açık konu 1).
-  - Y-020'nin 6 saat ve 4 iş sınırı aynen sürer.
-- **Ortak yönetim dosyaları:** `KARARLAR.md`, `YETKILER.md`, `AGENTS.md`, `.claude/**`, `.agents/**` ve `.github/**`. Bunları kurucu birleştirir. Codex CTO önerisini yorumla yazar; değişiklik ortak bir yönetim PR'ıyla gelir.
+  - Claude Code oturumunu Y-011 ile Claude CTO başlatır.
+  - Y-020'nin 6 saat ve 4 iş sınırı yalnız bugünkü gözetimli Claude Code grubuna uygulanır.
+  - Codex Cloud görevini kurucu başlatır (Y-027 şart 5). Codex için grup ve tek tetik ayrı kanıt ve karar ister (§6).
+- **Ortak yönetim dosyaları:** `KARARLAR.md`, `YETKILER.md`, `AGENTS.md`, `.claude/**`, `.agents/**`, `.github/**`. Bunları kurucu birleştirir. Codex CTO önerisini yorumla yazar; değişiklik ortak bir yönetim PR'ıyla gelir.
 
-## 3. Kabul ve ortak sözleşme
+## 3. Kabul, ortak sözleşme ve kilitler
 
 - **Bağımsız kabul:** bugünkü gibidir.
   - `risk:orta` işte aynı SHA için denetçinin ACCEPT'i gerekir.
   - `risk:dusuk` işte tek bir bağımsız kabul yeter.
   - Kimse kendi teslimini kabul etmez.
-  - Birleştirme Y-019 ve Y-027 şart 6 ile, Claude CTO'dadır. Codex CTO'ya birleştirme yetkisi verilmez.
+  - Birleştirme Y-019 ve Y-027 şart 6 ile Claude CTO'da, Y-008 ile denetçidedir; öteki PR'lar kurucudadır. Codex CTO'ya birleştirme yetkisi verilmez.
+- **İnceleme paketleri:** denetçiye ve öteki CTO'ya giden talepler mümkün olduğunca tek pakette toplanır: aynı tur, birden çok PR, her biri kendi SHA'sıyla. Toplama, aynı SHA denetimini kaldırmaz.
 - **Sözleşme issue'su:** iki alanı birden ilgilendiren her değişiklik bir sözleşme issue'suyla yapılır.
   - Üretici değişikliğini ve fixture'ı Codex yazar.
   - Telefonun aynı sürümle uyumunu Claude aynı SHA üzerinde doğrular.
-  - İki CTO kendi alanında imza verir.
-  - Yazan tek kişidir.
+  - İki CTO kendi alanında imza verir. Yazan tek kişidir.
 - **İlk sözleşme issue'ları:**
   1. C4: dersleri salt okunur veren `GET /api/memory/lessons`. Ders anlamını Claude, salt okunur uç noktayı ve DTO'yu Codex sahiplenir. Yalnız izinli kategoriler ve kaynak kimliği döner.
   2. F0-4: onay isteği.
   3. F0-6: durdurma ve durum yüzeyi.
-- **Ortak kilitli dosyalar:** her issue'da ayrıca ve tek yazana kaydedilir. İki CTO aynı kapsamı GitHub'da teyit etmeden yazılmaz.
-  - `Program.cs`
-  - `Schema.sql`
-  - `Migrations.cs`
-  - `SqliteJobStore.cs`
-  - `Api/Contracts.cs`
-  - `Domain/CompanyMemory.cs` ve `Domain/LessonCategories.cs` (Claude alanı, köprüde)
+- **Ortak kilitli yollar:**
+  - Dosyalar:
+    - `bridge/src/FounderOs.Bridge/Program.cs`
+    - `Schema.sql`
+    - `Migrations.cs`
+    - `SqliteJobStore.cs`
+    - `Api/Contracts.cs`
+    - Claude alanındaki `Domain/CompanyMemory.cs` ve `Domain/LessonCategories.cs`
+  - İki alanın birlikte kullandığı test ve fixture yolları: sözleşme fixture'ları ve ortak test yardımcıları.
+- **Kilit kuralı:**
+  - Kilit yalnız koordinasyondur, kendi başına yazma izni vermez.
+  - Kilitli bir yolu yalnız issue'sunda yazma kapsamına açıkça alınmış iş yazar. O iş için iki CTO aynı kapsamı GitHub'da teyit eder ve tek yazan kaydedilir.
+  - Codex alanındaki bir iş Claude'un iki dosyasına yazacaksa Claude CTO'nun teyidi şarttır.
 - **Yazan yeri:** dur komutu ya da süre dolması yeri kendiliğinden boşaltmaz. Eski yazanın durduğu doğrulanır.
 - **Paralellik:** fake ile yürür. Sır, gerçek veri, ücretli API, production ve gözetimsiz yerel işlem yoktur.
 
@@ -72,7 +90,8 @@
 
 Gözetimli prova tek başına yetmez. Her kanıt çalıştırma ortamına ve commit SHA'sına bağlanır. Ölçülemeyen alan "ölçülmedi" yazılır, sıfır sayılmaz.
 
-**Güvenlik ve yürütme (Codex alanı; F0 kabul şartları):**
+**Güvenlik ve yürütme (Codex alanı):**
+- **Bağlayıcı şart:** F0 kabul şartlarının **tamamı**, yani `docs/superpowers/specs/2026-11-26-revizyon-kararlari-design.md` §6 (F0-1…F0-6 ve P0 kabul testleri). Aşağıdaki liste bu şartların yerine geçmez, yalnız özettir.
 - **F0-1/2:** F0-1 regresyonu korunmuş. Temiz ortamda düşük yetkili ajan kurucu profiline, kimliklere, köprü veritabanına ve korunan dosyalara erişemiyor. İzin dışı ağ çıkışı yok. Yeniden başlatma ve süreç ağacının temizlenmesi ölçülmüş. F0-2b bugün BLOCKED; en büyük risk budur.
 - **F0-3/5:** kilitli paket kaynağı, bağımlılık ve sır taraması, test tabanı, doğrulanmış derleme ve incelenen uç SHA aynı kanıt zincirinde. Şunlarla birleşme reddediliyor: silinmiş ya da zayıflatılmış test, bozuk test özeti, başarısız APK, sır, değişmiş uç. Kapılar elle onayla da atlanamıyor.
 - **F0-4:**
@@ -86,8 +105,10 @@ Gözetimli prova tek başına yetmez. Her kanıt çalıştırma ortamına ve com
 **Ürün ve kurucu kontrolü (Claude alanı):**
 - **Durdurma:** telefondan durdurma ve duruşun telefonda teyidi ayrı ölçülür. Yalnız arayüz sinyali başarı sayılmaz; süreç ağacının kapandığını F0-6 ölçümü kanıtlar.
 - **Görünürlük:** Mission Control gerçek durumu, son olayı, duruşu ve kullanımı gösteriyor.
-- **Karar kapıları:** kapsam, plan, birleştirme ve GO kararını yalnız kurucu veriyor. Ajanın karar veremediği negatif testle kanıtlanıyor (K7).
-- **Kanıt:** sentetik, eksik ya da eşik altı kanıt ticari GO üretemiyor (A4, B2).
+- **Ürün karar kapıları:**
+  - Ajan ekibinin ürettiği ürün işlerinde kapsam, plan onayı, yayın ve ticari GO kararını yalnız kurucu veriyor. Ajanın bunları veremediği negatif testle kanıtlanıyor (K7).
+  - Bu kapılar uygulamanın içindedir. Bu deponun PR'larındaki birleştirme kuralı ayrıdır ve değişmez (Y-008, Y-019).
+- **Kanıt:** doğrulama adaylığı (A4) ile ticari GO ayrı tutulur. Sentetik, eksik ya da eşik altı kanıt ticari GO üretemiyor; bu B2'nin işidir.
 - **Veri:** köprü yedeği (YEDEK-1) ve telefon yedeği ayrı geri yükleme provasıyla kanıtlanmış.
 
 **İşletim (ortak):**
@@ -97,17 +118,19 @@ Gözetimli prova tek başına yetmez. Her kanıt çalıştırma ortamına ve com
   - sıfır yetki ihlali, sıfır yazan çatışması, sıfır güvenlik gerilemesi;
   - kurucunun mesaj taşıması 0;
   - kurucu zamanı ortalama ≤ 15 dk/gün.
-- Bekleme ve yeniden iş süresi kaydedilir.
+- Bekleme ve yeniden iş süresi kaydedilir. Pilot sapmaları (örnek: çift oturum, #155 yorum 7289902346) olay olarak sayılır; sıfır varsayılmaz.
 - Y-028'in ilk 4 teslimdeki ara kontrolü ve 13 Aralık değerlendirmesi sürer.
 
 ## 5. İki sprintin ilk işleri
 
+Bu PR'ın birleşmesini beklerken A4 ve mevcut sınıf içi işler kendi geçerli izinleriyle sürer. Hazır bir planı Claude CTO mevcut yetkiyle kayda alabilir.
+
 | Kuyruk | İş | Kabul ölçütü | Durum |
 |---|---|---|---|
-| Claude | A4 doğrulama adaylığı (#157) | Karar ekranında kanıt özeti. Kanıtsız ya da eşik altı fikre `go` kapalı. Alpha'nın çıkışı A4'ün uçtan uca sentetik testi | A3 (#155, PR #167) birleşince hazır |
+| Claude | A4 doğrulama adaylığı (#157) | `main`'deki onaylı A4 planı geçerlidir: go, en az bir destekleyen kanıtla ya da yazılı gerekçeyle aşılan `KANIT` kuralıyla verilir ve yalnız doğrulama adaylığıdır, ticari GO değildir. Alpha'nın çıkışı A4'ün uçtan uca sentetik testidir | A3 (#155, PR #167) birleşince hazır |
 | Claude | B1 hipotez ve deney modeli | Drift v4 geçişi, v1/v2/v3 → v4 testleri. Hipotez fikre bağlı, deney hipoteze bağlı. Olay kaydı yalnız eklenir | Plan yazılacak; A4'e bağlı |
-| Codex | YEDEK-2: yedek teşhisinin ayrılması | Yalnız `SqliteBackup.cs` ve testleri. Gerçek bütünlük reddi ile genel SQL ya da geçiş hatası ayrı, redakte tür ve kodla ayrılıyor; ikisinde de çıktı yayımlanmıyor. Durum, çıkış kodu ve geri alma davranışı değişmiyor. `restore --locked-mode`, biçim, uyarıyı hata sayan derleme, köprü testleri | Plan Codex CTO'da (Y-029) |
-| Codex | F0-2b karar kartı (salt okunur) | Mevcut izolasyon seçeneklerinin karşılaştırması. Ölçütler: dosya ve yazma sınırı, çıkış izin listesi, sırların yokluğu, yeniden başlama, süreç sonlandırma, sağlayıcı koşulları, maliyet. Yeni WSL ya da VirtualBox turu yok. Canlı ölçüm ayrı kurucu kararıyla | Codex CTO hazırlar |
+| Codex | YEDEK-2: yedek teşhisinin ayrılması | Yalnız `SqliteBackup.cs` ve testleri. Gerçek bütünlük reddi ile genel SQL ya da geçiş hatası ayrı, redakte tür ve kodla ayrılıyor; ikisinde de çıktı yayımlanmıyor. Durum, çıkış kodu ve geri alma davranışı değişmiyor. `restore --locked-mode`, biçim, uyarıyı hata sayan derleme, köprü testleri | Plan taslağı Codex CTO'da |
+| Codex | F0-2b ve A54 karar kartı (salt okunur) | Aynı sprintte paralel yürüyen kritik yol. Mevcut izolasyon seçeneklerinin karşılaştırması; ölçütler: dosya ve yazma sınırı, çıkış izin listesi, sırların yokluğu, yeniden başlama, süreç sonlandırma, sağlayıcı koşulları, maliyet. A54 için mevcut ad ve kapsam envanteri kullanılır. Yeni WSL ya da VirtualBox turu yok. Canlı ölçüm ayrı kurucu kararıyla | Codex CTO hazırlar |
 
 DURAN-1a bloklu kalır. Canlı APK, yedek ve ortam adımları ayrı kurucu onayı ister.
 
@@ -119,4 +142,4 @@ DURAN-1a bloklu kalır. Canlı APK, yedek ve ortam adımları ayrı kurucu onay�
    - gözetim içinde ayrı bir platform kanıtı.
 
    Salt okunur alt ajan denemesi yazmanın, başlatmanın ve iptalin kanıtı sayılmaz. Kanıt gelince ayrı yetki önerisi yazılır.
-2. **Codex Cloud'un otomatik başlatılması:** resmi ve mevcut abonelikte çalışan bir yöntem gösterilmeden açılmaz.
+2. **Codex Cloud'un otomatik başlatılması ve Codex grubu:** resmi ve mevcut abonelikte çalışan bir yöntem gösterilmeden ve ayrı karar alınmadan açılmaz.

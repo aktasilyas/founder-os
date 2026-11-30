@@ -4,16 +4,16 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Sürüm:** 30 Kasım 2026, ~22:40 (UTC+3). Yazan: Claude CTO (Code oturumu, `/fos-cto`).
+- **Sürüm:** 30 Kasım 2026, ~23:30 (UTC+3). Yazan: Claude CTO (Code oturumu, `/fos-cto`).
 - **origin/main:** `1d9ce8b`. TESLİM-1, A2, ARŞİV-1 ve YEDEK-1 birleşti. Ana kopya `main`'de ve temiz.
 - **Organizasyon:**
   - K-047 ve Y-028 yürürlükte, pilot 13 Aralık'a dek.
-  - K-048 ve Y-029 bu PR'da öneri olarak bekliyor: iki kuyruk ve AUTONOMY-READY. Ayrıntı `docs/superpowers/specs/2026-11-30-iki-kuyruk-ve-autonomy-ready-design.md`. Birleşene kadar Y-028 (b) eski hâliyle geçerli.
+  - K-048 ve Y-029 (iki kuyruk ve AUTONOMY-READY; ayrıntı `docs/superpowers/specs/2026-11-30-iki-kuyruk-ve-autonomy-ready-design.md`): yürürlükte olup olmadığını `origin/main`'deki `KARARLAR.md` K-048 ve `YETKILER.md` Y-029 satırından oku. Yoksa PR #168 kurucuda bekliyor ve Y-028 (b) eski hâliyle geçerli.
   - Denetçi kararı: #6 yorum 7289509246 (`DUAL-CTO-2/CODEX-T1` ADAPT).
 - **Alpha:**
-  - #155 A3: PR #167, uç `4fc0916`.
-    - Mimar ACCEPT iki kez yazıldı, ikisi de aynı uç için ve uyumlu: 7289246621 (önceki CTO oturumu) ve 7289364421. Denetçi ACCEPT: 7289531433.
-    - Denetçi, birleştirmeden önce Codex CTO'nun aynı SHA'da karşı kontrolünü istedi. Bu Y-019'da şart değil; kurucunun kararı bekleniyor.
+  - #155 A3: PR #167, uç `20c7afc` (R1).
+    - `4fc0916` için yazılan ACCEPT'ler, Codex CTO CHALLENGE'ı (7289837697) üzerine geçersiz; R1 iki bulguyu düzeltti.
+    - Codex CTO R1 karşı kontrolü ACCEPT: 7290550005. Bekleyen: mimarın `20c7afc` yeniden incelemesi (testleri kendi kopyasında) ve denetçinin aynı SHA ACCEPT'i.
   - #157 A4: A3 birleşince hazır.
 - **Codex kuyruğu:** hazır iş yok. İlk adaylar YEDEK-2 teşhisi ve F0-2b karar kartı; ikisini de Codex CTO hazırlar. DURAN-1a bloklu.
 - **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020, Y-027, Y-028. Y-025 yürürlükte değil (PR #99).
@@ -23,12 +23,14 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
   - `sprint1`: birleşmemiş bir commit; dokunulmadı.
   - `cto-review-167`: A3 inceleme kopyası.
   - `cto-k048`: bu PR.
-  - Birleşmiş dalların worktree'leri silinebilir: `cto-alpha-plans`, `cto-devir3`, `pensive-bhabha-b9cbb9`, `cranky-davinci-1844b7`, `ecstatic-nash-88fe4a`.
-- **Çalışan süreç:** yok. Uygulayıcı oturumu açık değil.
+  - `unruffled-torvalds-a9f147`: A3 R1 uygulayıcısı (dal `r1/155` → `is/155-alpha-a3`).
+  - `pensive-bhabha-b9cbb9`: yanlışlıkla açılan ikinci R1 oturumu; durduruldu, push yok, commit'siz deneme değişikliği var. Arşivleme uygulamada "canlı iş" hatasıyla başarısız; kurucu elle arşivleyebilir.
+  - Birleşmiş dalların worktree'leri silinebilir: `cto-alpha-plans`, `cto-devir3`, `ecstatic-nash-88fe4a`.
+- **Çalışan süreç:** yok.
 - **Sıradaki:**
-  1. A3'ün birleşmesi (Y-019).
+  1. A3 R1 (`20c7afc`) mimar yeniden incelemesi, denetçi ACCEPT'i, ardından birleşme (Y-019).
   2. A4 uygulayıcısı (Y-011).
-  3. K-048 PR'ı kurucuda.
+  3. K-048 PR'ı (#168) R1: Codex CTO ve denetçinin aynı SHA cevabı, sonra kurucu.
   4. B1 planı.
 - **Yeni oturumun ilk görevi:** `/fos-cto`, ardından "Sıradaki" maddesi.
 

@@ -119,7 +119,7 @@ F0-1'in kapatmadıkları: N1 açık; depo kaynaklı çalıştırma yolları (`co
 | F6 Growth / Media MVP | ⚪ | Önce kaynaklı içerik ve lansman taslakları; otomatik yayın yok |
 | F7 Yarı otonom operasyon | ⚪ | Güvenli portföy yönetimi, tekrarlanabilir ürün döngüsü, risk bazlı kararlar |
 
-**K-048 (30 Kasım):** F5 ve sonrası, yani satış amaçlı ürün, ilk gelir ve Ink Kit yan hattı, AUTONOMY-READY kabulüne ve ayrı bir ticari başlatma kararına dek askıda. Sentetik ve deneysel ürünler yalnız sistemi kanıtlamak için yapılır. Kabul sırası ve ölçütler: [iki kuyruk ve AUTONOMY-READY](specs/2026-11-30-iki-kuyruk-ve-autonomy-ready-design.md).
+**K-048 (30 Kasım):** satış ve yayın amaçlı işler, yani F5 (ilk ürün ve yayın), ilk gelir, Ink Kit yan hattı ve F6/F7'nin satışa ya da yayına dönük kısımları, AUTONOMY-READY kabulüne ve ayrı bir ticari başlatma kararına dek askıda. Askıda olmayanlar: sentetik ve deneysel ürünlerle sistem kanıtı, F0 kapıları ve F7'nin güvenli yarı otonomi hazırlığı, Founder OS'un kendi yüzeyi (F1–F4). Kabul sırası ve ölçütler: [iki kuyruk ve AUTONOMY-READY](specs/2026-11-30-iki-kuyruk-ve-autonomy-ready-design.md).
 
 Platform kapsamı: mobil, web, SaaS, Chrome eklentisi, API, otomasyon, geliştirici araçları ve medya. Her platformu önceden geliştirmek gerekmiyor. İlk ticari fikir seçilmedi; talep kanıtı önce gelir. Gelir modeli yalnız ürünü işletmek değildir: hazır uygulama, tasarım ve yeniden kullanılabilir varlık satışı da adaydır ve F4'te karşılaştırılır (K-027). Yeni yeteneklerde önce hazır çözüm aranır (K-028). SkorRota ve Elyanotes SDK aday/varlık olarak mevcut karar kayıtlarına tabidir.
 
