@@ -7,11 +7,14 @@ import 'package:founder_os/app/router.dart';
 import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/domain/ideas/project_seed.dart';
+import 'package:founder_os/domain/team/team_errors.dart';
+import 'package:founder_os/presentation/team/project_detail_screen.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/ideas/ideas_screen.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/brief_fixture.dart';
+import '../../support/team_projects.dart';
 import '../../support/router_location.dart';
 
 final _start = DateTime(2026, 11, 28, 12).toUtc();
@@ -21,6 +24,7 @@ const _rationale = 'Orta kesim boş.';
 const _summary = 'Orta kesimde fiyatı açık yazan kimse yok.';
 
 final _button = find.byKey(const ValueKey('convert-to-project'));
+final _goTo = find.byKey(const ValueKey('go-to-project'));
 final _name = find.byKey(const ValueKey('new-project-name'));
 final _ideaField = find.byKey(const ValueKey('new-project-idea'));
 final _submit = find.byKey(const ValueKey('new-project-submit'));
@@ -117,6 +121,7 @@ void main() {
     expect(h.team.createCalls, hasLength(1));
     final (pid, name, idea, reason) = h.team.createCalls.single;
     expect((pid, name, reason), ('kalem', 'Kalem', null));
+    expect(h.team.createSourceIds, [id]);
     expect(idea, contains(l.projectSeedRationale(_rationale)));
     expect(routerLocation(t), '/proje/kalem');
     await h.dispose(t);
@@ -188,5 +193,111 @@ void main() {
     await t.pumpAndSettle();
     expect(_button, findsNothing);
     await h.dispose(t);
+  });
+
+  group('fikir ile proje bağı (RADAR-2b)', () {
+    testWidgets('eşleşen aktif proje varsa "Projeye git" o projeyi açar; '
+        '390 px taşmaz', (t) async {
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final h = AppHarness(_start);
+      final id = await _decided(h);
+      h.team.projects = [
+        summary('baska', sourceIdeaId: 'baska-fikir'),
+        summary('kalem', sourceIdeaId: id),
+      ];
+      await _open(t, h, id);
+
+      expect(find.text(l.goToProject), findsOneWidget);
+      expect(_button, findsNothing);
+      await t.tap(_goTo);
+      await t.pumpAndSettle();
+      expect(routerLocation(t), '/proje/kalem');
+      expect(h.team.createCalls, isEmpty);
+      expect(t.takeException(), isNull);
+      await h.dispose(t);
+    });
+
+    testWidgets('özel karakterli proje kimliği güvenle kodlanır', (t) async {
+      const odd = 'a b/ç?#%';
+      final h = AppHarness(_start);
+      final id = await _decided(h);
+      h.team.projects = [summary(odd, sourceIdeaId: id)];
+      await _open(t, h, id);
+      await t.tap(_goTo);
+      await t.pumpAndSettle();
+      expect(routerLocation(t), '/proje/${Uri.encodeComponent(odd)}');
+      expect(
+        t
+            .widget<ProjectDetailScreen>(find.byType(ProjectDetailScreen))
+            .projectId,
+        odd,
+      );
+      await h.dispose(t);
+    });
+
+    testWidgets('eşleşen proje yalnız arşivliyse "Projeye dönüştür" kalır', (
+      t,
+    ) async {
+      final h = AppHarness(_start);
+      final id = await _decided(h);
+      h.team.projects = [
+        summary(
+          'kalem',
+          sourceIdeaId: id,
+          archivedAt: DateTime.utc(2026, 11, 29),
+        ),
+      ];
+      await _open(t, h, id);
+      expect(find.text(l.convertToProject), findsOneWidget);
+      expect(_goTo, findsNothing);
+      await h.dispose(t);
+    });
+
+    testWidgets('eski köprü (alan yok) bugünkü gibi "Projeye dönüştür"', (
+      t,
+    ) async {
+      final h = AppHarness(_start);
+      final id = await _decided(h);
+      h.team.projects = [summary('kalem')];
+      await _open(t, h, id);
+      expect(_button, findsOneWidget);
+      expect(_goTo, findsNothing);
+      await h.dispose(t);
+    });
+
+    for (final failure in const <TeamFailure>[
+      Unreachable(),
+      NotConfigured(),
+      Unauthorized(),
+    ]) {
+      testWidgets('liste hatası (${failure.runtimeType}) "Projeye dönüştür"; '
+          'köprü hatası görünmez', (t) async {
+        final h = AppHarness(_start);
+        final id = await _decided(h);
+        h.team.listFailure = failure;
+        await _open(t, h, id);
+        expect(_button, findsOneWidget);
+        expect(_goTo, findsNothing);
+        expect(find.text(l.bridgeUnreachableHint), findsNothing);
+        expect(find.text(l.bridgeNotConfigured), findsNothing);
+        expect(find.text(l.bridgeUnauthorized), findsNothing);
+        await h.dispose(t);
+      });
+    }
+
+    for (final verdict in [Verdict.noGo, Verdict.parked]) {
+      testWidgets('${verdict.name} fikirde eşleşen proje olsa da iki düğme '
+          'de yok', (t) async {
+        final h = AppHarness(_start);
+        final id = await _decided(h, verdict: verdict);
+        h.team.projects = [summary('kalem', sourceIdeaId: id)];
+        await _open(t, h, id);
+        expect(_button, findsNothing);
+        expect(_goTo, findsNothing);
+        await h.dispose(t);
+      });
+    }
   });
 }

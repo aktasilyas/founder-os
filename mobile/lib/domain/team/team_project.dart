@@ -119,6 +119,20 @@ int activeProjectCount(Iterable<TeamProjectSummary> projects) => projects
     )
     .length;
 
+/// [ideaId] fikrinden açılmış arşivlenmemiş proje; birden çoksa en yenisi,
+/// yoksa null (RADAR-2b). Teklik otoritesi köprüdür; bu yalnız görünümdür.
+TeamProjectSummary? projectForIdea(
+  Iterable<TeamProjectSummary> projects,
+  String ideaId,
+) {
+  TeamProjectSummary? found;
+  for (final p in projects) {
+    if (p.sourceIdeaId != ideaId || p.archivedAt != null) continue;
+    if (found == null || p.createdAt.isAfter(found.createdAt)) found = p;
+  }
+  return found;
+}
+
 /// P1 sırası: karar bekleyen, takılan, süren, en sonda durdurulan ve
 /// birleştirilen, ondan sonra bilinmeyen; grup içinde yeni → eski.
 List<TeamProjectSummary> sortForList(List<TeamProjectSummary> projects) {

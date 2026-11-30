@@ -5,6 +5,7 @@ import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_rules.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/domain/ideas/project_seed.dart';
+import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/brief/brief_actions.dart';
 import 'package:founder_os/presentation/brief/brief_card.dart';
@@ -25,6 +26,7 @@ import 'package:founder_os/presentation/ideas/widgets/decision_card.dart';
 import 'package:founder_os/presentation/ideas/widgets/history_list.dart';
 import 'package:founder_os/presentation/ideas/widgets/verdict_selector.dart';
 import 'package:founder_os/presentation/team/new_project_sheet.dart';
+import 'package:founder_os/presentation/team/team_providers.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_motion.dart';
@@ -249,7 +251,8 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
   }
 
   /// Duruma göre eylemler. Go'da geri alma geçişi yok; geçerli kararı "go"
-  /// olan fikirde tek eylem "Projeye dönüştür" (RADAR-1).
+  /// olan fikirde tek eylem "Projeye dönüştür" (RADAR-1), fikirden açılmış
+  /// aktif proje köprünün listesinde görünüyorsa "Projeye git" (RADAR-2b).
   Widget? _actions(AppLocalizations l, Idea idea) {
     void decide() => context.push('/fikir/${idea.id}/karar');
     final disabled = _busy;
@@ -295,6 +298,23 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
       case IdeaStatus.go:
         final decision = ref.watch(ideaDecisionProvider(idea.id)).value;
         if (decision == null || decision.verdict != Verdict.go) return null;
+        // Liste yüklenirken, hatada ya da köprü kurulmamışken `.value` null:
+        // bugünkü düğme kalır, köprü hatası burada gösterilmez.
+        final projects = ref.watch(projectsProvider).value;
+        final existing = projects == null
+            ? null
+            : projectForIdea(projects, idea.id);
+        if (existing != null) {
+          return PrimaryButton(
+            key: const ValueKey('go-to-project'),
+            label: l.goToProject,
+            onPressed: disabled
+                ? null
+                : () => context.push(
+                    '/proje/${Uri.encodeComponent(existing.id)}',
+                  ),
+          );
+        }
         return PrimaryButton(
           key: const ValueKey('convert-to-project'),
           label: l.convertToProject,
@@ -334,6 +354,7 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
       context,
       initialName: seed.name,
       initialIdea: seed.idea,
+      sourceIdeaId: idea.id,
     );
   }
 }
