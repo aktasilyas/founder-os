@@ -133,8 +133,17 @@ public class PromptBuilderTests
             "Görev tanımı: cikti/ozellikler/03-not-silme/gorev.md\n" +
             "Koşu türü: İlyas'ın düzeltme notu\n" +
             "Not: butonu kırmızı yap\n" +
-            "Önceki inceleme: cikti/ozellikler/03-not-silme/inceleme.md",
+            "Önceki inceleme: cikti/ozellikler/03-not-silme/inceleme.md\n" +
+            "Doğrulama raporu (varsa oku): cikti/ozellikler/03-not-silme/dogrulama.md",
             Build(J(Stage.Develop, 3, JobReason.UserFix, "butonu kırmızı yap"), Item));
+    }
+
+    [Theory]
+    [InlineData(JobReason.Initial)]
+    [InlineData(JobReason.ReviewFix)]
+    public void Verify_report_line_is_only_in_the_user_fix_prompt(JobReason reason)
+    {
+        Assert.DoesNotContain("Doğrulama raporu (varsa oku)", Build(J(Stage.Develop, 3, reason), Item));
     }
 
     [Fact]

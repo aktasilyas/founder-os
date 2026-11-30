@@ -66,6 +66,8 @@ public static class PromptBuilder
                         lines.Add("Koşu türü: İlyas'ın düzeltme notu");
                         lines.Add($"Not: {job.Note}");
                         lines.Add($"Önceki inceleme: {folder}/inceleme.md");
+                        // Doğrulama kurtarmasında (MA-1) not doğrulama raporuna bakar; istem dosya okumaz, sabit yolu verir.
+                        lines.Add($"Doğrulama raporu (varsa oku): {folder}/dogrulama.md");
                         break;
                     default:
                         lines.Add("Koşu türü: ilk yazım");
