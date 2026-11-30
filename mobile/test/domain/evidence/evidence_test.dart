@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:founder_os/domain/brief/brief_decoding.dart';
 import 'package:founder_os/domain/brief/research_brief.dart';
 import 'package:founder_os/domain/evidence/evidence.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
@@ -58,9 +57,6 @@ EvidenceDraft draft({
   sourceRef: sourceRef,
   observedAt: t0,
 );
-
-ResearchBrief brief(Map<String, Object?> over) =>
-    decodeStoredBrief(briefJson('i1', over: over));
 
 void main() {
   group('tekrar anahtarı: aynı anahtar', () {
@@ -264,34 +260,50 @@ void main() {
   });
 
   group('evidenceFromBrief', () {
+    Map<String, Object?> signal({
+      Object? claim = 'Ekipler açık fiyat istiyor',
+      Object? url = 'https://forum.example.com/t/1',
+      Object? at = '2026-11-24',
+      Object? strength = 'strong',
+    }) => {
+      'sourceUrl': ?url,
+      'accessedAt': ?at,
+      'claim': ?claim,
+      'strength': ?strength,
+    };
+    Map<String, Object?> complaint({
+      Object? theme = 'Fiyat',
+      Object? paraphrase = 'Teklif almak zor',
+      Object? url = 'https://reviews.example.com/r',
+      Object? at = '2026-11-25',
+    }) => {
+      'sourceUrl': ?url,
+      'accessedAt': ?at,
+      'theme': ?theme,
+      'paraphrase': ?paraphrase,
+    };
+    BriefEvidence fromJson({
+      List<Object?> signals = const [],
+      List<Object?> complaints = const [],
+    }) => evidenceFromBrief(
+      briefJson(
+        'i1',
+        over: {'demandSignals': signals, 'complaints': complaints},
+      ),
+      's1',
+    );
+
     test('boş demandSignals ve complaints kayıt üretmez', () {
-      expect(evidenceFromBrief(brief(const {}), 's1'), isEmpty);
+      final r = fromJson();
+      expect(r.drafts, isEmpty);
+      expect(r.rejected, 0);
     });
 
     test('talep sinyali kendi gücüyle, şikâyet zayıf; ikisi de destekler', () {
-      final drafts = evidenceFromBrief(
-        brief({
-          'demandSignals': [
-            {
-              'sourceUrl': 'https://forum.example.com/t/1',
-              'accessedAt': '2026-11-24',
-              'claim': 'Ekipler açık fiyat istiyor',
-              'strength': 'strong',
-            },
-          ],
-          'complaints': [
-            {
-              'sourceUrl': 'https://reviews.example.com/r',
-              'accessedAt': '2026-11-25',
-              'theme': 'Fiyat',
-              'paraphrase': 'Teklif almak zor',
-            },
-          ],
-        }),
-        's1',
-      );
+      final r = fromJson(signals: [signal()], complaints: [complaint()]);
+      expect(r.rejected, 0);
       expect(
-        drafts.map(
+        r.drafts.map(
           (d) => (
             d.kind,
             d.polarity,
@@ -323,7 +335,119 @@ void main() {
           ),
         ],
       );
-      expect(drafts.every((d) => d.observedAt.isUtc), isTrue);
+      expect(r.drafts.every((d) => d.observedAt.isUtc), isTrue);
+    });
+
+    test('artık yıl: 2028-02-29 geçerli, UTC gün başı', () {
+      final r = fromJson(signals: [signal(at: '2028-02-29')]);
+      expect(r.drafts.single.observedAt, DateTime.utc(2028, 2, 29));
+      expect(r.rejected, 0);
+    });
+
+    final badDates = <String, Object?>{
+      'olmayan gün 2026-02-31': '2026-02-31',
+      'artık olmayan yıl 2026-02-29': '2026-02-29',
+      'ay 13': '2026-13-01',
+      'gün 00': '2026-11-00',
+      'tek haneli ay': '2026-1-05',
+      'saatli': '2026-11-24T00:00:00Z',
+      'boş': '',
+      'metin değil': 20261124,
+      'eksik': null,
+    };
+    for (final MapEntry(:key, :value) in badDates.entries) {
+      test('bozuk tarih atlanır, kardeş satır kalır: $key', () {
+        final r = fromJson(
+          signals: [
+            signal(at: value),
+            signal(claim: 'Kardeş'),
+          ],
+          complaints: [complaint(at: value)],
+        );
+        expect(r.drafts.map((d) => d.claim), ['Kardeş']);
+        expect(r.rejected, 2);
+      });
+    }
+
+    test('boş şikâyet kanıt olmaz', () {
+      final r = fromJson(
+        complaints: [
+          complaint(paraphrase: '   '),
+          complaint(paraphrase: null),
+          complaint(),
+        ],
+      );
+      expect(r.drafts.map((d) => d.claim), ['Fiyat: Teklif almak zor']);
+      expect(r.rejected, 2);
+    });
+
+    test('teması boş şikâyetin iddiası yalnız açıklamadır', () {
+      final r = fromJson(
+        complaints: [
+          complaint(theme: '  ', paraphrase: '  Teklif almak zor '),
+          complaint(theme: null, paraphrase: 'Destek yavaş'),
+        ],
+      );
+      expect(r.drafts.map((d) => d.claim), [
+        'Teklif almak zor',
+        'Destek yavaş',
+      ]);
+      expect(r.rejected, 0);
+    });
+
+    test('iddiası boş talep sinyali kanıt olmaz', () {
+      final r = fromJson(
+        signals: [
+          signal(claim: ''),
+          signal(claim: ' \t '),
+          signal(claim: null),
+        ],
+      );
+      expect(r.drafts, isEmpty);
+      expect(r.rejected, 3);
+    });
+
+    test('kaynağı tam http(s) adresi olmayan satır atlanır', () {
+      final r = fromJson(
+        signals: [
+          signal(url: 'Görüşme notu'),
+          signal(url: 'ftp://example.com/a'),
+          signal(url: 'https://'),
+          signal(url: null),
+        ],
+        complaints: [complaint(url: 'example.com/r')],
+      );
+      expect(r.drafts, isEmpty);
+      expect(r.rejected, 5);
+    });
+
+    test('bilinmeyen ya da eksik güç zayıf sayılıp puanlanmaz, atlanır', () {
+      final r = fromJson(
+        signals: [
+          signal(strength: 'huge'),
+          signal(strength: null),
+          signal(),
+        ],
+      );
+      expect(r.drafts.map((d) => d.strength), [Strength.strong]);
+      expect(r.rejected, 2);
+    });
+
+    test('nesne olmayan liste öğesi atlanır', () {
+      final r = fromJson(signals: ['metin', 3, signal()], complaints: [null]);
+      expect(r.drafts, hasLength(1));
+      expect(r.rejected, 3);
+    });
+
+    test('bozuk dosya hata atmaz', () {
+      for (final json in <Object?>[null, 'x', 3, const <Object?>[]]) {
+        final r = evidenceFromBrief(json, 's1');
+        expect(r.drafts, isEmpty);
+        expect(r.rejected, 0);
+      }
+      final r = evidenceFromBrief({'demandSignals': 'liste değil'}, 's1');
+      expect(r.drafts, isEmpty);
+      expect(r.rejected, 0);
     });
   });
 }

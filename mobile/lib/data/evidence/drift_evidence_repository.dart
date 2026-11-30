@@ -7,7 +7,6 @@ import 'package:uuid/uuid.dart';
 
 import 'package:founder_os/data/brief/drift_brief_repository.dart';
 import 'package:founder_os/data/db/app_database.dart';
-import 'package:founder_os/domain/brief/brief_decoding.dart';
 import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/brief/research_brief.dart';
 import 'package:founder_os/domain/common/clock.dart';
@@ -133,13 +132,13 @@ final class DriftEvidenceRepository implements EvidenceRepository {
         final brief = await _importableBrief(ideaId).getSingleOrNull();
         if (brief == null) throw await _noImportableBrief(ideaId);
 
-        final drafts = evidenceFromBrief(
-          decodeStoredBrief(_decodePayload(brief.payload)),
+        final (:drafts, :rejected) = evidenceFromBrief(
+          _decodePayload(brief.payload),
           brief.id,
         );
         final at = _clock.now();
         var added = 0;
-        var skipped = 0;
+        var skipped = rejected;
         for (final raw in drafts) {
           final EvidenceDraft draft;
           try {
@@ -264,7 +263,7 @@ final class DriftEvidenceRepository implements EvidenceRepository {
   );
 }
 
-/// Bozuk JSON metni boş nesne sayılır; `decodeStoredBrief` boş alanlarla döner.
+/// Bozuk JSON metni boş nesne sayılır; `evidenceFromBrief` kanıt üretmez.
 Object? _decodePayload(String payload) {
   try {
     return jsonDecode(payload);

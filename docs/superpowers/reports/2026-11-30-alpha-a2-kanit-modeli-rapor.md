@@ -9,6 +9,7 @@ Bitti — İlyas'ın kabulünü bekliyor (mimar incelemesi, Codex CTO karşı in
 ## Kaldığı yer
 
 - Son biten görev: Görev 4 (teslim). Kod görevlerinin son commit'i `65bf56f`.
+- Düzeltme turu R1 bitti (issue #154 yorum 7281927791); aşağıda.
 - Sıradaki görev: yok; taslak PR #165 incelemede.
 - Yarım iş: yok.
 
@@ -20,6 +21,7 @@ Bitti — İlyas'ın kabulünü bekliyor (mimar incelemesi, Codex CTO karşı in
 | Görev 1 | 1348 geçti (+34, `test/domain/evidence/evidence_test.dart`) |
 | Görev 2 | 1373 geçti (+25: `schema_test.dart` 20, `migration_test.dart` 5; v1→v3 ve v2→v3 `migrateAndValidate` döngüden) |
 | Görev 3 | 1398 geçti (+25, `test/data/evidence/evidence_repository_test.dart`) |
+| R1 | 1419 geçti (+21: alan +17, depo uçtan uca +4) |
 
 Görev 1, 2, 3 ve teslim denetimleri (her biri, `mobile/` içinde): `dart format` değişiklik yok, `flutter analyze` sıfır bulgu, `flutter test` yeşil, `flutter build apk --debug` geçti.
 
@@ -29,6 +31,17 @@ Görev 1, 2, 3 ve teslim denetimleri (her biri, `mobile/` içinde): `dart format
 - `test/data/db/schema_test.dart` (+20, grup `idea_evidence`): her CHECK (tür, yön, güç, iddia ve kaynak uzunluğu ve kırpılmışlık, `brief` ⇔ `brief_suggestion_id` iki yönde), üç FK (sahip, fikir, öneri), UNIQUE (aynı sahip ve fikir; başka fikir ve başka sahip geçer), indeks.
 - `test/drift/founder_os/migration_test.dart` (+5): `migrateAndValidate` v1→v3 ve v2→v3; `testWithDataIntegrity` v2→v3 (iki sahip, iki fikir, kabul edilmiş dosya, karar, üç olay); dosya üzerinde v2→v3 üç dava (veri korunur ve `events` yalnız eklenir, yarıda kalmış geçiş, yeniden açılış).
 - `test/data/evidence/evidence_repository_test.dart` (25): elle ekleme (geçerli, tekrar, zıt yön, dört geçersiz alan, var olmayan ve başka sahibin fikri), sahiplik, `watchSummaries` yayını, `watchForIdea` sırası, içe aktarma (geçerli, art arda ve örtüşen çağrı, dosya içi tekrar ve geçersiz satır, aktarılmışı elle ekleme, bekleyen, reddedilmiş, önceki tur, dosyasız, eski kabul + yeni bekleyen, aynı turda iki kabul, başka fikir ve başka sahip, var olmayan fikir, olay yazımı başarısızlığında geri alma).
+
+## Düzeltme turu R1
+
+Kaynak: denetçinin `ALPHA-A2/TESLIM` T1 CHALLENGE'ı; mimarın R1 yorumu (#154, 7281927791). Testler önce yazıldı ve kırmızı görüldü: `2026-02-31` 3 Mart'a kayıyordu, boş şikâyet `"Fiyat:"` iddiası oluyordu, bozuk tarih `FormatException` atıyordu.
+
+- `evidenceFromBrief` artık saklanmış ham JSON'u okur ve `({drafts, rejected})` döner. Görüntüleme için olan `decodeStoredBrief` bilinmeyen gücü `weak` yapar; aktarımda öyle bir satır puanlanmaz, atlanır (yorumdaki "bilinmeyen ya da bozuk eski kayıtlar geçerliymiş gibi puanlanmaz"). `decodeStoredBrief` değişmedi.
+- `strictUtcDay`: `YYYY-MM-DD` ve geri dönüş denetimi (yıl, ay, gün aynı kalmalı). Eksik, boş, metin olmayan ya da bozuk tarih hata atmaz; satır atlanır.
+- Kanıt olamayan satır: nesne değil; kaynak `isFullHttpUrl` değil; tarih geçersiz; sinyalde iddia boş ya da güç bilinmiyor; şikâyette açıklama boş. Teması boş şikâyetin iddiası yalnız açıklamadır.
+- Depo: `skipped = rejected + alan sınırı + tekrar`. Elle giriş değişmedi.
+- Yeni testler: alan (`evidence_test.dart`, grup `evidenceFromBrief`): artık yıl, dokuz bozuk tarih biçimi (kardeş satır kalır), boş şikâyet, boş tema, boş iddia, http(s) olmayan kaynak, bilinmeyen ya da eksik güç, nesne olmayan öğe, bozuk dosya. Depo (`düzeltme turu R1: uçtan uca`): geçersiz takvim günü, boş şikâyet ve boş tema, saklanmış eski dosyada eksik ve bozuk tarih, hiç geçerli satırı olmayan dosya. Her birinde `added`/`skipped`, olay yükü, ikinci çağrı (`added = 0`, olay yok) ve UTC gün başı doğrulanır.
+- Denetimler: format değişiklik yok, analyze sıfır bulgu, `flutter test` 1419 geçti, debug APK geçti.
 
 ## Plandan sapmalar
 

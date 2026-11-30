@@ -23,9 +23,10 @@ Map<String, Object?> signal(
   String claim, {
   String url = 'https://forum.example.com/t/1',
   String strength = 'strong',
+  String at = '2026-11-24',
 }) => {
   'sourceUrl': url,
-  'accessedAt': '2026-11-24',
+  'accessedAt': at,
   'claim': claim,
   'strength': strength,
 };
@@ -34,6 +35,7 @@ Map<String, Object?> signal(
 Map<String, Object?> briefWithEvidence(
   String ideaId, {
   List<Map<String, Object?>>? signals,
+  List<Map<String, Object?>>? complaints,
 }) => briefJson(
   ideaId,
   over: {
@@ -47,14 +49,16 @@ Map<String, Object?> briefWithEvidence(
             strength: 'medium',
           ),
         ],
-    'complaints': [
-      {
-        'sourceUrl': 'https://reviews.example.com/r',
-        'accessedAt': '2026-11-25',
-        'theme': 'Fiyat',
-        'paraphrase': 'Teklif almak zor',
-      },
-    ],
+    'complaints':
+        complaints ??
+        [
+          {
+            'sourceUrl': 'https://reviews.example.com/r',
+            'accessedAt': '2026-11-25',
+            'theme': 'Fiyat',
+            'paraphrase': 'Teklif almak zor',
+          },
+        ],
   },
 );
 
@@ -340,6 +344,143 @@ void main() {
         'bir',
         'iki',
       ]);
+    });
+  });
+
+  group('düzeltme turu R1: uçtan uca (submit → accept → import)', () {
+    Future<List<EventRow>> importEvents() async => [
+      for (final e in await events())
+        if (e.type == 'idea_evidence.imported') e,
+    ];
+
+    test('geçersiz takvim günü atlanır; geçerli kardeşler UTC gün başıyla '
+        'aktarılır', () async {
+      final s = await acceptedBrief(
+        ideaId,
+        json: briefWithEvidence(
+          ideaId,
+          signals: [
+            signal('Ekipler açık fiyat istiyor'),
+            signal('Şubat otuz bir', at: '2026-02-31'),
+          ],
+        ),
+      );
+      expect(await importOnce(), (added: 2, skipped: 1));
+      final saved = await repo.watchForIdea(ideaId).first;
+      expect(saved.map((e) => (e.claim, e.observedAt)), [
+        ('Ekipler açık fiyat istiyor', DateTime.utc(2026, 11, 24)),
+        ('Fiyat: Teklif almak zor', DateTime.utc(2026, 11, 25)),
+      ]);
+      expect(saved.every((e) => e.observedAt.isUtc), isTrue);
+      expect(jsonDecode((await importEvents()).single.payload), {
+        'suggestionId': s,
+        'added': 2,
+        'skipped': 1,
+      });
+
+      final before = (await events()).length;
+      expect(await importOnce(), (added: 0, skipped: 3));
+      expect(await events(), hasLength(before));
+      expect(await rows(), hasLength(2));
+    });
+
+    test(
+      'boş şikâyet kanıt olmaz; teması boş şikâyet yalnız açıklama',
+      () async {
+        final s = await acceptedBrief(
+          ideaId,
+          json: briefWithEvidence(
+            ideaId,
+            signals: [],
+            complaints: [
+              {
+                'sourceUrl': 'https://reviews.example.com/r',
+                'accessedAt': '2026-11-25',
+                'theme': 'Fiyat',
+                'paraphrase': '   ',
+              },
+              {
+                'sourceUrl': 'https://reviews.example.com/s',
+                'accessedAt': '2026-11-25',
+                'theme': '',
+                'paraphrase': 'Destek yavaş',
+              },
+            ],
+          ),
+        );
+        expect(await importOnce(), (added: 1, skipped: 1));
+        expect((await rows()).single.claim, 'Destek yavaş');
+        expect(jsonDecode((await importEvents()).single.payload), {
+          'suggestionId': s,
+          'added': 1,
+          'skipped': 1,
+        });
+        expect(await importOnce(), (added: 0, skipped: 2));
+        expect(await importEvents(), hasLength(1));
+      },
+    );
+
+    test('saklanmış eski dosyada eksik ve bozuk tarih: hata yok, kardeş '
+        'aktarılır', () async {
+      final at = clock.now().millisecondsSinceEpoch;
+      await db.customStatement(
+        'INSERT INTO suggestions (id, owner_id, idea_id, kind, payload, status, '
+        'source, created_at, resolved_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          'legacy',
+          AppDatabase.localUserId,
+          ideaId,
+          'research_brief',
+          jsonEncode(
+            briefWithEvidence(
+              ideaId,
+              signals: [
+                {
+                  'sourceUrl': 'https://forum.example.com/t/9',
+                  'claim': 'Tarihsiz',
+                  'strength': 'strong',
+                },
+                signal('Bozuk tarih', at: 'dün'),
+                signal('Geçerli kardeş', at: '2026-11-20'),
+              ],
+              complaints: [],
+            ),
+          ),
+          'accepted',
+          'agent:eski',
+          at,
+          at,
+        ],
+      );
+      expect(await repo.watchImportable(ideaId).first, isTrue);
+      expect(await importOnce(), (added: 1, skipped: 2));
+      final row = (await repo.watchForIdea(ideaId).first).single;
+      expect(
+        (row.claim, row.observedAt, row.briefSuggestionId),
+        ('Geçerli kardeş', DateTime.utc(2026, 11, 20), 'legacy'),
+      );
+      expect(jsonDecode((await importEvents()).single.payload), {
+        'suggestionId': 'legacy',
+        'added': 1,
+        'skipped': 2,
+      });
+      expect(await importOnce(), (added: 0, skipped: 3));
+      expect(await importEvents(), hasLength(1));
+    });
+
+    test('hiçbir satır geçerli değilse ne kanıt ne olay yazılır', () async {
+      await acceptedBrief(
+        ideaId,
+        json: briefWithEvidence(
+          ideaId,
+          signals: [signal('Olmayan gün', at: '2026-04-31')],
+          complaints: [],
+        ),
+      );
+      final before = (await events()).length;
+      expect(await importOnce(), (added: 0, skipped: 1));
+      expect(await rows(), isEmpty);
+      expect(await events(), hasLength(before));
     });
   });
 

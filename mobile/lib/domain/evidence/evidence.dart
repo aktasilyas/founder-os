@@ -282,37 +282,107 @@ List<Idea> rankIdeas(
 
 // --- Araştırma dosyasından ----------------------------------------------------
 
-/// `accessedAt` (`YYYY-MM-DD`) gününün UTC gece yarısı.
-DateTime _dayStartUtc(String accessedAt) {
-  final parts = accessedAt.split('-').map(int.parse).toList();
-  return DateTime.utc(parts[0], parts[1], parts[2]);
+/// Dosyadan üretilen kanıtlar ve kanıt olamayan satır sayısı.
+typedef BriefEvidence = ({List<EvidenceDraft> drafts, int rejected});
+
+final _isoDay = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
+
+/// `YYYY-MM-DD` gerçek bir takvim günüyse o günün UTC gece yarısı; değilse
+/// null. `2026-02-31` 3 Mart'a kaydırılmaz, geçersizdir.
+DateTime? strictUtcDay(Object? value) {
+  if (value is! String) return null;
+  final m = _isoDay.firstMatch(value);
+  if (m == null) return null;
+  final y = int.parse(m.group(1)!);
+  final mo = int.parse(m.group(2)!);
+  final d = int.parse(m.group(3)!);
+  final day = DateTime.utc(y, mo, d);
+  return day.year == y && day.month == mo && day.day == d ? day : null;
 }
 
-/// Kabul edilmiş dosyadan aktarılacak kanıtlar. `demandSignals` kendi
-/// gücüyle, `complaints` zayıf; ikisi de destekler. Alan kuralları burada
-/// denetlenmez (depo geçmeyen satırı atlar).
-List<EvidenceDraft> evidenceFromBrief(
-  ResearchBrief brief,
-  String suggestionId,
-) => [
-  for (final s in brief.demandSignals)
-    EvidenceDraft(
-      kind: EvidenceKind.brief,
-      polarity: Polarity.supports,
-      strength: s.strength,
-      claim: s.claim,
-      sourceRef: s.sourceUrl,
-      observedAt: _dayStartUtc(s.accessedAt),
-      briefSuggestionId: suggestionId,
-    ),
-  for (final c in brief.complaints)
-    EvidenceDraft(
-      kind: EvidenceKind.brief,
-      polarity: Polarity.supports,
-      strength: Strength.weak,
-      claim: '${c.theme}: ${c.paraphrase}',
-      sourceRef: c.sourceUrl,
-      observedAt: _dayStartUtc(c.accessedAt),
-      briefSuggestionId: suggestionId,
-    ),
-];
+String? _nonBlank(Object? v) {
+  if (v is! String) return null;
+  final t = v.trim();
+  return t.isEmpty ? null : t;
+}
+
+/// Kaynak tam bir http(s) adresi değilse null.
+String? _httpSource(Object? v) {
+  if (v is! String) return null;
+  final t = v.trim();
+  return isFullHttpUrl(t) ? t : null;
+}
+
+Strength? _knownStrength(Object? v) {
+  for (final s in Strength.values) {
+    if (s.json == v) return s;
+  }
+  return null;
+}
+
+/// Saklanmış (`jsonDecode` edilmiş) araştırma dosyasından aktarılacak
+/// kanıtlar. `demandSignals` kendi gücüyle, `complaints` zayıf; ikisi de
+/// destekler. Ham JSON okunur: `decodeStoredBrief` görüntüleme için bilinmeyen
+/// gücü `weak` yapar; burada öyle bir satır puanlanmaz.
+///
+/// Kanıt olamayan satır `rejected` sayısına girer, hata atılmaz: nesne
+/// değil; kaynak tam http(s) adresi değil; tarih katı takvim günü değil;
+/// sinyalde iddia boş ya da güç bilinmiyor; şikâyette açıklama boş. Teması
+/// boş şikâyetin iddiası yalnız açıklamadır. Uzunluk sınırını depo denetler.
+BriefEvidence evidenceFromBrief(Object? storedJson, String suggestionId) {
+  final m = storedJson is Map ? storedJson : const <Object?, Object?>{};
+  List<Object?> list(Object? v) => v is List ? v : const [];
+  final drafts = <EvidenceDraft>[];
+  var rejected = 0;
+
+  for (final o in list(m['demandSignals'])) {
+    final row = o is Map ? o : const <Object?, Object?>{};
+    final source = _httpSource(row['sourceUrl']);
+    final day = strictUtcDay(row['accessedAt']);
+    final claim = _nonBlank(row['claim']);
+    final strength = _knownStrength(row['strength']);
+    if (o is! Map ||
+        source == null ||
+        day == null ||
+        claim == null ||
+        strength == null) {
+      rejected++;
+      continue;
+    }
+    drafts.add(
+      EvidenceDraft(
+        kind: EvidenceKind.brief,
+        polarity: Polarity.supports,
+        strength: strength,
+        claim: claim,
+        sourceRef: source,
+        observedAt: day,
+        briefSuggestionId: suggestionId,
+      ),
+    );
+  }
+
+  for (final o in list(m['complaints'])) {
+    final row = o is Map ? o : const <Object?, Object?>{};
+    final source = _httpSource(row['sourceUrl']);
+    final day = strictUtcDay(row['accessedAt']);
+    final paraphrase = _nonBlank(row['paraphrase']);
+    if (o is! Map || source == null || day == null || paraphrase == null) {
+      rejected++;
+      continue;
+    }
+    final theme = _nonBlank(row['theme']);
+    drafts.add(
+      EvidenceDraft(
+        kind: EvidenceKind.brief,
+        polarity: Polarity.supports,
+        strength: Strength.weak,
+        claim: theme == null ? paraphrase : '$theme: $paraphrase',
+        sourceRef: source,
+        observedAt: day,
+        briefSuggestionId: suggestionId,
+      ),
+    );
+  }
+  return (drafts: drafts, rejected: rejected);
+}
