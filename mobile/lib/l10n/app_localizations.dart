@@ -3022,6 +3022,54 @@ abstract class AppLocalizations {
   /// **'Gönderilemedi. Ekran güncellendi, yeniden dene.'**
   String get actionNotSent;
 
+  /// MA-2: doğrulaması düşen, düzeltilebilir işte takıldı ekranının ana düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geliştiriciye geri gönder'**
+  String get retryFix;
+
+  /// MA-2 not sayfası başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geliştiriciye geri gönder'**
+  String get retryFixTitle;
+
+  /// MA-2 not sayfası açıklaması; not isteğe bağlı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Doğrulama iki kez düştü. Geliştirici aynı dalda doğrulama raporundaki hataları düzeltecek. İstersen ne yapması gerektiğini yaz; boş bırakabilirsin.'**
+  String get retryFixBody;
+
+  /// MA-2 not sayfası ipucu satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geliştirici aynı dalda yeniden çalışacak, sonra doğrulama yeniden koşar'**
+  String get retryFixHint;
+
+  /// MA-2 not sayfası gönder düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gönder'**
+  String get retryFixSubmit;
+
+  /// MA-2: köprü düzeltme işi açtı (dönen işin aşaması geliştirme).
+  ///
+  /// In tr, this message translates to:
+  /// **'Geliştiriciye gönderildi'**
+  String get retryFixSent;
+
+  /// MA-2: köprü düzeltmeye göndermedi, işi yeniden sıraya koydu (eski köprü ya da öteki durum).
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeniden sıraya kondu'**
+  String get retryQueued;
+
+  /// MA-2: takıldı kartının altında son retry'ın köprü reddi; kalıcı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeniden denenemedi: {reason}'**
+  String retryRejected(String reason);
+
   /// D1 "Hedefler" bölümünün başlığı (F1-3).
   ///
   /// In tr, this message translates to:

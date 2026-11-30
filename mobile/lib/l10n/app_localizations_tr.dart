@@ -1748,6 +1748,34 @@ class AppLocalizationsTr extends AppLocalizations {
   String get actionNotSent => 'Gönderilemedi. Ekran güncellendi, yeniden dene.';
 
   @override
+  String get retryFix => 'Geliştiriciye geri gönder';
+
+  @override
+  String get retryFixTitle => 'Geliştiriciye geri gönder';
+
+  @override
+  String get retryFixBody =>
+      'Doğrulama iki kez düştü. Geliştirici aynı dalda doğrulama raporundaki hataları düzeltecek. İstersen ne yapması gerektiğini yaz; boş bırakabilirsin.';
+
+  @override
+  String get retryFixHint =>
+      'Geliştirici aynı dalda yeniden çalışacak, sonra doğrulama yeniden koşar';
+
+  @override
+  String get retryFixSubmit => 'Gönder';
+
+  @override
+  String get retryFixSent => 'Geliştiriciye gönderildi';
+
+  @override
+  String get retryQueued => 'Yeniden sıraya kondu';
+
+  @override
+  String retryRejected(String reason) {
+    return 'Yeniden denenemedi: $reason';
+  }
+
+  @override
   String get goalsTitle => 'Hedefler';
 
   @override

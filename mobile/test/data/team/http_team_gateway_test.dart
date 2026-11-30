@@ -148,6 +148,68 @@ void main() {
       expect(requests[1].url.path, '/api/jobs/j2/cancel');
     });
 
+    group('retry notu (MA-2)', () {
+      test('not yoksa gövdesiz istek; yeni iş döner', () async {
+        final g = build(
+          (_) async =>
+              json(jobJson(id: 'j2', stage: 'verify', status: 'queued'), 201),
+        );
+        final job = await g.retry('j1');
+        expect(requests.single.method, 'POST');
+        expect(requests.single.url.path, '/api/jobs/j1/retry');
+        expect(bodies.single, isEmpty);
+        expect(requests.single.headers.containsKey('Content-Type'), isFalse);
+        expect(job?.id, 'j2');
+        expect(job?.stage, TeamStage.verify);
+      });
+
+      test('boş ya da boşluk not gövdesiz gider', () async {
+        final g = build((_) async => json(jobJson(), 201));
+        await g.retry('j1', note: '');
+        await g.retry('j1', note: '   ');
+        expect(bodies, ['', '']);
+      });
+
+      test('notlu istek JSON gövde taşır (kırpılmış)', () async {
+        final g = build(
+          (_) async =>
+              json(jobJson(id: 'j3', stage: 'develop', status: 'queued'), 201),
+        );
+        final job = await g.retry('j1', note: '  testi düzelt  ');
+        expect(
+          requests.single.headers['Content-Type'],
+          contains('application/json'),
+        );
+        expect(jsonDecode(bodies.single), {'note': 'testi düzelt'});
+        expect(job?.stage, TeamStage.develop);
+      });
+
+      test('201 ve çözülemeyen gövde başarıdır (null)', () async {
+        final g = build((_) async => http.Response('', 201));
+        expect(await g.retry('j1', note: 'x'), isNull);
+      });
+
+      test('409 metni Rejected olarak gelir; yinelenmez', () async {
+        const text =
+            'Proje klasörü bulunamadı ya da git deposu değil; '
+            'bilgisayardan bakılmalı.';
+        final g = build((_) async => json({'error': text}, 409));
+        final f = await failureOf(() => g.retry('j1', note: 'n'));
+        expect(f, isA<Rejected>());
+        expect((f as Rejected).message, text);
+        expect(requests, hasLength(1));
+      });
+
+      test('400 (uzun not) metni Rejected olarak gelir', () async {
+        final g = build(
+          (_) async =>
+              json({'error': 'Not en çok 2000 karakter olabilir.'}, 400),
+        );
+        final f = await failureOf(() => g.retry('j1', note: 'n'));
+        expect((f as Rejected).message, 'Not en çok 2000 karakter olabilir.');
+      });
+    });
+
     test('archiveProject: DELETE, 204', () async {
       final g = build((_) async => http.Response('', 204));
       await g.archiveProject('p1');

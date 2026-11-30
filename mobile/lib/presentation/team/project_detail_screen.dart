@@ -6,6 +6,7 @@ import 'package:founder_os/domain/team/feature_progress.dart';
 import 'package:founder_os/domain/team/stage_progress.dart';
 import 'package:founder_os/domain/team/team_board.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
+import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/action_bar.dart';
@@ -173,6 +174,46 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
   }
 
   Future<void> _retry() async => _handle(await _notifier.retry());
+
+  /// MA-2 "Geliştiriciye geri gönder": isteğe bağlı not sayfası; gönderimi
+  /// sayfa yürütür, ret metni sayfada (ve takıldı kartında) kalır. Başarı
+  /// iletisi köprünün döndüğü işin aşamasına göre seçilir: eski köprü notu
+  /// yok sayar ve doğrulamayı yeniden sıraya koyar.
+  Future<void> _retryFix() async {
+    final l = AppLocalizations.of(context);
+    TeamJob? created;
+    final sent = await _guardSheet(
+      () => showNoteSheet(
+        context,
+        title: l.retryFixTitle,
+        body: l.retryFixBody,
+        fieldLabel: l.noteLabel,
+        hint: l.retryFixHint,
+        hintAgent: 'gelistirici',
+        submitLabel: l.retryFixSubmit,
+        allowEmpty: true,
+        onSubmit: (note) async {
+          final outcome = await _notifier.retry(
+            note: note.isEmpty ? null : note,
+          );
+          if (outcome case ActionDone(value: final TeamJob job)) created = job;
+          return switch (outcome) {
+            ActionFailed(:final failure) => actionFailureText(
+              l,
+              failure,
+              'retry',
+            ),
+            ActionDone() => null,
+            ActionIgnored() => l.actionNotSent,
+          };
+        },
+      ),
+    );
+    if (sent != true || !mounted) return;
+    _snack(
+      created?.stage == TeamStage.develop ? l.retryFixSent : l.retryQueued,
+    );
+  }
 
   /// "Projeyi kaldır" (menü) ve "Projeyi durdur" (D6) aynı eylemdir: onaydan
   /// sonra proje listeden kalkar, bilgisayardaki klasör silinmez.
@@ -359,7 +400,14 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
         label: l.projectStop,
         onPressed: busy ? null : _archive,
       );
-      primary = PrimaryButton(label: l.retry, onPressed: busy ? null : _retry);
+      final last = project.jobs.lastOrNull;
+      primary = last != null && userFixable(last)
+          ? PrimaryButton(
+              key: const ValueKey('retry-fix'),
+              label: l.retryFix,
+              onPressed: busy ? null : _retryFix,
+            )
+          : PrimaryButton(label: l.retry, onPressed: busy ? null : _retry);
     } else {
       return null;
     }
@@ -434,6 +482,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
         sections.add(
           FailureCard(
             text: text,
+            rejection: s.retryRejection?.message,
             stage: job?.stage ?? project.stage,
             onDetails: () => _openDocument(
               ProjectDocument(

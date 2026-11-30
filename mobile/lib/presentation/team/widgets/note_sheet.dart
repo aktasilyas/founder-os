@@ -16,7 +16,8 @@ typedef NoteSubmit = Future<String?> Function(String note);
 /// D14–D15 · Not sayfası. Üç kullanım: kapıda "Düzelt", birleşmiş işe
 /// "Düzeltme iste", "İstek ekle". Gönderimi sayfa yürütür: düğme istek
 /// sürerken kapalıdır, hata sayfada görünür ve not korunur, başarıda sayfa
-/// kapanır. Başarıyla kapandıysa true.
+/// kapanır. Başarıyla kapandıysa true. [allowEmpty] notu isteğe bağlı kılar
+/// (MA-2 "Geliştiriciye geri gönder"); boş gönderimde `onSubmit('')` çağrılır.
 Future<bool> showNoteSheet(
   BuildContext context, {
   required String title,
@@ -26,6 +27,7 @@ Future<bool> showNoteSheet(
   required String submitLabel,
   required NoteSubmit onSubmit,
   String? hintAgent,
+  bool allowEmpty = false,
 }) async {
   final result = await showModalBottomSheet<bool>(
     context: context,
@@ -42,6 +44,7 @@ Future<bool> showNoteSheet(
         fieldLabel: fieldLabel,
         hint: hint,
         hintAgent: hintAgent,
+        allowEmpty: allowEmpty,
         submitLabel: submitLabel,
         onSubmit: onSubmit,
       ),
@@ -59,6 +62,7 @@ class NoteSheet extends StatefulWidget {
     required this.submitLabel,
     required this.onSubmit,
     this.hintAgent,
+    this.allowEmpty = false,
     super.key,
   });
 
@@ -73,6 +77,9 @@ class NoteSheet extends StatefulWidget {
   final String? hintAgent;
   final String submitLabel;
   final NoteSubmit onSubmit;
+
+  /// Not boşken de gönderilebilir.
+  final bool allowEmpty;
 
   @override
   State<NoteSheet> createState() => _NoteSheetState();
@@ -97,7 +104,8 @@ class _NoteSheetState extends State<NoteSheet> {
 
   void _changed() => setState(() {});
 
-  bool get _canSubmit => !_busy && _note.text.trim().isNotEmpty;
+  bool get _canSubmit =>
+      !_busy && (widget.allowEmpty || _note.text.trim().isNotEmpty);
 
   Future<void> _submit() async {
     if (!_canSubmit) return;

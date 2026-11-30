@@ -10,6 +10,7 @@ import 'package:founder_os/domain/team/team_decoding.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_gateway.dart';
+import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 import 'package:http/http.dart' as http;
 
@@ -124,8 +125,20 @@ class HttpTeamGateway implements TeamGateway {
   }
 
   @override
-  Future<void> retry(String jobId) =>
-      _call('POST', '/api/jobs/${Uri.encodeComponent(jobId)}/retry');
+  Future<TeamJob?> retry(String jobId, {String? note}) async {
+    final trimmed = note?.trim();
+    final bytes = await _callBytes(
+      'POST',
+      '/api/jobs/${Uri.encodeComponent(jobId)}/retry',
+      body: trimmed == null || trimmed.isEmpty ? null : {'note': trimmed},
+    );
+    // `201` geldi: iş köprüde. Gövde çözülemezse başarı bozulmaz.
+    try {
+      return decodeJob(_object(utf8.decode(bytes)));
+    } on FormatException {
+      return null;
+    }
+  }
 
   @override
   Future<void> cancel(String jobId) =>
