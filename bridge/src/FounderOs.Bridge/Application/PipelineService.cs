@@ -63,14 +63,33 @@ public sealed class PipelineService(IJobStore store, JobQueue queue, BridgeOptio
         return (null, dropped);
     }
 
+    /// <summary>Doğrulama kurtarmasında kurucu not yazmadıysa geliştiriciye giden not.</summary>
+    public const string DefaultVerifyRecoveryNote = "Doğrulama iki kez düştü; doğrulama raporundaki hataları düzelt.";
+
+    /// <summary>
+    /// Yeniden deneme geliştiriciye düzeltme turu açar mı: iş <c>Failed</c>, aşama <c>Verify</c>, maddesi var ve
+    /// <c>Quality.Fixable == true</c>. İptal edilmiş, maddesiz eski ve düzeltilemez doğrulama işleri aynı aşamayı yeniden koşar.
+    /// </summary>
+    public static bool RecoversToDevelop(Job failed) =>
+        failed is { Status: JobStatus.Failed, Stage: Stage.Verify, FeatureSeq: not null, Quality.Fixable: true };
+
     /// <summary>
     /// Başarısız ya da iptal edilmiş işin yeniden denemesi: aynı aşama; <c>FeatureSeq</c>, <c>Reason</c>, <c>Note</c>, <c>Model</c> taşınır
     /// (tur sayacı sıfırlanmaz). Maddenin ilk geliştirmesi yeni işin kimliğiyle yeni dal açar; diğer işler aynı dalda sürer. Maddesiz eski
     /// geliştirme işinin dalı boş kalır (dal adı yeni işin kimliğinden türer, K4).
+    /// <para>İstisna (<see cref="RecoversToDevelop"/>): düzeltilebilir sorunla düşen doğrulama aynı kodla yinelenmez; maddenin dalında
+    /// <c>Develop</c>/<c>UserFix</c> işi açılır, not <paramref name="note"/> (kırpılmış) ya da <see cref="DefaultVerifyRecoveryNote"/>.
+    /// UserFix doğrulama düzeltmesi penceresini yeniden açar (<see cref="FixBudget.CanVerifyFix"/>). Öteki işlerde not yok sayılır.</para>
     /// </summary>
-    public static NextJob RetryOf(Job failed)
+    public static NextJob RetryOf(Job failed, string? note = null)
     {
         var id = Guid.NewGuid();
+        if (RecoversToDevelop(failed))
+        {
+            var userNote = string.IsNullOrWhiteSpace(note) ? DefaultVerifyRecoveryNote : note.Trim();
+            // Dal yeni açılmaz: işçi UserFix'i maddenin mevcut dalına geçirir (bkz. JobWorker, düzeltme turu).
+            return new NextJob(Stage.Develop, failed.Input, failed.FeatureSeq, JobReason.UserFix, userNote, failed.Branch, null, id);
+        }
         var branch = failed.Stage == Stage.Develop && failed.Reason == JobReason.Initial
             ? failed.FeatureSeq is { } seq ? FeatureBranch(seq, id) : null
             : failed.Branch;

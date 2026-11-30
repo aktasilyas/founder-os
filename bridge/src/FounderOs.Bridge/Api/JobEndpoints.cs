@@ -118,33 +118,70 @@ public static class JobEndpoints
     }
 
     /// <summary>
-    /// İş projenin son işiyse ve <c>failed</c>/<c>cancelled</c> ise aynı aşamada yeni iş açar; madde, neden, not, model ve dal
-    /// <see cref="PipelineService.RetryOf"/> ile taşınır, tur sayacı sıfırlanmaz (<see cref="IJobStore.CreateNextAsync"/>
-    /// "son iş" denetimini yazma transaction'ında yapar; eşzamanlı iki deneme tek iş açar).
+    /// İş projenin son işiyse ve <c>failed</c>/<c>cancelled</c> ise yeni iş açar (<see cref="PipelineService.RetryOf"/>): aynı aşama;
+    /// madde, neden, not, model ve dal taşınır, tur sayacı sıfırlanmaz. Düzeltilebilir sorunla düşen doğrulama ise maddenin dalında
+    /// geliştiriciye döner (<c>Develop</c>/<c>UserFix</c>, gövdedeki <c>note</c> ya da varsayılan not). <see cref="IJobStore.CreateNextAsync"/>
+    /// "son iş" denetimini yazma transaction'ında yapar; eşzamanlı iki deneme tek iş açar.
     /// </summary>
-    private static async Task<IResult> RetryAsync(Guid id, IJobStore store, EventHub hub, JobQueue queue, IGitClient git,
-        BridgeOptions options, CancellationToken ct)
+    private static async Task<IResult> RetryAsync(Guid id, HttpContext http, IJobStore store, EventHub hub, JobQueue queue, IGitClient git,
+        BridgeOptions options, IOptions<JsonOptions> jsonOptions, CancellationToken ct)
     {
         if (await store.GetAsync(id, ct) is not { } job)
         {
             return NotFound();
         }
-        // Kirli ağaçta yeni iş açılmaz (açılsa işçi onu hemen düşürürdü). Klasör yoksa ya da depo değilse işçi kendi iletisiyle düşürür.
-        if (job.Status is JobStatus.Failed or JobStatus.Cancelled
-            && JobWorker.ResolveWorkDir(options.ProjectsRoot, job.ProjectId) is { } workDir
-            && Directory.Exists(Path.Combine(workDir, ".git"))
-            && !await git.IsCleanAsync(workDir, ct))
+        var (note, bodyError) = await ReadRetryNoteAsync(http, jsonOptions.Value.SerializerOptions, ct);
+        if (bodyError is not null)
         {
-            return Conflict(ApiMessages.DirtyTree);
+            return BadRequest(bodyError);
+        }
+        if (job.Status is JobStatus.Failed or JobStatus.Cancelled)
+        {
+            // Klasör yoksa ya da depo değilse iş açılmaz (açılsa işçi onu hemen düşürürdü); kirli ağaçta da açılmaz.
+            if (JobWorker.ResolveWorkDir(options.ProjectsRoot, job.ProjectId) is not { } workDir
+                || !Directory.Exists(Path.Combine(workDir, ".git")))
+            {
+                return Conflict(ApiMessages.MissingRepo);
+            }
+            if (!await git.IsCleanAsync(workDir, ct))
+            {
+                return Conflict(ApiMessages.DirtyTree);
+            }
         }
         if (job.Status is not (JobStatus.Failed or JobStatus.Cancelled)
-            || await store.CreateNextAsync(id, PipelineService.RetryOf(job), CancellationToken.None) is not { } retried)
+            || await store.CreateNextAsync(id, PipelineService.RetryOf(job, note), CancellationToken.None) is not { } retried)
         {
             return Conflict(ApiMessages.NotRetryable);
         }
         queue.Enqueue(retried.Id);
         await hub.PublishStoredAsync(retried.Id, CancellationToken.None);
         return Results.Created($"/api/jobs/{retried.Id}", retried);
+    }
+
+    /// <summary>
+    /// Gövde isteğe bağlıdır: yoksa, boşsa ya da <c>note</c> boşsa not yok. İçerik türüne bakılmaz (eski istemci gövdesiz gönderir).
+    /// Geçersiz JSON ve <see cref="ApiMessages.MaxRetryNoteLength"/> üstü not hata iletisi döner.
+    /// </summary>
+    private static async Task<(string? Note, string? Error)> ReadRetryNoteAsync(HttpContext http, JsonSerializerOptions serializer,
+        CancellationToken ct)
+    {
+        using var reader = new StreamReader(http.Request.Body);
+        var text = await reader.ReadToEndAsync(ct);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return (null, null);
+        }
+        RetryRequest? body;
+        try
+        {
+            body = JsonSerializer.Deserialize<RetryRequest>(text, serializer);
+        }
+        catch (JsonException)
+        {
+            return (null, ApiMessages.InvalidRetryBody);
+        }
+        var note = string.IsNullOrWhiteSpace(body?.Note) ? null : body.Note.Trim();
+        return note is { Length: > ApiMessages.MaxRetryNoteLength } ? (null, ApiMessages.RetryNoteTooLong) : (note, null);
     }
 
     private static async Task<IResult> CancelAsync(Guid id, IJobStore store, EventHub hub, JobQueue queue, CancellationToken ct)

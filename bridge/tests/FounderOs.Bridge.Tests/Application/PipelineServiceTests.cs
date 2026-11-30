@@ -263,6 +263,111 @@ public sealed class PipelineServiceTests : IDisposable
         Assert.Null(next.FeatureSeq);
     }
 
+    private static Job FailedVerify(int? seq = 3, bool? fixable = true, JobStatus status = JobStatus.Failed, string? branch = "ozellik/03-aaaaaaaa") =>
+        Failed(Stage.Verify, seq, JobReason.Initial, branch, "eski not") with
+        {
+            Status = status,
+            Quality = fixable is { } f ? new QualityVerdict(false, ["test düştü"], f) : null,
+        };
+
+    [Fact]
+    public void Retry_of_a_fixable_failed_verify_opens_a_user_fix_on_the_item_branch_with_the_note()
+    {
+        var failed = FailedVerify();
+
+        var next = PipelineService.RetryOf(failed, "  boş listeyi de kontrol et  ");
+
+        Assert.Equal((Stage.Develop, (int?)3, JobReason.UserFix, "boş listeyi de kontrol et", "ozellik/03-aaaaaaaa", (string?)null, "fikir"),
+            (next.Stage, next.FeatureSeq, next.Reason, next.Note, next.Branch, next.Model, next.Input));
+        Assert.NotNull(next.Id);
+        Assert.NotEqual(failed.Id, next.Id);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Retry_of_a_fixable_failed_verify_without_note_uses_the_default_note(string? note)
+    {
+        var next = PipelineService.RetryOf(FailedVerify(), note);
+
+        Assert.Equal((Stage.Develop, JobReason.UserFix, PipelineService.DefaultVerifyRecoveryNote), (next.Stage, next.Reason, next.Note));
+        Assert.Equal("Doğrulama iki kez düştü; doğrulama raporundaki hataları düzelt.", next.Note);
+    }
+
+    [Fact]
+    public void Retry_of_a_fixable_failed_verify_without_branch_does_not_invent_one()
+    {
+        var next = PipelineService.RetryOf(FailedVerify(branch: null));
+
+        Assert.Equal((Stage.Develop, JobReason.UserFix), (next.Stage, next.Reason));
+        Assert.Null(next.Branch);
+    }
+
+    [Theory]
+    [InlineData("duzeltilemez")]
+    [InlineData("kalite-yok")]
+    [InlineData("maddesiz")]
+    [InlineData("iptal")]
+    public void Other_verify_retries_repeat_verify_and_ignore_the_note(string why)
+    {
+        var failed = why switch
+        {
+            "duzeltilemez" => FailedVerify(fixable: false),
+            "kalite-yok" => FailedVerify(fixable: null),
+            "maddesiz" => FailedVerify(seq: null),
+            _ => FailedVerify(status: JobStatus.Cancelled),
+        };
+
+        var next = PipelineService.RetryOf(failed, "yok sayılır");
+
+        Assert.False(PipelineService.RecoversToDevelop(failed), why);
+        Assert.Equal((Stage.Verify, failed.FeatureSeq, JobReason.Initial, "eski not", failed.Branch),
+            (next.Stage, next.FeatureSeq, next.Reason, next.Note, next.Branch));
+    }
+
+    [Theory]
+    [InlineData(JobReason.Initial)]
+    [InlineData(JobReason.VerifyFix)]
+    [InlineData(JobReason.UserFix)]
+    public void Develop_retry_ignores_the_note(JobReason reason)
+    {
+        var failed = Failed(Stage.Develop, 3, reason, "ozellik/03-aaaaaaaa", "eski not") with
+        {
+            Quality = new QualityVerdict(false, ["x"], true),
+        };
+
+        var next = PipelineService.RetryOf(failed, "yeni not");
+
+        Assert.Equal((Stage.Develop, reason, "eski not"), (next.Stage, next.Reason, next.Note));
+    }
+
+    [Fact]
+    public async Task User_fix_after_a_second_verify_failure_reopens_the_verify_fix_budget()
+    {
+        // Verify düşer → VerifyFix → Verify yine düşer (zincir durur) → retry: UserFix → Verify düşer → yeniden VerifyFix.
+        var created = (await _store.CreateProjectAsync("fatura-takip", "Fatura Takip", "fikir", Ct))!.Value.FirstJob;
+        var job = await Finish(created, JobStatus.Done);
+        var fixable = new QualityVerdict(false, ["test düştü"], true);
+        job = await Finish((await _store.CreateNextAsync(job.Id, new NextJob(Stage.Develop, "fikir", 1, Branch: "ozellik/01-abcdef12"), Ct))!, JobStatus.Done);
+        job = await Finish((await _store.CreateNextAsync(job.Id, new NextJob(Stage.Verify, "fikir", 1, Branch: "ozellik/01-abcdef12"), Ct))!, JobStatus.Failed, quality: fixable);
+        job = await Finish((await _pipeline.AdvanceAsync("fatura-takip", Ct))!, JobStatus.Done);
+        Assert.Equal(JobReason.VerifyFix, job.Reason);
+        job = await Finish((await _pipeline.AdvanceAsync("fatura-takip", Ct))!, JobStatus.Failed, quality: fixable);
+        Assert.Equal(Stage.Verify, job.Stage);
+        Assert.Null(await _pipeline.AdvanceAsync("fatura-takip", Ct));
+
+        var userFix = (await _store.CreateNextAsync(job.Id, PipelineService.RetryOf(job, "tarih biçimini düzelt"), Ct))!;
+        Assert.Equal((Stage.Develop, JobReason.UserFix, "tarih biçimini düzelt", "ozellik/01-abcdef12"),
+            (userFix.Stage, userFix.Reason, userFix.Note, userFix.Branch));
+        job = await Finish(userFix, JobStatus.Done);
+        job = await Finish((await _pipeline.AdvanceAsync("fatura-takip", Ct))!, JobStatus.Failed, quality: fixable);
+        Assert.Equal(Stage.Verify, job.Stage);
+
+        var again = (await _pipeline.AdvanceAsync("fatura-takip", Ct))!;
+        Assert.Equal((Stage.Develop, JobReason.VerifyFix, "ozellik/01-abcdef12"), (again.Stage, again.Reason, again.Branch));
+    }
+
     [Fact]
     public void Retry_of_a_revised_scope_keeps_the_note()
     {

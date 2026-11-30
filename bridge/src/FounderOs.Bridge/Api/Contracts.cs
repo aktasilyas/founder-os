@@ -19,6 +19,9 @@ public sealed record DecisionRequest(bool? Approve, string? Note, string? Action
 
 public sealed record ErrorResponse(string Error);
 
+/// <summary><c>POST /api/jobs/{id}/retry</c> isteğe bağlı gövdesi. Not yalnız doğrulama kurtarmasında geliştiriciye gider.</summary>
+public sealed record RetryRequest(string? Note);
+
 /// <summary>Yeni yol haritası isteği. <see cref="RefSeq"/> varsa birleşmiş bir maddenin düzeltmesidir.</summary>
 public sealed record RequestBody(string? Text, int? RefSeq = null, string? OverrideReason = null);
 
@@ -176,6 +179,10 @@ public static class ApiMessages
     public const string NotWaitingDecision = "Bu iş karar beklemiyor.";
     public const string NotCancellable = "Bu iş iptal edilemez.";
     public const string NotRetryable = "Bu iş yeniden denenemez.";
+    public const int MaxRetryNoteLength = 2000;
+    public const string RetryNoteTooLong = "Not en çok 2000 karakter olabilir.";
+    public const string InvalidRetryBody = "İstek gövdesi geçersiz.";
+    public const string MissingRepo = "Proje klasörü bulunamadı ya da git deposu değil; bilgisayardan bakılmalı.";
     public const string DirtyTree = "Proje klasöründe commit edilmemiş değişiklik var. Önce klasörü temizle ya da commit et.";
     public const int MaxRequestLength = 500;
     public const int MaxTitleLength = 40;
