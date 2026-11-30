@@ -1,0 +1,1003 @@
+{
+  "_meta": {
+    "description": "This file contains a serialized version of schema entities for drift.",
+    "version": "1.3.0"
+  },
+  "options": {
+    "store_date_time_values_as_text": false
+  },
+  "entities": [
+    {
+      "id": 0,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "users",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL PRIMARY KEY",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "primary-key"
+            ]
+          },
+          {
+            "name": "name",
+            "getter_name": "name",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "created_at",
+            "getter_name": "createdAt",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const UtcMillisConverter()",
+              "dart_type_name": "DateTime"
+            }
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": []
+      }
+    },
+    {
+      "id": 1,
+      "references": [
+        0
+      ],
+      "type": "table",
+      "data": {
+        "name": "ideas",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL PRIMARY KEY",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "primary-key"
+            ]
+          },
+          {
+            "name": "owner_id",
+            "getter_name": "ownerId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "title",
+            "getter_name": "title",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "pitch",
+            "getter_name": "pitch",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL DEFAULT ''",
+            "default_dart": "const CustomExpression('\\'\\'')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "importance",
+            "getter_name": "importance",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "status",
+            "getter_name": "status",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL DEFAULT 'pool'",
+            "default_dart": "const CustomExpression('\\'pool\\'')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "revisit_at",
+            "getter_name": "revisitAt",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const UtcMillisConverter()",
+              "dart_type_name": "DateTime"
+            }
+          },
+          {
+            "name": "project_id",
+            "getter_name": "projectId",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "created_at",
+            "getter_name": "createdAt",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const UtcMillisConverter()",
+              "dart_type_name": "DateTime"
+            }
+          },
+          {
+            "name": "pooled_at",
+            "getter_name": "pooledAt",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const UtcMillisConverter()",
+              "dart_type_name": "DateTime"
+            }
+          },
+          {
+            "name": "research_started_at",
+            "getter_name": "researchStartedAt",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const UtcMillisConverter()",
+              "dart_type_name": "DateTime"
+            }
+          },
+          {
+            "name": "decided_at",
+            "getter_name": "decidedAt",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const UtcMillisConverter()",
+              "dart_type_name": "DateTime"
+            }
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "FOREIGN KEY(owner_id)REFERENCES users(id)",
+          "CONSTRAINT ideas_title_len CHECK(length(trim(title)) BETWEEN 1 AND 120)",
+          "CONSTRAINT ideas_importance CHECK(importance BETWEEN 1 AND 3)",
+          "CONSTRAINT ideas_status CHECK(status IN ('pool', 'researching', 'go', 'no_go', 'parked'))",
+          "CONSTRAINT ideas_decided_at CHECK((status IN ('go', 'no_go', 'parked'))=(decided_at IS NOT NULL))",
+          "CONSTRAINT ideas_research_started CHECK(status <> 'researching' OR research_started_at IS NOT NULL)"
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "references": [
+        1
+      ],
+      "type": "index",
+      "data": {
+        "on": 1,
+        "name": "ideas_owner_status_idx",
+        "sql": "CREATE INDEX ideas_owner_status_idx ON ideas (owner_id, status);",
+        "unique": false,
+        "columns": []
+      }
+    },
+    {
+      "id": 3,
+      "references": [
+        0,
+        1
+      ],
+      "type": "table",
+      "data": {
+        "name": "decisions",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL PRIMARY KEY",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "primary-key"
+            ]
+          },
+          {
+            "name": "owner_id",
+            "getter_name": "ownerId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "idea_id",
+            "getter_name": "ideaId",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "project_id",
+            "getter_name": "projectId",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "category",
+            "getter_name": "category",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "question",
+            "getter_name": "question",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "choice",
+            "getter_name": "choice",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "rationale",
+            "getter_name": "rationale",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "alternatives",
+            "getter_name": "alternatives",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL DEFAULT '[]'",
+            "default_dart": "const CustomExpression('\\'[]\\'')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "status",
+            "getter_name": "status",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL DEFAULT 'accepted'",
+            "default_dart": "const CustomExpression('\\'accepted\\'')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "superseded_by",
+            "getter_name": "supersededBy",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "decided_at",
+            "getter_name": "decidedAt",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const UtcMillisConverter()",
+              "dart_type_name": "DateTime"
+            }
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "FOREIGN KEY(owner_id)REFERENCES users(id)",
+          "FOREIGN KEY(idea_id)REFERENCES ideas(id)",
+          "FOREIGN KEY(superseded_by)REFERENCES decisions(id)",
+          "CONSTRAINT decisions_category CHECK(category IN ('idea', 'product', 'scope', 'tech', 'tool', 'pricing', 'other'))",
+          "CONSTRAINT decisions_status CHECK(status IN ('accepted', 'superseded'))",
+          "CONSTRAINT decisions_rationale CHECK(length(trim(rationale)) > 0)",
+          "CONSTRAINT decisions_superseded CHECK((status = 'superseded')=(superseded_by IS NOT NULL))",
+          "CONSTRAINT decisions_target CHECK(idea_id IS NOT NULL OR project_id IS NOT NULL)"
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "references": [
+        3
+      ],
+      "type": "index",
+      "data": {
+        "on": 3,
+        "name": "decisions_owner_idea_idx",
+        "sql": "CREATE INDEX decisions_owner_idea_idx ON decisions (owner_id, idea_id);",
+        "unique": false,
+        "columns": []
+      }
+    },
+    {
+      "id": 5,
+      "references": [
+        0
+      ],
+      "type": "table",
+      "data": {
+        "name": "events",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL PRIMARY KEY AUTOINCREMENT",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "auto-increment"
+            ]
+          },
+          {
+            "name": "owner_id",
+            "getter_name": "ownerId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "idea_id",
+            "getter_name": "ideaId",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "project_id",
+            "getter_name": "projectId",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "actor",
+            "getter_name": "actor",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "type",
+            "getter_name": "type",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "payload",
+            "getter_name": "payload",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL DEFAULT '{}'",
+            "default_dart": "const CustomExpression('\\'{}\\'')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "created_at",
+            "getter_name": "createdAt",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const UtcMillisConverter()",
+              "dart_type_name": "DateTime"
+            }
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "FOREIGN KEY(owner_id)REFERENCES users(id)",
+          "CONSTRAINT events_actor CHECK(actor IN ('user', 'system', 'agent'))"
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "references": [
+        5
+      ],
+      "type": "index",
+      "data": {
+        "on": 5,
+        "name": "events_owner_created_idx",
+        "sql": "CREATE INDEX events_owner_created_idx ON events (owner_id, created_at);",
+        "unique": false,
+        "columns": []
+      }
+    },
+    {
+      "id": 7,
+      "references": [
+        5
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 5,
+        "references_in_body": [
+          5
+        ],
+        "name": "events_no_update",
+        "sql": "CREATE TRIGGER events_no_update BEFORE UPDATE ON events\r\nBEGIN\r\n  SELECT RAISE(ABORT, 'events are append-only');\r\nEND;"
+      }
+    },
+    {
+      "id": 8,
+      "references": [
+        5
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 5,
+        "references_in_body": [
+          5
+        ],
+        "name": "events_no_delete",
+        "sql": "CREATE TRIGGER events_no_delete BEFORE DELETE ON events\r\nBEGIN\r\n  SELECT RAISE(ABORT, 'events are append-only');\r\nEND;"
+      }
+    },
+    {
+      "id": 9,
+      "references": [
+        0,
+        1
+      ],
+      "type": "table",
+      "data": {
+        "name": "suggestions",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL PRIMARY KEY",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "primary-key"
+            ]
+          },
+          {
+            "name": "owner_id",
+            "getter_name": "ownerId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "idea_id",
+            "getter_name": "ideaId",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "project_id",
+            "getter_name": "projectId",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "kind",
+            "getter_name": "kind",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "payload",
+            "getter_name": "payload",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "status",
+            "getter_name": "status",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL DEFAULT 'pending'",
+            "default_dart": "const CustomExpression('\\'pending\\'')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "source",
+            "getter_name": "source",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "created_at",
+            "getter_name": "createdAt",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const UtcMillisConverter()",
+              "dart_type_name": "DateTime"
+            }
+          },
+          {
+            "name": "resolved_at",
+            "getter_name": "resolvedAt",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const UtcMillisConverter()",
+              "dart_type_name": "DateTime"
+            }
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "FOREIGN KEY(owner_id)REFERENCES users(id)",
+          "FOREIGN KEY(idea_id)REFERENCES ideas(id)",
+          "CONSTRAINT suggestions_kind CHECK(kind IN ('research_brief', 'decision_draft', 'plan_patch'))",
+          "CONSTRAINT suggestions_status CHECK(status IN ('pending', 'accepted', 'rejected', 'expired'))",
+          "CONSTRAINT suggestions_source CHECK(length(trim(source)) > 0)",
+          "CONSTRAINT suggestions_resolved CHECK((status = 'pending')=(resolved_at IS NULL))",
+          "CONSTRAINT suggestions_target CHECK((idea_id IS NOT NULL)+(project_id IS NOT NULL)= 1)"
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "references": [
+        9
+      ],
+      "type": "index",
+      "data": {
+        "on": 9,
+        "name": "suggestions_owner_idea_status_idx",
+        "sql": "CREATE INDEX suggestions_owner_idea_status_idx ON suggestions (owner_id, idea_id, status);",
+        "unique": false,
+        "columns": []
+      }
+    },
+    {
+      "id": 11,
+      "references": [
+        0,
+        1,
+        9
+      ],
+      "type": "table",
+      "data": {
+        "name": "idea_evidence",
+        "was_declared_in_moor": true,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL PRIMARY KEY",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "primary-key"
+            ]
+          },
+          {
+            "name": "owner_id",
+            "getter_name": "ownerId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "idea_id",
+            "getter_name": "ideaId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "kind",
+            "getter_name": "kind",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "polarity",
+            "getter_name": "polarity",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "strength",
+            "getter_name": "strength",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "claim",
+            "getter_name": "claim",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "source_ref",
+            "getter_name": "sourceRef",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "observed_at",
+            "getter_name": "observedAt",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const UtcMillisConverter()",
+              "dart_type_name": "DateTime"
+            }
+          },
+          {
+            "name": "brief_suggestion_id",
+            "getter_name": "briefSuggestionId",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": "",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "dedupe_key",
+            "getter_name": "dedupeKey",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "created_at",
+            "getter_name": "createdAt",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": "NOT NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const UtcMillisConverter()",
+              "dart_type_name": "DateTime"
+            }
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "FOREIGN KEY(owner_id)REFERENCES users(id)",
+          "FOREIGN KEY(idea_id)REFERENCES ideas(id)",
+          "FOREIGN KEY(brief_suggestion_id)REFERENCES suggestions(id)",
+          "CONSTRAINT idea_evidence_kind CHECK(kind IN ('manual', 'brief'))",
+          "CONSTRAINT idea_evidence_polarity CHECK(polarity IN ('supports', 'contradicts'))",
+          "CONSTRAINT idea_evidence_strength CHECK(strength IN ('weak', 'medium', 'strong'))",
+          "CONSTRAINT idea_evidence_claim_len CHECK(length(trim(claim)) BETWEEN 1 AND 280 AND claim = trim(claim))",
+          "CONSTRAINT idea_evidence_source_ref_len CHECK(length(trim(source_ref)) BETWEEN 1 AND 500 AND source_ref = trim(source_ref))",
+          "CONSTRAINT idea_evidence_brief CHECK((kind = 'brief')=(brief_suggestion_id IS NOT NULL))",
+          "CONSTRAINT idea_evidence_dedupe UNIQUE(owner_id, idea_id, dedupe_key)"
+        ],
+        "unique_keys": [
+          [
+            "owner_id",
+            "idea_id",
+            "dedupe_key"
+          ]
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "references": [
+        11
+      ],
+      "type": "index",
+      "data": {
+        "on": 11,
+        "name": "idea_evidence_owner_idea_idx",
+        "sql": "CREATE INDEX idea_evidence_owner_idea_idx ON idea_evidence (owner_id, idea_id);",
+        "unique": false,
+        "columns": []
+      }
+    }
+  ],
+  "fixed_sql": [
+    {
+      "name": "users",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"users\" (\"id\" TEXT NOT NULL PRIMARY KEY, \"name\" TEXT NOT NULL, \"created_at\" INTEGER NOT NULL);"
+        }
+      ]
+    },
+    {
+      "name": "ideas",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"ideas\" (\"id\" TEXT NOT NULL PRIMARY KEY, \"owner_id\" TEXT NOT NULL, \"title\" TEXT NOT NULL, \"pitch\" TEXT NOT NULL DEFAULT '', \"importance\" INTEGER NOT NULL, \"status\" TEXT NOT NULL DEFAULT 'pool', \"revisit_at\" INTEGER, \"project_id\" TEXT, \"created_at\" INTEGER NOT NULL, \"pooled_at\" INTEGER NOT NULL, \"research_started_at\" INTEGER, \"decided_at\" INTEGER, FOREIGN KEY(owner_id)REFERENCES users(id), CONSTRAINT ideas_title_len CHECK(length(trim(title)) BETWEEN 1 AND 120), CONSTRAINT ideas_importance CHECK(importance BETWEEN 1 AND 3), CONSTRAINT ideas_status CHECK(status IN ('pool', 'researching', 'go', 'no_go', 'parked')), CONSTRAINT ideas_decided_at CHECK((status IN ('go', 'no_go', 'parked'))=(decided_at IS NOT NULL)), CONSTRAINT ideas_research_started CHECK(status <> 'researching' OR research_started_at IS NOT NULL));"
+        }
+      ]
+    },
+    {
+      "name": "ideas_owner_status_idx",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX ideas_owner_status_idx ON ideas (owner_id, status)"
+        }
+      ]
+    },
+    {
+      "name": "decisions",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"decisions\" (\"id\" TEXT NOT NULL PRIMARY KEY, \"owner_id\" TEXT NOT NULL, \"idea_id\" TEXT, \"project_id\" TEXT, \"category\" TEXT NOT NULL, \"question\" TEXT NOT NULL, \"choice\" TEXT NOT NULL, \"rationale\" TEXT NOT NULL, \"alternatives\" TEXT NOT NULL DEFAULT '[]', \"status\" TEXT NOT NULL DEFAULT 'accepted', \"superseded_by\" TEXT, \"decided_at\" INTEGER NOT NULL, FOREIGN KEY(owner_id)REFERENCES users(id), FOREIGN KEY(idea_id)REFERENCES ideas(id), FOREIGN KEY(superseded_by)REFERENCES decisions(id), CONSTRAINT decisions_category CHECK(category IN ('idea', 'product', 'scope', 'tech', 'tool', 'pricing', 'other')), CONSTRAINT decisions_status CHECK(status IN ('accepted', 'superseded')), CONSTRAINT decisions_rationale CHECK(length(trim(rationale)) > 0), CONSTRAINT decisions_superseded CHECK((status = 'superseded')=(superseded_by IS NOT NULL)), CONSTRAINT decisions_target CHECK(idea_id IS NOT NULL OR project_id IS NOT NULL));"
+        }
+      ]
+    },
+    {
+      "name": "decisions_owner_idea_idx",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX decisions_owner_idea_idx ON decisions (owner_id, idea_id)"
+        }
+      ]
+    },
+    {
+      "name": "events",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"events\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"owner_id\" TEXT NOT NULL, \"idea_id\" TEXT, \"project_id\" TEXT, \"actor\" TEXT NOT NULL, \"type\" TEXT NOT NULL, \"payload\" TEXT NOT NULL DEFAULT '{}', \"created_at\" INTEGER NOT NULL, FOREIGN KEY(owner_id)REFERENCES users(id), CONSTRAINT events_actor CHECK(actor IN ('user', 'system', 'agent')));"
+        }
+      ]
+    },
+    {
+      "name": "events_owner_created_idx",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX events_owner_created_idx ON events (owner_id, created_at)"
+        }
+      ]
+    },
+    {
+      "name": "events_no_update",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER events_no_update BEFORE UPDATE ON events BEGIN SELECT RAISE (ABORT, 'events are append-only');END"
+        }
+      ]
+    },
+    {
+      "name": "events_no_delete",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER events_no_delete BEFORE DELETE ON events BEGIN SELECT RAISE (ABORT, 'events are append-only');END"
+        }
+      ]
+    },
+    {
+      "name": "suggestions",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"suggestions\" (\"id\" TEXT NOT NULL PRIMARY KEY, \"owner_id\" TEXT NOT NULL, \"idea_id\" TEXT, \"project_id\" TEXT, \"kind\" TEXT NOT NULL, \"payload\" TEXT NOT NULL, \"status\" TEXT NOT NULL DEFAULT 'pending', \"source\" TEXT NOT NULL, \"created_at\" INTEGER NOT NULL, \"resolved_at\" INTEGER, FOREIGN KEY(owner_id)REFERENCES users(id), FOREIGN KEY(idea_id)REFERENCES ideas(id), CONSTRAINT suggestions_kind CHECK(kind IN ('research_brief', 'decision_draft', 'plan_patch')), CONSTRAINT suggestions_status CHECK(status IN ('pending', 'accepted', 'rejected', 'expired')), CONSTRAINT suggestions_source CHECK(length(trim(source)) > 0), CONSTRAINT suggestions_resolved CHECK((status = 'pending')=(resolved_at IS NULL)), CONSTRAINT suggestions_target CHECK((idea_id IS NOT NULL)+(project_id IS NOT NULL)= 1));"
+        }
+      ]
+    },
+    {
+      "name": "suggestions_owner_idea_status_idx",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX suggestions_owner_idea_status_idx ON suggestions (owner_id, idea_id, status)"
+        }
+      ]
+    },
+    {
+      "name": "idea_evidence",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"idea_evidence\" (\"id\" TEXT NOT NULL PRIMARY KEY, \"owner_id\" TEXT NOT NULL, \"idea_id\" TEXT NOT NULL, \"kind\" TEXT NOT NULL, \"polarity\" TEXT NOT NULL, \"strength\" TEXT NOT NULL, \"claim\" TEXT NOT NULL, \"source_ref\" TEXT NOT NULL, \"observed_at\" INTEGER NOT NULL, \"brief_suggestion_id\" TEXT, \"dedupe_key\" TEXT NOT NULL, \"created_at\" INTEGER NOT NULL, FOREIGN KEY(owner_id)REFERENCES users(id), FOREIGN KEY(idea_id)REFERENCES ideas(id), FOREIGN KEY(brief_suggestion_id)REFERENCES suggestions(id), CONSTRAINT idea_evidence_kind CHECK(kind IN ('manual', 'brief')), CONSTRAINT idea_evidence_polarity CHECK(polarity IN ('supports', 'contradicts')), CONSTRAINT idea_evidence_strength CHECK(strength IN ('weak', 'medium', 'strong')), CONSTRAINT idea_evidence_claim_len CHECK(length(trim(claim)) BETWEEN 1 AND 280 AND claim = trim(claim)), CONSTRAINT idea_evidence_source_ref_len CHECK(length(trim(source_ref)) BETWEEN 1 AND 500 AND source_ref = trim(source_ref)), CONSTRAINT idea_evidence_brief CHECK((kind = 'brief')=(brief_suggestion_id IS NOT NULL)), CONSTRAINT idea_evidence_dedupe UNIQUE(owner_id, idea_id, dedupe_key));"
+        }
+      ]
+    },
+    {
+      "name": "idea_evidence_owner_idea_idx",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX idea_evidence_owner_idea_idx ON idea_evidence (owner_id, idea_id)"
+        }
+      ]
+    }
+  ]
+}

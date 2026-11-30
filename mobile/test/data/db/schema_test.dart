@@ -200,6 +200,134 @@ void main() {
     });
   });
 
+  group('idea_evidence', () {
+    var n = 0;
+    IdeaEvidenceCompanion e({
+      String ownerId = AppDatabase.localUserId,
+      String ideaId = 'i1',
+      String kind = 'manual',
+      String polarity = 'supports',
+      String strength = 'medium',
+      String claim = 'Ekipler açık fiyat istiyor',
+      String sourceRef = 'https://example.com/a',
+      String? briefSuggestionId,
+      String? dedupeKey,
+    }) => IdeaEvidenceCompanion.insert(
+      id: 'e-${n++}',
+      ownerId: ownerId,
+      ideaId: ideaId,
+      kind: kind,
+      polarity: polarity,
+      strength: strength,
+      claim: claim,
+      sourceRef: sourceRef,
+      observedAt: t0,
+      briefSuggestionId: Value(briefSuggestionId),
+      dedupeKey: dedupeKey ?? 'k-$n',
+      createdAt: t0,
+    );
+
+    setUp(() async {
+      await db.into(db.ideas).insert(idea());
+      await db
+          .into(db.suggestions)
+          .insert(
+            SuggestionsCompanion.insert(
+              id: 's1',
+              ownerId: AppDatabase.localUserId,
+              ideaId: const Value('i1'),
+              kind: 'research_brief',
+              payload: '{}',
+              source: 'agent:x',
+              createdAt: t0,
+            ),
+          );
+    });
+
+    test('geçerli elle ve dosyadan kayıt eklenir', () async {
+      await db.into(db.ideaEvidence).insert(e());
+      await db
+          .into(db.ideaEvidence)
+          .insert(e(kind: 'brief', briefSuggestionId: 's1'));
+      final rows = await db.select(db.ideaEvidence).get();
+      expect(rows.map((r) => r.kind), ['manual', 'brief']);
+      expect(rows.first.observedAt, t0);
+      expect(rows.first.observedAt.isUtc, isTrue);
+    });
+
+    final rejected = <(String, IdeaEvidenceCompanion Function(), String)>[
+      ('bilinmeyen tür', () => e(kind: 'note'), 'CHECK'),
+      ('bilinmeyen yön', () => e(polarity: 'neutral'), 'CHECK'),
+      ('bilinmeyen güç', () => e(strength: 'huge'), 'CHECK'),
+      ('boş iddia', () => e(claim: '   '), 'CHECK'),
+      ('281 karakter iddia', () => e(claim: 'a' * 281), 'CHECK'),
+      ('kırpılmamış iddia', () => e(claim: ' a '), 'CHECK'),
+      ('boş kaynak', () => e(sourceRef: ''), 'CHECK'),
+      ('501 karakter kaynak', () => e(sourceRef: 'k' * 501), 'CHECK'),
+      ('kırpılmamış kaynak', () => e(sourceRef: 'k '), 'CHECK'),
+      ('brief türü öneri kimliksiz', () => e(kind: 'brief'), 'CHECK'),
+      ('manual türü öneri kimlikli', () => e(briefSuggestionId: 's1'), 'CHECK'),
+      ('bilinmeyen sahip', () => e(ownerId: 'yok'), 'FOREIGN KEY'),
+      ('bilinmeyen fikir', () => e(ideaId: 'yok'), 'FOREIGN KEY'),
+      (
+        'bilinmeyen öneri',
+        () => e(kind: 'brief', briefSuggestionId: 'yok'),
+        'FOREIGN KEY',
+      ),
+    ];
+    for (final (name, row, part) in rejected) {
+      test('idea_evidence reddeder: $name', () async {
+        await expectLater(
+          db.into(db.ideaEvidence).insert(row()),
+          throwsContaining(part),
+        );
+        expect(await db.select(db.ideaEvidence).get(), isEmpty);
+      });
+    }
+
+    test('sınırlar: 280 karakter iddia ve 500 karakter kaynak geçer', () async {
+      await db
+          .into(db.ideaEvidence)
+          .insert(e(claim: 'a' * 280, sourceRef: 'k' * 500));
+      expect(await db.select(db.ideaEvidence).get(), hasLength(1));
+    });
+
+    test(
+      'aynı sahip, fikir ve anahtar reddedilir; başka fikir geçer',
+      () async {
+        await db.into(db.ideas).insert(idea(id: 'i2'));
+        await db.into(db.ideaEvidence).insert(e(dedupeKey: 'k'));
+        await expectLater(
+          db.into(db.ideaEvidence).insert(e(dedupeKey: 'k')),
+          throwsContaining('UNIQUE'),
+        );
+        await db.into(db.ideaEvidence).insert(e(ideaId: 'i2', dedupeKey: 'k'));
+        expect(await db.select(db.ideaEvidence).get(), hasLength(2));
+      },
+    );
+
+    test('başka sahip aynı anahtarı kullanabilir', () async {
+      await db
+          .into(db.users)
+          .insert(UsersCompanion.insert(id: 'other', name: '', createdAt: t0));
+      await db.into(db.ideaEvidence).insert(e(dedupeKey: 'k'));
+      await db
+          .into(db.ideaEvidence)
+          .insert(e(ownerId: 'other', dedupeKey: 'k'));
+      expect(await db.select(db.ideaEvidence).get(), hasLength(2));
+    });
+
+    test('sahip ve fikir indeksi var', () async {
+      final rows = await db
+          .customSelect("PRAGMA index_list('idea_evidence')")
+          .get();
+      expect(
+        rows.map((r) => r.read<String>('name')),
+        contains('idea_evidence_owner_idea_idx'),
+      );
+    });
+  });
+
   test('events yalnız eklenir', () async {
     await db
         .into(db.events)

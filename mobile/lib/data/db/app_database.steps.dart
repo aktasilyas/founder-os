@@ -544,8 +544,313 @@ i1.GeneratedColumn<int> _column_30(String aliasedName) =>
       type: i1.DriftSqlType.int,
       $customConstraints: '',
     );
+
+final class Schema3 extends i0.VersionedSchema {
+  Schema3({required super.database}) : super(version: 3);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    users,
+    ideas,
+    ideasOwnerStatusIdx,
+    decisions,
+    decisionsOwnerIdeaIdx,
+    events,
+    eventsOwnerCreatedIdx,
+    eventsNoUpdate,
+    eventsNoDelete,
+    suggestions,
+    suggestionsOwnerIdeaStatusIdx,
+    ideaEvidence,
+    ideaEvidenceOwnerIdeaIdx,
+  ];
+  late final Shape0 users = Shape0(
+    source: i0.VersionedTable(
+      entityName: 'users',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_1, _column_2],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 ideas = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'ideas',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'FOREIGN KEY(owner_id)REFERENCES users(id)',
+        'CONSTRAINT ideas_title_len CHECK(length(trim(title)) BETWEEN 1 AND 120)',
+        'CONSTRAINT ideas_importance CHECK(importance BETWEEN 1 AND 3)',
+        'CONSTRAINT ideas_status CHECK(status IN (\'pool\', \'researching\', \'go\', \'no_go\', \'parked\'))',
+        'CONSTRAINT ideas_decided_at CHECK((status IN (\'go\', \'no_go\', \'parked\'))=(decided_at IS NOT NULL))',
+        'CONSTRAINT ideas_research_started CHECK(status <> \'researching\' OR research_started_at IS NOT NULL)',
+      ],
+      columns: [
+        _column_0,
+        _column_3,
+        _column_4,
+        _column_5,
+        _column_6,
+        _column_7,
+        _column_8,
+        _column_9,
+        _column_2,
+        _column_10,
+        _column_11,
+        _column_12,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index ideasOwnerStatusIdx = i1.Index(
+    'ideas_owner_status_idx',
+    'CREATE INDEX ideas_owner_status_idx ON ideas (owner_id, status)',
+  );
+  late final Shape2 decisions = Shape2(
+    source: i0.VersionedTable(
+      entityName: 'decisions',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'FOREIGN KEY(owner_id)REFERENCES users(id)',
+        'FOREIGN KEY(idea_id)REFERENCES ideas(id)',
+        'FOREIGN KEY(superseded_by)REFERENCES decisions(id)',
+        'CONSTRAINT decisions_category CHECK(category IN (\'idea\', \'product\', \'scope\', \'tech\', \'tool\', \'pricing\', \'other\'))',
+        'CONSTRAINT decisions_status CHECK(status IN (\'accepted\', \'superseded\'))',
+        'CONSTRAINT decisions_rationale CHECK(length(trim(rationale)) > 0)',
+        'CONSTRAINT decisions_superseded CHECK((status = \'superseded\')=(superseded_by IS NOT NULL))',
+        'CONSTRAINT decisions_target CHECK(idea_id IS NOT NULL OR project_id IS NOT NULL)',
+      ],
+      columns: [
+        _column_0,
+        _column_3,
+        _column_13,
+        _column_9,
+        _column_14,
+        _column_15,
+        _column_16,
+        _column_17,
+        _column_18,
+        _column_19,
+        _column_20,
+        _column_21,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index decisionsOwnerIdeaIdx = i1.Index(
+    'decisions_owner_idea_idx',
+    'CREATE INDEX decisions_owner_idea_idx ON decisions (owner_id, idea_id)',
+  );
+  late final Shape3 events = Shape3(
+    source: i0.VersionedTable(
+      entityName: 'events',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'FOREIGN KEY(owner_id)REFERENCES users(id)',
+        'CONSTRAINT events_actor CHECK(actor IN (\'user\', \'system\', \'agent\'))',
+      ],
+      columns: [
+        _column_22,
+        _column_3,
+        _column_13,
+        _column_9,
+        _column_23,
+        _column_24,
+        _column_25,
+        _column_2,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index eventsOwnerCreatedIdx = i1.Index(
+    'events_owner_created_idx',
+    'CREATE INDEX events_owner_created_idx ON events (owner_id, created_at)',
+  );
+  final i1.Trigger eventsNoUpdate = i1.Trigger(
+    'CREATE TRIGGER events_no_update BEFORE UPDATE ON events BEGIN SELECT RAISE (ABORT, \'events are append-only\');END',
+    'events_no_update',
+  );
+  final i1.Trigger eventsNoDelete = i1.Trigger(
+    'CREATE TRIGGER events_no_delete BEFORE DELETE ON events BEGIN SELECT RAISE (ABORT, \'events are append-only\');END',
+    'events_no_delete',
+  );
+  late final Shape4 suggestions = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'suggestions',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'FOREIGN KEY(owner_id)REFERENCES users(id)',
+        'FOREIGN KEY(idea_id)REFERENCES ideas(id)',
+        'CONSTRAINT suggestions_kind CHECK(kind IN (\'research_brief\', \'decision_draft\', \'plan_patch\'))',
+        'CONSTRAINT suggestions_status CHECK(status IN (\'pending\', \'accepted\', \'rejected\', \'expired\'))',
+        'CONSTRAINT suggestions_source CHECK(length(trim(source)) > 0)',
+        'CONSTRAINT suggestions_resolved CHECK((status = \'pending\')=(resolved_at IS NULL))',
+        'CONSTRAINT suggestions_target CHECK((idea_id IS NOT NULL)+(project_id IS NOT NULL)= 1)',
+      ],
+      columns: [
+        _column_0,
+        _column_3,
+        _column_13,
+        _column_9,
+        _column_26,
+        _column_27,
+        _column_28,
+        _column_29,
+        _column_2,
+        _column_30,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index suggestionsOwnerIdeaStatusIdx = i1.Index(
+    'suggestions_owner_idea_status_idx',
+    'CREATE INDEX suggestions_owner_idea_status_idx ON suggestions (owner_id, idea_id, status)',
+  );
+  late final Shape5 ideaEvidence = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'idea_evidence',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'FOREIGN KEY(owner_id)REFERENCES users(id)',
+        'FOREIGN KEY(idea_id)REFERENCES ideas(id)',
+        'FOREIGN KEY(brief_suggestion_id)REFERENCES suggestions(id)',
+        'CONSTRAINT idea_evidence_kind CHECK(kind IN (\'manual\', \'brief\'))',
+        'CONSTRAINT idea_evidence_polarity CHECK(polarity IN (\'supports\', \'contradicts\'))',
+        'CONSTRAINT idea_evidence_strength CHECK(strength IN (\'weak\', \'medium\', \'strong\'))',
+        'CONSTRAINT idea_evidence_claim_len CHECK(length(trim(claim)) BETWEEN 1 AND 280 AND claim = trim(claim))',
+        'CONSTRAINT idea_evidence_source_ref_len CHECK(length(trim(source_ref)) BETWEEN 1 AND 500 AND source_ref = trim(source_ref))',
+        'CONSTRAINT idea_evidence_brief CHECK((kind = \'brief\')=(brief_suggestion_id IS NOT NULL))',
+        'CONSTRAINT idea_evidence_dedupe UNIQUE(owner_id, idea_id, dedupe_key)',
+      ],
+      columns: [
+        _column_0,
+        _column_3,
+        _column_31,
+        _column_26,
+        _column_32,
+        _column_33,
+        _column_34,
+        _column_35,
+        _column_36,
+        _column_37,
+        _column_38,
+        _column_2,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index ideaEvidenceOwnerIdeaIdx = i1.Index(
+    'idea_evidence_owner_idea_idx',
+    'CREATE INDEX idea_evidence_owner_idea_idx ON idea_evidence (owner_id, idea_id)',
+  );
+}
+
+class Shape5 extends i0.VersionedTable {
+  Shape5({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get ownerId =>
+      columnsByName['owner_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get ideaId =>
+      columnsByName['idea_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get kind =>
+      columnsByName['kind']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get polarity =>
+      columnsByName['polarity']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get strength =>
+      columnsByName['strength']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get claim =>
+      columnsByName['claim']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get sourceRef =>
+      columnsByName['source_ref']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get observedAt =>
+      columnsByName['observed_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get briefSuggestionId =>
+      columnsByName['brief_suggestion_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get dedupeKey =>
+      columnsByName['dedupe_key']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_31(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'idea_id',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_32(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'polarity',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_33(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'strength',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_34(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'claim',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_35(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'source_ref',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<int> _column_36(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'observed_at',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_37(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'brief_suggestion_id',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: '',
+    );
+i1.GeneratedColumn<String> _column_38(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'dedupe_key',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
+  required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -554,6 +859,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from1To2(migrator, schema);
         return 2;
+      case 2:
+        final schema = Schema3(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from2To3(migrator, schema);
+        return 3;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -562,6 +872,7 @@ i0.MigrationStepWithVersion migrationSteps({
 
 i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
+  required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
 }) => i0.VersionedSchema.stepByStepHelper(
-  step: migrationSteps(from1To2: from1To2),
+  step: migrationSteps(from1To2: from1To2, from2To3: from2To3),
 );
