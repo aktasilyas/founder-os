@@ -459,8 +459,22 @@ public sealed class MigrationTests : IDisposable
     [Fact]
     public void V5_database_is_migrated_to_v6_and_keeps_projects_jobs_events_features_and_goals()
     {
-        _db.CopyFixture("bridge-v4.db");
-        using (var conn = _db.OpenRaw())
+        CreatePopulatedV5(_db);
+        var before = ReadProjectData(includeGoals: true);
+
+        _db.CreateStore();
+
+        using var migrated = _db.OpenRaw();
+        Assert.Equal(6, Scalar(migrated, "PRAGMA user_version"));
+        Assert.Equal(0, Scalar(migrated, "SELECT count(*) FROM projects WHERE source_idea_id IS NOT NULL"));
+        Assert.Empty(Rows(migrated, "PRAGMA foreign_key_check"));
+        Assert.Equal(before, ReadProjectData(includeGoals: true));
+    }
+
+    internal static void CreatePopulatedV5(TempDb db)
+    {
+        db.CopyFixture("bridge-v4.db");
+        using (var conn = db.OpenRaw())
         {
             using var cmd = conn.CreateCommand();
             cmd.CommandText = """
@@ -479,15 +493,6 @@ public sealed class MigrationTests : IDisposable
                 """;
             cmd.ExecuteNonQuery();
         }
-        var before = ReadProjectData(includeGoals: true);
-
-        _db.CreateStore();
-
-        using var migrated = _db.OpenRaw();
-        Assert.Equal(6, Scalar(migrated, "PRAGMA user_version"));
-        Assert.Equal(0, Scalar(migrated, "SELECT count(*) FROM projects WHERE source_idea_id IS NOT NULL"));
-        Assert.Empty(Rows(migrated, "PRAGMA foreign_key_check"));
-        Assert.Equal(before, ReadProjectData(includeGoals: true));
     }
 
     private string[] ReadProjectData(bool includeGoals)
