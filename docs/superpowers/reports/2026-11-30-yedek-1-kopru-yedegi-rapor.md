@@ -147,6 +147,18 @@ Kurucunun makinesinde, `bridge/` klasöründe, .NET SDK `10.0.404` ile uç `a2a4
 
 Linux koşusu bu oturumda yapılmadı. Mimar aynı uç için ayrı bir Codex Cloud test görevi hazırlıyor.
 
+### Linux doğrulaması
+
+Ayrı Codex Cloud koşusu `bridge/` klasöründe .NET SDK `10.0.404` ile yapıldı.
+
+| Denetim | Sonuç |
+|---|---|
+| Doğrulanan uç SHA | `16c2056af17f9be5fd6845fe281f85bdea3c0dea` |
+| `dotnet restore --locked-mode` | Geçti |
+| `dotnet build -warnaserror --no-restore` | Geçti, 0 uyarı ve 0 hata |
+| `dotnet format --verify-no-changes --no-restore` | Geçti |
+| `dotnet test FounderOs.Bridge.sln --no-build --no-restore` | 1.217 geçti, 0 başarısız, 3 atlandı, 1.220 toplam |
+
 ### Ertelenen bulgular
 
 R1 ve R2'nin bulguları aynen sürer; R3'te yeni bulgu yok.
