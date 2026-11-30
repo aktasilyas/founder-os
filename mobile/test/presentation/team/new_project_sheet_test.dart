@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/team/project_detail_screen.dart';
 import 'package:founder_os/presentation/team/widgets/agent_avatar.dart';
 
 import '../../support/app_harness.dart';
@@ -256,5 +257,80 @@ void main() {
     expect(h.team.createCalls, hasLength(1));
     expect(find.text('Bu kimlikle bir proje zaten var.'), findsOneWidget);
     await h.dispose(t);
+  });
+
+  group('ideaHasProject (RADAR-2b)', () {
+    const message = 'Bu fikirden açılmış bir proje var.';
+
+    testWidgets('projectId varsa sayfa kapanır, o proje açılır, ikinci istek '
+        'gitmez', (t) async {
+      final h = await open(t);
+      h.team.createFailures.add(
+        const Rejected(message, rule: 'ideaHasProject', projectId: 'kalem'),
+      );
+      await fill(t, 'Kalem', 'Fikir');
+      final listsBefore = h.team.listCalls;
+      await t.tap(submit);
+      await t.pumpAndSettle();
+      expect(h.team.createCalls, hasLength(1));
+      expect(name, findsNothing);
+      expect(location(t), '/proje/kalem');
+      // Liste yenilendi.
+      expect(h.team.listCalls, greaterThan(listsBefore));
+      await h.dispose(t);
+    });
+
+    testWidgets('özel karakterli kimlik güvenle kodlanır', (t) async {
+      const odd = 'a b/ç?#%';
+      final h = await open(t);
+      h.team.createFailures.add(
+        const Rejected(message, rule: 'ideaHasProject', projectId: odd),
+      );
+      await fill(t, 'Kalem', 'Fikir');
+      await t.tap(submit);
+      await t.pumpAndSettle();
+      expect(h.team.createCalls, hasLength(1));
+      expect(location(t), '/proje/${Uri.encodeComponent(odd)}');
+      expect(
+        t
+            .widget<ProjectDetailScreen>(find.byType(ProjectDetailScreen))
+            .projectId,
+        odd,
+      );
+      await h.dispose(t);
+    });
+
+    for (final (label, pid) in [
+      ('yoksa', null),
+      ('boşsa', ''),
+      ('yalnız boşluksa', '  '),
+    ]) {
+      testWidgets('projectId $label yönlendirme yok, ileti görünür, ikinci '
+          'istek gitmez', (t) async {
+        final h = await open(t);
+        h.team.createFailures.add(
+          Rejected(message, rule: 'ideaHasProject', projectId: pid),
+        );
+        await fill(t, 'Kalem', 'Fikir');
+        await t.tap(submit);
+        await t.pumpAndSettle();
+        expect(h.team.createCalls, hasLength(1));
+        expect(find.text(message), findsOneWidget);
+        expect(name, findsOneWidget);
+        expect(location(t), isNot(startsWith('/proje/')));
+        await h.dispose(t);
+      });
+    }
+
+    testWidgets('proje ekranından açılan sayfa sourceIdeaId göndermez', (
+      t,
+    ) async {
+      final h = await open(t);
+      await fill(t, 'Kalem', 'Fikir');
+      await t.tap(submit);
+      await t.pumpAndSettle();
+      expect(h.team.createSourceIds, [null]);
+      await h.dispose(t);
+    });
   });
 }

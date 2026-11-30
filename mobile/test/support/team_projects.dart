@@ -12,6 +12,8 @@ TeamProjectSummary summary(
   String? idea,
   String? gate,
   TeamLastActivity? lastActivity,
+  String? sourceIdeaId,
+  DateTime? archivedAt,
 }) => TeamProjectSummary(
   id: id,
   name: name ?? id,
@@ -22,4 +24,6 @@ TeamProjectSummary summary(
   lastEventAt: lastEventAt,
   gate: gate,
   lastActivity: lastActivity,
+  sourceIdeaId: sourceIdeaId,
+  archivedAt: archivedAt,
 );

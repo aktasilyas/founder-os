@@ -64,6 +64,7 @@ class HttpTeamGateway implements TeamGateway {
     required String name,
     required String idea,
     String? overrideReason,
+    String? sourceIdeaId,
   }) async {
     final body = await _call(
       'POST',
@@ -73,6 +74,7 @@ class HttpTeamGateway implements TeamGateway {
         'name': name,
         'idea': idea,
         'overrideReason': ?overrideReason,
+        'sourceIdeaId': ?sourceIdeaId,
       },
     );
     return _decode(() => decodeProject(_object(body)));
@@ -300,6 +302,7 @@ class HttpTeamGateway implements TeamGateway {
       final parsed = _tryParse(bodyBytes);
       final error = parsed?['error'];
       final rule = parsed?['rule'];
+      final projectId = parsed?['projectId'];
       final message = error is String && error.trim().isNotEmpty ? error : null;
       if (message == null && rule is! String) return Unexpected('$code');
       return Rejected(
@@ -311,6 +314,7 @@ class HttpTeamGateway implements TeamGateway {
               if (item is Map<String, Object?> && item['name'] is String)
                 item['name'] as String,
         ],
+        projectId: projectId is String ? projectId : null,
       );
     }
     return Unexpected('$code');

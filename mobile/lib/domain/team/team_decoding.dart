@@ -21,6 +21,7 @@ TeamProject decodeProject(Map<String, Object?> json) {
     archivedAt: _optDate(json, 'archivedAt'),
     lastActivity: _lastActivity(json['lastActivity']),
     roadmap: _roadmap(json['roadmap']),
+    sourceIdeaId: _lenientString(json['sourceIdeaId']),
     jobs: jobs == null ? const [] : _list(jobs, _job),
     features: _features(json['features']),
     usage: _usageReport(json['usage']),

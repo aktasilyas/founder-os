@@ -210,6 +210,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get convertToProject => 'Projeye dönüştür';
 
   @override
+  String get goToProject => 'Projeye git';
+
+  @override
   String projectSeedRationale(String text) {
     return 'Karar gerekçesi: $text';
   }
