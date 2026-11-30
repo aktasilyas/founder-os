@@ -1,0 +1,44 @@
+# BAKIM-1 Linux test uyumu raporu
+
+## Durum
+
+Sürüyor.
+
+## Kaldığı yer
+
+Görev 1, `main` tabanı `c6f9016b2892decbdf3e2868c5503e1c01b287db` üzerinde tamamlandı. Bu raporu ekleyen commit taban kanıtını kaydeder. Sırada Görev 2 var.
+
+## Görev 1 — Linux tabanı
+
+Codex Cloud Linux ortamında .NET SDK `10.0.404` ve Git `2.56.1` kullanıldı. `bridge/` içindeki `dotnet test --logger 'console;verbosity=normal'` çalıştırması `Test Run Failed.` ile bitti. Sonuç 6 başarısız, 1.121 başarılı, 0 atlanan ve toplam 1.127 testti. Başarısız testlerin listesi planla birebir eşleşti.
+
+| Test | Hata |
+| --- | --- |
+| `ClaudeCliRunnerTests.Job_add_failure_throws_containment_exception` | `Assert.Throws() Failure: Exception type was not an exact match`. Beklenen `ProcessContainmentException`, alınan `Win32Exception` (`cmd`: `No such file or directory`). |
+| `ProcessCommandRunnerTests.Child_does_not_see_parent_canary_variable` | `Win32Exception` (`cmd`: `No such file or directory`). |
+| `ProcessCommandRunnerTests.Timeout_kills_and_throws` | `Assert.Throws() Failure: Exception type was not an exact match`. Beklenen `TimeoutException`, alınan `Win32Exception` (`ping`: `No such file or directory`). |
+| `GitCliClientTests.Repository_hooks_do_not_run_for_bridge_operations` | `Denetim: hook'lar köprü dışında çalışmalı.` |
+| `GitCliClientTests.Repo_fsmonitor_hook_does_not_run_for_bridge_operations` | `Denetim: core.fsmonitor betiği köprü dışında çalışmalı.` |
+| `GitCliClientTests.Git_child_does_not_see_parent_canary_variable` | `Assert.Contains() Failure: Sub-string not found`. Beklenen `GIT_TERMINAL_PROMPT=0`. |
+
+Linux'ta yeni betik dosyasının kipinde çalıştırma biti bulunmadığı `stat` ile görüldü. Git'in takma adı temiz bir örnek ortamda denendi. `!set; :` ile `GIT_TERMINAL_PROMPT='0'`, `!env` ile `GIT_TERMINAL_PROMPT=0` yazdırıldı.
+
+## Plandan sapmalar
+
+Yok.
+
+## Sorunlar
+
+Hazır .NET SDK dizini komutun PATH'ine eklendi. Taban koşusunun geri yüklemesinde NuGet HTTP önbelleği salt okunur olduğu için `NU1900` (`Read-only file system`) ve `NU1905` uyarıları görüldü.
+
+## Ertelenen bulgular
+
+Yok.
+
+## İlyas'tan beklenen
+
+Yok.
+
+## Mimara sorular
+
+Yok.
