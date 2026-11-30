@@ -6,17 +6,17 @@
 
 ## Durum
 
-Sürüyor.
+Bitti — İlyas'ın kabulünü bekliyor (mimar incelemesi ve denetçi ACCEPT'i, Y-019).
 
 ## Kaldığı yer
 
-- Son biten görev: Görev 2 (aktarım ve kısa liste).
-- Sıradaki: Görev 3 (teslim).
+- Son biten görev: Görev 3 (teslim).
+- Sıradaki: yok; taslak PR #167 incelemede.
 - Yarım iş: yok.
 
 ## Test sayısı
 
-- Önce (taban `28df1af`): 1695 (Görev 1 sonrası 1705 eksi 10 yeni test; Görev 3'te taban kopyasında yeniden ölçülür).
+- Önce (taban `28df1af`, ayrı worktree'de ölçüldü): 1695.
 - Görev 1 sonrası: 1705, hepsi yeşil.
 - Görev 2 sonrası: 1716, hepsi yeşil.
 
@@ -34,6 +34,15 @@ Sürüyor.
 - `idea_detail_screen.dart`: bölüm `_statusBlock` (ve karar yükleme hatası) sonrasında, `_ImportanceCard`'dan önce; her durumda görünür.
 - Metinler `app_tr.arb` içinde `evidence*` önekiyle.
 - Testler (`test/presentation/evidence/evidence_section_test.dart`, 10): boş durum; araştırmada ve karara bağlanmışta görünür; liste, özet, sıra, alan adı; elle destekleyen; elle çelişen; tekrar; geçersiz alan (iddia ve kaynakta denetim karakteri); 390 px taşma yok; yükleniyor; hata ve Yenile.
+
+## Görev 3: teslim
+
+- `flutter test --update-goldens test/goldens`: 47 golden testi yeşil. Görev 2 yeni görüntü değiştirmedi; toplam değişen 7 görüntü yukarıda sayılı (hepsi Görev 1).
+- `dart format --set-exit-if-changed lib test`: 0 değişiklik.
+- `flutter analyze`: sıfır bulgu.
+- `flutter test`: 1716/1716 yeşil (önce 1695; +21 yeni test).
+- `flutter build apk --debug`: başarılı.
+- Cihaz ve köprü çalıştırılmadı.
 
 ## Plandan sapmalar
 
