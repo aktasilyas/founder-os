@@ -525,15 +525,26 @@ internal sealed class SqliteBackup(
         public TemporaryFile(string destination)
         {
             Path = destination + ".tmp-" + Guid.NewGuid().ToString("N");
-            _handle = File.OpenHandle(Path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete);
+            const FileShare share = FileShare.ReadWrite | FileShare.Delete;
+            using var created = File.OpenHandle(Path, FileMode.CreateNew, FileAccess.ReadWrite, share);
+            _identity = FileIdentity.FromHandle(created);
+
+            // Açık tanıtıcı kimliğin yeniden kullanılmasını önler. Windows'ta yalnız okumayı
+            // paylaşan bir yazanın dosyayı açabilmesi için elde kalan tanıtıcı salt okunur olmalı.
+            SafeFileHandle? reader = null;
             try
             {
-                // Açık tanıtıcı, işletim sisteminin bu kimliği bir başka dosyaya vermesini önler.
-                _identity = FileIdentity.FromHandle(_handle);
+                reader = File.OpenHandle(Path, FileMode.Open, FileAccess.Read, share);
+                if (FileIdentity.FromHandle(reader) != _identity)
+                {
+                    throw new UnsafePathException();
+                }
+                _handle = reader;
             }
             catch
             {
-                _handle.Dispose();
+                reader?.Dispose();
+                DeleteIfOwned(Path);
                 throw;
             }
         }

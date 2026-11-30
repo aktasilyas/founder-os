@@ -153,8 +153,10 @@ public sealed class SqliteBackupTests
         AssertOnly(destination, moved, target, target + "-shm");
     }
 
-    [Fact]
-    public void Externally_modified_output_is_not_deleted()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Externally_modified_output_is_not_deleted(bool restore)
     {
         using var source = new TempDb();
         using var destination = new TempDir("modified output");
@@ -163,7 +165,7 @@ public sealed class SqliteBackupTests
         byte[] external = [37, 54, 17];
         var copier = new SqliteBackup(afterPublish: () => File.WriteAllBytes(target, external));
 
-        Assert.Equal(BackupStatus.UnsafePath, copier.Backup(source.Path, target).Status);
+        Assert.Equal(BackupStatus.UnsafePath, Run(copier, restore, source.Path, target));
         Assert.Equal(external, File.ReadAllBytes(target));
         AssertOnly(destination, target);
     }
