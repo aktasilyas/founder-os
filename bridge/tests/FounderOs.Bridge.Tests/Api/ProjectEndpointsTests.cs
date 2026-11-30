@@ -660,7 +660,7 @@ public sealed class ProjectEndpointsTests : IDisposable
         Assert.Contains(second, r => r.Stage == "develop" && r.Agent == "gelistirici");
         var verifyTools = second.Where(r => r.Stage == "verify" && r.Data.GetProperty("type").GetString() == "tool").ToList();
         Assert.All(verifyTools, r => Assert.Equal("kopru", r.Agent));
-        Assert.Equal(["flutter pub get: geçti", "flutter analyze: geçti", "flutter test: geçti"],
+        Assert.Equal(["flutter pub get: geçti", "flutter analyze: geçti", "flutter test: geçti", "flutter build apk --debug: geçti"],
             verifyTools.Select(r => r.Data.GetProperty("text").GetString()));
         Assert.Contains(second, r => r.Stage == "review" && r.Agent == "inceleyici");
 
