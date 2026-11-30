@@ -115,7 +115,7 @@ class _EvidenceSheetState extends ConsumerState<EvidenceSheet> {
             sourceRef: _source.text,
             observedAt: _day,
           );
-      if (!_isCurrent) return;
+      if (!mounted || !_routeIsCurrent) return;
       closed = true;
       Navigator.of(context).pop();
     } on ValidationError catch (e) {
@@ -129,7 +129,7 @@ class _EvidenceSheetState extends ConsumerState<EvidenceSheet> {
     } on Object catch (e) {
       switch (mapActionError(e, code: 'evidence-add')) {
         case NotFoundIssue():
-          if (!_isCurrent) return;
+          if (!mounted || !_routeIsCurrent) return;
           closed = true;
           Navigator.of(context).pop();
           GoRouter.of(context).go('/fikirler');
@@ -140,13 +140,12 @@ class _EvidenceSheetState extends ConsumerState<EvidenceSheet> {
       // Sayfa açık ve en üstteyse düğme her durumda yeniden etkin olur.
       // Kapanış animasyonundaki sayfa hâlâ `mounted` sayılır; ona gezinme
       // ve setState yapılmaz (yoksa pop alttaki fikir ayrıntısını kapatır).
-      if (_isCurrent && !closed) setState(() => _busy = false);
+      if (mounted && _routeIsCurrent && !closed) setState(() => _busy = false);
     }
   }
 
-  /// Sayfa ağaçta ve kendi rotası en üstte mi.
-  bool get _isCurrent =>
-      mounted && (ModalRoute.of(context)?.isCurrent ?? false);
+  /// Sayfanın rotası en üstte mi; yalnız `mounted` iken çağrılır.
+  bool get _routeIsCurrent => ModalRoute.of(context)?.isCurrent ?? false;
 
   @override
   Widget build(BuildContext context) {
