@@ -85,12 +85,12 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
     }
 
     public async Task<(Project Project, Job FirstJob)?> CreateProjectAsync(string id, string name, string idea, CancellationToken ct,
-        string? overrideReason = null)
+        string? overrideReason = null, string? sourceIdeaId = null)
     {
         var now = clock.UtcNow;
         await using var conn = await OpenAsync(ct);
         await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
-        if (!await InsertProjectAsync(conn, tx, id, name, idea, now, ct))
+        if (!await InsertProjectAsync(conn, tx, id, name, idea, now, ct, sourceIdeaId))
         {
             await tx.RollbackAsync(ct);
             return null;
@@ -101,7 +101,7 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
             await InsertEventAsync(conn, tx, job.Id, "kullanici", EventType.Status, "Sınır aşıldı: " + overrideReason, now, ct);
         }
         await tx.CommitAsync(ct);
-        return (new Project(id, name, idea, FromMs(now.ToUnixTimeMilliseconds())), job);
+        return (new Project(id, name, idea, FromMs(now.ToUnixTimeMilliseconds()), SourceIdeaId: sourceIdeaId), job);
     }
 
     public async Task<DateTimeOffset?> LastEventAtAsync(string projectId, CancellationToken ct)
@@ -297,14 +297,18 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
     }
 
     private static async Task<bool> InsertProjectAsync(SqliteConnection conn, SqliteTransaction tx,
-        string id, string name, string idea, DateTimeOffset now, CancellationToken ct)
+        string id, string name, string idea, DateTimeOffset now, CancellationToken ct, string? sourceIdeaId = null)
     {
         await using var cmd = conn.CreateCommand();
         cmd.Transaction = tx;
-        cmd.CommandText = "INSERT INTO projects (id, name, idea, created_at) VALUES ($id, $name, $idea, $now) ON CONFLICT (id) DO NOTHING";
+        cmd.CommandText = """
+            INSERT INTO projects (id, name, idea, created_at, source_idea_id)
+            VALUES ($id, $name, $idea, $now, $sourceIdeaId) ON CONFLICT (id) DO NOTHING
+            """;
         cmd.Parameters.AddWithValue("$id", id);
         cmd.Parameters.AddWithValue("$name", name);
         cmd.Parameters.AddWithValue("$idea", idea);
+        cmd.Parameters.AddWithValue("$sourceIdeaId", (object?)sourceIdeaId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$now", now.ToUnixTimeMilliseconds());
         return await cmd.ExecuteNonQueryAsync(ct) == 1;
     }
@@ -340,7 +344,7 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
         params (string Name, object Value)[] parameters)
     {
         await using var cmd = conn.CreateCommand();
-        cmd.CommandText = $"SELECT id, name, idea, created_at, archived_at FROM projects {tail}";
+        cmd.CommandText = $"SELECT id, name, idea, created_at, archived_at, source_idea_id FROM projects {tail}";
         foreach (var (name, value) in parameters)
         {
             cmd.Parameters.AddWithValue(name, value);
@@ -350,7 +354,7 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
         while (await r.ReadAsync(ct))
         {
             list.Add(new Project(r.GetString(0), r.GetString(1), r.GetString(2), FromMs(r.GetInt64(3)),
-                r.IsDBNull(4) ? null : FromMs(r.GetInt64(4))));
+                r.IsDBNull(4) ? null : FromMs(r.GetInt64(4)), r.IsDBNull(5) ? null : r.GetString(5)));
         }
         return list;
     }

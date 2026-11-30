@@ -1,7 +1,8 @@
 namespace FounderOs.Bridge.Domain;
 
 /// <summary><see cref="ArchivedAt"/> doluysa proje arşivlidir: listede görünmez, zinciri ilerlemez; işleri ve olayları durur.</summary>
-public sealed record Project(string Id, string Name, string Idea, DateTimeOffset CreatedAt, DateTimeOffset? ArchivedAt = null);
+public sealed record Project(string Id, string Name, string Idea, DateTimeOffset CreatedAt, DateTimeOffset? ArchivedAt = null,
+    string? SourceIdeaId = null);
 
 /// <summary>Sınırların tek kaynağı.</summary>
 public static class ProjectLimits

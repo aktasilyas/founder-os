@@ -41,7 +41,7 @@ public sealed class CreateProjectOverrideStore(IJobStore inner, Func<(Project Pr
     public Task<bool> ArchiveProjectAsync(string id, CancellationToken ct) => inner.ArchiveProjectAsync(id, ct);
 
     public Task<(Project Project, Job FirstJob)?> CreateProjectAsync(string id, string name, string idea, CancellationToken ct,
-        string? overrideReason = null) =>
+        string? overrideReason = null, string? sourceIdeaId = null) =>
         Task.FromResult(create());
 
     public Task<DateTimeOffset?> LastEventAtAsync(string projectId, CancellationToken ct) => inner.LastEventAtAsync(projectId, ct);
