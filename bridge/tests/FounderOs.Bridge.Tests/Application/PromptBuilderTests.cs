@@ -8,6 +8,7 @@ public class PromptBuilderTests
     private const string Idea = "Serbest çalışanlar için not defteri";
     private const string Directive = "Görevin rol dosyasında tanımlı; çalışma klasöründeki `cikti/` belgelerini oku.";
     private const string Folder = "cikti/ozellikler/03-not-silme";
+    private const string LessonsHeading = "Geçmiş dersler (önceki incelemelerde tekrar eden bulgular):";
     private static readonly DateTimeOffset T0 = new(2026, 11, 26, 9, 0, 0, TimeSpan.Zero);
     private static readonly Project Project = new("not-defteri", "Not Defteri", Idea, T0);
     private static readonly Feature Item = new("not-defteri", 3, FeatureKind.Feature, "Not silme", "Çöp kutusuna basınca not silinir.", null, T0, null);
@@ -18,8 +19,48 @@ public class PromptBuilderTests
         new(Guid.NewGuid(), "not-defteri", stage, Idea, JobStatus.Running, null, null, null, null, T0, T0, seq, reason, note);
 
     private static string Build(Job job, Feature? feature = null, Feature? refFeature = null, string? lastReview = null,
-        IReadOnlyList<string>? issues = null, bool earlierReview = false) =>
-        PromptBuilder.Build(new PromptContext(Project, job, feature, refFeature, lastReview, issues ?? [], earlierReview));
+        IReadOnlyList<string>? issues = null, bool earlierReview = false, IReadOnlyList<string>? lessons = null) =>
+        PromptBuilder.Build(new PromptContext(Project, job, feature, refFeature, lastReview, issues ?? [], earlierReview, lessons));
+
+    [Theory]
+    [InlineData(Stage.Spec)]
+    [InlineData(Stage.Develop)]
+    public void Lessons_follow_the_stage_specific_lines(Stage stage)
+    {
+        var job = J(stage, 3);
+        const string firstLesson = "Yalnız görev tanımındaki dosyaları değiştir.";
+        const string secondLesson = "Mevcut testleri silme ya da boşaltma.";
+
+        Assert.Equal($"{Build(job, Item)}\n{LessonsHeading}\n- {firstLesson}\n- {secondLesson}",
+            Build(job, Item, lessons: [firstLesson, secondLesson]));
+    }
+
+    [Theory]
+    [InlineData(Stage.Develop, JobReason.VerifyFix, 3)]
+    [InlineData(Stage.Develop, JobReason.ReviewFix, 3)]
+    [InlineData(Stage.Develop, JobReason.UserFix, 3)]
+    [InlineData(Stage.Review, JobReason.Initial, 3)]
+    [InlineData(Stage.Spec, JobReason.Initial, null)]
+    [InlineData(Stage.Develop, JobReason.Initial, null)]
+    public void Ineligible_jobs_keep_the_same_prompt_with_lessons(Stage stage, JobReason reason, int? seq)
+    {
+        var job = J(stage, seq, reason);
+        var feature = seq is null ? null : Item;
+
+        Assert.Equal(Build(job, feature), Build(job, feature, lessons: ["Yalnız görev tanımındaki dosyaları değiştir."]));
+    }
+
+    [Theory]
+    [InlineData(Stage.Spec)]
+    [InlineData(Stage.Develop)]
+    public void Lessons_default_to_an_empty_list_and_leave_the_prompt_unchanged(Stage stage)
+    {
+        var job = J(stage, 3);
+        var context = new PromptContext(Project, job, Item, null, null, [], false);
+
+        Assert.Empty(context.Lessons);
+        Assert.Equal(PromptBuilder.Build(context), Build(job, Item, lessons: []));
+    }
 
     [Fact]
     public void Directive_is_the_worker_constant()
