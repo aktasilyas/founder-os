@@ -89,9 +89,17 @@ Gate canStartResearch(
   return _gate(violations, overrideReason);
 }
 
-/// K3: kabul edilmiş araştırma dosyası olmadan go yok.
-Gate canDecideGo(bool hasAcceptedBrief, {String? overrideReason}) =>
-    _gate(hasAcceptedBrief ? const [] : const [K3Violation()], overrideReason);
+/// K3: kabul edilmiş araştırma dosyası olmadan go yok. KANIT (ALPHA-A4):
+/// destekleyen kanıt olmadan go yok. İhlaller bu sırayla döner; ikisi de aynı
+/// gerekçeyle aşılır.
+Gate canDecideGo(
+  bool hasAcceptedBrief, {
+  required bool hasSupportingEvidence,
+  String? overrideReason,
+}) => _gate([
+  if (!hasAcceptedBrief) const K3Violation(),
+  if (!hasSupportingEvidence) const EvidenceViolation(),
+], overrideReason);
 
 /// K2: en fazla iki aktif proje.
 Gate canActivateProject(

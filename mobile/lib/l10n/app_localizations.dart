@@ -592,6 +592,24 @@ abstract class AppLocalizations {
   /// **'Aktif bir projede hiç kanıtla kapanan adım yok. Önce onu ilerlet ya da duraklat.'**
   String get violationK5NoEvidence;
 
+  /// KANIT kural sayfası başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Destekleyen kanıt yok'**
+  String get ruleKanitTitle;
+
+  /// KANIT kural sayfası gövdesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Go için fikri destekleyen en az bir kanıt gerekir. Önce kanıt ekle ya da gerekçeyle aş.'**
+  String get ruleKanitBody;
+
+  /// KANIT ihlal metni.
+  ///
+  /// In tr, this message translates to:
+  /// **'Destekleyen kanıt yok. Go kararı en az bir destekleyen kanıta dayanmalı.'**
+  String get ruleKanitViolation;
+
   /// Karar sayfası başlığı.
   ///
   /// In tr, this message translates to:
@@ -651,6 +669,48 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Kararı kaydet'**
   String get decisionSubmit;
+
+  /// Karar ekranı kanıt özeti kartının başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kanıt'**
+  String get decisionEvidenceTitle;
+
+  /// Karar ekranı kanıt özeti sayıları.
+  ///
+  /// In tr, this message translates to:
+  /// **'{supports} destekleyen · {contradicts} çelişen · puan {score}'**
+  String decisionEvidenceCounts(int supports, int contradicts, int score);
+
+  /// Karar ekranı: fikrin hiç kanıtı yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz kanıt yok.'**
+  String get decisionEvidenceNone;
+
+  /// Karar ekranı kanıt kartında çelişen iddiaların başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çelişen iddialar'**
+  String get decisionEvidenceContradictsHeading;
+
+  /// Karar ekranı: kanıt akışı hata verdi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kanıtlar yüklenemedi.'**
+  String get decisionEvidenceError;
+
+  /// Go seçiliyken çelişen kanıt varsa çıkan not; denetim yapmaz.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} çelişen kanıt var; gerekçende bunlara değin.'**
+  String decisionEvidenceContradictNote(int count);
+
+  /// Karar ekranı: Go'nun anlamı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Go, fikri doğrulamaya aday yapar. Ticari onay değildir; deney ve kanıt sonra gelir.'**
+  String get decisionEvidenceGoMeaning;
 
   /// Go kuralı notu.
   ///

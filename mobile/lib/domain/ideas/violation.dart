@@ -1,6 +1,6 @@
 import 'package:meta/meta.dart';
 
-/// Kapı kural ihlali (K1..K5).
+/// Kapı kural ihlali (K1..K5, KANIT).
 @immutable
 sealed class Violation {
   const Violation();
@@ -101,4 +101,21 @@ final class K5Violation extends Violation {
 
   @override
   String toString() => 'K5Violation($projectId, $daysSinceEvidence)';
+}
+
+/// KANIT (ALPHA-A4): go için en az bir destekleyen kanıt gerekir.
+final class EvidenceViolation extends Violation {
+  const EvidenceViolation();
+
+  @override
+  String get rule => 'KANIT';
+
+  @override
+  bool operator ==(Object other) => other is EvidenceViolation;
+
+  @override
+  int get hashCode => rule.hashCode;
+
+  @override
+  String toString() => 'EvidenceViolation()';
 }

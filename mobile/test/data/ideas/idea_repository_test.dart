@@ -11,6 +11,10 @@ import 'package:founder_os/domain/ideas/idea_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/domain/ideas/violation.dart';
 
+import 'package:founder_os/domain/brief/research_brief.dart';
+import 'package:founder_os/domain/evidence/evidence.dart';
+
+import '../../support/evidence_fixture.dart';
 import '../../support/fixed_clock.dart';
 import '../../support/test_database.dart';
 
@@ -167,6 +171,7 @@ void main() {
       final a = await repo.capture(title: 'a', importance: Importance.medium);
       clock.advance(day);
       await repo.startResearch(a.id);
+      await addEvidence(db, clock, a.id);
       const rationale = 'Üç rakip de mobil değil';
       const alt = 'Önce web sürümü';
       await expectLater(
@@ -224,6 +229,7 @@ void main() {
     );
     final s = await briefs.submit(_brief(a.id), via: ImportVia.clipboard);
     await briefs.accept((s as Submitted).suggestionId);
+    await addEvidence(db, clock, a.id);
     final r = await repo.decide(
       a.id,
       verdict: Verdict.go,
@@ -233,6 +239,142 @@ void main() {
     expect((r as Applied).overridden, isEmpty);
     expect((await types()).last, 'idea.decided');
     expect(await payloads('limit.overridden'), isEmpty);
+  });
+
+  group('KANIT (ALPHA-A4)', () {
+    late String id;
+    late DriftBriefRepository briefs;
+    const rationale = 'Üç rakip de mobil değil';
+    const alt = 'Önce web sürümü';
+    Future<GateOutcome> go({String? overrideReason}) => repo.decide(
+      id,
+      verdict: Verdict.go,
+      rationale: rationale,
+      rejectedAlternative: alt,
+      overrideReason: overrideReason,
+    );
+    Future<void> acceptBrief() async {
+      final s = await briefs.submit(_brief(id), via: ImportVia.clipboard);
+      await briefs.accept((s as Submitted).suggestionId);
+    }
+
+    Future<int> eventCount() async => (await db.select(db.events).get()).length;
+
+    setUp(() async {
+      briefs = DriftBriefRepository(
+        db,
+        userId: AppDatabase.localUserId,
+        clock: clock,
+      );
+      id = (await repo.capture(title: 'a', importance: Importance.medium)).id;
+      clock.advance(day);
+      await repo.startResearch(id);
+      clock.advance(const Duration(hours: 1));
+    });
+
+    test('kanıtsız go engellenir; durum, karar ve olay yazılmaz', () async {
+      await acceptBrief();
+      final before = await eventCount();
+      expect(await go(), const Blocked([EvidenceViolation()]));
+      expect(await eventCount(), before);
+      expect(await db.select(db.decisions).get(), isEmpty);
+      expect(
+        (await repo.lists()).researching.single.status,
+        IdeaStatus.researching,
+      );
+    });
+
+    test('yalnız çelişen kanıtla go engellenir', () async {
+      await acceptBrief();
+      await addEvidence(db, clock, id, polarity: Polarity.contradicts);
+      final before = await eventCount();
+      expect(await go(), const Blocked([EvidenceViolation()]));
+      expect(await eventCount(), before);
+      expect(await db.select(db.decisions).get(), isEmpty);
+    });
+
+    test(
+      'destekleyen kanıtla go geçer; karar olayı kanıt özetini taşır',
+      () async {
+        await acceptBrief();
+        await addEvidence(db, clock, id, strength: Strength.strong);
+        await addEvidence(
+          db,
+          clock,
+          id,
+          polarity: Polarity.contradicts,
+          strength: Strength.weak,
+          claim: 'Bir kullanıcı ödemem dedi',
+        );
+        final r = await go();
+        expect((r as Applied).idea.status, IdeaStatus.go);
+        expect(r.overridden, isEmpty);
+        final decided = (await payloads('idea.decided')).single;
+        expect(decided['verdict'], 'go');
+        expect(decided['decisionId'], isA<String>());
+        expect(decided['evidence'], {
+          'supports': 1,
+          'contradicts': 1,
+          'score': 2,
+        });
+        expect(await payloads('limit.overridden'), isEmpty);
+      },
+    );
+
+    test('gerekçeyle aşma KANIT için limit.overridden yazar', () async {
+      await acceptBrief();
+      final r = await go(overrideReason: '  Görüşmeler yarın  ');
+      expect((r as Applied).overridden, const [EvidenceViolation()]);
+      expect(await payloads('limit.overridden'), [
+        {'rule': 'KANIT', 'reason': 'Görüşmeler yarın'},
+      ]);
+      expect((await payloads('idea.decided')).single['evidence'], {
+        'supports': 0,
+        'contradicts': 0,
+        'score': 0,
+      });
+      final t = await types();
+      expect(t.sublist(t.length - 2), ['idea.decided', 'limit.overridden']);
+    });
+
+    test(
+      'K3 ve KANIT birlikte döner; aşılınca iki ayrı olay yazılır',
+      () async {
+        expect(await go(), const Blocked([K3Violation(), EvidenceViolation()]));
+        expect(await db.select(db.decisions).get(), isEmpty);
+        final r = await go(overrideReason: 'İkisini de biliyorum');
+        expect((r as Applied).overridden, const [
+          K3Violation(),
+          EvidenceViolation(),
+        ]);
+        expect(await payloads('limit.overridden'), [
+          {'rule': 'K3', 'reason': 'İkisini de biliyorum'},
+          {'rule': 'KANIT', 'reason': 'İkisini de biliyorum'},
+        ]);
+        expect(await db.select(db.decisions).get(), hasLength(1));
+      },
+    );
+
+    test('no-go ve park kanıtsız serbesttir', () async {
+      final no = await repo.decide(
+        id,
+        verdict: Verdict.noGo,
+        rationale: 'Pazar küçük',
+      );
+      expect((no as Applied).overridden, isEmpty);
+      final b = (await repo.capture(title: 'b', importance: Importance.low)).id;
+      final park = await repo.decide(
+        b,
+        verdict: Verdict.parked,
+        rationale: 'Şimdi değil',
+      );
+      expect((park as Applied).overridden, isEmpty);
+      expect(await payloads('limit.overridden'), isEmpty);
+      expect(
+        (await payloads('idea.decided')).map((p) => p['evidence']),
+        everyElement({'supports': 0, 'contradicts': 0, 'score': 0}),
+      );
+    });
   });
 
   test('park, yeniden aç: bekleme süresi yeniden başlar; yeni karar eskisinin yerini alır', () async {
@@ -318,7 +460,12 @@ void main() {
       {'importance': 1},
     ]);
     expect(await payloads('idea.decided'), [
-      {'verdict': 'parked', 'decisionId': decisionId},
+      {
+        'verdict': 'parked',
+        'decisionId': decisionId,
+        // ALPHA-A4: web'de olmayan ek alan; var olan alanlar aynı.
+        'evidence': {'supports': 0, 'contradicts': 0, 'score': 0},
+      },
     ]);
     expect(await payloads('idea.reopened'), [
       {'reason': 'r'},

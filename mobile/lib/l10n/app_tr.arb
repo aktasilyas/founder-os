@@ -428,6 +428,18 @@
   "@violationK5NoEvidence": {
     "description": "K5 ihlal metni, hiç kanıt yokken."
   },
+  "ruleKanitTitle": "Destekleyen kanıt yok",
+  "@ruleKanitTitle": {
+    "description": "KANIT kural sayfası başlığı."
+  },
+  "ruleKanitBody": "Go için fikri destekleyen en az bir kanıt gerekir. Önce kanıt ekle ya da gerekçeyle aş.",
+  "@ruleKanitBody": {
+    "description": "KANIT kural sayfası gövdesi."
+  },
+  "ruleKanitViolation": "Destekleyen kanıt yok. Go kararı en az bir destekleyen kanıta dayanmalı.",
+  "@ruleKanitViolation": {
+    "description": "KANIT ihlal metni."
+  },
   "decisionTitle": "Bu fikir yapılmalı mı?",
   "@decisionTitle": {
     "description": "Karar sayfası başlığı."
@@ -467,6 +479,50 @@
   "decisionSubmit": "Kararı kaydet",
   "@decisionSubmit": {
     "description": "Karar gönder düğmesi."
+  },
+  "decisionEvidenceTitle": "Kanıt",
+  "@decisionEvidenceTitle": {
+    "description": "Karar ekranı kanıt özeti kartının başlığı."
+  },
+  "decisionEvidenceCounts": "{supports} destekleyen · {contradicts} çelişen · puan {score}",
+  "@decisionEvidenceCounts": {
+    "description": "Karar ekranı kanıt özeti sayıları.",
+    "placeholders": {
+      "supports": {
+        "type": "int"
+      },
+      "contradicts": {
+        "type": "int"
+      },
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "decisionEvidenceNone": "Henüz kanıt yok.",
+  "@decisionEvidenceNone": {
+    "description": "Karar ekranı: fikrin hiç kanıtı yok."
+  },
+  "decisionEvidenceContradictsHeading": "Çelişen iddialar",
+  "@decisionEvidenceContradictsHeading": {
+    "description": "Karar ekranı kanıt kartında çelişen iddiaların başlığı."
+  },
+  "decisionEvidenceError": "Kanıtlar yüklenemedi.",
+  "@decisionEvidenceError": {
+    "description": "Karar ekranı: kanıt akışı hata verdi."
+  },
+  "decisionEvidenceContradictNote": "{count} çelişen kanıt var; gerekçende bunlara değin.",
+  "@decisionEvidenceContradictNote": {
+    "description": "Go seçiliyken çelişen kanıt varsa çıkan not; denetim yapmaz.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "decisionEvidenceGoMeaning": "Go, fikri doğrulamaya aday yapar. Ticari onay değildir; deney ve kanıt sonra gelir.",
+  "@decisionEvidenceGoMeaning": {
+    "description": "Karar ekranı: Go'nun anlamı."
   },
   "goOnlyFromResearch": "Go kararı yalnızca araştırmadaki fikre verilir.",
   "@goOnlyFromResearch": {

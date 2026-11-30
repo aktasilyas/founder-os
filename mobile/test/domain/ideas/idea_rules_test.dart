@@ -113,11 +113,56 @@ void main() {
   });
 
   test('canDecideGo: dosya yoksa K3, gerekçeyle aşılır', () {
-    expect(canDecideGo(true), const GatePassed([]));
-    expect(canDecideGo(false), const GateBlocked([K3Violation()]));
     expect(
-      canDecideGo(false, overrideReason: "Araştırma skill'i henüz yok"),
+      canDecideGo(true, hasSupportingEvidence: true),
+      const GatePassed([]),
+    );
+    expect(
+      canDecideGo(false, hasSupportingEvidence: true),
+      const GateBlocked([K3Violation()]),
+    );
+    expect(
+      canDecideGo(
+        false,
+        hasSupportingEvidence: true,
+        overrideReason: "Araştırma skill'i henüz yok",
+      ),
       const GatePassed([K3Violation()]),
+    );
+  });
+
+  test('canDecideGo: destekleyen kanıt yoksa KANIT, gerekçeyle aşılır', () {
+    expect(
+      canDecideGo(true, hasSupportingEvidence: false),
+      const GateBlocked([EvidenceViolation()]),
+    );
+    expect(
+      canDecideGo(true, hasSupportingEvidence: false, overrideReason: '  '),
+      const GateBlocked([EvidenceViolation()]),
+    );
+    expect(
+      canDecideGo(
+        true,
+        hasSupportingEvidence: false,
+        overrideReason: 'Görüşmeler yarın',
+      ),
+      const GatePassed([EvidenceViolation()]),
+    );
+    expect(const EvidenceViolation().rule, 'KANIT');
+  });
+
+  test('canDecideGo: K3 ve KANIT birlikte, bu sırayla döner', () {
+    expect(
+      canDecideGo(false, hasSupportingEvidence: false),
+      const GateBlocked([K3Violation(), EvidenceViolation()]),
+    );
+    expect(
+      canDecideGo(
+        false,
+        hasSupportingEvidence: false,
+        overrideReason: 'İkisini de biliyorum',
+      ),
+      const GatePassed([K3Violation(), EvidenceViolation()]),
     );
   });
 

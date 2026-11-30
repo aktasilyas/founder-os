@@ -18,6 +18,7 @@ import 'package:founder_os/presentation/ideas/ideas_screen.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/brief_fixture.dart';
+import '../../support/evidence_fixture.dart';
 
 final _now = DateTime(2026, 11, 24, 12).toUtc();
 
@@ -132,6 +133,8 @@ void main() {
   testWidgets('kabul: dosya kabul edilir, alt çubuk Karar ver olur; Go kural '
       'sayfası açılmadan kaydedilir', (tester) async {
     final (h, idea, _) = await _withBrief(richBriefJson);
+    // ALPHA-A4: destekleyen kanıt; Go kural sayfası açılmadan geçer.
+    await addEvidence(h.db, h.clock, idea.id);
     await h.pump(tester);
     await _openDetail(tester, idea.id);
 

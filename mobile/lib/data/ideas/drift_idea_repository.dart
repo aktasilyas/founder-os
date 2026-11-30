@@ -11,6 +11,7 @@ import 'package:founder_os/data/db/app_database.dart';
 import 'package:founder_os/data/db/converters.dart';
 import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/common/clock.dart';
+import 'package:founder_os/domain/evidence/evidence.dart';
 import 'package:founder_os/domain/ideas/gate.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_errors.dart';
@@ -191,10 +192,13 @@ final class DriftIdeaRepository implements IdeaRepository {
     }
     final next = _transitionOrThrow(idea, verdict.action, expectedStatus);
 
+    // Kanıt özeti aynı işlemde ve aynı sahiple okunur; karar olayına yazılır.
+    final evidence = await _evidenceSummary(ideaId);
     var overridden = const <Violation>[];
     if (verdict == Verdict.go) {
       final gate = canDecideGo(
         await _hasAcceptedBrief(idea),
+        hasSupportingEvidence: evidence.supports > 0,
         overrideReason: overrideReason,
       );
       switch (gate) {
@@ -262,6 +266,11 @@ final class DriftIdeaRepository implements IdeaRepository {
     await _log(ideaId, 'idea.decided', {
       'verdict': verdict.dbValue,
       'decisionId': decisionId,
+      'evidence': {
+        'supports': evidence.supports,
+        'contradicts': evidence.contradicts,
+        'score': evidence.score,
+      },
     }, at);
     await _logOverrides(ideaId, overridden, overrideReason, at);
     return Applied(_toIdea(row), overridden);
@@ -313,6 +322,29 @@ final class DriftIdeaRepository implements IdeaRepository {
               ..limit(1))
             .getSingleOrNull();
     return row != null;
+  }
+
+  /// Fikrin o anki kanıt özeti (`idea_evidence`, yalnız bu sahibin kayıtları).
+  Future<EvidenceSummary> _evidenceSummary(String ideaId) async {
+    final rows = await (_db.select(
+      _db.ideaEvidence,
+    )..where((e) => e.ownerId.equals(_userId) & e.ideaId.equals(ideaId))).get();
+    return summarize(
+      rows.map(
+        (r) => Evidence(
+          id: r.id,
+          ideaId: r.ideaId,
+          kind: EvidenceKind.fromJson(r.kind),
+          polarity: Polarity.fromJson(r.polarity),
+          strength: strengthFromJson(r.strength),
+          claim: r.claim,
+          sourceRef: r.sourceRef,
+          observedAt: r.observedAt,
+          briefSuggestionId: r.briefSuggestionId,
+          createdAt: r.createdAt,
+        ),
+      ),
+    );
   }
 
   /// expectedStatus farklıysa geçiş geçerli olsa bile bayat sayılır.
