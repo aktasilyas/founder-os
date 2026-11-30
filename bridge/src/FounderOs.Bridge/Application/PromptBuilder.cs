@@ -5,10 +5,13 @@ namespace FounderOs.Bridge.Application;
 /// <summary>
 /// Koşunun istem bağlamı. <see cref="RefFeature"/>: madde bir düzeltmeyse düzelttiği madde. <see cref="LastReviewPath"/>: son birleşen
 /// işin <c>inceleme.md</c> yolu. <see cref="QualityIssues"/>: maddenin son inceleme işinin <c>Quality.Issues</c>'u.
-/// <see cref="HasEarlierReview"/>: maddede daha önce bitmiş inceleme var mı.
+/// <see cref="HasEarlierReview"/>: maddede daha önce bitmiş inceleme var mı. <see cref="Lessons"/>: geçmiş incelemelerden sabit dersler.
 /// </summary>
 public sealed record PromptContext(Project Project, Job Job, Feature? Feature, Feature? RefFeature, string? LastReviewPath,
-    IReadOnlyList<string> QualityIssues, bool HasEarlierReview);
+    IReadOnlyList<string> QualityIssues, bool HasEarlierReview, IReadOnlyList<string>? Lessons = null)
+{
+    public IReadOnlyList<string> Lessons { get; init; } = Lessons ?? [];
+}
 
 /// <summary>Ajan koşusunun stdin metni. Maddesiz eski işler ve araştırma/kapsam K4 metnini alır.</summary>
 public static class PromptBuilder
@@ -87,8 +90,16 @@ public static class PromptBuilder
             default:
                 return $"{idea}\n\n{StageDirective}";
         }
+        if (UsesLessons(job) && context.Lessons.Count > 0)
+        {
+            lines.Add("Geçmiş dersler (önceki incelemelerde tekrar eden bulgular):");
+            lines.AddRange(context.Lessons.Select(lesson => $"- {lesson}"));
+        }
         return string.Join("\n", lines);
     }
+
+    internal static bool UsesLessons(Job job) =>
+        job.Stage == Stage.Spec || (job.Stage == Stage.Develop && job.Reason == JobReason.Initial);
 
     private static string KindName(FeatureKind kind) => kind switch
     {

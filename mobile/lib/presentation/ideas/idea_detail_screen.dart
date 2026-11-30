@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_rules.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
+import 'package:founder_os/domain/ideas/project_seed.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/brief/brief_actions.dart';
 import 'package:founder_os/presentation/brief/brief_card.dart';
@@ -22,6 +24,7 @@ import 'package:founder_os/presentation/ideas/widgets/cooldown_box.dart';
 import 'package:founder_os/presentation/ideas/widgets/decision_card.dart';
 import 'package:founder_os/presentation/ideas/widgets/history_list.dart';
 import 'package:founder_os/presentation/ideas/widgets/verdict_selector.dart';
+import 'package:founder_os/presentation/team/new_project_sheet.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_motion.dart';
@@ -39,7 +42,8 @@ import 'package:go_router/go_router.dart';
 
 /// A3 · Fikir detayı. Üç hâl: havuzda (bekleme kutusu, önem, "Araştırmaya
 /// al"), araştırmada (A5: dosya bölümü, alt çubukta ikincil "Karar ver") ve
-/// karara bağlanan (salt okunur, karar kartı, "Havuza geri al").
+/// karara bağlanan (salt okunur, karar kartı, "Havuza geri al"; Go'da
+/// RADAR-1 "Projeye dönüştür").
 class IdeaDetailScreen extends ConsumerStatefulWidget {
   const IdeaDetailScreen({required this.ideaId, super.key});
 
@@ -244,7 +248,8 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
     return const SizedBox(width: double.infinity);
   }
 
-  /// Duruma göre eylemler; Go'da geri alma geçişi olmadığından eylem yok.
+  /// Duruma göre eylemler. Go'da geri alma geçişi yok; geçerli kararı "go"
+  /// olan fikirde tek eylem "Projeye dönüştür" (RADAR-1).
   Widget? _actions(AppLocalizations l, Idea idea) {
     void decide() => context.push('/fikir/${idea.id}/karar');
     final disabled = _busy;
@@ -288,8 +293,48 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
               : () => _run(() => reopenFlow(context, ref, idea)),
         );
       case IdeaStatus.go:
-        return null;
+        final decision = ref.watch(ideaDecisionProvider(idea.id)).value;
+        if (decision == null || decision.verdict != Verdict.go) return null;
+        return PrimaryButton(
+          key: const ValueKey('convert-to-project'),
+          label: l.convertToProject,
+          onPressed: disabled
+              ? null
+              : () => _run(() => _convertToProject(l, idea, decision)),
+        );
     }
+  }
+
+  /// Yeni proje sayfasını fikir, karar gerekçesi ve (yalnız güncel dosya
+  /// kabul edilmişse) araştırma özetiyle doldurulmuş açar. Dosya okunamazsa
+  /// özetsiz açılır. Proje açmayı kurucu sayfadan kendisi gönderir.
+  Future<void> _convertToProject(
+    AppLocalizations l,
+    Idea idea,
+    IdeaDecision decision,
+  ) async {
+    String? summary;
+    try {
+      final record = await ref.read(briefRepositoryProvider).current(idea.id);
+      if (record != null && record.status == BriefStatus.accepted) {
+        summary = record.brief.summary;
+      }
+    } on Object {
+      summary = null;
+    }
+    if (!mounted) return;
+    final seed = projectSeed(
+      idea: idea,
+      decision: decision,
+      briefSummary: summary,
+      rationaleLine: l.projectSeedRationale,
+      summaryLine: l.projectSeedBriefSummary,
+    );
+    await showNewProjectSheet(
+      context,
+      initialName: seed.name,
+      initialIdea: seed.idea,
+    );
   }
 }
 
