@@ -21,9 +21,17 @@ internal enum BackupStatus
     IoFailed,
 }
 
-internal sealed record BackupResult(BackupStatus Status, int? UserVersion, IReadOnlyDictionary<string, long> RowCounts);
+internal sealed record BackupResult(BackupStatus Status, int? UserVersion, IReadOnlyDictionary<string, long> RowCounts)
+{
+    /// <summary>Yalnız <see cref="BackupStatus.IoFailed"/> için istisna türü ve HResult; yol ve yığın izi taşımaz.</summary>
+    public string? Failure { get; init; }
+}
 
-internal sealed record RestoreResult(BackupStatus Status, int? UserVersion, IReadOnlyDictionary<string, long> RowCounts);
+internal sealed record RestoreResult(BackupStatus Status, int? UserVersion, IReadOnlyDictionary<string, long> RowCounts)
+{
+    /// <summary>Yalnız <see cref="BackupStatus.IoFailed"/> için istisna türü ve HResult; yol ve yığın izi taşımaz.</summary>
+    public string? Failure { get; init; }
+}
 
 internal sealed class SqliteBackup(
     Action? beforePublish = null, Action? afterPublish = null, Func<string, IDisposable>? beforeCheckpoint = null)
@@ -55,13 +63,13 @@ internal sealed class SqliteBackup(
     public BackupResult Backup(string sourceDbPath, string destinationPath)
     {
         var result = Copy(sourceDbPath, destinationPath, restore: false);
-        return new(result.Status, result.Version, result.Counts);
+        return new(result.Status, result.Version, result.Counts) { Failure = result.Failure };
     }
 
     public RestoreResult Restore(string backupPath, string targetDbPath)
     {
         var result = Copy(backupPath, targetDbPath, restore: true);
-        return new(result.Status, result.Version, result.Counts);
+        return new(result.Status, result.Version, result.Counts) { Failure = result.Failure };
     }
 
     private CopyResult Copy(string inputPath, string outputPath, bool restore)
@@ -220,9 +228,14 @@ internal sealed class SqliteBackup(
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
             or NotSupportedException or SqliteException or EntryPointNotFoundException or DllNotFoundException)
         {
-            return new(BackupStatus.IoFailed);
+            return new(BackupStatus.IoFailed) { Failure = Describe(ex) };
         }
     }
+
+    // Teşhis için tür ve HResult yeter. İleti yol taşıyabildiği için alınmaz.
+    internal static string Describe(Exception ex) => ex is SqliteException sqlite
+        ? $"{ex.GetType().Name} 0x{ex.HResult:X8} sqlite={sqlite.SqliteExtendedErrorCode}"
+        : $"{ex.GetType().Name} 0x{ex.HResult:X8}";
 
     private static bool OpenStoreAndCheckpoint(string path, Func<string, IDisposable>? beforeCheckpoint)
     {
@@ -510,6 +523,8 @@ internal sealed class SqliteBackup(
 
     private sealed record CopyResult(BackupStatus Status, int? Version, IReadOnlyDictionary<string, long> Counts)
     {
+        public string? Failure { get; init; }
+
         public CopyResult(BackupStatus status) : this(status, null, new Dictionary<string, long>())
         {
         }
