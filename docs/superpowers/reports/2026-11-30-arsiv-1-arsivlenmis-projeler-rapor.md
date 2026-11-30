@@ -4,11 +4,11 @@ Issue #158. Plan: `docs/superpowers/plans/2026-11-30-arsiv-1-arsivlenmis-projele
 
 ## Durum
 
-Sürüyor.
+Bitti — İlyas'ın kabulünü bekliyor (mimar incelemesi, Y-019).
 
 ## Kaldığı yer
 
-Görev 1 (`790fd5c`) ve Görev 2 bitti. Sıradaki: Görev 3 (teslim denetimleri, APK).
+Üç görev bitti: Görev 1 `790fd5c`, Görev 2 `88bb5a8`, Görev 3 bu rapor commit'i. Yarım iş yok. PR #163 taslak.
 
 ## Görev 1 — ağ geçidi
 
@@ -24,6 +24,19 @@ Görev 1 (`790fd5c`) ve Görev 2 bitti. Sıradaki: Görev 3 (teslim denetimleri,
 - Metinler: `archiveLink`, `archiveTitle`, `archiveEmpty`, `archiveArchivedOn`, `archiveLastStage`; `flutter gen-l10n` ile üretilen dosyalar.
 - Widget testleri (`test/presentation/team/archived_projects_screen_test.dart`, 8 test): bağlantının yeri ve ekranı açması, proje listesi boşken bağlantı, liste ve alanlar ile köprü sırası, `archivedAt` boş, satıra dokunma, boş durum, hata ve yeniden deneme, 390 dp ve metin ölçeği 2.0.
 - D2 goldenleri (`D2.png`, `D2-bos.png`) güncellendi. Fark görüntüsüyle denetlendi: değişen tek şey "Arşiv" bağlantısı (%0,04, 484 px).
+
+## Görev 3 — teslim
+
+`mobile/` içinde, `88bb5a8` üzerinde:
+
+| Denetim | Sonuç |
+|---|---|
+| `dart format --set-exit-if-changed lib test` | 0 dosya değişti |
+| `flutter analyze` | No issues found |
+| `flutter test` | 1328/1328 geçti (önce 1314; +6 ağ geçidi, +8 ekran; silinen ya da atlanan test yok) |
+| `flutter build apk --debug` | `app-debug.apk` derlendi |
+
+Önceki sayı, son sayıdan eklenen 14 test çıkarılarak bulundu; taban `6d22745` ayrıca koşulmadı. Cihaz ve köprü çalıştırılmadı.
 
 ## Plandan sapmalar
 
