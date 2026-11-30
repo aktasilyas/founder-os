@@ -324,3 +324,46 @@ TeamProject failedProject({String name = 'Not Defteri'}) => project(
     ),
   ],
 );
+
+/// MA-2: doğrulaması iki kez düşen, köprünün düzeltilebilir saydığı maddeli
+/// iş. [status], [featureSeq] ve [fixable] olumsuz durumlar içindir.
+TeamProject fixableProject({
+  TeamJobStatus status = TeamJobStatus.failed,
+  TeamStage stage = TeamStage.verify,
+  int? featureSeq = 2,
+  bool? fixable = true,
+}) => project(
+  phase: TeamPhase.failed,
+  stage: stage,
+  jobs: [
+    job('j-research', TeamStage.research, TeamJobStatus.done),
+    job('j-scope', TeamStage.scope, TeamJobStatus.approved),
+    job('j-develop', TeamStage.develop, TeamJobStatus.done, featureSeq: 2),
+    job(
+      'j-verify',
+      stage,
+      status,
+      featureSeq: featureSeq,
+      error: 'Doğrulama iki kez düştü\nflutter test 2 testte kaldı.',
+      quality: fixable == null
+          ? null
+          : TeamQuality(
+              passed: false,
+              issues: const ['flutter test 2 testte kaldı.'],
+              fixable: fixable,
+            ),
+    ),
+  ],
+);
+
+/// MA-2: köprünün UserFix ile açtığı geliştirme işi.
+TeamJob userFixJob() => TeamJob(
+  id: 'j-fix',
+  projectId: 'not-defteri',
+  stage: TeamStage.develop,
+  status: TeamJobStatus.queued,
+  createdAt: detailBase,
+  updatedAt: detailBase,
+  featureSeq: 2,
+  reason: TeamJobReason.userFix,
+);

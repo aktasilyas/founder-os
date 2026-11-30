@@ -255,6 +255,116 @@ void main() {
     expect((outcome as ActionFailed).failure, isA<Unreachable>());
   });
 
+  group('MA-2 geliştiriciye geri gönder', () {
+    test('userFixable: yalnız düşmüş, verify, maddeli ve fixable iş', () {
+      TeamJob last(TeamProject p) => p.jobs.last;
+      expect(userFixable(last(fixableProject())), isTrue);
+      expect(
+        userFixable(last(fixableProject(status: TeamJobStatus.cancelled))),
+        isFalse,
+      );
+      expect(userFixable(last(fixableProject(featureSeq: null))), isFalse);
+      expect(userFixable(last(fixableProject(fixable: false))), isFalse);
+      expect(userFixable(last(fixableProject(fixable: null))), isFalse);
+      expect(
+        userFixable(last(fixableProject(stage: TeamStage.develop))),
+        isFalse,
+      );
+      expect(userFixable(last(failedProject())), isFalse);
+    });
+
+    test('uygun işte not gider; dönen iş ActionDone.value', () async {
+      team.details['not-defteri'] = fixableProject();
+      team.retryResult = userFixJob();
+      await open();
+      final outcome = await notifier().retry(note: 'testi düzelt');
+      expect(team.retryCalls, ['j-verify']);
+      expect(team.retryNotes, ['testi düzelt']);
+      expect((outcome as ActionDone).value, same(team.retryResult));
+    });
+
+    test('uygun işte notsuz istek gövdesiz gider', () async {
+      team.details['not-defteri'] = fixableProject();
+      await open();
+      await notifier().retry();
+      expect(team.retryNotes, [null]);
+    });
+
+    test('uygun olmayan işte not gönderilmez', () async {
+      for (final p in [
+        failedProject(),
+        fixableProject(status: TeamJobStatus.cancelled),
+        fixableProject(featureSeq: null),
+        fixableProject(fixable: false),
+      ]) {
+        team = FakeTeamGateway()..details['not-defteri'] = p;
+        await open();
+        await notifier().retry(note: 'not');
+        expect(team.retryNotes, [null]);
+        sub.close();
+        container.dispose();
+      }
+      disposed = true;
+    });
+
+    test('eşzamanlı retry: tek istek', () async {
+      team.details['not-defteri'] = fixableProject();
+      await open();
+      final gate = team.actionGate = Completer<void>();
+      final first = notifier().retry(note: 'a');
+      final second = notifier().retry(note: 'b');
+      gate.complete();
+      expect(await first, isA<ActionDone>());
+      expect(await second, isA<ActionIgnored>());
+      expect(team.retryNotes, ['a']);
+    });
+
+    test('409: metin durumda kalır, yeniden okumada silinmez', () async {
+      team.details['not-defteri'] = fixableProject();
+      await open();
+      team.actionFailures.add(const Rejected('Proje klasörü bulunamadı.'));
+      final outcome = await notifier().retry();
+      await settle();
+      expect(outcome, isA<ActionFailed>());
+      expect(read().retryRejection, (
+        jobId: 'j-verify',
+        message: 'Proje klasörü bulunamadı.',
+      ));
+      await notifier().reload();
+      expect(read().retryRejection?.message, 'Proje klasörü bulunamadı.');
+    });
+
+    test('409 metni son iş değişince silinir', () async {
+      team.details['not-defteri'] = fixableProject();
+      await open();
+      team.actionFailures.add(const Rejected('Ret.'));
+      await notifier().retry();
+      await settle();
+      expect(read().retryRejection, isNotNull);
+      team.details['not-defteri'] = workingProject();
+      await notifier().reload();
+      expect(read().retryRejection, isNull);
+    });
+
+    test('409 sonrası başarılı retry metni siler', () async {
+      team.details['not-defteri'] = fixableProject();
+      await open();
+      team.actionFailures.add(const Rejected('Ret.'));
+      await notifier().retry();
+      await settle();
+      expect(await notifier().retry(), isA<ActionDone>());
+      expect(read().retryRejection, isNull);
+    });
+
+    test('Unreachable kalıcı ret yazmaz', () async {
+      team.details['not-defteri'] = fixableProject();
+      await open();
+      team.actionFailures.add(const Unreachable());
+      expect(await notifier().retry(), isA<ActionFailed>());
+      expect(read().retryRejection, isNull);
+    });
+  });
+
   test('archive projeyi kaldırır', () async {
     team.details['not-defteri'] = project(phase: TeamPhase.stopped);
     await open();

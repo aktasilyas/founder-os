@@ -2481,6 +2481,43 @@
   "@actionNotSent": {
     "description": "Not sayfası: istek gönderilmedi (kapı kalktı ya da başka eylem sürüyor); not korunur (R1)."
   },
+  "retryFix": "Geliştiriciye geri gönder",
+  "@retryFix": {
+    "description": "MA-2: doğrulaması düşen, düzeltilebilir işte takıldı ekranının ana düğmesi."
+  },
+  "retryFixTitle": "Geliştiriciye geri gönder",
+  "@retryFixTitle": {
+    "description": "MA-2 not sayfası başlığı."
+  },
+  "retryFixBody": "Doğrulama iki kez düştü. Geliştirici aynı dalda doğrulama raporundaki hataları düzeltecek. İstersen ne yapması gerektiğini yaz; boş bırakabilirsin.",
+  "@retryFixBody": {
+    "description": "MA-2 not sayfası açıklaması; not isteğe bağlı."
+  },
+  "retryFixHint": "Geliştirici aynı dalda yeniden çalışacak, sonra doğrulama yeniden koşar",
+  "@retryFixHint": {
+    "description": "MA-2 not sayfası ipucu satırı."
+  },
+  "retryFixSubmit": "Gönder",
+  "@retryFixSubmit": {
+    "description": "MA-2 not sayfası gönder düğmesi."
+  },
+  "retryFixSent": "Geliştiriciye gönderildi",
+  "@retryFixSent": {
+    "description": "MA-2: köprü düzeltme işi açtı (dönen işin aşaması geliştirme)."
+  },
+  "retryQueued": "Yeniden sıraya kondu",
+  "@retryQueued": {
+    "description": "MA-2: köprü düzeltmeye göndermedi, işi yeniden sıraya koydu (eski köprü ya da öteki durum)."
+  },
+  "retryRejected": "Yeniden denenemedi: {reason}",
+  "@retryRejected": {
+    "description": "MA-2: takıldı kartının altında son retry'ın köprü reddi; kalıcı.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "goalsTitle": "Hedefler",
   "@goalsTitle": {"description": "D1 \"Hedefler\" bölümünün başlığı (F1-3)."},
   "goalsEmpty": "Henüz hedef yok",

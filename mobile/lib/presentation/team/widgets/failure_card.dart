@@ -20,12 +20,14 @@ String failureText(AppLocalizations l, TeamJob? job) {
 
 /// D6 takıldı kartı (`statusNoGoBg`): takılan işin rolü, başlık hatanın ilk
 /// satırı, altında ikinci satırdan en çok 3 satır ve "Hata ayrıntısını gör".
-/// "Yeniden dene" ve "Projeyi durdur" eylem çubuğundadır.
+/// "Yeniden dene" ve "Projeyi durdur" eylem çubuğundadır. [rejection] doluysa
+/// (son retry'ı köprü reddetti, MA-2) kartın altında ayrı satırda durur.
 class FailureCard extends StatelessWidget {
   const FailureCard({
     required this.text,
     required this.stage,
     required this.onDetails,
+    this.rejection,
     super.key,
   });
 
@@ -34,6 +36,9 @@ class FailureCard extends StatelessWidget {
   /// Takılan işin aşaması (avatar: işi yapan rol ya da köprü).
   final TeamStage stage;
   final VoidCallback onDetails;
+
+  /// Köprünün son retry reddi; yoksa null.
+  final String? rejection;
 
   @override
   Widget build(BuildContext context) {
@@ -90,6 +95,17 @@ class FailureCard extends StatelessWidget {
               ],
             ),
           ),
+          if (rejection case final reason?) ...[
+            const SizedBox(height: AppSpacing.s),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                l.retryRejected(reason),
+                key: const ValueKey('failure-retry-rejection'),
+                style: AppTextStyles.bodySmall.copyWith(color: fg),
+              ),
+            ),
+          ],
         ],
       ),
     );
