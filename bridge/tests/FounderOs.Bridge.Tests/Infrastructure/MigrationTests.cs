@@ -1,5 +1,6 @@
 using FounderOs.Bridge.Application;
 using FounderOs.Bridge.Domain;
+using FounderOs.Bridge.Infrastructure;
 using FounderOs.Bridge.Tests.Support;
 using Microsoft.Data.Sqlite;
 
@@ -412,6 +413,22 @@ public sealed class MigrationTests : IDisposable
     }
 
     [Fact]
+    public void Embedded_schema_creates_source_idea_id_as_the_last_project_column()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_db.Path)!);
+        using var conn = _db.OpenRaw();
+        using var schema = typeof(SqliteJobStore).Assembly.GetManifestResourceStream("FounderOs.Bridge.Infrastructure.Schema.sql")!;
+        using var reader = new StreamReader(schema);
+        using var command = conn.CreateCommand();
+        command.CommandText = reader.ReadToEnd();
+        command.ExecuteNonQuery();
+
+        Assert.Equal(1, Scalar(conn, "SELECT count(*) FROM pragma_table_info('projects') WHERE name='source_idea_id'"));
+        Assert.Equal("source_idea_id|TEXT|0", Assert.Single(Rows(conn,
+            "SELECT name, type, [notnull] FROM pragma_table_info('projects') ORDER BY cid DESC LIMIT 1")));
+    }
+
+    [Fact]
     public void V4_fixture_is_a_v4_database()
     {
         _db.CopyFixture("bridge-v4.db");
@@ -464,10 +481,18 @@ public sealed class MigrationTests : IDisposable
 
         _db.CreateStore();
 
-        using var migrated = _db.OpenRaw();
-        Assert.Equal(6, Scalar(migrated, "PRAGMA user_version"));
-        Assert.Equal(0, Scalar(migrated, "SELECT count(*) FROM projects WHERE source_idea_id IS NOT NULL"));
-        Assert.Empty(Rows(migrated, "PRAGMA foreign_key_check"));
+        using (var migrated = _db.OpenRaw())
+        {
+            Assert.Equal(6, Scalar(migrated, "PRAGMA user_version"));
+            Assert.Equal(0, Scalar(migrated, "SELECT count(*) FROM projects WHERE source_idea_id IS NOT NULL"));
+            Assert.Empty(Rows(migrated, "PRAGMA foreign_key_check"));
+        }
+        Assert.Equal(before, ReadProjectData(includeGoals: true));
+
+        var migratedSchema = Snapshot();
+        _db.CreateStore();
+
+        Assert.Equal(migratedSchema, Snapshot());
         Assert.Equal(before, ReadProjectData(includeGoals: true));
     }
 

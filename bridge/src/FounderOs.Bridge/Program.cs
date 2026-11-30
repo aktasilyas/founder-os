@@ -5,6 +5,31 @@ using FounderOs.Bridge.Application;
 using FounderOs.Bridge.Domain;
 using FounderOs.Bridge.Infrastructure;
 
+if (BackupCommand.Handles(args))
+{
+    Console.OutputEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+    var options = new BridgeOptions();
+    try
+    {
+        // Komut ve dosya yolları yapılandırma argümanları değildir.
+        var configuration = WebApplication.CreateBuilder().Configuration;
+        options.DbPath = configuration[$"{BridgeOptions.SectionName}:{nameof(BridgeOptions.DbPath)}"] ?? options.DbPath;
+    }
+    catch (Exception ex) when (ex is InvalidDataException or IOException or FormatException
+        or InvalidOperationException or UnauthorizedAccessException)
+    {
+        Console.Out.WriteLine(BackupCommand.ConfigurationFailed);
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    if (BackupCommand.TryRun(args, options, Console.Out, out var exitCode))
+    {
+        Environment.ExitCode = exitCode;
+        return;
+    }
+}
+
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = ApiMessages.MaxRequestBodyBytes);
 

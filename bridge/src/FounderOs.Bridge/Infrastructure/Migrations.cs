@@ -193,9 +193,8 @@ internal static class Migrations
                 {
                     Execute(conn, tx, V4ToV5);
                 }
+                Execute(conn, tx, V5ToV6);
             }
-            // Gömülü başlangıç şeması v5'tir; taze ve mevcut veritabanları aynı sütunu burada alır.
-            Execute(conn, tx, V5ToV6);
             using (var check = conn.CreateCommand())
             {
                 check.Transaction = tx;

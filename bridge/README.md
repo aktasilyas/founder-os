@@ -15,7 +15,7 @@ Windows bilgisayarda çalışan küçük bir .NET servisi. Bir fikirden proje a�
 |---|---|---|---|
 | `Bridge__Token` | evet | — | En az 32 karakter. İstekler `Authorization: Bearer <değer>` taşır. Repoya ve günlüklere yazılmaz. |
 | `Bridge__ProjectsRoot` | evet | — | Proje klasörlerinin kökü, ör. `C:\FounderOS\projeler`. Her proje `<kök>\<projectId>` içinde bir git deposudur. |
-| `Bridge__DbPath` | hayır | `%LOCALAPPDATA%\FounderOS\bridge.db` | SQLite dosyası. Eski dosya (K1: v1, K2: v2, K3-K4: v3) ilk açılışta v4'e geçer (bkz. v4 geçişi); eski işler ve olaylar korunur. |
+| `Bridge__DbPath` | hayır | `%LOCALAPPDATA%\FounderOS\bridge.db` | SQLite dosyası. v1–v5 dosyaları ilk açılışta v6'ya geçer (bkz. v6 geçişi). Eski işler ve olaylar korunur. |
 | `Bridge__ClaudePath` | hayır | `claude` | PATH'te `claude.exe`, sonra `claude.cmd` aranır; npm sarmalayıcısıysa yanındaki `claude.exe` kullanılır. |
 | `Bridge__Urls` | hayır | `http://127.0.0.1:5080` | Birden çok adres `;` ile. |
 | `Bridge__RolesDir` | hayır | repo içindeki `bridge/roles` | Yedi rol dosyası (`degismez-kurallar.md`, `arastirmaci.md`, `sef.md`, `mimar-plan.md`, `mimar-gorev.md`, `gelistirici.md`, `inceleyici.md`) buradan okunur. |
@@ -102,9 +102,22 @@ Proje evresi (`phase`): `working` (bir aşama sırada ya da koşuyor), `awaiting
 
 İş durumları: `queued` → `running` → `done` (kapısız aşama) ya da `waitingGate` → `approved`/`rejected`/`revised`; ayrıca `failed`, `cancelled`. İş nedenleri (`reason`): `initial`, `verifyFix`, `reviewFix`, `userFix`, `revise`. Olay türleri: `status`, `message`, `tool`, `gate`, `result`, `error`. Ajan adları: `arastirmaci`, `sef`, `mimar`, `gelistirici`, `inceleyici`, `kopru` (köprü), `kullanici` (karar ve iptal); alt ajan çıkarsa kendi adıyla görünür.
 
-## v4 geçişi
+## v6 geçişi
 
-Köprü ilk açılışta v1-v3 veritabanını tek transaction'da v4'e geçirir: `plan` ve `spec` aşamaları, `revised` durumu, işe `feature_seq`, `reason`, `note`, `model`, `usage`, `quality` sütunları ve `features` tablosu eklenir; eski işler ve olaylar aynen kalır. Süren eski proje çalışmayı sürdürür: K4'ten kalan maddesiz `develop`/`verify`/`review`/`merge` işleri K4 kurallarıyla koşar (çıktı `cikti/` köküne, inceleme her zaman kapıya, kendiliğinden düzeltme yok). Birleştirme kapısında bekleyen K4 projesi onaylanınca birleşir ve `merged` olur. Daha yeni bir sürümün veritabanını bu köprü açmaz.
+Köprü ilk açılışta v1–v5 veritabanını tek transaction'da v6'ya geçirir. v4'te eklenen `plan` ve `spec` aşamaları, `revised` durumu, iş sütunları ve `features` tablosu ile v5'te eklenen `goals` tablosu güncel şemada bulunur. v6'da projelere `source_idea_id` eklenir. Eski projelerde bu sütun boş kalır, işler ve olaylar korunur. K4'ten kalan maddesiz işler K4 kurallarıyla yürür. Birleştirme kapısında bekleyen K4 projesi onaylanınca birleşir ve `merged` olur. Daha yeni şemalar reddedilir.
+
+## Yedek
+
+Komutları `bridge/` klasöründen çalıştır. Köprüyü önce kapatman önerilir.
+
+```powershell
+dotnet run --project src/FounderOs.Bridge -- yedek "C:\FounderOS\yedekler\köprü yedeği.db"
+dotnet run --project src/FounderOs.Bridge -- geri-yukle "C:\FounderOS\yedekler\köprü yedeği.db" "C:\FounderOS\kurtarma\bridge.db"
+```
+
+`yedek`, yapılandırılmış `Bridge__DbPath` dosyasının commit edilmiş WAL içeriğini de kapsayan tutarlı bir kopyasını alır ve kaynak şema sürümünü korur. İki komut yalnız v5 ve v6 kabul eder. `geri-yukle` v5 yedeği geçici kopyada v6'ya yükseltip denetimlerden sonra boş bir hedefe yazar. Kurtarılan dosyayı kullanmak için köprüyü sonraki açışında `Bridge__DbPath` değerini o dosyaya ayarla.
+
+Üst klasörler önceden var olmalı. Hedef, `-wal` ve `-shm` dosyaları bulunmamalı. Kurucunun güvendiği ve dışarıdan başka bir yazanın yazmadığı klasörleri kullan. Eşzamanlı yayın güvencesi aynı protokolü izleyen çağrılar için geçerlidir. Dış yazanın yarışına karşı mutlak güvence yoktur. Komutlar web sunucusunu başlatmadan bir Türkçe sonuç satırı verir. Çıkış kodu başarıda `0`, hatada `1` olur.
 
 ## Uçlar
 
