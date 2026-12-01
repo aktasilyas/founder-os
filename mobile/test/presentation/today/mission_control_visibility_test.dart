@@ -5,12 +5,16 @@
 // docs/superpowers/plans/2026-12-01-mc-1a-bugun-gorunurluk-olcumu.md
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
+import 'package:founder_os/domain/team/usage.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/team/team_text.dart';
+import 'package:founder_os/presentation/team/usage_screen.dart';
+import 'package:founder_os/presentation/today/today_notifier.dart';
 import 'package:founder_os/presentation/today/today_screen.dart';
 import 'package:founder_os/presentation/today/widgets/office_status_row.dart';
 
@@ -187,6 +191,155 @@ void main() {
         screenTexts(t).where((s) => s.contains(l.teamAgoMinutes(7))),
         isEmpty,
       );
+      await h.dispose(t);
+    });
+  });
+
+  group('G3 duruş', () {
+    testWidgets('aynı aşamada köprünün iptal olayı: 15 sn dolmadan yeniden '
+        'okuma yok, ekran çalışıyor kalır (bulgu); süre dolunca takıldı '
+        'görünür, iptal ayırt edilmez (bulgu)', (t) async {
+      final h = await open(
+        t,
+        projects: [summary('not-defteri', name: 'Not Defteri')],
+        details: [workingProject()],
+        // Önce aynı aşamada geçmiş olay (denetçi notu G3).
+        history: [developing],
+      );
+      expect(h.team.openStreams, 1);
+      expect(statusRow(t).$1, l.nowWorking(l.teamAgentDeveloper));
+
+      // İptal isteğinden sonra köprünün döneceği durum (üretici tablosu:
+      // iş `cancelled`, proje fazı `failed`, aşama aynı).
+      h.team.projects = [
+        summary(
+          'not-defteri',
+          name: 'Not Defteri',
+          phase: TeamPhase.failed,
+          lastEventAt: _now,
+        ),
+      ];
+      h.team.details['not-defteri'] = project(
+        phase: TeamPhase.failed,
+        jobs: [
+          job('j-research', TeamStage.research, TeamJobStatus.done),
+          job('j-scope', TeamStage.scope, TeamJobStatus.approved),
+          job('j-develop', TeamStage.develop, TeamJobStatus.cancelled),
+        ],
+      );
+      final lists = h.team.listCalls;
+      final gets = h.team.getCalls.length;
+      h.team.emit(
+        event(
+          12,
+          jobId: 'j-develop',
+          agent: 'kopru',
+          type: TeamEventType.status,
+          text: 'Koşu iptal edildi.',
+          stage: TeamStage.develop,
+        ),
+      );
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      await t.pumpAndSettle();
+
+      // BULGU: düzeltmede iptal olayı yoklamayı beklemeden yeniden okutmalı
+      // (sayaçlar artmalı, başlık `officeStuck` olmalı).
+      expect(h.team.listCalls, lists);
+      expect(h.team.getCalls.length, gets);
+      expect(statusRow(t).$1, l.nowWorking(l.teamAgentDeveloper));
+
+      // Yoklama süresi dolunca.
+      await t.pump(todayRefreshInterval);
+      await t.pumpAndSettle();
+      expect(h.team.listCalls, greaterThan(lists));
+      expect(h.team.getCalls.length, greaterThan(gets));
+      expect(statusRow(t), (l.officeStuck, 'Not Defteri'));
+      expect(find.text(l.officeStuck), findsOneWidget);
+      // BULGU: iptal, düşen koşudan ayırt edilmez; iptal metni ekranda yok.
+      expect(find.textContaining('iptal'), findsNothing);
+      await h.dispose(t);
+    });
+  });
+
+  group('G4 bayatlık', () {
+    testWidgets('yüklü ekranda arka plan okuması Unreachable: ofis korunur '
+        '(var); bayat veri göstergesi yok, ekran değişmez (bulgu)', (t) async {
+      final h = await open(
+        t,
+        projects: [summary('not-defteri', name: 'Not Defteri')],
+        details: [workingProject()],
+        history: [developing],
+      );
+      final before = screenTexts(t);
+      final row = statusRow(t);
+      final lists = h.team.listCalls;
+
+      // Geçici hata (kimlik hatası değil; denetçi notu G4).
+      h.team.listFailure = const Unreachable();
+      await t.pump(todayRefreshInterval);
+      await t.pumpAndSettle();
+      expect(h.team.listCalls, greaterThan(lists));
+
+      // Yüklü ofis ve akış korunur.
+      expect(find.byKey(const ValueKey('office-card')), findsOneWidget);
+      expect(statusRow(t), row);
+      expect(h.team.openStreams, 1);
+      expect(find.text(l.bridgeUnreachableHint), findsNothing);
+
+      // BULGU: düzeltmede verinin güncel olmayabileceğini söyleyen bir
+      // gösterge çıkmalı; bugün ekrandaki metinler birebir aynı kalır.
+      expect(screenTexts(t), before);
+      await h.dispose(t);
+    });
+  });
+
+  group('G5 kullanım', () {
+    testWidgets('odak projenin usage değeri dolu: Bugün ekranında kullanım ya '
+        'da harcama bağlantısı yok (bulgu)', (t) async {
+      final plain = workingProject();
+      final withUsage = TeamProject(
+        id: plain.id,
+        name: plain.name,
+        idea: plain.idea,
+        createdAt: plain.createdAt,
+        phase: plain.phase,
+        stage: plain.stage,
+        jobs: plain.jobs,
+        usage: const TeamUsageReport(
+          total: TeamUsageTotals(
+            inputTokens: 1250000,
+            outputTokens: 48000,
+            costUsd: 4.1,
+            turns: 12,
+          ),
+          byAgent: {
+            'gelistirici': TeamUsageTotals(
+              inputTokens: 1250000,
+              outputTokens: 48000,
+              costUsd: 4.1,
+              turns: 12,
+            ),
+          },
+        ),
+      );
+      final s = summary('not-defteri', name: 'Not Defteri');
+
+      var h = await open(t, projects: [s], details: [plain]);
+      final without = screenTexts(t);
+      await h.dispose(t);
+
+      h = await open(t, projects: [s], details: [withUsage]);
+      // Odak ayrıntısı usage ile okundu (gerçek DTO alanı; yeni uç yok).
+      expect(h.team.getCalls, contains('not-defteri'));
+
+      // BULGU: düzeltmede jeton ya da maliyet, ya da harcama ekranına giden
+      // bir bağlantı görünmeli.
+      expect(screenTexts(t), without);
+      expect(find.textContaining(costText(4.1)), findsNothing);
+      expect(find.textContaining(tokenText(l, 1250000)), findsNothing);
+      expect(find.text(l.usageTitle), findsNothing);
+      expect(find.text(l.projectUsage), findsNothing);
       await h.dispose(t);
     });
   });
