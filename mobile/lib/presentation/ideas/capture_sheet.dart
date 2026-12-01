@@ -91,28 +91,33 @@ class _CaptureSheetState extends ConsumerState<CaptureSheet> {
             pitch: _pitch.text.trim(),
             importance: _importance,
           );
-      if (mounted) {
-        closed = true;
-        Navigator.of(context).pop();
-      }
+      if (!mounted || !_routeIsCurrent) return;
+      closed = true;
+      Navigator.of(context).pop();
     } on ValidationError {
       _error = l.fieldErrorTitle;
     } on Object catch (e) {
       switch (mapActionError(e, code: 'capture')) {
         case NotFoundIssue():
-          if (mounted) {
-            closed = true;
-            Navigator.of(context).pop();
-            GoRouter.of(context).go('/fikirler');
-          }
+          if (!mounted || !_routeIsCurrent) return;
+          closed = true;
+          Navigator.of(context).pop();
+          GoRouter.of(context).go('/fikirler');
         case final ActionIssue issue:
           _issue = issue;
       }
     } finally {
-      // Sayfa açık kalıyorsa düğme her durumda yeniden etkin olur.
-      if (mounted && !closed) setState(() => _busy = false);
+      // Sayfa açık ve en üstteyse düğme her durumda yeniden etkin olur.
+      // Kapanış animasyonundaki sayfa hâlâ `mounted` sayılır; ona gezinme
+      // ve setState yapılmaz (yoksa pop alttaki ekranı kapatır).
+      if (mounted && _routeIsCurrent && !closed) {
+        setState(() => _busy = false);
+      }
     }
   }
+
+  /// Sayfanın rotası en üstte mi; yalnız `mounted` iken çağrılır.
+  bool get _routeIsCurrent => ModalRoute.of(context)?.isCurrent ?? false;
 
   void _refresh() => setState(() => _issue = null);
 
@@ -150,7 +155,7 @@ class _CaptureSheetState extends ConsumerState<CaptureSheet> {
                 ),
               ),
               TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: _busy ? null : () => Navigator.of(context).pop(),
                 style: TextButton.styleFrom(
                   minimumSize: const Size(
                     AppSpacing.minTouch,
