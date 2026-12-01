@@ -35,9 +35,9 @@
 - **Yazma kapsamı:** yalnız bu tablodaki liste geçerlidir. Y-017 ve Y-027'nin sınıf dışı saydığı yollar (yönetim dosyaları, `bridge/AGENTS.md`, `bridge/roles/**`, `.claude/**`, `.agents/**`, `.github/**`) her iki kuyruğun da dışındadır. **Tek norm:** issue kapsamı, kilit ve iki CTO teyidi bu listeyi daraltır, genişletmez. Listede olmayan bir yol ayrı ve açık kurucu yetkisi ister. Claude'un iki Domain dosyasını yalnız Claude hattı yazar; Codex hattı ayrı yetki olmadan yazamaz. Güvenlik ve yönetim değişiklikleri her durumda hariçtir.
 - **Rol adları (yetki kayıtlarında):**
   - "Mimar (CTO)" diye geçen satırlar Claude CTO'dur: Y-005, Y-011, Y-018, Y-019, Y-020.
-  - Codex CTO'nun yetkisi yalnız Y-028 (a) ve Y-029'dur; pilot süresince geçici ek olarak Y-030 (a) ve (c) kabulleri ve (b) plan birleştirmesi (K-049).
+  - Codex CTO'nun yetkisi yalnız Y-028 (a) ve Y-029'dur; pilot süresince Y-030 ve yürürlükteki Y-031 teslim yetkileri (K-049, K-050).
   - "Uygulayan (Codex)" Codex Cloud görevidir (Y-027). "Uygulayan (Claude Code)" Y-017'dir.
-  - Bu kayıt mevcut birleştirme yetkilerini değiştirmez.
+  - Birleştirme yetkisi YETKILER.md'de, yürürlükteki Y-031 dahil, tanımlıdır.
 - **Kayıt:** her CTO kendi kuyruğunu #6'da ayrı bir yorumla tutar; issue'nun Sahiplik tablosu bağlayıcıdır.
 - **Veto yok:** CTO'lar birbirinin planını veto etmez ve ön onaya bağlamaz. Teslimin bağımsız kabulü ayrı bir şeydir ve sürer (§3).
 - **Plan:** hazırlık ön koşulsuzdur: issue `durum:taslak` ve risk sınıfıyla açılır, plan taslağı PR ile önerilir (Codex kuyruğunda Y-029 hazırlık maddeleri). `durum:onayli`'ya geçiş ayrıdır: plan bağımsız yoldan `main`'e girmiş (kurucunun, Y-008 ile denetçinin ya da Y-030 (b) ile öteki CTO'nun birleştirdiği PR), onay bağı tutuyor, Y-027 (1–3), gerekiyorsa kilit teyidi ve kapasite denetimi geçmiş olmalı.
@@ -50,11 +50,7 @@
 
 ## 3. Kabul, ortak sözleşme ve kilitler
 
-- **Bağımsız kabul:** bugünkü gibidir.
-  - `risk:orta` işte aynı SHA için denetçinin ACCEPT'i gerekir; Y-030 rutin işte yerine öteki CTO'nun ACCEPT'i (K-049).
-  - `risk:dusuk` işte tek bir bağımsız kabul yeter.
-  - Kimse kendi teslimini kabul etmez.
-  - Birleştirme Y-019 ve Y-027 şart 6 ile Claude CTO'da, Y-008 ile denetçidedir; öteki PR'lar kurucudadır. Codex CTO'ya birleştirme yetkisi verilmez; tek istisna K-049 ile Y-030 (b): Claude CTO'nun plan PR'ı.
+- **Bağımsız kabul:** yürürlükteki Y-031/K-050 kapsamında sahip CTO, yazmadığı uygulayıcı teslimini aynı HEAD'de ayrı yetkili koşu veya Y-031'deki kanıtla doğrular ve kapatır. Rutin teslimde karşı CTO ve denetçi zorunlu değildir. Kritik sınıf içi işte denetçi ACCEPT'i ve bağımsız koşu sürer; .NET için Claude'un şahsen koşması gerekmez. Ortak sözleşme ve gerçek tüketici uyumu ayrı kapıdır. Kendi yazdığı PR'ı kimse kabul etmez/birleştirmez. Y-031 durduğunda veya bittiğinde Y-008/Y-019/Y-027/Y-030 geçerli hükümlerine dönülür.
 - **İnceleme paketleri:** denetçiye ve öteki CTO'ya giden talepler mümkün olduğunca tek pakette toplanır: aynı tur, birden çok PR, her biri kendi SHA'sıyla. Toplama, aynı SHA denetimini kaldırmaz.
 - **Sözleşme issue'su:** iki alanı birden ilgilendiren her değişiklik bir sözleşme issue'suyla yapılır.
   - Üretici değişikliğini ve fixture'ı Codex yazar.
