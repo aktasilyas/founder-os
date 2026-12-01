@@ -7,7 +7,9 @@ import 'package:founder_os/data/db/app_database.dart';
 import 'package:founder_os/domain/brief/research_brief.dart';
 import 'package:founder_os/domain/evidence/evidence.dart';
 import 'package:founder_os/domain/ideas/idea_errors.dart';
+import 'package:founder_os/domain/ideas/idea_status.dart';
 
+import '../../support/decision_cases.dart';
 import '../../support/fixed_clock.dart';
 import '../../support/test_database.dart';
 
@@ -867,6 +869,467 @@ void main() {
           ('x2', 2.0),
         ]);
       });
+    });
+  });
+
+  group('deney kararı (BETA-B2)', () {
+    const dayMs = 24 * 60 * 60 * 1000;
+    final ms0 = goT0.millisecondsSinceEpoch;
+    final day0 = DateTime.utc(2026, 12, 1).millisecondsSinceEpoch;
+    const local = AppDatabase.localUserId;
+    final resultMs = ms0 + dayMs;
+    final decideMs = ms0 + 2 * dayMs;
+
+    Future<void> raw(String sql, [List<Object?> args = const []]) =>
+        db.customStatement(sql, args);
+
+    Future<void> insertGoIdea(String id, String owner) => raw(
+      'INSERT INTO ideas (id, owner_id, title, importance, status, '
+      'created_at, pooled_at, research_started_at, decided_at) '
+      "VALUES (?, ?, 'Fikir', 2, 'go', ?, ?, ?, ?)",
+      [id, owner, ms0, ms0, ms0, ms0],
+    );
+
+    Future<void> insertHyp(String id, String owner, String ideaId) => raw(
+      'INSERT INTO hypotheses (id, owner_id, idea_id, kind, statement, '
+      "created_at) VALUES (?, ?, ?, 'problem', 'Kurucular öder', ?)",
+      [id, owner, ideaId, ms0],
+    );
+
+    Future<void> insertExp(
+      String id, {
+      String owner = local,
+      String hypothesisId = 'h1',
+      String direction = 'higher_is_better',
+    }) => raw(
+      'INSERT INTO experiments (id, owner_id, hypothesis_id, method, metric, '
+      'unit, direction, success_value, stop_value, deadline, created_at) '
+      "VALUES (?, ?, ?, 'Beş görüşme', 'ödeme isteyen', 'kişi', ?, 3.0, ?, "
+      '?, ?)',
+      [
+        id,
+        owner,
+        hypothesisId,
+        direction,
+        direction == 'higher_is_better' ? 1.0 : 5.0,
+        day0 + 7 * dayMs,
+        ms0,
+      ],
+    );
+
+    Future<void> setResult(
+      String id, {
+      double value = 3,
+      String source = 'real',
+      String? ref = 'görüşme notu 3',
+      int? at,
+    }) => raw(
+      'UPDATE experiments SET result_value = ?, result_source = ?, '
+      'result_ref = ?, result_recorded_at = ? WHERE id = ?',
+      [value, source, ref, at ?? resultMs, id],
+    );
+
+    Future<void> insertEvidence(
+      String id, {
+      String owner = local,
+      String ideaId = 'i1',
+      String kind = 'manual',
+      String polarity = 'supports',
+      String strength = 'medium',
+      int? observedAt,
+    }) => raw(
+      'INSERT INTO idea_evidence (id, owner_id, idea_id, kind, polarity, '
+      'strength, claim, source_ref, observed_at, brief_suggestion_id, '
+      "dedupe_key, created_at) VALUES (?, ?, ?, ?, ?, ?, 'iddia', 'kaynak', "
+      '?, ?, ?, ?)',
+      [
+        id,
+        owner,
+        ideaId,
+        kind,
+        polarity,
+        strength,
+        observedAt ?? ms0,
+        kind == 'brief' ? 's-$ideaId' : null,
+        id,
+        ms0,
+      ],
+    );
+
+    Map<String, Object?> decRow([Map<String, Object?> over = const {}]) => {
+      'id': 'd1',
+      'owner_id': local,
+      'experiment_id': 'x1',
+      'decision': 'stop',
+      'rationale': 'Eşik tutmadı',
+      'evidence_id': null,
+      'pivot_hypothesis_id': null,
+      'decided_at': decideMs,
+      ...over,
+    };
+
+    Future<void> insertDec([
+      Map<String, Object?> over = const {},
+      String verb = 'INSERT',
+    ]) {
+      final row = decRow(over);
+      return raw(
+        '$verb INTO experiment_decisions (${row.keys.join(', ')}) '
+        'VALUES (${List.filled(row.length, '?').join(', ')})',
+        row.values.toList(),
+      );
+    }
+
+    Map<String, Object?> goRow([Map<String, Object?> over = const {}]) => {
+      'decision': 'go',
+      'evidence_id': 'ev',
+      ...over,
+    };
+
+    Future<Map<String, List<Map<String, Object?>>>> snapshot() async => {
+      for (final (t, order) in [
+        ('ideas', 'rowid'),
+        ('hypotheses', 'id'),
+        ('experiments', 'id'),
+        ('idea_evidence', 'rowid'),
+        ('experiment_decisions', 'id'),
+        ('events', 'rowid'),
+      ])
+        t: [
+          for (final r
+              in await db
+                  .customSelect('SELECT * FROM $t ORDER BY $order')
+                  .get())
+            r.data,
+        ],
+    };
+
+    /// İşlem reddedilir; tablolar (satır sayısı ve değerler) aynı kalır.
+    Future<void> rejects(Future<void> Function() run, [String? part]) async {
+      final before = await snapshot();
+      await expectLater(
+        run(),
+        part == null ? throwsA(anything) : throwsContaining(part),
+      );
+      expect(await snapshot(), before);
+    }
+
+    Future<List<Map<String, Object?>>> decisions() async => [
+      for (final r
+          in await db
+              .customSelect('SELECT * FROM experiment_decisions ORDER BY id')
+              .get())
+        r.data,
+    ];
+
+    setUp(() async {
+      await raw('INSERT INTO users (id, name, created_at) VALUES (?, ?, ?)', [
+        'other',
+        '',
+        ms0,
+      ]);
+      await insertGoIdea('i1', local);
+      await insertGoIdea('i2', 'other');
+      await insertGoIdea('i3', local);
+      for (final idea in ['i1', 'i2', 'i3']) {
+        await raw(
+          'INSERT INTO suggestions (id, owner_id, idea_id, kind, payload, '
+          'status, source, created_at, resolved_at) VALUES (?, ?, ?, '
+          "'research_brief', '{}', 'accepted', 'agent:test', ?, ?)",
+          ['s-$idea', idea == 'i2' ? 'other' : local, idea, ms0, ms0],
+        );
+      }
+      await insertHyp('h1', local, 'i1');
+      await insertHyp('h2', 'other', 'i2');
+      await insertHyp('h3', local, 'i1');
+      await insertHyp('h4', local, 'i3');
+      await insertExp('x1');
+      await insertExp('x2', owner: 'other', hypothesisId: 'h2');
+      await raw(
+        'INSERT INTO events (owner_id, actor, type, created_at) '
+        "VALUES (?, 'user', 'experiment.added', ?)",
+        [local, ms0],
+      );
+    });
+
+    test('indeks var', () async {
+      final rows = await db
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'index' AND name = "
+            "'experiment_decisions_owner_experiment_idx'",
+          )
+          .get();
+      expect(rows, hasLength(1));
+    });
+
+    group('ortak GO vakaları (alanla aynı girdi)', () {
+      for (final c in goCases) {
+        test('${c.name} → go ${c.go ? 'geçer' : 'reddedilir'}', () async {
+          await insertExp('xg', direction: c.direction.json);
+          final value = c.value;
+          if (value != null) {
+            await setResult(
+              'xg',
+              value: value,
+              source: c.source.json,
+              ref: c.ref,
+              at: c.resultAt.millisecondsSinceEpoch,
+            );
+          }
+          if (c.ideaStatus != IdeaStatus.go) {
+            await raw(
+              'UPDATE ideas SET status = ?, decided_at = ? WHERE id = ?',
+              [
+                c.ideaStatus.dbValue,
+                c.ideaStatus == IdeaStatus.pool ? null : ms0,
+                'i1',
+              ],
+            );
+          }
+          await insertEvidence(
+            'ev',
+            owner: c.evidenceIdea == EvidenceIdea.otherOwner ? 'other' : local,
+            ideaId: switch (c.evidenceIdea) {
+              EvidenceIdea.same => 'i1',
+              EvidenceIdea.otherIdea => 'i3',
+              EvidenceIdea.otherOwner => 'i2',
+            },
+            kind: c.kind.json,
+            polarity: c.polarity.json,
+            strength: c.strength.json,
+            observedAt: c.observedAt.millisecondsSinceEpoch,
+          );
+          Future<void> run() => insertDec(
+            goRow({
+              'experiment_id': 'xg',
+              'decided_at': c.decidedAt.millisecondsSinceEpoch,
+            }),
+          );
+          if (c.go) {
+            await run();
+            expect((await decisions()).single['decision'], 'go');
+          } else {
+            await rejects(run);
+          }
+        });
+      }
+    });
+
+    group('CHECK, FK ve sahiplik', () {
+      setUp(() async {
+        await setResult('x1');
+        await insertEvidence('ev');
+      });
+
+      final cases = <(String, Map<String, Object?>, String?)>[
+        ('bilinmeyen karar', {'decision': 'GO'}, 'CHECK'),
+        ('boş gerekçe', {'rationale': ''}, 'CHECK'),
+        ('yalnız boşluk gerekçe', {'rationale': '   '}, 'CHECK'),
+        ('kırpılmamış gerekçe', {'rationale': ' a'}, 'CHECK'),
+        ('501 karakter gerekçe', {'rationale': 'a' * 501}, 'CHECK'),
+        ('NUL ile başlayan gerekçe', {'rationale': '\u0000ab'}, 'CHECK'),
+        ('gerekçe NULL', {'rationale': null}, 'NOT NULL'),
+        ('stop ile kanıt', {'evidence_id': 'ev'}, 'CHECK'),
+        (
+          'risk_proceed ile kanıt',
+          {'decision': 'risk_proceed', 'evidence_id': 'ev'},
+          'CHECK',
+        ),
+        ('go kanıtsız', {'decision': 'go'}, null),
+        ('pivot hipotezsiz', {'decision': 'pivot'}, null),
+        ('stop ile pivot hipotezi', {'pivot_hypothesis_id': 'h3'}, 'CHECK'),
+        ('go ile pivot hipotezi', goRow({'pivot_hypothesis_id': 'h3'}), null),
+        ('karar anı ondalık', {'decided_at': decideMs + 0.5}, 'CHECK'),
+        ('karar anı metin', {'decided_at': 'dün'}, 'CHECK'),
+        ('karar anı NULL', {'decided_at': null}, 'NOT NULL'),
+        ('sahip NULL', {'owner_id': null}, 'owner chain'),
+        ('bilinmeyen sahip (FK)', {'owner_id': 'yok'}, 'owner chain'),
+        ('başka sahibin deneyi', {'experiment_id': 'x2'}, 'owner chain'),
+        ('başka sahip adına', {'owner_id': 'other'}, 'owner chain'),
+        ('olmayan deney (FK)', {'experiment_id': 'yok'}, 'owner chain'),
+        ('olmayan kanıt (FK)', goRow({'evidence_id': 'yok'}), 'go gate'),
+        (
+          'olmayan pivot hipotezi (FK)',
+          {'decision': 'pivot', 'pivot_hypothesis_id': 'yok'},
+          'pivot chain',
+        ),
+      ];
+      for (final (name, over, part) in cases) {
+        test('reddeder: $name', () async {
+          await rejects(() => insertDec(over), part);
+        });
+      }
+
+      test('500 karakter gerekçe geçer', () async {
+        await insertDec({'rationale': 'ğ' * 500});
+        expect((await decisions()).single['rationale'], 'ğ' * 500);
+      });
+    });
+
+    group('deney başına tek karar ve değişmezlik', () {
+      setUp(() async {
+        await setResult('x1');
+        await insertDec();
+      });
+
+      for (final verb in ['INSERT', 'INSERT OR REPLACE', 'INSERT OR IGNORE']) {
+        test('farklı kimlikle ikinci karar: $verb reddedilir', () async {
+          await rejects(
+            () => insertDec({
+              'id': 'd2',
+              'decision': 'risk_proceed',
+              'rationale': 'başka',
+            }, verb),
+            'one decision per experiment',
+          );
+          expect((await decisions()).single['id'], 'd1');
+        });
+
+        test('aynı kimlik, başka deney: $verb reddedilir', () async {
+          await insertExp('x3');
+          await rejects(
+            () => insertDec({
+              'experiment_id': 'x3',
+              'decision': 'risk_proceed',
+            }, verb),
+            'immutable',
+          );
+          expect((await decisions()).single['experiment_id'], 'x1');
+        });
+
+        test('aynı kimlik, aynı deney: $verb reddedilir', () async {
+          // İki tetikleyici de reddeder; hangisinin önce koştuğu sabit değil.
+          await rejects(() => insertDec({'decision': 'risk_proceed'}, verb));
+          expect((await decisions()).single['decision'], 'stop');
+        });
+      }
+
+      test('UPDATE ve DELETE reddedilir', () async {
+        for (final sql in [
+          "UPDATE experiment_decisions SET decision = 'risk_proceed'",
+          "UPDATE experiment_decisions SET rationale = 'yeni'",
+          "UPDATE experiment_decisions SET id = 'd9'",
+          "UPDATE experiment_decisions SET experiment_id = 'x2'",
+          'UPDATE OR REPLACE experiment_decisions SET decided_at = 1',
+          'DELETE FROM experiment_decisions',
+        ]) {
+          await rejects(() => raw(sql), 'immutable');
+        }
+      });
+    });
+
+    group('zaman sırası ve sonuç', () {
+      test('stop: deneyden eski karar reddedilir, aynı an geçer', () async {
+        await rejects(() => insertDec({'decided_at': ms0 - 1}), 'time order');
+        await insertDec({'decided_at': ms0});
+        expect(await decisions(), hasLength(1));
+      });
+
+      test('risk_proceed: deneyden eski karar reddedilir', () async {
+        await rejects(
+          () => insertDec({'decision': 'risk_proceed', 'decided_at': ms0 - 1}),
+          'time order',
+        );
+      });
+
+      test('go ve pivot: sonuç kaydından eski karar reddedilir', () async {
+        await setResult('x1');
+        await insertEvidence('ev');
+        await rejects(
+          () => insertDec(goRow({'decided_at': resultMs - 1})),
+          'time order',
+        );
+        await rejects(
+          () => insertDec({
+            'decision': 'pivot',
+            'pivot_hypothesis_id': 'h3',
+            'decided_at': resultMs - 1,
+          }),
+          'time order',
+        );
+      });
+
+      test('stop: sonuçtan eski ama deneyden yeni karar geçer', () async {
+        await setResult('x1');
+        await insertDec({'decided_at': resultMs - 1});
+        expect(await decisions(), hasLength(1));
+      });
+
+      test('pivot sonuçsuz reddedilir', () async {
+        await rejects(
+          () => insertDec({'decision': 'pivot', 'pivot_hypothesis_id': 'h3'}),
+          'needs result',
+        );
+      });
+
+      test('go sonuçsuz reddedilir', () async {
+        await insertEvidence('ev');
+        await rejects(() => insertDec(goRow()));
+      });
+
+      test('stop ve risk_proceed sonuçsuz geçer', () async {
+        await insertDec();
+        await insertExp('x3');
+        await insertDec({
+          'id': 'd2',
+          'experiment_id': 'x3',
+          'decision': 'risk_proceed',
+        });
+        expect((await decisions()).map((d) => d['decision']), [
+          'stop',
+          'risk_proceed',
+        ]);
+      });
+    });
+
+    group('pivot zinciri', () {
+      setUp(() => setResult('x1'));
+
+      for (final (name, h) in [
+        ('deneyin kendi hipotezi', 'h1'),
+        ('başka fikrin hipotezi', 'h4'),
+        ('başka sahibin hipotezi', 'h2'),
+      ]) {
+        test('reddeder: $name', () async {
+          await rejects(
+            () => insertDec({'decision': 'pivot', 'pivot_hypothesis_id': h}),
+            'pivot chain',
+          );
+        });
+      }
+
+      test('meşru pivot geçer', () async {
+        await insertDec({'decision': 'pivot', 'pivot_hypothesis_id': 'h3'});
+        expect((await decisions()).single['pivot_hypothesis_id'], 'h3');
+      });
+    });
+
+    test('meşru go, pivot, stop ve risk_proceed geçer', () async {
+      for (final x in ['xa', 'xb', 'xc', 'xd']) {
+        await insertExp(x);
+      }
+      await setResult('xa');
+      await setResult('xb', value: 2, source: 'synthetic', ref: null);
+      await insertEvidence('ev');
+      await insertDec(goRow({'id': 'da', 'experiment_id': 'xa'}));
+      await insertDec({
+        'id': 'db',
+        'experiment_id': 'xb',
+        'decision': 'pivot',
+        'pivot_hypothesis_id': 'h3',
+      });
+      await insertDec({'id': 'dc', 'experiment_id': 'xc'});
+      await insertDec({
+        'id': 'dd',
+        'experiment_id': 'xd',
+        'decision': 'risk_proceed',
+      });
+      expect((await decisions()).map((d) => (d['id'], d['decision'])), [
+        ('da', 'go'),
+        ('db', 'pivot'),
+        ('dc', 'stop'),
+        ('dd', 'risk_proceed'),
+      ]);
     });
   });
 }

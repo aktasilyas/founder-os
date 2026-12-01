@@ -1341,10 +1341,483 @@ i1.GeneratedColumn<int> _column_51(String aliasedName) =>
       type: i1.DriftSqlType.int,
       $customConstraints: '',
     );
+
+final class Schema5 extends i0.VersionedSchema {
+  Schema5({required super.database}) : super(version: 5);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    users,
+    ideas,
+    ideasOwnerStatusIdx,
+    decisions,
+    decisionsOwnerIdeaIdx,
+    events,
+    eventsOwnerCreatedIdx,
+    eventsNoUpdate,
+    eventsNoDelete,
+    suggestions,
+    suggestionsOwnerIdeaStatusIdx,
+    ideaEvidence,
+    ideaEvidenceOwnerIdeaIdx,
+    hypotheses,
+    hypothesesOwnerIdeaIdx,
+    experiments,
+    experimentsOwnerHypothesisIdx,
+    hypothesesNoUpdate,
+    hypothesesNoDelete,
+    hypothesesNoReinsert,
+    hypothesesOwnerChain,
+    experimentsNoDelete,
+    experimentsNoReinsert,
+    experimentsOwnerChain,
+    experimentsInsertEmpty,
+    experimentsResultOnce,
+    experimentDecisions,
+    experimentDecisionsOwnerExperimentIdx,
+    experimentDecisionsNoUpdate,
+    experimentDecisionsNoDelete,
+    experimentDecisionsNoReinsert,
+    experimentDecisionsOnePerExperiment,
+    experimentDecisionsOwnerChain,
+    experimentDecisionsTimeOrder,
+    experimentDecisionsNeedsResult,
+    experimentDecisionsGoGate,
+    experimentDecisionsPivotChain,
+  ];
+  late final Shape0 users = Shape0(
+    source: i0.VersionedTable(
+      entityName: 'users',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_1, _column_2],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 ideas = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'ideas',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'FOREIGN KEY(owner_id)REFERENCES users(id)',
+        'CONSTRAINT ideas_title_len CHECK(length(trim(title)) BETWEEN 1 AND 120)',
+        'CONSTRAINT ideas_importance CHECK(importance BETWEEN 1 AND 3)',
+        'CONSTRAINT ideas_status CHECK(status IN (\'pool\', \'researching\', \'go\', \'no_go\', \'parked\'))',
+        'CONSTRAINT ideas_decided_at CHECK((status IN (\'go\', \'no_go\', \'parked\'))=(decided_at IS NOT NULL))',
+        'CONSTRAINT ideas_research_started CHECK(status <> \'researching\' OR research_started_at IS NOT NULL)',
+      ],
+      columns: [
+        _column_0,
+        _column_3,
+        _column_4,
+        _column_5,
+        _column_6,
+        _column_7,
+        _column_8,
+        _column_9,
+        _column_2,
+        _column_10,
+        _column_11,
+        _column_12,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index ideasOwnerStatusIdx = i1.Index(
+    'ideas_owner_status_idx',
+    'CREATE INDEX ideas_owner_status_idx ON ideas (owner_id, status)',
+  );
+  late final Shape2 decisions = Shape2(
+    source: i0.VersionedTable(
+      entityName: 'decisions',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'FOREIGN KEY(owner_id)REFERENCES users(id)',
+        'FOREIGN KEY(idea_id)REFERENCES ideas(id)',
+        'FOREIGN KEY(superseded_by)REFERENCES decisions(id)',
+        'CONSTRAINT decisions_category CHECK(category IN (\'idea\', \'product\', \'scope\', \'tech\', \'tool\', \'pricing\', \'other\'))',
+        'CONSTRAINT decisions_status CHECK(status IN (\'accepted\', \'superseded\'))',
+        'CONSTRAINT decisions_rationale CHECK(length(trim(rationale)) > 0)',
+        'CONSTRAINT decisions_superseded CHECK((status = \'superseded\')=(superseded_by IS NOT NULL))',
+        'CONSTRAINT decisions_target CHECK(idea_id IS NOT NULL OR project_id IS NOT NULL)',
+      ],
+      columns: [
+        _column_0,
+        _column_3,
+        _column_13,
+        _column_9,
+        _column_14,
+        _column_15,
+        _column_16,
+        _column_17,
+        _column_18,
+        _column_19,
+        _column_20,
+        _column_21,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index decisionsOwnerIdeaIdx = i1.Index(
+    'decisions_owner_idea_idx',
+    'CREATE INDEX decisions_owner_idea_idx ON decisions (owner_id, idea_id)',
+  );
+  late final Shape3 events = Shape3(
+    source: i0.VersionedTable(
+      entityName: 'events',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'FOREIGN KEY(owner_id)REFERENCES users(id)',
+        'CONSTRAINT events_actor CHECK(actor IN (\'user\', \'system\', \'agent\'))',
+      ],
+      columns: [
+        _column_22,
+        _column_3,
+        _column_13,
+        _column_9,
+        _column_23,
+        _column_24,
+        _column_25,
+        _column_2,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index eventsOwnerCreatedIdx = i1.Index(
+    'events_owner_created_idx',
+    'CREATE INDEX events_owner_created_idx ON events (owner_id, created_at)',
+  );
+  final i1.Trigger eventsNoUpdate = i1.Trigger(
+    'CREATE TRIGGER events_no_update BEFORE UPDATE ON events BEGIN SELECT RAISE (ABORT, \'events are append-only\');END',
+    'events_no_update',
+  );
+  final i1.Trigger eventsNoDelete = i1.Trigger(
+    'CREATE TRIGGER events_no_delete BEFORE DELETE ON events BEGIN SELECT RAISE (ABORT, \'events are append-only\');END',
+    'events_no_delete',
+  );
+  late final Shape4 suggestions = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'suggestions',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'FOREIGN KEY(owner_id)REFERENCES users(id)',
+        'FOREIGN KEY(idea_id)REFERENCES ideas(id)',
+        'CONSTRAINT suggestions_kind CHECK(kind IN (\'research_brief\', \'decision_draft\', \'plan_patch\'))',
+        'CONSTRAINT suggestions_status CHECK(status IN (\'pending\', \'accepted\', \'rejected\', \'expired\'))',
+        'CONSTRAINT suggestions_source CHECK(length(trim(source)) > 0)',
+        'CONSTRAINT suggestions_resolved CHECK((status = \'pending\')=(resolved_at IS NULL))',
+        'CONSTRAINT suggestions_target CHECK((idea_id IS NOT NULL)+(project_id IS NOT NULL)= 1)',
+      ],
+      columns: [
+        _column_0,
+        _column_3,
+        _column_13,
+        _column_9,
+        _column_26,
+        _column_27,
+        _column_28,
+        _column_29,
+        _column_2,
+        _column_30,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index suggestionsOwnerIdeaStatusIdx = i1.Index(
+    'suggestions_owner_idea_status_idx',
+    'CREATE INDEX suggestions_owner_idea_status_idx ON suggestions (owner_id, idea_id, status)',
+  );
+  late final Shape5 ideaEvidence = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'idea_evidence',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'FOREIGN KEY(owner_id)REFERENCES users(id)',
+        'FOREIGN KEY(idea_id)REFERENCES ideas(id)',
+        'FOREIGN KEY(brief_suggestion_id)REFERENCES suggestions(id)',
+        'CONSTRAINT idea_evidence_kind CHECK(kind IN (\'manual\', \'brief\'))',
+        'CONSTRAINT idea_evidence_polarity CHECK(polarity IN (\'supports\', \'contradicts\'))',
+        'CONSTRAINT idea_evidence_strength CHECK(strength IN (\'weak\', \'medium\', \'strong\'))',
+        'CONSTRAINT idea_evidence_claim_len CHECK(length(trim(claim)) BETWEEN 1 AND 280 AND claim = trim(claim))',
+        'CONSTRAINT idea_evidence_source_ref_len CHECK(length(trim(source_ref)) BETWEEN 1 AND 500 AND source_ref = trim(source_ref))',
+        'CONSTRAINT idea_evidence_brief CHECK((kind = \'brief\')=(brief_suggestion_id IS NOT NULL))',
+        'CONSTRAINT idea_evidence_dedupe UNIQUE(owner_id, idea_id, dedupe_key)',
+      ],
+      columns: [
+        _column_0,
+        _column_3,
+        _column_31,
+        _column_26,
+        _column_32,
+        _column_33,
+        _column_34,
+        _column_35,
+        _column_36,
+        _column_37,
+        _column_38,
+        _column_2,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index ideaEvidenceOwnerIdeaIdx = i1.Index(
+    'idea_evidence_owner_idea_idx',
+    'CREATE INDEX idea_evidence_owner_idea_idx ON idea_evidence (owner_id, idea_id)',
+  );
+  late final Shape6 hypotheses = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'hypotheses',
+      withoutRowId: true,
+      isStrict: false,
+      tableConstraints: [
+        'FOREIGN KEY(owner_id)REFERENCES users(id)',
+        'FOREIGN KEY(idea_id)REFERENCES ideas(id)',
+        'CONSTRAINT hypotheses_kind CHECK(kind IN (\'icp\', \'problem\', \'channel\', \'price\', \'willingness_to_pay\'))',
+        'CONSTRAINT hypotheses_statement_len CHECK(length(trim(statement)) BETWEEN 1 AND 280 AND statement = trim(statement))',
+      ],
+      columns: [
+        _column_0,
+        _column_3,
+        _column_31,
+        _column_26,
+        _column_39,
+        _column_2,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index hypothesesOwnerIdeaIdx = i1.Index(
+    'hypotheses_owner_idea_idx',
+    'CREATE INDEX hypotheses_owner_idea_idx ON hypotheses (owner_id, idea_id)',
+  );
+  late final Shape7 experiments = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'experiments',
+      withoutRowId: true,
+      isStrict: false,
+      tableConstraints: [
+        'FOREIGN KEY(owner_id)REFERENCES users(id)',
+        'FOREIGN KEY(hypothesis_id)REFERENCES hypotheses(id)',
+        'CONSTRAINT experiments_method_len CHECK(length(trim(method)) BETWEEN 1 AND 280 AND method = trim(method))',
+        'CONSTRAINT experiments_metric_len CHECK(length(trim(metric)) BETWEEN 1 AND 120 AND metric = trim(metric))',
+        'CONSTRAINT experiments_unit_len CHECK(length(trim(unit)) BETWEEN 1 AND 40 AND unit = trim(unit))',
+        'CONSTRAINT experiments_direction CHECK(direction IN (\'higher_is_better\', \'lower_is_better\'))',
+        'CONSTRAINT experiments_success_value CHECK(typeof(success_value) = \'real\' AND success_value = success_value AND success_value BETWEEN -1000000000000000 AND 1000000000000000)',
+        'CONSTRAINT experiments_stop_value CHECK(typeof(stop_value) = \'real\' AND stop_value = stop_value AND stop_value BETWEEN -1000000000000000 AND 1000000000000000)',
+        'CONSTRAINT experiments_threshold_order CHECK((direction = \'higher_is_better\' AND stop_value < success_value)OR(direction = \'lower_is_better\' AND stop_value > success_value))',
+        'CONSTRAINT experiments_created_at CHECK(typeof(created_at) = \'integer\')',
+        'CONSTRAINT experiments_deadline CHECK(typeof(deadline) = \'integer\' AND deadline % 86400000 = 0 AND deadline >= created_at - created_at % 86400000)',
+        'CONSTRAINT experiments_result_complete CHECK((result_value IS NULL)=(result_source IS NULL)AND(result_source IS NULL)=(result_recorded_at IS NULL))',
+        'CONSTRAINT experiments_result_ref_needs_result CHECK(result_ref IS NULL OR result_recorded_at IS NOT NULL)',
+        'CONSTRAINT experiments_result_value CHECK(result_value IS NULL OR(typeof(result_value) = \'real\' AND result_value = result_value AND result_value BETWEEN -1000000000000000 AND 1000000000000000))',
+        'CONSTRAINT experiments_result_source CHECK(result_source IS NULL OR result_source IN (\'synthetic\', \'real\', \'unknown\'))',
+        'CONSTRAINT experiments_result_real_ref CHECK(result_source IS NULL OR result_source <> \'real\' OR result_ref IS NOT NULL)',
+        'CONSTRAINT experiments_result_ref_len CHECK(result_ref IS NULL OR(length(trim(result_ref)) BETWEEN 1 AND 500 AND result_ref = trim(result_ref)))',
+        'CONSTRAINT experiments_result_recorded_at CHECK(result_recorded_at IS NULL OR(typeof(result_recorded_at) = \'integer\' AND result_recorded_at >= created_at))',
+      ],
+      columns: [
+        _column_0,
+        _column_3,
+        _column_40,
+        _column_41,
+        _column_42,
+        _column_43,
+        _column_44,
+        _column_45,
+        _column_46,
+        _column_47,
+        _column_48,
+        _column_49,
+        _column_50,
+        _column_51,
+        _column_2,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index experimentsOwnerHypothesisIdx = i1.Index(
+    'experiments_owner_hypothesis_idx',
+    'CREATE INDEX experiments_owner_hypothesis_idx ON experiments (owner_id, hypothesis_id)',
+  );
+  final i1.Trigger hypothesesNoUpdate = i1.Trigger(
+    'CREATE TRIGGER hypotheses_no_update BEFORE UPDATE ON hypotheses BEGIN SELECT RAISE (ABORT, \'hypotheses are immutable\');END',
+    'hypotheses_no_update',
+  );
+  final i1.Trigger hypothesesNoDelete = i1.Trigger(
+    'CREATE TRIGGER hypotheses_no_delete BEFORE DELETE ON hypotheses BEGIN SELECT RAISE (ABORT, \'hypotheses are immutable\');END',
+    'hypotheses_no_delete',
+  );
+  final i1.Trigger hypothesesNoReinsert = i1.Trigger(
+    'CREATE TRIGGER hypotheses_no_reinsert BEFORE INSERT ON hypotheses WHEN EXISTS (SELECT 1 FROM hypotheses WHERE id = NEW.id) BEGIN SELECT RAISE (ABORT, \'hypotheses are immutable\');END',
+    'hypotheses_no_reinsert',
+  );
+  final i1.Trigger hypothesesOwnerChain = i1.Trigger(
+    'CREATE TRIGGER hypotheses_owner_chain BEFORE INSERT ON hypotheses WHEN NEW.owner_id IS NULL OR NOT EXISTS (SELECT 1 FROM ideas WHERE id = NEW.idea_id AND owner_id = NEW.owner_id) BEGIN SELECT RAISE (ABORT, \'hypothesis owner chain\');END',
+    'hypotheses_owner_chain',
+  );
+  final i1.Trigger experimentsNoDelete = i1.Trigger(
+    'CREATE TRIGGER experiments_no_delete BEFORE DELETE ON experiments BEGIN SELECT RAISE (ABORT, \'experiments are immutable\');END',
+    'experiments_no_delete',
+  );
+  final i1.Trigger experimentsNoReinsert = i1.Trigger(
+    'CREATE TRIGGER experiments_no_reinsert BEFORE INSERT ON experiments WHEN EXISTS (SELECT 1 FROM experiments WHERE id = NEW.id) BEGIN SELECT RAISE (ABORT, \'experiments are immutable\');END',
+    'experiments_no_reinsert',
+  );
+  final i1.Trigger experimentsOwnerChain = i1.Trigger(
+    'CREATE TRIGGER experiments_owner_chain BEFORE INSERT ON experiments WHEN NEW.owner_id IS NULL OR NOT EXISTS (SELECT 1 FROM hypotheses WHERE id = NEW.hypothesis_id AND owner_id = NEW.owner_id) BEGIN SELECT RAISE (ABORT, \'experiment owner chain\');END',
+    'experiments_owner_chain',
+  );
+  final i1.Trigger experimentsInsertEmpty = i1.Trigger(
+    'CREATE TRIGGER experiments_insert_empty BEFORE INSERT ON experiments WHEN NEW.result_value IS NOT NULL OR NEW.result_source IS NOT NULL OR NEW.result_ref IS NOT NULL OR NEW.result_recorded_at IS NOT NULL BEGIN SELECT RAISE (ABORT, \'experiment result is written once\');END',
+    'experiments_insert_empty',
+  );
+  final i1.Trigger experimentsResultOnce = i1.Trigger(
+    'CREATE TRIGGER experiments_result_once BEFORE UPDATE ON experiments WHEN NOT(OLD.result_recorded_at IS NULL AND NEW.result_recorded_at IS NOT NULL AND NEW.result_value IS NOT NULL AND NEW.result_source IS NOT NULL AND NEW.id IS OLD.id AND NEW.owner_id IS OLD.owner_id AND NEW.hypothesis_id IS OLD.hypothesis_id AND NEW.method IS OLD.method AND NEW.metric IS OLD.metric AND NEW.unit IS OLD.unit AND NEW.direction IS OLD.direction AND NEW.success_value IS OLD.success_value AND NEW.stop_value IS OLD.stop_value AND NEW.deadline IS OLD.deadline AND NEW.created_at IS OLD.created_at)BEGIN SELECT RAISE (ABORT, \'experiment result is written once\');END',
+    'experiments_result_once',
+  );
+  late final Shape8 experimentDecisions = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'experiment_decisions',
+      withoutRowId: true,
+      isStrict: false,
+      tableConstraints: [
+        'FOREIGN KEY(owner_id)REFERENCES users(id)',
+        'FOREIGN KEY(experiment_id)REFERENCES experiments(id)',
+        'FOREIGN KEY(evidence_id)REFERENCES idea_evidence(id)',
+        'FOREIGN KEY(pivot_hypothesis_id)REFERENCES hypotheses(id)',
+        'CONSTRAINT experiment_decisions_one UNIQUE(experiment_id)',
+        'CONSTRAINT experiment_decisions_decision CHECK(decision IN (\'go\', \'pivot\', \'stop\', \'risk_proceed\'))',
+        'CONSTRAINT experiment_decisions_rationale_len CHECK(length(trim(rationale)) BETWEEN 1 AND 500 AND rationale = trim(rationale))',
+        'CONSTRAINT experiment_decisions_evidence CHECK((decision = \'go\')=(evidence_id IS NOT NULL))',
+        'CONSTRAINT experiment_decisions_pivot CHECK((decision = \'pivot\')=(pivot_hypothesis_id IS NOT NULL))',
+        'CONSTRAINT experiment_decisions_decided_at CHECK(typeof(decided_at) = \'integer\')',
+      ],
+      columns: [
+        _column_0,
+        _column_3,
+        _column_52,
+        _column_53,
+        _column_17,
+        _column_54,
+        _column_55,
+        _column_21,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index experimentDecisionsOwnerExperimentIdx = i1.Index(
+    'experiment_decisions_owner_experiment_idx',
+    'CREATE INDEX experiment_decisions_owner_experiment_idx ON experiment_decisions (owner_id, experiment_id)',
+  );
+  final i1.Trigger experimentDecisionsNoUpdate = i1.Trigger(
+    'CREATE TRIGGER experiment_decisions_no_update BEFORE UPDATE ON experiment_decisions BEGIN SELECT RAISE (ABORT, \'experiment decisions are immutable\');END',
+    'experiment_decisions_no_update',
+  );
+  final i1.Trigger experimentDecisionsNoDelete = i1.Trigger(
+    'CREATE TRIGGER experiment_decisions_no_delete BEFORE DELETE ON experiment_decisions BEGIN SELECT RAISE (ABORT, \'experiment decisions are immutable\');END',
+    'experiment_decisions_no_delete',
+  );
+  final i1.Trigger experimentDecisionsNoReinsert = i1.Trigger(
+    'CREATE TRIGGER experiment_decisions_no_reinsert BEFORE INSERT ON experiment_decisions WHEN EXISTS (SELECT 1 FROM experiment_decisions WHERE id = NEW.id) BEGIN SELECT RAISE (ABORT, \'experiment decisions are immutable\');END',
+    'experiment_decisions_no_reinsert',
+  );
+  final i1.Trigger experimentDecisionsOnePerExperiment = i1.Trigger(
+    'CREATE TRIGGER experiment_decisions_one_per_experiment BEFORE INSERT ON experiment_decisions WHEN EXISTS (SELECT 1 FROM experiment_decisions WHERE experiment_id = NEW.experiment_id) BEGIN SELECT RAISE (ABORT, \'one decision per experiment\');END',
+    'experiment_decisions_one_per_experiment',
+  );
+  final i1.Trigger experimentDecisionsOwnerChain = i1.Trigger(
+    'CREATE TRIGGER experiment_decisions_owner_chain BEFORE INSERT ON experiment_decisions WHEN NEW.owner_id IS NULL OR NOT EXISTS (SELECT 1 FROM experiments WHERE id = NEW.experiment_id AND owner_id = NEW.owner_id) BEGIN SELECT RAISE (ABORT, \'decision owner chain\');END',
+    'experiment_decisions_owner_chain',
+  );
+  final i1.Trigger experimentDecisionsTimeOrder = i1.Trigger(
+    'CREATE TRIGGER experiment_decisions_time_order BEFORE INSERT ON experiment_decisions WHEN EXISTS (SELECT 1 FROM experiments AS e WHERE e.id = NEW.experiment_id AND(NEW.decided_at < e.created_at OR(NEW.decision IN (\'go\', \'pivot\') AND NEW.decided_at < e.result_recorded_at))) BEGIN SELECT RAISE (ABORT, \'decision time order\');END',
+    'experiment_decisions_time_order',
+  );
+  final i1.Trigger experimentDecisionsNeedsResult = i1.Trigger(
+    'CREATE TRIGGER experiment_decisions_needs_result BEFORE INSERT ON experiment_decisions WHEN NEW.decision IN (\'go\', \'pivot\') AND NOT EXISTS (SELECT 1 FROM experiments WHERE id = NEW.experiment_id AND result_recorded_at IS NOT NULL) BEGIN SELECT RAISE (ABORT, \'decision needs result\');END',
+    'experiment_decisions_needs_result',
+  );
+  final i1.Trigger experimentDecisionsGoGate = i1.Trigger(
+    'CREATE TRIGGER experiment_decisions_go_gate BEFORE INSERT ON experiment_decisions WHEN NEW.decision = \'go\' AND NOT EXISTS (SELECT 1 FROM experiments AS e JOIN hypotheses AS h ON h.id = e.hypothesis_id AND h.owner_id = e.owner_id JOIN ideas AS i ON i.id = h.idea_id AND i.owner_id = e.owner_id JOIN idea_evidence AS v ON v.id = NEW.evidence_id AND v.owner_id = e.owner_id AND v.idea_id = i.id WHERE e.id = NEW.experiment_id AND e.owner_id = NEW.owner_id AND e.result_recorded_at IS NOT NULL AND e.result_source = \'real\' AND e.result_ref IS NOT NULL AND((e.direction = \'higher_is_better\' AND e.result_value >= e.success_value)OR(e.direction = \'lower_is_better\' AND e.result_value <= e.success_value))AND i.status = \'go\' AND v.kind = \'manual\' AND v.polarity = \'supports\' AND v.strength IN (\'medium\', \'strong\') AND v.observed_at <= NEW.decided_at) BEGIN SELECT RAISE (ABORT, \'decision go gate\');END',
+    'experiment_decisions_go_gate',
+  );
+  final i1.Trigger experimentDecisionsPivotChain = i1.Trigger(
+    'CREATE TRIGGER experiment_decisions_pivot_chain BEFORE INSERT ON experiment_decisions WHEN NEW.decision = \'pivot\' AND NOT EXISTS (SELECT 1 FROM experiments AS e JOIN hypotheses AS h ON h.id = e.hypothesis_id AND h.owner_id = e.owner_id JOIN hypotheses AS p ON p.id = NEW.pivot_hypothesis_id AND p.owner_id = e.owner_id AND p.idea_id = h.idea_id WHERE e.id = NEW.experiment_id AND e.owner_id = NEW.owner_id AND p.id <> h.id) BEGIN SELECT RAISE (ABORT, \'decision pivot chain\');END',
+    'experiment_decisions_pivot_chain',
+  );
+}
+
+class Shape8 extends i0.VersionedTable {
+  Shape8({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get ownerId =>
+      columnsByName['owner_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get experimentId =>
+      columnsByName['experiment_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get decision =>
+      columnsByName['decision']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get rationale =>
+      columnsByName['rationale']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get evidenceId =>
+      columnsByName['evidence_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get pivotHypothesisId =>
+      columnsByName['pivot_hypothesis_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get decidedAt =>
+      columnsByName['decided_at']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_52(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'experiment_id',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_53(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'decision',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_54(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'evidence_id',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: '',
+    );
+i1.GeneratedColumn<String> _column_55(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'pivot_hypothesis_id',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: '',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
+  required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -1363,6 +1836,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from3To4(migrator, schema);
         return 4;
+      case 4:
+        final schema = Schema5(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from4To5(migrator, schema);
+        return 5;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -1373,10 +1851,12 @@ i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
+  required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
 }) => i0.VersionedSchema.stepByStepHelper(
   step: migrationSteps(
     from1To2: from1To2,
     from2To3: from2To3,
     from3To4: from3To4,
+    from4To5: from4To5,
   ),
 );

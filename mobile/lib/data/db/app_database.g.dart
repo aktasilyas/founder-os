@@ -4847,6 +4847,550 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentRow> {
   }
 }
 
+class ExperimentDecisions extends Table
+    with TableInfo<ExperimentDecisions, ExperimentDecisionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  ExperimentDecisions(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _ownerIdMeta = const VerificationMeta(
+    'ownerId',
+  );
+  late final GeneratedColumn<String> ownerId = GeneratedColumn<String>(
+    'owner_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _experimentIdMeta = const VerificationMeta(
+    'experimentId',
+  );
+  late final GeneratedColumn<String> experimentId = GeneratedColumn<String>(
+    'experiment_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _decisionMeta = const VerificationMeta(
+    'decision',
+  );
+  late final GeneratedColumn<String> decision = GeneratedColumn<String>(
+    'decision',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _rationaleMeta = const VerificationMeta(
+    'rationale',
+  );
+  late final GeneratedColumn<String> rationale = GeneratedColumn<String>(
+    'rationale',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _evidenceIdMeta = const VerificationMeta(
+    'evidenceId',
+  );
+  late final GeneratedColumn<String> evidenceId = GeneratedColumn<String>(
+    'evidence_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _pivotHypothesisIdMeta = const VerificationMeta(
+    'pivotHypothesisId',
+  );
+  late final GeneratedColumn<String> pivotHypothesisId =
+      GeneratedColumn<String>(
+        'pivot_hypothesis_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        $customConstraints: '',
+      );
+  late final GeneratedColumnWithTypeConverter<DateTime, int> decidedAt =
+      GeneratedColumn<int>(
+        'decided_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+        $customConstraints: 'NOT NULL',
+      ).withConverter<DateTime>(ExperimentDecisions.$converterdecidedAt);
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    ownerId,
+    experimentId,
+    decision,
+    rationale,
+    evidenceId,
+    pivotHypothesisId,
+    decidedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'experiment_decisions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ExperimentDecisionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('owner_id')) {
+      context.handle(
+        _ownerIdMeta,
+        ownerId.isAcceptableOrUnknown(data['owner_id']!, _ownerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerIdMeta);
+    }
+    if (data.containsKey('experiment_id')) {
+      context.handle(
+        _experimentIdMeta,
+        experimentId.isAcceptableOrUnknown(
+          data['experiment_id']!,
+          _experimentIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_experimentIdMeta);
+    }
+    if (data.containsKey('decision')) {
+      context.handle(
+        _decisionMeta,
+        decision.isAcceptableOrUnknown(data['decision']!, _decisionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_decisionMeta);
+    }
+    if (data.containsKey('rationale')) {
+      context.handle(
+        _rationaleMeta,
+        rationale.isAcceptableOrUnknown(data['rationale']!, _rationaleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rationaleMeta);
+    }
+    if (data.containsKey('evidence_id')) {
+      context.handle(
+        _evidenceIdMeta,
+        evidenceId.isAcceptableOrUnknown(data['evidence_id']!, _evidenceIdMeta),
+      );
+    }
+    if (data.containsKey('pivot_hypothesis_id')) {
+      context.handle(
+        _pivotHypothesisIdMeta,
+        pivotHypothesisId.isAcceptableOrUnknown(
+          data['pivot_hypothesis_id']!,
+          _pivotHypothesisIdMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {experimentId},
+  ];
+  @override
+  ExperimentDecisionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ExperimentDecisionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      ownerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_id'],
+      )!,
+      experimentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}experiment_id'],
+      )!,
+      decision: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}decision'],
+      )!,
+      rationale: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rationale'],
+      )!,
+      evidenceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}evidence_id'],
+      ),
+      pivotHypothesisId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pivot_hypothesis_id'],
+      ),
+      decidedAt: ExperimentDecisions.$converterdecidedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}decided_at'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  ExperimentDecisions createAlias(String alias) {
+    return ExperimentDecisions(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterdecidedAt =
+      const UtcMillisConverter();
+  @override
+  bool get withoutRowId => true;
+  @override
+  List<String> get customConstraints => const [
+    'FOREIGN KEY(owner_id)REFERENCES users(id)',
+    'FOREIGN KEY(experiment_id)REFERENCES experiments(id)',
+    'FOREIGN KEY(evidence_id)REFERENCES idea_evidence(id)',
+    'FOREIGN KEY(pivot_hypothesis_id)REFERENCES hypotheses(id)',
+    'CONSTRAINT experiment_decisions_one UNIQUE(experiment_id)',
+    'CONSTRAINT experiment_decisions_decision CHECK(decision IN (\'go\', \'pivot\', \'stop\', \'risk_proceed\'))',
+    'CONSTRAINT experiment_decisions_rationale_len CHECK(length(trim(rationale)) BETWEEN 1 AND 500 AND rationale = trim(rationale))',
+    'CONSTRAINT experiment_decisions_evidence CHECK((decision = \'go\')=(evidence_id IS NOT NULL))',
+    'CONSTRAINT experiment_decisions_pivot CHECK((decision = \'pivot\')=(pivot_hypothesis_id IS NOT NULL))',
+    'CONSTRAINT experiment_decisions_decided_at CHECK(typeof(decided_at) = \'integer\')',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class ExperimentDecisionRow extends DataClass
+    implements Insertable<ExperimentDecisionRow> {
+  final String id;
+  final String ownerId;
+  final String experimentId;
+  final String decision;
+  final String rationale;
+  final String? evidenceId;
+  final String? pivotHypothesisId;
+  final DateTime decidedAt;
+  const ExperimentDecisionRow({
+    required this.id,
+    required this.ownerId,
+    required this.experimentId,
+    required this.decision,
+    required this.rationale,
+    this.evidenceId,
+    this.pivotHypothesisId,
+    required this.decidedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['owner_id'] = Variable<String>(ownerId);
+    map['experiment_id'] = Variable<String>(experimentId);
+    map['decision'] = Variable<String>(decision);
+    map['rationale'] = Variable<String>(rationale);
+    if (!nullToAbsent || evidenceId != null) {
+      map['evidence_id'] = Variable<String>(evidenceId);
+    }
+    if (!nullToAbsent || pivotHypothesisId != null) {
+      map['pivot_hypothesis_id'] = Variable<String>(pivotHypothesisId);
+    }
+    {
+      map['decided_at'] = Variable<int>(
+        ExperimentDecisions.$converterdecidedAt.toSql(decidedAt),
+      );
+    }
+    return map;
+  }
+
+  ExperimentDecisionsCompanion toCompanion(bool nullToAbsent) {
+    return ExperimentDecisionsCompanion(
+      id: Value(id),
+      ownerId: Value(ownerId),
+      experimentId: Value(experimentId),
+      decision: Value(decision),
+      rationale: Value(rationale),
+      evidenceId: evidenceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(evidenceId),
+      pivotHypothesisId: pivotHypothesisId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pivotHypothesisId),
+      decidedAt: Value(decidedAt),
+    );
+  }
+
+  factory ExperimentDecisionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ExperimentDecisionRow(
+      id: serializer.fromJson<String>(json['id']),
+      ownerId: serializer.fromJson<String>(json['owner_id']),
+      experimentId: serializer.fromJson<String>(json['experiment_id']),
+      decision: serializer.fromJson<String>(json['decision']),
+      rationale: serializer.fromJson<String>(json['rationale']),
+      evidenceId: serializer.fromJson<String?>(json['evidence_id']),
+      pivotHypothesisId: serializer.fromJson<String?>(
+        json['pivot_hypothesis_id'],
+      ),
+      decidedAt: serializer.fromJson<DateTime>(json['decided_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'owner_id': serializer.toJson<String>(ownerId),
+      'experiment_id': serializer.toJson<String>(experimentId),
+      'decision': serializer.toJson<String>(decision),
+      'rationale': serializer.toJson<String>(rationale),
+      'evidence_id': serializer.toJson<String?>(evidenceId),
+      'pivot_hypothesis_id': serializer.toJson<String?>(pivotHypothesisId),
+      'decided_at': serializer.toJson<DateTime>(decidedAt),
+    };
+  }
+
+  ExperimentDecisionRow copyWith({
+    String? id,
+    String? ownerId,
+    String? experimentId,
+    String? decision,
+    String? rationale,
+    Value<String?> evidenceId = const Value.absent(),
+    Value<String?> pivotHypothesisId = const Value.absent(),
+    DateTime? decidedAt,
+  }) => ExperimentDecisionRow(
+    id: id ?? this.id,
+    ownerId: ownerId ?? this.ownerId,
+    experimentId: experimentId ?? this.experimentId,
+    decision: decision ?? this.decision,
+    rationale: rationale ?? this.rationale,
+    evidenceId: evidenceId.present ? evidenceId.value : this.evidenceId,
+    pivotHypothesisId: pivotHypothesisId.present
+        ? pivotHypothesisId.value
+        : this.pivotHypothesisId,
+    decidedAt: decidedAt ?? this.decidedAt,
+  );
+  ExperimentDecisionRow copyWithCompanion(ExperimentDecisionsCompanion data) {
+    return ExperimentDecisionRow(
+      id: data.id.present ? data.id.value : this.id,
+      ownerId: data.ownerId.present ? data.ownerId.value : this.ownerId,
+      experimentId: data.experimentId.present
+          ? data.experimentId.value
+          : this.experimentId,
+      decision: data.decision.present ? data.decision.value : this.decision,
+      rationale: data.rationale.present ? data.rationale.value : this.rationale,
+      evidenceId: data.evidenceId.present
+          ? data.evidenceId.value
+          : this.evidenceId,
+      pivotHypothesisId: data.pivotHypothesisId.present
+          ? data.pivotHypothesisId.value
+          : this.pivotHypothesisId,
+      decidedAt: data.decidedAt.present ? data.decidedAt.value : this.decidedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExperimentDecisionRow(')
+          ..write('id: $id, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('experimentId: $experimentId, ')
+          ..write('decision: $decision, ')
+          ..write('rationale: $rationale, ')
+          ..write('evidenceId: $evidenceId, ')
+          ..write('pivotHypothesisId: $pivotHypothesisId, ')
+          ..write('decidedAt: $decidedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    ownerId,
+    experimentId,
+    decision,
+    rationale,
+    evidenceId,
+    pivotHypothesisId,
+    decidedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ExperimentDecisionRow &&
+          other.id == this.id &&
+          other.ownerId == this.ownerId &&
+          other.experimentId == this.experimentId &&
+          other.decision == this.decision &&
+          other.rationale == this.rationale &&
+          other.evidenceId == this.evidenceId &&
+          other.pivotHypothesisId == this.pivotHypothesisId &&
+          other.decidedAt == this.decidedAt);
+}
+
+class ExperimentDecisionsCompanion
+    extends UpdateCompanion<ExperimentDecisionRow> {
+  final Value<String> id;
+  final Value<String> ownerId;
+  final Value<String> experimentId;
+  final Value<String> decision;
+  final Value<String> rationale;
+  final Value<String?> evidenceId;
+  final Value<String?> pivotHypothesisId;
+  final Value<DateTime> decidedAt;
+  const ExperimentDecisionsCompanion({
+    this.id = const Value.absent(),
+    this.ownerId = const Value.absent(),
+    this.experimentId = const Value.absent(),
+    this.decision = const Value.absent(),
+    this.rationale = const Value.absent(),
+    this.evidenceId = const Value.absent(),
+    this.pivotHypothesisId = const Value.absent(),
+    this.decidedAt = const Value.absent(),
+  });
+  ExperimentDecisionsCompanion.insert({
+    required String id,
+    required String ownerId,
+    required String experimentId,
+    required String decision,
+    required String rationale,
+    this.evidenceId = const Value.absent(),
+    this.pivotHypothesisId = const Value.absent(),
+    required DateTime decidedAt,
+  }) : id = Value(id),
+       ownerId = Value(ownerId),
+       experimentId = Value(experimentId),
+       decision = Value(decision),
+       rationale = Value(rationale),
+       decidedAt = Value(decidedAt);
+  static Insertable<ExperimentDecisionRow> custom({
+    Expression<String>? id,
+    Expression<String>? ownerId,
+    Expression<String>? experimentId,
+    Expression<String>? decision,
+    Expression<String>? rationale,
+    Expression<String>? evidenceId,
+    Expression<String>? pivotHypothesisId,
+    Expression<int>? decidedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ownerId != null) 'owner_id': ownerId,
+      if (experimentId != null) 'experiment_id': experimentId,
+      if (decision != null) 'decision': decision,
+      if (rationale != null) 'rationale': rationale,
+      if (evidenceId != null) 'evidence_id': evidenceId,
+      if (pivotHypothesisId != null) 'pivot_hypothesis_id': pivotHypothesisId,
+      if (decidedAt != null) 'decided_at': decidedAt,
+    });
+  }
+
+  ExperimentDecisionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? ownerId,
+    Value<String>? experimentId,
+    Value<String>? decision,
+    Value<String>? rationale,
+    Value<String?>? evidenceId,
+    Value<String?>? pivotHypothesisId,
+    Value<DateTime>? decidedAt,
+  }) {
+    return ExperimentDecisionsCompanion(
+      id: id ?? this.id,
+      ownerId: ownerId ?? this.ownerId,
+      experimentId: experimentId ?? this.experimentId,
+      decision: decision ?? this.decision,
+      rationale: rationale ?? this.rationale,
+      evidenceId: evidenceId ?? this.evidenceId,
+      pivotHypothesisId: pivotHypothesisId ?? this.pivotHypothesisId,
+      decidedAt: decidedAt ?? this.decidedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (ownerId.present) {
+      map['owner_id'] = Variable<String>(ownerId.value);
+    }
+    if (experimentId.present) {
+      map['experiment_id'] = Variable<String>(experimentId.value);
+    }
+    if (decision.present) {
+      map['decision'] = Variable<String>(decision.value);
+    }
+    if (rationale.present) {
+      map['rationale'] = Variable<String>(rationale.value);
+    }
+    if (evidenceId.present) {
+      map['evidence_id'] = Variable<String>(evidenceId.value);
+    }
+    if (pivotHypothesisId.present) {
+      map['pivot_hypothesis_id'] = Variable<String>(pivotHypothesisId.value);
+    }
+    if (decidedAt.present) {
+      map['decided_at'] = Variable<int>(
+        ExperimentDecisions.$converterdecidedAt.toSql(decidedAt.value),
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExperimentDecisionsCompanion(')
+          ..write('id: $id, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('experimentId: $experimentId, ')
+          ..write('decision: $decision, ')
+          ..write('rationale: $rationale, ')
+          ..write('evidenceId: $evidenceId, ')
+          ..write('pivotHypothesisId: $pivotHypothesisId, ')
+          ..write('decidedAt: $decidedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4930,6 +5474,49 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'CREATE TRIGGER experiments_result_once BEFORE UPDATE ON experiments WHEN NOT(OLD.result_recorded_at IS NULL AND NEW.result_recorded_at IS NOT NULL AND NEW.result_value IS NOT NULL AND NEW.result_source IS NOT NULL AND NEW.id IS OLD.id AND NEW.owner_id IS OLD.owner_id AND NEW.hypothesis_id IS OLD.hypothesis_id AND NEW.method IS OLD.method AND NEW.metric IS OLD.metric AND NEW.unit IS OLD.unit AND NEW.direction IS OLD.direction AND NEW.success_value IS OLD.success_value AND NEW.stop_value IS OLD.stop_value AND NEW.deadline IS OLD.deadline AND NEW.created_at IS OLD.created_at)BEGIN SELECT RAISE (ABORT, \'experiment result is written once\');END',
     'experiments_result_once',
   );
+  late final ExperimentDecisions experimentDecisions = ExperimentDecisions(
+    this,
+  );
+  late final Index experimentDecisionsOwnerExperimentIdx = Index(
+    'experiment_decisions_owner_experiment_idx',
+    'CREATE INDEX experiment_decisions_owner_experiment_idx ON experiment_decisions (owner_id, experiment_id)',
+  );
+  late final Trigger experimentDecisionsNoUpdate = Trigger(
+    'CREATE TRIGGER experiment_decisions_no_update BEFORE UPDATE ON experiment_decisions BEGIN SELECT RAISE (ABORT, \'experiment decisions are immutable\');END',
+    'experiment_decisions_no_update',
+  );
+  late final Trigger experimentDecisionsNoDelete = Trigger(
+    'CREATE TRIGGER experiment_decisions_no_delete BEFORE DELETE ON experiment_decisions BEGIN SELECT RAISE (ABORT, \'experiment decisions are immutable\');END',
+    'experiment_decisions_no_delete',
+  );
+  late final Trigger experimentDecisionsNoReinsert = Trigger(
+    'CREATE TRIGGER experiment_decisions_no_reinsert BEFORE INSERT ON experiment_decisions WHEN EXISTS (SELECT 1 FROM experiment_decisions WHERE id = NEW.id) BEGIN SELECT RAISE (ABORT, \'experiment decisions are immutable\');END',
+    'experiment_decisions_no_reinsert',
+  );
+  late final Trigger experimentDecisionsOnePerExperiment = Trigger(
+    'CREATE TRIGGER experiment_decisions_one_per_experiment BEFORE INSERT ON experiment_decisions WHEN EXISTS (SELECT 1 FROM experiment_decisions WHERE experiment_id = NEW.experiment_id) BEGIN SELECT RAISE (ABORT, \'one decision per experiment\');END',
+    'experiment_decisions_one_per_experiment',
+  );
+  late final Trigger experimentDecisionsOwnerChain = Trigger(
+    'CREATE TRIGGER experiment_decisions_owner_chain BEFORE INSERT ON experiment_decisions WHEN NEW.owner_id IS NULL OR NOT EXISTS (SELECT 1 FROM experiments WHERE id = NEW.experiment_id AND owner_id = NEW.owner_id) BEGIN SELECT RAISE (ABORT, \'decision owner chain\');END',
+    'experiment_decisions_owner_chain',
+  );
+  late final Trigger experimentDecisionsTimeOrder = Trigger(
+    'CREATE TRIGGER experiment_decisions_time_order BEFORE INSERT ON experiment_decisions WHEN EXISTS (SELECT 1 FROM experiments AS e WHERE e.id = NEW.experiment_id AND(NEW.decided_at < e.created_at OR(NEW.decision IN (\'go\', \'pivot\') AND NEW.decided_at < e.result_recorded_at))) BEGIN SELECT RAISE (ABORT, \'decision time order\');END',
+    'experiment_decisions_time_order',
+  );
+  late final Trigger experimentDecisionsNeedsResult = Trigger(
+    'CREATE TRIGGER experiment_decisions_needs_result BEFORE INSERT ON experiment_decisions WHEN NEW.decision IN (\'go\', \'pivot\') AND NOT EXISTS (SELECT 1 FROM experiments WHERE id = NEW.experiment_id AND result_recorded_at IS NOT NULL) BEGIN SELECT RAISE (ABORT, \'decision needs result\');END',
+    'experiment_decisions_needs_result',
+  );
+  late final Trigger experimentDecisionsGoGate = Trigger(
+    'CREATE TRIGGER experiment_decisions_go_gate BEFORE INSERT ON experiment_decisions WHEN NEW.decision = \'go\' AND NOT EXISTS (SELECT 1 FROM experiments AS e JOIN hypotheses AS h ON h.id = e.hypothesis_id AND h.owner_id = e.owner_id JOIN ideas AS i ON i.id = h.idea_id AND i.owner_id = e.owner_id JOIN idea_evidence AS v ON v.id = NEW.evidence_id AND v.owner_id = e.owner_id AND v.idea_id = i.id WHERE e.id = NEW.experiment_id AND e.owner_id = NEW.owner_id AND e.result_recorded_at IS NOT NULL AND e.result_source = \'real\' AND e.result_ref IS NOT NULL AND((e.direction = \'higher_is_better\' AND e.result_value >= e.success_value)OR(e.direction = \'lower_is_better\' AND e.result_value <= e.success_value))AND i.status = \'go\' AND v.kind = \'manual\' AND v.polarity = \'supports\' AND v.strength IN (\'medium\', \'strong\') AND v.observed_at <= NEW.decided_at) BEGIN SELECT RAISE (ABORT, \'decision go gate\');END',
+    'experiment_decisions_go_gate',
+  );
+  late final Trigger experimentDecisionsPivotChain = Trigger(
+    'CREATE TRIGGER experiment_decisions_pivot_chain BEFORE INSERT ON experiment_decisions WHEN NEW.decision = \'pivot\' AND NOT EXISTS (SELECT 1 FROM experiments AS e JOIN hypotheses AS h ON h.id = e.hypothesis_id AND h.owner_id = e.owner_id JOIN hypotheses AS p ON p.id = NEW.pivot_hypothesis_id AND p.owner_id = e.owner_id AND p.idea_id = h.idea_id WHERE e.id = NEW.experiment_id AND e.owner_id = NEW.owner_id AND p.id <> h.id) BEGIN SELECT RAISE (ABORT, \'decision pivot chain\');END',
+    'experiment_decisions_pivot_chain',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4961,6 +5548,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     experimentsOwnerChain,
     experimentsInsertEmpty,
     experimentsResultOnce,
+    experimentDecisions,
+    experimentDecisionsOwnerExperimentIdx,
+    experimentDecisionsNoUpdate,
+    experimentDecisionsNoDelete,
+    experimentDecisionsNoReinsert,
+    experimentDecisionsOnePerExperiment,
+    experimentDecisionsOwnerChain,
+    experimentDecisionsTimeOrder,
+    experimentDecisionsNeedsResult,
+    experimentDecisionsGoGate,
+    experimentDecisionsPivotChain,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -5038,6 +5636,69 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       on: TableUpdateQuery.onTableName(
         'experiments',
         limitUpdateKind: UpdateKind.update,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'experiment_decisions',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'experiment_decisions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'experiment_decisions',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'experiment_decisions',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'experiment_decisions',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'experiment_decisions',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'experiment_decisions',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'experiment_decisions',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'experiment_decisions',
+        limitUpdateKind: UpdateKind.insert,
       ),
       result: [],
     ),
@@ -7393,6 +8054,283 @@ typedef $ExperimentsProcessedTableManager =
       ExperimentRow,
       PrefetchHooks Function()
     >;
+typedef $ExperimentDecisionsCreateCompanionBuilder =
+    ExperimentDecisionsCompanion Function({
+      required String id,
+      required String ownerId,
+      required String experimentId,
+      required String decision,
+      required String rationale,
+      Value<String?> evidenceId,
+      Value<String?> pivotHypothesisId,
+      required DateTime decidedAt,
+    });
+typedef $ExperimentDecisionsUpdateCompanionBuilder =
+    ExperimentDecisionsCompanion Function({
+      Value<String> id,
+      Value<String> ownerId,
+      Value<String> experimentId,
+      Value<String> decision,
+      Value<String> rationale,
+      Value<String?> evidenceId,
+      Value<String?> pivotHypothesisId,
+      Value<DateTime> decidedAt,
+    });
+
+class $ExperimentDecisionsFilterComposer
+    extends Composer<_$AppDatabase, ExperimentDecisions> {
+  $ExperimentDecisionsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get experimentId => $composableBuilder(
+    column: $table.experimentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get decision => $composableBuilder(
+    column: $table.decision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rationale => $composableBuilder(
+    column: $table.rationale,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get evidenceId => $composableBuilder(
+    column: $table.evidenceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pivotHypothesisId => $composableBuilder(
+    column: $table.pivotHypothesisId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get decidedAt =>
+      $composableBuilder(
+        column: $table.decidedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+}
+
+class $ExperimentDecisionsOrderingComposer
+    extends Composer<_$AppDatabase, ExperimentDecisions> {
+  $ExperimentDecisionsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get experimentId => $composableBuilder(
+    column: $table.experimentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get decision => $composableBuilder(
+    column: $table.decision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rationale => $composableBuilder(
+    column: $table.rationale,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get evidenceId => $composableBuilder(
+    column: $table.evidenceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pivotHypothesisId => $composableBuilder(
+    column: $table.pivotHypothesisId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get decidedAt => $composableBuilder(
+    column: $table.decidedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $ExperimentDecisionsAnnotationComposer
+    extends Composer<_$AppDatabase, ExperimentDecisions> {
+  $ExperimentDecisionsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerId =>
+      $composableBuilder(column: $table.ownerId, builder: (column) => column);
+
+  GeneratedColumn<String> get experimentId => $composableBuilder(
+    column: $table.experimentId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get decision =>
+      $composableBuilder(column: $table.decision, builder: (column) => column);
+
+  GeneratedColumn<String> get rationale =>
+      $composableBuilder(column: $table.rationale, builder: (column) => column);
+
+  GeneratedColumn<String> get evidenceId => $composableBuilder(
+    column: $table.evidenceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get pivotHypothesisId => $composableBuilder(
+    column: $table.pivotHypothesisId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get decidedAt =>
+      $composableBuilder(column: $table.decidedAt, builder: (column) => column);
+}
+
+class $ExperimentDecisionsTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          ExperimentDecisions,
+          ExperimentDecisionRow,
+          $ExperimentDecisionsFilterComposer,
+          $ExperimentDecisionsOrderingComposer,
+          $ExperimentDecisionsAnnotationComposer,
+          $ExperimentDecisionsCreateCompanionBuilder,
+          $ExperimentDecisionsUpdateCompanionBuilder,
+          (
+            ExperimentDecisionRow,
+            BaseReferences<
+              _$AppDatabase,
+              ExperimentDecisions,
+              ExperimentDecisionRow
+            >,
+          ),
+          ExperimentDecisionRow,
+          PrefetchHooks Function()
+        > {
+  $ExperimentDecisionsTableManager(_$AppDatabase db, ExperimentDecisions table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $ExperimentDecisionsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $ExperimentDecisionsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $ExperimentDecisionsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> ownerId = const Value.absent(),
+                Value<String> experimentId = const Value.absent(),
+                Value<String> decision = const Value.absent(),
+                Value<String> rationale = const Value.absent(),
+                Value<String?> evidenceId = const Value.absent(),
+                Value<String?> pivotHypothesisId = const Value.absent(),
+                Value<DateTime> decidedAt = const Value.absent(),
+              }) => ExperimentDecisionsCompanion(
+                id: id,
+                ownerId: ownerId,
+                experimentId: experimentId,
+                decision: decision,
+                rationale: rationale,
+                evidenceId: evidenceId,
+                pivotHypothesisId: pivotHypothesisId,
+                decidedAt: decidedAt,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String ownerId,
+                required String experimentId,
+                required String decision,
+                required String rationale,
+                Value<String?> evidenceId = const Value.absent(),
+                Value<String?> pivotHypothesisId = const Value.absent(),
+                required DateTime decidedAt,
+              }) => ExperimentDecisionsCompanion.insert(
+                id: id,
+                ownerId: ownerId,
+                experimentId: experimentId,
+                decision: decision,
+                rationale: rationale,
+                evidenceId: evidenceId,
+                pivotHypothesisId: pivotHypothesisId,
+                decidedAt: decidedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<ExperimentDecisions, ExperimentDecisionRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    ExperimentDecisions,
+                    ExperimentDecisionRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $ExperimentDecisionsProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      ExperimentDecisions,
+      ExperimentDecisionRow,
+      $ExperimentDecisionsFilterComposer,
+      $ExperimentDecisionsOrderingComposer,
+      $ExperimentDecisionsAnnotationComposer,
+      $ExperimentDecisionsCreateCompanionBuilder,
+      $ExperimentDecisionsUpdateCompanionBuilder,
+      (
+        ExperimentDecisionRow,
+        BaseReferences<
+          _$AppDatabase,
+          ExperimentDecisions,
+          ExperimentDecisionRow
+        >,
+      ),
+      ExperimentDecisionRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7410,4 +8348,6 @@ class $AppDatabaseManager {
       $HypothesesTableManager(_db, _db.hypotheses);
   $ExperimentsTableManager get experiments =>
       $ExperimentsTableManager(_db, _db.experiments);
+  $ExperimentDecisionsTableManager get experimentDecisions =>
+      $ExperimentDecisionsTableManager(_db, _db.experimentDecisions);
 }

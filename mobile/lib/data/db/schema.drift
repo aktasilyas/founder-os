@@ -262,3 +262,123 @@ WHEN NOT (
 BEGIN
   SELECT RAISE(ABORT, 'experiment result is written once');
 END;
+
+-- Deney kararı (BETA-B2). Deney başına tek, değişmez karar. `go` kapısı,
+-- zaman sırası ve sahiplik zinciri tetikleyicilerdedir: Dart'taki kural tek
+-- savunma olursa ham SQL onu atlar (B1 R1 dersi). WITHOUT ROWID: rowid yolu
+-- baştan yok.
+CREATE TABLE experiment_decisions (
+  id TEXT NOT NULL PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  experiment_id TEXT NOT NULL,
+  decision TEXT NOT NULL,
+  rationale TEXT NOT NULL,
+  evidence_id TEXT,
+  pivot_hypothesis_id TEXT,
+  decided_at INTEGER NOT NULL MAPPED BY `const UtcMillisConverter()`,
+  FOREIGN KEY (owner_id) REFERENCES users (id),
+  FOREIGN KEY (experiment_id) REFERENCES experiments (id),
+  FOREIGN KEY (evidence_id) REFERENCES idea_evidence (id),
+  FOREIGN KEY (pivot_hypothesis_id) REFERENCES hypotheses (id),
+  CONSTRAINT experiment_decisions_one UNIQUE (experiment_id),
+  CONSTRAINT experiment_decisions_decision CHECK (decision IN ('go', 'pivot', 'stop', 'risk_proceed')),
+  CONSTRAINT experiment_decisions_rationale_len CHECK (length(trim(rationale)) BETWEEN 1 AND 500 AND rationale = trim(rationale)),
+  CONSTRAINT experiment_decisions_evidence CHECK ((decision = 'go') = (evidence_id IS NOT NULL)),
+  CONSTRAINT experiment_decisions_pivot CHECK ((decision = 'pivot') = (pivot_hypothesis_id IS NOT NULL)),
+  CONSTRAINT experiment_decisions_decided_at CHECK (typeof(decided_at) = 'integer')
+) WITHOUT ROWID AS ExperimentDecisionRow;
+
+CREATE INDEX experiment_decisions_owner_experiment_idx ON experiment_decisions (owner_id, experiment_id);
+
+CREATE TRIGGER experiment_decisions_no_update BEFORE UPDATE ON experiment_decisions
+BEGIN
+  SELECT RAISE(ABORT, 'experiment decisions are immutable');
+END;
+
+CREATE TRIGGER experiment_decisions_no_delete BEFORE DELETE ON experiment_decisions
+BEGIN
+  SELECT RAISE(ABORT, 'experiment decisions are immutable');
+END;
+
+CREATE TRIGGER experiment_decisions_no_reinsert BEFORE INSERT ON experiment_decisions
+WHEN EXISTS (SELECT 1 FROM experiment_decisions WHERE id = NEW.id)
+BEGIN
+  SELECT RAISE(ABORT, 'experiment decisions are immutable');
+END;
+
+-- UNIQUE tek başına yetmez: INSERT OR REPLACE çakışan satırı silme
+-- tetikleyicisi koşmadan siler. BEFORE INSERT çakışma çözümünden önce koşar.
+CREATE TRIGGER experiment_decisions_one_per_experiment BEFORE INSERT ON experiment_decisions
+WHEN EXISTS (SELECT 1 FROM experiment_decisions WHERE experiment_id = NEW.experiment_id)
+BEGIN
+  SELECT RAISE(ABORT, 'one decision per experiment');
+END;
+
+CREATE TRIGGER experiment_decisions_owner_chain BEFORE INSERT ON experiment_decisions
+WHEN NEW.owner_id IS NULL OR NOT EXISTS (SELECT 1 FROM experiments WHERE id = NEW.experiment_id AND owner_id = NEW.owner_id)
+BEGIN
+  SELECT RAISE(ABORT, 'decision owner chain');
+END;
+
+-- Karar deneyden, go ve pivot ayrıca sonuç kaydından eski olamaz.
+CREATE TRIGGER experiment_decisions_time_order BEFORE INSERT ON experiment_decisions
+WHEN EXISTS (
+  SELECT 1 FROM experiments e
+  WHERE e.id = NEW.experiment_id
+    AND (NEW.decided_at < e.created_at
+      OR (NEW.decision IN ('go', 'pivot') AND NEW.decided_at < e.result_recorded_at))
+)
+BEGIN
+  SELECT RAISE(ABORT, 'decision time order');
+END;
+
+-- go ve pivot sonuç ister; stop ve risk_proceed sonuçsuz yazılabilir (süre
+-- geçmişliği alanda denetlenir; veritabanı saat bilmez).
+CREATE TRIGGER experiment_decisions_needs_result BEFORE INSERT ON experiment_decisions
+WHEN NEW.decision IN ('go', 'pivot') AND NOT EXISTS (
+  SELECT 1 FROM experiments WHERE id = NEW.experiment_id AND result_recorded_at IS NOT NULL
+)
+BEGIN
+  SELECT RAISE(ABORT, 'decision needs result');
+END;
+
+-- GO kapısı: tek EXISTS; biri tutmazsa red (fail-closed).
+CREATE TRIGGER experiment_decisions_go_gate BEFORE INSERT ON experiment_decisions
+WHEN NEW.decision = 'go' AND NOT EXISTS (
+  SELECT 1
+  FROM experiments e
+  JOIN hypotheses h ON h.id = e.hypothesis_id AND h.owner_id = e.owner_id
+  JOIN ideas i ON i.id = h.idea_id AND i.owner_id = e.owner_id
+  JOIN idea_evidence v ON v.id = NEW.evidence_id AND v.owner_id = e.owner_id AND v.idea_id = i.id
+  WHERE e.id = NEW.experiment_id
+    AND e.owner_id = NEW.owner_id
+    AND e.result_recorded_at IS NOT NULL
+    AND e.result_source = 'real'
+    AND e.result_ref IS NOT NULL
+    AND ((e.direction = 'higher_is_better' AND e.result_value >= e.success_value)
+      OR (e.direction = 'lower_is_better' AND e.result_value <= e.success_value))
+    AND i.status = 'go'
+    AND v.kind = 'manual'
+    AND v.polarity = 'supports'
+    AND v.strength IN ('medium', 'strong')
+    AND v.observed_at <= NEW.decided_at
+)
+BEGIN
+  SELECT RAISE(ABORT, 'decision go gate');
+END;
+
+-- PIVOT zinciri: yeni hipotez aynı sahibin, deneyin hipoteziyle aynı fikrin
+-- ve ondan farklı.
+CREATE TRIGGER experiment_decisions_pivot_chain BEFORE INSERT ON experiment_decisions
+WHEN NEW.decision = 'pivot' AND NOT EXISTS (
+  SELECT 1
+  FROM experiments e
+  JOIN hypotheses h ON h.id = e.hypothesis_id AND h.owner_id = e.owner_id
+  JOIN hypotheses p ON p.id = NEW.pivot_hypothesis_id AND p.owner_id = e.owner_id AND p.idea_id = h.idea_id
+  WHERE e.id = NEW.experiment_id
+    AND e.owner_id = NEW.owner_id
+    AND p.id <> h.id
+)
+BEGIN
+  SELECT RAISE(ABORT, 'decision pivot chain');
+END;

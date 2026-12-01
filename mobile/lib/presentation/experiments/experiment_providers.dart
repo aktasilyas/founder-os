@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/experiments/decision.dart';
 import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/domain/experiments/experiment_repository.dart';
 
@@ -23,4 +24,11 @@ final hypothesisExperimentsProvider = StreamProvider.autoDispose
       (ref, hypothesisId) => ref
           .watch(experimentRepositoryProvider)
           .watchExperiments(hypothesisId),
+    );
+
+/// Deneyin kararı; yoksa null (BETA-B2). Her yazımda yeni değer.
+final experimentDecisionProvider = StreamProvider.autoDispose
+    .family<ExperimentDecision?, String>(
+      (ref, experimentId) =>
+          ref.watch(experimentRepositoryProvider).watchDecision(experimentId),
     );
