@@ -1,6 +1,6 @@
-# YEDEK-T1: Telefon veritabanının iç yedeği ve sentetik geri yükleme provası (veri katmanı) — R1
+# YEDEK-T1: Telefon veritabanının iç yedeği ve sentetik geri yükleme provası (veri katmanı) — R2
 
-R1, denetçinin PLAN T1 CHALLENGE'ını (PR #220, 1 Aralık 17:55 UTC; dört bağlayıcı madde) işler.
+R2, denetçinin R1 için verdiği PARTIAL_ACCEPT'i (PR #220, yorum 7322114091) ve kurucunun 1 Aralık yönünü işler: **en küçük güvenli kapsam**. Geri yükleme var olan bir veritabanının yerine geçmez; yalnız bu çağrının açtığı yeni bir yere yazar. Yer değiştirme, kilit, kurtarma ve temizlik bu dilimden çıktı. R1'in dosya denetimi, şema kimliği, geçiş ve eşzamanlılık bölümleri aynen durur.
 
 | | |
 |---|---|
@@ -12,11 +12,11 @@ R1, denetçinin PLAN T1 CHALLENGE'ını (PR #220, 1 Aralık 17:55 UTC; dört ba�
 
 ## Beş satır
 
-- **Sonuç:** Telefon veritabanı tek dosyaya tutarlı biçimde yazılır ve o dosyadan boş bir veritabanına geri yüklenir. Bozuk, tahrif edilmiş ya da yabancı dosya hiçbir şeyi değiştirmeden reddedilir; yarıda kalan geri yükleme eski hedefi korur.
+- **Sonuç:** Telefon veritabanı tek dosyaya tutarlı biçimde yazılır ve o dosyadan **yeni, ayrı bir veritabanı dosyası** üretilir. Bozuk, tahrif edilmiş ya da yabancı dosya reddedilir. Hiçbir çağrı var olan bir dosyanın üzerine yazmaz, var olan bir dosyayı taşımaz ya da silmez.
 - **Kural:** Yalnız veri katmanı ve testleri. Ekran, metin, Ayarlar bağlantısı ve cihazdaki uygulama kökü bu dilimde yok. Başarı yalnız tam sonuçta döner.
 - **Neden:** Bugün telefonda yedek kodu yok; spec §4 yedeğin ayrı geri yükleme provasıyla kanıtlanmasını istiyor.
-- **En küçük kanıt:** geçici dizinde gerçek dosyalarla v1–v5 provası; ret ve hata enjeksiyonu vakalarında kaynak, hedef ve yan dosyaların bayt bayt aynı kalması.
-- **Kapsam dışı:** arayüz, paylaşım ve dosya seçici, son yedek tarihi (`app_settings`, şema v6), şifreleme, bulut, Android `allowBackup`, köprü belirteci (güvenli depoda kalır, yedeğe girmez), gerçek veri, cihazda prova (ayrı kurucu adımı).
+- **En küçük kanıt:** geçici dizinde gerçek dosyalarla v1–v5 provası; ret ve hata enjeksiyonu vakalarında kaynağın ve kökte önceden var olan her dosyanın bayt bayt aynı kalması.
+- **Kapsam dışı:** canlı ya da boş veritabanının yerine geçme ve açılışa bağlama (ayrı dilim, ayrı plan); yarım kalan çalışma klasörlerinin temizliği; arayüz, paylaşım ve dosya seçici, son yedek tarihi (`app_settings`, şema v6), şifreleme, bulut, Android `allowBackup`, köprü belirteci (güvenli depoda kalır, yedeğe girmez), gerçek veri, cihazda prova (ayrı kurucu adımı).
 
 **KAPSAM §4.4 ile ilişki.** Bu dilim geliştirici iç yedeği ve geri yükleme kanıtıdır. `docs/flutter/KAPSAM.md` §4.4'teki taşınabilir JSON dışa ve içe aktarma yükümlülüğü ve web→mobil taşınabilirlik aynen durur; bu plan onu değiştirmez ve karşılamaz. Kalıcı biçim değişikliği ayrı kurucu kararıdır.
 
@@ -24,7 +24,7 @@ R1, denetçinin PLAN T1 CHALLENGE'ını (PR #220, 1 Aralık 17:55 UTC; dört ba�
 
 | Seçenek | Değerlendirme |
 |---|---|
-| **SQLite `VACUUM INTO` ile fiziksel anlık görüntü** (seçilen) | SQLite'ın kendi tutarlı anlık görüntüsü; açık veritabanında çalışır, yeni paket istemez. Yayım ve geçiş sırası köprüdeki YEDEK-1/2'den alınır (`bridge/src/FounderOs.Bridge/Infrastructure/SqliteBackup.cs`: aday geçici dosyada geçiş, son denetim, üzerine yazmayan yeniden adlandırma) |
+| **SQLite `VACUUM INTO` ile fiziksel anlık görüntü** (seçilen) | SQLite'ın kendi tutarlı anlık görüntüsü; açık veritabanında çalışır, yeni paket istemez. Yayım ve geçiş sırası köprüdeki YEDEK-1/2'den alınır (`bridge/src/FounderOs.Bridge/Infrastructure/SqliteBackup.cs`: aday geçici dosyada geçiş, son denetim, üzerine yazmayan yayım) |
 | KAPSAM §4.4 JSON | Ayrı yükümlülük olarak durur (yukarıda). İç geri yükleme kanıtı için her sürüme okuyucu ister, tetikleyici ve kısıt taşımaz |
 | Android otomatik yedeği | Bulut yedeğidir, kapsam dışı. Manifestte `android:allowBackup` yazılı değil; etkisi doğrulanmadı, ayrı karar konusu |
 
@@ -36,7 +36,7 @@ R1, denetçinin PLAN T1 CHALLENGE'ını (PR #220, 1 Aralık 17:55 UTC; dört ba�
 | Kalıcı dosya `driftDatabase(name: 'founder_os')`; `beforeOpen` `foreign_keys=ON` yapar ve `local` kullanıcısını ekler | `open_database.dart`, `app_database.dart` |
 | `events` salt eklenir (`events_no_update`, `events_no_delete`); deney GO kapısı tetikleyicileri v4 ve v5'te | `mobile/lib/data/db/schema.drift` |
 | Sürüm başına üretilmiş şemalar ve geçici dosyada geçiş testleri | `mobile/test/drift/founder_os/` (`generated/`, `migration_test.dart`) |
-| Olay türleri `backup.exported`, `backup.imported`; geri yükleme yalnız boş veritabanına | `docs/flutter/KAPSAM.md` §4.1, S4 |
+| Olay türleri `backup.exported`, `backup.imported`; geri yükleme yalnız boş veritabanına (bu dilimde çıktı her zaman yeni dosyadır; var olan veritabanına yazılmaz) | `docs/flutter/KAPSAM.md` §4.1, S4 |
 
 ## Davranış
 
@@ -44,63 +44,72 @@ R1, denetçinin PLAN T1 CHALLENGE'ını (PR #220, 1 Aralık 17:55 UTC; dört ba�
 
 Denetim dosyayı salt okunur açar ve şemayı yalnız **veri olarak** okur (`sqlite_master`); denetim bitmeden o dosyada tetikleyici, görünüm ya da geçiş çalıştırılmaz. Sıra:
 
-1. Yol: olağan dosya; sembolik bağ değil; yanında `-wal`, `-shm`, `-journal` dosyası yok; kaynak ile hedef aynı dosya değil. Biri tutmazsa ret.
+1. Yol: olağan dosya; sembolik bağ değil; yanında `-wal`, `-shm`, `-journal` dosyası yok. Biri tutmazsa ret.
 2. `PRAGMA integrity_check` tek satır `ok`; `PRAGMA foreign_key_check` satırsız.
 3. `user_version` 1–5.
 4. **Şema kimliği:** dosyanın şema nesneleri (tür, ad, tablo, SQL metni; SQLite'ın iç nesneleri hariç) o sürümün kabul kümesindeki bir parmak iziyle tam eşleşir. Eksik nesne (örnek: `events_no_update`, deney GO tetikleyicisi), değişmiş nesne ve **fazla** nesne (yabancı tetikleyici, görünüm, tablo) rettir.
 
 Kabul kümesi `lib/data/backup/` içinde sabit tablodur: her sürüm için, o sürüme temiz kurulumla ya da daha eski bir sürümden gerçek geçiş adımlarıyla varılan şemaların parmak izleri. Bir koruma testi bu tabloyu her koşuda üretilmiş şemalardan ve gerçek geçiş adımlarından yeniden üretir ve bayt bayt eşitliğini sınar; şema değişip tablo güncellenmezse test kırılır.
 
-Ret, tür adı taşır (yol reddi, bozuk, yabancı anahtar, bilinmeyen sürüm, şema uyuşmuyor, okunamıyor, hedef uygun değil, yayım başarısız). Ret metni dosya yolu, kullanıcı klasörü ve satır içeriği taşımaz.
+Ret, tür adı taşır (yol reddi, bozuk, yabancı anahtar, bilinmeyen sürüm, şema uyuşmuyor, okunamıyor, yayım başarısız, olay yazılamadı). Ret metni dosya yolu, kullanıcı klasörü ve satır içeriği taşımaz.
+
+### Yayım: üzerine yazmayan tek yol (yedek ve geri yükleme ortak)
+
+Çağıran son dosya adını vermez; yalnız bir **kök dizin** verir. Kök, uygulamanın ya da testin özel dizinidir; sembolik bağ olan kök rettir.
+
+1. Çağrı, kökün içinde işletim sisteminin **dışlayıcı** oluşturduğu, adı çağrıca üretilen yeni bir çalışma klasörü açar. Klasör önceden yoktu; bu çağrıdan başka sahibi yoktur.
+2. Aday dosya bu klasörde aday adıyla (`aday.sqlite`) hazırlanır ve denetlenir.
+3. Yayım, adayın aynı klasör içinde son ada (`founder_os.sqlite`) alınmasıdır. Son ad o klasörde varsa ret; var olan hiçbir ad ezilmez.
+4. Dönen sonuç son dosyanın yoludur. Son adı taşımayan klasör yarımdır: hiçbir çağrı onu yedek ya da veritabanı saymaz.
+
+Bu dilimde **silme ve yer değiştirme yoktur.** Ret, hata ya da kesintide çalışma klasörü olduğu gibi kalır (son adsız); çağrı kendi açtığı dahil hiçbir dosyayı silmez, kök içindeki başka klasöre dokunmaz. Yarım klasörlerin temizliği ayrı dilimdir.
+
+**Dur koşulu.** Görev 1, seçilen platform çağrılarının şu iki özelliği verdiğini kanıtlar: klasör oluşturma dışlayıcıdır (var olan ad başarı dönmez) ve yayım var olan adı ezmez. Kanıt belge alıntısı ve gerçek dosya sistemi testidir. Kanıtlanamazsa uygulayıcı başka yol denemez; raporu "takıldı" yapar ve durur.
 
 ### Yedek alma
 
-1. Hedef adı var olan bir dosya, sembolik bağ ya da kaynakla aynı dosya ise ret.
-2. `VACUUM INTO` hedef dizinde bu çağrının oluşturduğu özel geçici dosyaya yazar. Son hedefe doğrudan yazılmaz.
-3. Geçici dosya denetimden geçer.
-4. Üzerine yazmayan atomik yayım: hedef ad bu arada oluşmuşsa ret.
-5. Yayımdan sonra `backup.exported` olayı (`actor='user'`) canlı veritabanına yazılır. Olay yazılamazsa yayımlanan dosya (bu çağrının oluşturduğu) silinir ve hata döner.
+1. `VACUUM INTO` çalışma klasöründeki aday dosyaya yazar.
+2. Aday denetimden geçer (yukarıdaki dört adım).
+3. Yayım.
+4. Yayımdan sonra `backup.exported` olayı (`actor='user'`) canlı veritabanına yazılır. Olay yazılamazsa çağrı hata döner (olay yazılamadı); yayımlanan dosya **silinmez**, sonuç başarı sayılmaz.
 
-Her rette yalnız bu çağrının oluşturduğu geçici dosya silinir; başka hiçbir dosya silinmez. Yedek dosyası `backup.exported` olayını içermez.
+Yedek dosyası `backup.exported` olayını içermez.
 
-### Geri yükleme
+### Geri yükleme (yeni dosyaya)
 
-Bütün hazırlık özel geçici kopyada yapılır; hedef en son adımda, tek yayımla değişir.
-
-1. Kaynak, hedef dizinde bu çağrının oluşturduğu özel geçici dosyaya kopyalanır. Sonraki bütün denetimler bu kopyada yapılır; kaynak sonradan değişse de sonuç etkilenmez. Kaynağa yazılmaz, kaynak silinmez.
+1. Kaynak, çalışma klasöründeki aday dosyaya kopyalanır. Sonraki bütün denetimler bu kopyada yapılır; kaynak sonradan değişse de sonuç etkilenmez. Kaynağa yazılmaz, kaynak taşınmaz ve silinmez.
 2. Kopya denetimden geçer (yukarıdaki dört adım).
 3. Kopya uygulamanın veritabanı sınıfıyla açılır ve var olan geçiş adımlarıyla v5'e taşınır.
 4. Taşınmış kopya yeniden denetlenir: bütünlük, yabancı anahtar ve v5 şema kimliği.
 5. `backup.imported` olayı (`actor='user'`) kopyaya yazılır; kopya kapatılır ve yan dosyasız tek dosya olduğu doğrulanır.
-6. **Hedef ön koşulu, son anda:** hedef üzerinde dışlayıcı kilit alınır (alınamıyorsa: açık bağlantı ya da yazan var, ret). Kilit altında hedefin boş olduğu doğrulanır: `ideas`, `events`, `suggestions`, `decisions`, `idea_evidence`, `hypotheses`, `experiments`, `experiment_decisions` satırsız. Hedefin yan dosyası kalmamalıdır.
-7. **Yayım:** eski hedef özel yedek ada alınır, kopya hedef ada taşınır. Taşıma başarısızsa eski hedef geri konur. Başarıdan sonra eski hedef silinir.
-8. Başarı yalnız 1–7 tamamlanınca döner. Herhangi bir adımdaki hata, iptal ya da kesintide: hedef ve yan dosyaları bayt bayt eskisi gibidir, geçici dosya kalmaz. Süreç 7. adımın ortasında ölürse bir sonraki çağrı özel yedek adı görür ve eski hedefi geri koyar (kurtarma); bu da testlidir.
+6. Yayım. Başarı yalnız 1–6 tamamlanınca döner.
 
-Çağıran, geri yükleme boyunca hedefe başka bağlantı açmaz; 6. adımdaki kilit bunu denetler, varsaymaz.
+Üretilen dosya hiçbir veritabanının yerine konmaz ve uygulama onu açmaz. Kesinti anı için bayt eşitliği iddia edilmez; ölçülen şudur: kesintiden sonra kaynak ve kökte önceden var olan her dosya aynıdır ve yarım klasörde son ad yoktur.
 
-Depo arayüzü `lib/domain/backup/`, gerçeklemesi `lib/data/backup/` altındadır; saat `Clock` ile gelir. Dosya işlemleri ve olay yazımı, testin belirli adımda hata verdirebildiği dar bir arayüzün ardındadır. Veritabanı dosyasının yolu parametredir; uygulamaya bağlama bu dilimde yapılmaz.
+Depo arayüzü `lib/domain/backup/`, gerçeklemesi `lib/data/backup/` altındadır; saat `Clock` ile gelir. Dosya işlemleri ve olay yazımı, testin belirli adımda hata verdirebildiği dar bir arayüzün ardındadır. Canlı veritabanı ve kök dizin parametredir; uygulamaya bağlama bu dilimde yapılmaz.
 
 ## Vakalar
 
-Geçici dizinde gerçek dosyalar, `FixedClock`, sentetik veri. "Aynı" = bayt karşılaştırması; ret vakalarında kaynak, hedef ve varsa yan dosyalar ayrı ayrı karşılaştırılır.
+Geçici dizinde gerçek dosyalar, `FixedClock`, sentetik veri. "Aynı" = bayt karşılaştırması; ret vakalarında kaynak ve kökte önceden var olan her dosya ayrı ayrı karşılaştırılır.
 
 | # | Vaka | Beklenen |
 |---|---|---|
-| Y1 | v5 dolu veritabanı (dokuz tablo, olaylar, `users` satırı) → yedek → boş hedefe geri yükleme | Geri yüklenen dokuz tablo **yedek anındaki** içerikle eşit; tek fark bir `backup.imported` olayı. Canlı kaynaktaki `backup.exported` olayı yedekte yok. `users` satırı ve sahiplik zinciri (`owner_id`) korunur; `events` UPDATE ve DELETE reddi ile deney GO tetikleyicileri çalışıyor |
+| Y1 | v5 dolu veritabanı (dokuz tablo, olaylar, `users` satırı) → yedek → yeni dosyaya geri yükleme | Geri yüklenen dokuz tablo **yedek anındaki** içerikle eşit; tek fark bir `backup.imported` olayı. Canlı kaynaktaki `backup.exported` olayı yedekte yok. `users` satırı ve sahiplik zinciri (`owner_id`) korunur; `events` UPDATE ve DELETE reddi ile deney GO tetikleyicileri çalışıyor |
 | Y2 | v1, v2, v3, v4 sürümünde kurulmuş veritabanının dosyası → geri yükleme | v5'e taşınır; ortak tabloların satırları korunur; v5 şema kimliği ve `SchemaVerifier` doğrular |
-| Y3 | Hedef boş değil (tek fikir; tek olay; ayrı ayrı). Hedefte açık yazma işlemi olan ikinci bağlantı | Ret (hedef uygun değil); hedef aynı |
-| Y4 | Kaynak bozuk: rastgele baytlar; kırpılmış dosya; sayfası bozulmuş geçerli dosya; SQLite olmayan dosya | Ret (bozuk ya da okunamıyor); kaynak ve hedef aynı; geçici dosya yok |
+| Y3 | Üzerine yazmama: (a) kökte önceki çağrıların klasörleri (tam ve yarım) ve yabancı dosyalar varken yeni yedek ve yeni geri yükleme; (b) çalışma klasöründe son ad önceden konmuşken yayım (enjeksiyon); (c) kök sembolik bağ | (a) yeni çağrı yeni klasöre yazar, var olan her dosya aynı; (b) ret (yayım başarısız), konmuş dosya aynı; (c) ret (yol reddi) |
+| Y4 | Kaynak bozuk: rastgele baytlar; kırpılmış dosya; sayfası bozulmuş geçerli dosya; SQLite olmayan dosya | Ret (bozuk ya da okunamıyor); kaynak aynı; çalışma klasöründe son ad yok |
 | Y5 | Kaynakta yabancı anahtar ihlali (kısıt kapalıyken eklenmiş yetim satır) | Ret (yabancı anahtar) |
 | Y6 | `user_version` 0, 6, 999 | Ret (bilinmeyen sürüm) |
 | Y7 | Şema kimliği: v5 dosyasında `events_no_update` kaldırılmış; deney GO tetikleyicisi kaldırılmış; bir CHECK kısıtı değiştirilmiş; fazladan tetikleyici eklenmiş (çalışırsa satır yazacak biçimde); fazladan görünüm; aynı tablo adlarını taşıyan yabancı veritabanı. Ayrıca v3 dosyasında fazladan tetikleyici | Ret (şema uyuşmuyor). Eklenen tetikleyicinin **çalışmadığı** ölçülür (yazacağı satır yok); geçiş başlamaz |
-| Y8 | Yol: kaynak sembolik bağ; kaynağın yanında `-wal` ya da `-journal`; kaynak = hedef; yedek hedefi var; yedek hedefi sembolik bağ; hedef dizin yazılamıyor | Ret (yol reddi ya da yayım başarısız); var olan dosyalar aynı; `backup.exported` yazılmaz |
-| Y9 | Hata enjeksiyonu, geri yükleme: geçiş yarıda hata; `backup.imported` yazımı hata; yayımda taşıma hata; yayımın iki adımı arasında süreç kesilir, sonraki çağrı kurtarır | Her birinde hedef ve yan dosyaları eskisiyle aynı, geçici dosya yok, başarı dönmez |
-| Y10 | Hata enjeksiyonu, yedek: denetim reddi; yayım hata; `backup.exported` yazımı hata | Hedef adda dosya kalmaz; canlı veritabanı değişmez (olay yok) |
+| Y8 | Yol: kaynak sembolik bağ; kaynağın yanında `-wal` ya da `-journal`; kök yok; kök yazılamıyor | Ret (yol reddi ya da yayım başarısız); var olan dosyalar aynı; `backup.exported` yazılmaz |
+| Y9 | Hata enjeksiyonu, geri yükleme: kopyalama hata; geçiş yarıda hata; `backup.imported` yazımı hata; yayım hata. Ayrıca her adımdan hemen sonra kesinti (çağrı orada bırakılır) | Her birinde başarı dönmez; çalışma klasöründe son ad yok; kaynak ve kökte önceden var olan her dosya aynı. Sonraki çağrı yarım klasöre dokunmadan yeni klasörde başarır |
+| Y10 | Hata enjeksiyonu, yedek: denetim reddi; yayım hata; `backup.exported` yazımı hata | İlk ikisinde son ad yok ve canlı veritabanında olay yok. Üçüncüde çağrı hata döner (olay yazılamadı), yayımlanan dosya yerinde ve denetimden geçer, canlı veritabanında olay yok |
 | Y11 | Eşzamanlılık: ayrı bir bağlantı sürekli "fikir + olayı aynı transaction'da" yazarken yedek alınır | Yedek denetimden geçer ve iç tutarlıdır: yedekteki her fikrin olayı vardır, yarım transaction yoktur. Yalnız önce/sonra ekleme bu vakayı karşılamaz |
 | Y12 | Kaynak, kopyalandıktan sonra değiştirilir | Sonuç kopyaya göredir; kaynak dosyaya yazılmamıştır |
 | Y13 | Ret ve hata metinleri | Dosya yolu, kullanıcı klasörü ve satır içeriği yok |
 | Y14 | Koruma testi: kabul kümesi tablosu | Üretilmiş şemalar ve gerçek geçiş adımlarından yeniden üretilenle bayt bayt eşit |
-| P1 | Geri yüklemeden sonra normal kullanım (fikir ekleme, karar) | Çalışır; olaylar yazılır |
+| Y15 | Silme ve taşıma yokluğu: dosya arayüzünde silme çağrısı yok; taşıma yalnız çalışma klasörü içinde aday addan son ada | Bütün vakalarda kaydedilen dosya işlemleri bu iki kurala uyar |
+| P1 | Üretilen dosya testte veritabanı sınıfıyla açılır; normal kullanım (fikir ekleme, karar) | Çalışır; olaylar yazılır |
 
 ## Yazma kapsamı
 
@@ -111,17 +120,17 @@ Geçici dizinde gerçek dosyalar, `FixedClock`, sentetik veri. "Aynı" = bayt ka
 
 ## Görevler
 
-1. Dosya denetimi, şema kimliği tablosu ve koruma testi; Y4–Y8 (kaynak tarafı), Y13, Y14 (önce test).
-2. Yedek alma; Y1'in ilk yarısı, Y8 (hedef tarafı), Y10, Y11.
-3. Geri yükleme ve kurtarma; Y1–Y3, Y9, Y12, P1.
+1. Yayım yolu ve dur koşulu kanıtı (dışlayıcı klasör, ezmeyen yayım); Y3, Y15 (önce test). Kanıt yoksa dur.
+2. Dosya denetimi, şema kimliği tablosu ve koruma testi; Y4–Y8, Y13, Y14.
+3. Yedek alma (Y1'in ilk yarısı, Y10, Y11) ve geri yükleme (Y1, Y2, Y9, Y12, P1).
 4. Teslim denetimleri: `mobile/` içinde `dart format --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`, `flutter build apk --debug`. Test sayısı önce (2389) ve sonra yazılır.
 
-Planla kod çelişirse (örnek: `VACUUM INTO` drift üzerinden çalışmıyor; dışlayıcı kilit ya da üzerine yazmayan yayım Dart'ta kurulamıyor; geçişten geçmiş şemaların parmak izi kararlı değil) uygulayıcı tahminle ilerlemez; raporu "takıldı" yapar ve durur.
+Planla kod çelişirse (örnek: `VACUUM INTO` drift üzerinden çalışmıyor; dışlayıcı klasör ya da ezmeyen yayım kanıtlanamıyor; geçişten geçmiş şemaların parmak izi kararlı değil) uygulayıcı tahminle ilerlemez; raporu "takıldı" yapar ve durur.
 
 ## Kabul
 
 - Vakaların hepsi var ve geçiyor; "aynı" her yerde bayt karşılaştırmasıyla ölçülüyor.
 - Farkta yalnız izinli yollar; var olan 2389 test aynen geçiyor.
-- Mimar kendi kopyasında koşar ve birbirinden bağımsız en az şu mutasyonları örnekler: (a) `integrity_check` atlanır → Y4; (b) `foreign_key_check` atlanır → Y5; (c) şema kimliği yalnız tablo adına bakar → Y7; (d) fazla nesne denetimi kalkar → Y7; (e) hedef boşluk denetimi atlanır → Y3; (f) dışlayıcı kilit atlanır → Y3'ün ikinci bağlantı vakası; (g) geçiş kopyada değil hedefte yapılır → Y9; (h) yayımda eski hedef saklanmaz → Y9 taşıma hatası; (i) yedek doğrudan hedefe yazılır → Y10; (j) sürüm üst sınırı kalkar → Y6. Her mutasyon adı yazılı vakayı kırmalıdır.
-- İşletim kanıtı satırları mimar ACCEPT yorumunda. Mock ile gerçek sınırı: masaüstü test koşusundaki SQLite ve dosya sistemi; cihazdaki uygulama kökü, gerçek veri ve cihazda geri yükleme bu kabulün dışındadır.
+- Mimar kendi kopyasında koşar ve birbirinden bağımsız en az şu mutasyonları örnekler: (a) `integrity_check` atlanır → Y4; (b) `foreign_key_check` atlanır → Y5; (c) şema kimliği yalnız tablo adına bakar → Y7; (d) fazla nesne denetimi kalkar → Y7; (e) yayım var olan son adı ezer → Y3 (b); (f) çalışma klasörü dışlayıcı değil, sabit adla açılır → Y3 (a); (g) geçiş son adda yapılır (aday adı atlanır) → Y9; (h) hata yolunda dosya silinir → Y15; (i) yedek doğrudan son ada yazılır → Y10; (j) sürüm üst sınırı kalkar → Y6. Her mutasyon adı yazılı vakayı kırmalıdır.
+- İşletim kanıtı satırları mimar ACCEPT yorumunda. Mock ile gerçek sınırı: masaüstü test koşusundaki SQLite ve dosya sistemi; cihazdaki uygulama kökü, gerçek veri, cihazda geri yükleme ve var olan veritabanının yerine geçme bu kabulün dışındadır.
 - Denetçi aynı SHA için ACCEPT veriyor.
