@@ -6,12 +6,12 @@
 
 ## Durum
 
-Sürüyor.
+Bitti — İlyas'ın kabulünü bekliyor (önce mimar incelemesi, Codex CTO test matrisi karşı kontrolü ve, `risk:orta` olduğundan, aynı SHA için denetçinin ACCEPT'i).
 
 ## Kaldığı yer
 
-- Son biten: Görev 3 (depo).
-- Sıradaki: Görev 4 (teslim denetimleri).
+- Son biten: Görev 4 (teslim denetimleri). Taslak PR #186.
+- Sıradaki: yok; mimar incelemesi.
 - Yarım iş: yok.
 
 ## Görevler
@@ -55,6 +55,15 @@ Sürüyor.
   - Üç olay tipinde geçici tetikleyiciyle olay yazımı reddedilince işlem geri alınır (A2 yöntemi).
 - Codex CTO matrisi (PR #172 yorum 7291463082 ve 7292302251): boş INSERT zorunluluğu, tek tek ve birlikte dolu sonuç reddi, tek başına `result_ref`, boş INSERT → tek UPDATE → ikinci UPDATE reddi, NULL sahip, eksik ana satır, başka sahip, eşiklerde NaN; hepsi Görev 2'nin şema testlerinde.
 - Denetim: `flutter test` 2080 yeşil, analiz sıfır, biçim temiz; katman denetimleri (`mobile/AGENTS.md` §3) boş.
+
+### Görev 4: teslim
+
+`mobile` klasöründe:
+
+- `dart format --set-exit-if-changed lib test`: 0 değişen.
+- `flutter analyze`: sıfır bulgu.
+- `flutter test`: 2080 yeşil (önce 1759; +321 yeni test).
+- `flutter build apk --debug`: derlendi. Telefona kurulmadı (kapsam dışı).
 
 ## Plandan sapmalar
 
