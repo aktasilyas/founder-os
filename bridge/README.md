@@ -4,7 +4,7 @@ Windows bilgisayarda çalışan küçük bir .NET servisi. Bir fikirden proje a�
 
 ## Gerekenler
 
-- .NET 8 çalışma zamanı ve bir .NET SDK (8 ya da 9).
+- .NET 10 çalışma zamanı ve `global.json` dosyasındaki .NET SDK sürümü.
 - `git` PATH'te (proje klasörleri git deposudur; köprü commit, dal ve birleştirmeyi kendisi yapar, uzak depo eklemez).
 - Flutter SDK PATH'te (geliştirici aşaması `flutter`/`dart` komutlarını çalıştırır).
 - Claude Code CLI kurulu ve **abonelikle giriş yapılmış**: bir PowerShell penceresinde `claude auth login`, ardından `claude auth status` → `"loggedIn": true`. Köprü API anahtarı kullanmaz; çocuk süreçler yalnız izin listesindeki ortam değişkenleriyle başlar (bkz. Süreç güvenliği), `ANTHROPIC_*`, `CLAUDE_CODE_*`, `CLAUDECODE` ve `Bridge__Token` geçmez.
@@ -44,7 +44,42 @@ Yeni açılan pencereler bu değerleri görür. Ayarlar eksik ya da geçersizse 
 dotnet run --project src/FounderOs.Bridge
 ```
 
-Geliştirme komutları: `dotnet format --verify-no-changes`, `dotnet build -warnaserror`, `dotnet test`.
+## Geliştirici doğrulaması
+
+Depo kökünden kilitli restore ön denetimini çalıştır. Betik NuGet HTTP audit önbelleği için her koşuda yazılabilir bir geçici dizin açar ve çıkarken temizler. Kilitli restore paketleri yeniden değerlendirir. Ağ ve audit uyarıları dahil her restore hatası doğrulamayı durdurur.
+
+```bash
+bash bridge/tests/restore-preflight.sh && (
+    cd bridge &&
+    dotnet format --verify-no-changes --no-restore &&
+    dotnet build --no-restore -warnaserror &&
+    dotnet test --no-build --no-restore
+)
+```
+
+Windows PowerShell'de `bridge/` içinden aynı kilitli restore ve doğrulama adımlarını çalıştır:
+
+```powershell
+& {
+    $previousCache = $env:NUGET_HTTP_CACHE_PATH
+    $cachePath = Join-Path ([IO.Path]::GetTempPath()) ("founder-os-nuget-http-" + [guid]::NewGuid())
+    New-Item -ItemType Directory -Path $cachePath -ErrorAction Stop | Out-Null
+    try {
+        $env:NUGET_HTTP_CACHE_PATH = $cachePath
+        dotnet restore FounderOs.Bridge.sln --locked-mode --force-evaluate -warnaserror
+        if ($LASTEXITCODE -ne 0) { throw 'Kilitli restore başarısız.' }
+    } finally {
+        $env:NUGET_HTTP_CACHE_PATH = $previousCache
+        Remove-Item -LiteralPath $cachePath -Recurse -Force
+    }
+    dotnet format --verify-no-changes --no-restore
+    if ($LASTEXITCODE -ne 0) { throw 'Biçim denetimi başarısız.' }
+    dotnet build --no-restore -warnaserror
+    if ($LASTEXITCODE -ne 0) { throw 'Derleme başarısız.' }
+    dotnet test --no-build --no-restore
+    if ($LASTEXITCODE -ne 0) { throw 'Testler başarısız.' }
+}
+```
 
 ## Telefon eşleştirmesi
 
