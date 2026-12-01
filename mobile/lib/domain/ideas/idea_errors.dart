@@ -1,6 +1,7 @@
 import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/brief/research_brief.dart';
 import 'package:founder_os/domain/evidence/evidence.dart';
+import 'package:founder_os/domain/experiments/decision.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 
 /// Fikir yok ya da başka kullanıcıya ait.
@@ -111,13 +112,46 @@ final class HypothesisStateError implements Exception {
       'HypothesisStateError: idea $ideaId is ${status.dbValue}, not go';
 }
 
-/// Deneyin sonucu zaten yazılmış; sonuç bir kez yazılır (BETA-B1).
+/// Deneyin durumu istenen yazıma izin vermiyor (BETA-B1, BETA-B2).
+enum ExperimentConflict {
+  /// Sonuç zaten yazılmış; sonuç bir kez yazılır.
+  resultRecorded,
+
+  /// Karar zaten verilmiş; deney başına tek karar.
+  decided,
+}
+
+/// Deneyin sonucu zaten yazılmış (BETA-B1) ya da kararı zaten verilmiş
+/// (BETA-B2).
 final class ExperimentStateError implements Exception {
-  const ExperimentStateError(this.experimentId);
+  const ExperimentStateError(
+    this.experimentId, [
+    this.conflict = ExperimentConflict.resultRecorded,
+  ]);
 
   final String experimentId;
+  final ExperimentConflict conflict;
+
+  @override
+  String toString() => switch (conflict) {
+    ExperimentConflict.resultRecorded =>
+      'ExperimentStateError: experiment $experimentId already has a result',
+    ExperimentConflict.decided =>
+      'ExperimentStateError: experiment $experimentId already has a decision',
+  };
+}
+
+/// Karar bu deney için izinli değil (BETA-B2): örneğin `go` için gerçek,
+/// eşiği karşılayan sonuç ya da uygun kanıt yok; `stop` için sonuç yok ve
+/// süre geçmemiş.
+final class DecisionGateError implements Exception {
+  const DecisionGateError(this.experimentId, this.decision);
+
+  final String experimentId;
+  final Decision decision;
 
   @override
   String toString() =>
-      'ExperimentStateError: experiment $experimentId already has a result';
+      'DecisionGateError: ${decision.json} not allowed for experiment '
+      '$experimentId';
 }
