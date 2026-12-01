@@ -1,4 +1,4 @@
-// Hipotez ve deney deposu (BETA-B1). Kayıt ve olay aynı işlemde yazılır;
+// Hipotez, deney ve deney kararı deposu (BETA-B1, BETA-B2). Kayıt ve olay aynı işlemde yazılır;
 // değişmezlik ve sahiplik zinciri ayrıca veritabanı tetikleyicilerindedir.
 import 'dart:convert';
 
@@ -7,6 +7,8 @@ import 'package:uuid/uuid.dart';
 
 import 'package:founder_os/data/db/app_database.dart';
 import 'package:founder_os/domain/common/clock.dart';
+import 'package:founder_os/domain/evidence/evidence.dart';
+import 'package:founder_os/domain/experiments/decision.dart';
 import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/domain/experiments/experiment_repository.dart';
 import 'package:founder_os/domain/ideas/idea_errors.dart';
@@ -186,6 +188,147 @@ final class DriftExperimentRepository implements ExperimentRepository {
     });
   }
 
+  // --- Karar (BETA-B2) -------------------------------------------------------
+
+  @override
+  Stream<ExperimentDecision?> watchDecision(String experimentId) => _db
+      .customSelect(
+        'SELECT * FROM experiment_decisions WHERE owner_id = ?1 '
+        'AND experiment_id = ?2',
+        variables: [
+          Variable.withString(_userId),
+          Variable.withString(experimentId),
+        ],
+        readsFrom: {_db.experimentDecisions},
+      )
+      .map((row) => _toDecision(_db.experimentDecisions.map(row.data)))
+      .watchSingleOrNull();
+
+  @override
+  Future<ExperimentDecision> decide({
+    required String experimentId,
+    required Decision decision,
+    required String rationale,
+    String? evidenceId,
+    HypothesisKind? pivotKind,
+    String? pivotStatement,
+  }) async {
+    // Alan kuralları kayda bakmadan; karar kuralı işlem içinde.
+    if ((decision == Decision.go) != (evidenceId != null)) {
+      throw ArgumentError('kanıt yalnız go kararıyla gelir');
+    }
+    final isPivot = decision == Decision.pivot;
+    if (isPivot != (pivotKind != null) || isPivot != (pivotStatement != null)) {
+      throw ArgumentError('yeni hipotez yalnız pivot kararıyla gelir');
+    }
+    final reason = validDecisionRationale(rationale);
+    final pivotDraft = isPivot
+        ? HypothesisDraft(
+            kind: pivotKind!,
+            statement: pivotStatement!,
+          ).validated()
+        : null;
+    return _db.transaction(() async {
+      final experiment =
+          await (_db.select(_db.experiments)..where(
+                (e) => e.id.equals(experimentId) & e.ownerId.equals(_userId),
+              ))
+              .getSingleOrNull();
+      if (experiment == null) throw NotFoundError(experimentId);
+      final hypothesis =
+          await (_db.select(_db.hypotheses)..where(
+                (h) =>
+                    h.id.equals(experiment.hypothesisId) &
+                    h.ownerId.equals(_userId),
+              ))
+              .getSingleOrNull();
+      if (hypothesis == null) throw NotFoundError(experimentId);
+      final idea =
+          await (_db.select(_db.ideas)..where(
+                (i) =>
+                    i.id.equals(hypothesis.ideaId) & i.ownerId.equals(_userId),
+              ))
+              .getSingleOrNull();
+      if (idea == null) throw NotFoundError(experimentId);
+      final status = IdeaStatus.fromDb(idea.status);
+      if (status != IdeaStatus.go) {
+        throw HypothesisStateError(idea.id, status);
+      }
+      final existing = await (_db.select(
+        _db.experimentDecisions,
+      )..where((d) => d.experimentId.equals(experimentId))).getSingleOrNull();
+      if (existing != null) {
+        throw ExperimentStateError(experimentId, ExperimentConflict.decided);
+      }
+      // Kanıt sahibe bakılmadan okunur: başka sahibin kanıtı kuralda reddedilir
+      // (tetikleyici de aynı girdiyi okur).
+      final ev = evidenceId == null
+          ? null
+          : await (_db.select(
+              _db.ideaEvidence,
+            )..where((v) => v.id.equals(evidenceId))).getSingleOrNull();
+      final at = _clock.now();
+      final ctx = DecisionContext(
+        ownerId: _userId,
+        experiment: _toExperiment(experiment),
+        ideaId: idea.id,
+        ideaStatus: status,
+        evidence: ev == null
+            ? null
+            : DecisionEvidence(
+                ownerId: ev.ownerId,
+                ideaId: ev.ideaId,
+                kind: EvidenceKind.fromJson(ev.kind),
+                polarity: Polarity.fromJson(ev.polarity),
+                strength: strengthFromJson(ev.strength),
+                observedAt: ev.observedAt,
+              ),
+      );
+      if (!allowedDecisions(ctx, now: at).contains(decision)) {
+        throw DecisionGateError(experimentId, decision);
+      }
+      String? pivotHypothesisId;
+      if (pivotDraft != null) {
+        final row = await _db
+            .into(_db.hypotheses)
+            .insertReturning(
+              HypothesesCompanion.insert(
+                id: _newId(),
+                ownerId: _userId,
+                ideaId: idea.id,
+                kind: pivotDraft.kind.json,
+                statement: pivotDraft.statement,
+                createdAt: at,
+              ),
+            );
+        pivotHypothesisId = row.id;
+        await _log(idea.id, 'hypothesis.added', {
+          'hypothesisId': row.id,
+          'kind': row.kind,
+        }, at);
+      }
+      final row = await _db
+          .into(_db.experimentDecisions)
+          .insertReturning(
+            ExperimentDecisionsCompanion.insert(
+              id: _newId(),
+              ownerId: _userId,
+              experimentId: experimentId,
+              decision: decision.json,
+              rationale: reason,
+              evidenceId: Value(evidenceId),
+              pivotHypothesisId: Value(pivotHypothesisId),
+              decidedAt: at,
+            ),
+          );
+      await _log(idea.id, 'experiment.decided', {
+        'experimentId': experimentId,
+        'decision': decision.json,
+      }, at);
+      return _toDecision(row);
+    });
+  }
+
   // --- Yardımcılar -----------------------------------------------------------
 
   /// Fikir aynı sahibin ve `go` olmalı. Fikir yoksa `NotFoundError`
@@ -237,6 +380,16 @@ final class DriftExperimentRepository implements ExperimentRepository {
     kind: HypothesisKind.fromJson(r.kind),
     statement: r.statement,
     createdAt: r.createdAt,
+  );
+
+  ExperimentDecision _toDecision(ExperimentDecisionRow r) => ExperimentDecision(
+    id: r.id,
+    experimentId: r.experimentId,
+    decision: Decision.fromJson(r.decision),
+    rationale: r.rationale,
+    decidedAt: r.decidedAt,
+    evidenceId: r.evidenceId,
+    pivotHypothesisId: r.pivotHypothesisId,
   );
 
   Experiment _toExperiment(ExperimentRow r) => Experiment(

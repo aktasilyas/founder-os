@@ -4,12 +4,12 @@ Plan: `docs/superpowers/plans/2026-12-01-beta-b2-deney-karari.md` (blob `05f28bc
 
 ## Durum
 
-Sürüyor.
+Bitti — İlyas'ın kabulünü bekliyor (kritik iş: aynı SHA için denetçi ACCEPT'i gerekir).
 
 ## Kaldığı yer
 
-- Son biten: Görev 2 (şema, tetikleyici, geçiş).
-- Sıradaki: Görev 3 (depo).
+- Son biten: Görev 4 (teslim). Bütün görevler bitti; taslak PR #198.
+- Sıradaki: mimar incelemesi, Codex CTO karşı kontrolü, denetçi ACCEPT'i.
 - Yarım iş: yok.
 
 ## Görevler
@@ -26,10 +26,25 @@ Sürüyor.
 
 - `schema.drift`: `experiment_decisions` (`WITHOUT ROWID`, `UNIQUE (experiment_id)`, CHECK'ler), indeks `experiment_decisions_owner_experiment_idx`, dokuz tetikleyici: `_no_update`, `_no_delete`, `_no_reinsert`, `_one_per_experiment`, `_owner_chain`, `_time_order`, `_needs_result`, `_go_gate`, `_pivot_chain`. Var olan tablo ve tetikleyiciler değişmedi.
 - `app_database.dart`: `schemaVersion => 5`, `from4To5` (yeniden koşulabilir, `IF NOT EXISTS`). `drift_schema_v5.json`, `app_database.steps.dart`, `app_database.g.dart`, `test/drift/.../schema_v5.dart` `make-migrations` ve `build_runner` ile üretildi; `schema_v1–v4.dart` içerikçe değişmedi.
-- `schema_test.dart` (+58 test): 25 ortak GO vakası aynı girdiyle şemada (alanla aynı sonuç); her CHECK ve FK; sahiplik zinciri; farklı kimlikle ikinci karar `INSERT`, `INSERT OR REPLACE`, `INSERT OR IGNORE` (üçü de `RAISE(ABORT)` ile reddediliyor, var olan karar ve olaylar aynı); aynı kimlik başka deneyde ve aynı deneyde; UPDATE, `UPDATE OR REPLACE`, DELETE; zaman sırası; `pivot` zinciri; dört meşru karar. Her redde altı tablonun anlık görüntüsü aynı.
+- `schema_test.dart` (+72 test): 25 ortak GO vakası aynı girdiyle şemada (alanla aynı sonuç); her CHECK ve FK; sahiplik zinciri; farklı kimlikle ikinci karar `INSERT`, `INSERT OR REPLACE`, `INSERT OR IGNORE` (üçü de `RAISE(ABORT)` ile reddediliyor, var olan karar ve olaylar aynı); aynı kimlik başka deneyde ve aynı deneyde; UPDATE, `UPDATE OR REPLACE`, DELETE; zaman sırası; `pivot` zinciri; dört meşru karar. Her redde altı tablonun anlık görüntüsü aynı.
 - Kırmızı kanıtı: `setUp`'ta `DROP TRIGGER experiment_decisions_go_gate` ile koşu 17 test düşürdü (16 GO vakası ve olmayan kanıt); sonuçsuz ve sonuçtan önceki karar vakalarını öteki tetikleyiciler tutuyor. Geçici değişiklik geri alındı.
-- `migration_test.dart`: `testWithDataIntegrity` v4 → v5 (B1 verisi: iki hipotez, sonuçlu ve sonuçsuz deney, kanıt, olaylar korunur); dosyada v4 → v5 (tetikleyici kümesi = eski ∪ B2, kapı geçişle kurulu); yarıda kalmış geçiş; karar yazılmış dosyanın yeniden açılışı.
+- `migration_test.dart` (+8 test; dördü üretilen v1–v4 → v5 basit geçişleri): `testWithDataIntegrity` v4 → v5 (B1 verisi: iki hipotez, sonuçlu ve sonuçsuz deney, kanıt, olaylar korunur); dosyada v4 → v5 (tetikleyici kümesi = eski ∪ B2, kapı geçişle kurulu); yarıda kalmış geçiş; karar yazılmış dosyanın yeniden açılışı.
 - Denetim: `flutter test` **2225** yeşil (önce 2084), `flutter analyze` sıfır, biçim temiz.
+
+### Görev 3: depo
+
+- `ExperimentRepository`'ye `decide` ve `watchDecision`; `DriftExperimentRepository` gerçeklemesi; `experimentDecisionProvider` (`experiment_providers.dart`).
+- `decide`: girdi uyumu (`go` ↔ `evidenceId`, `pivot` ↔ `pivotKind` + `pivotStatement`; uyuşmazlık `ArgumentError`), gerekçe ve pivot cümlesi işlemden önce doğrulanır. İşlemde: sahibin deneyi → hipotezi → fikri (yoksa `NotFoundError`), fikir `go` değilse `HypothesisStateError`, karar varsa `ExperimentStateError(decided)`, kanıt kimliğe göre (sahibe bakmadan; kural başka sahibi reddeder, tetikleyiciyle aynı girdi) okunur; `DecisionContext` kurulur, `allowedDecisions` izin vermezse `DecisionGateError`. `pivot` yeni hipotezi ve `hypothesis.added` olayını, sonra kararı ve `experiment.decided` olayını aynı işlemde yazar. Fikrin durumu değişmez.
+- `test/data/experiments/decision_repository_test.dart` (25 test): dört kararın meşru yolu (olay alanları, pivotta iki olay aynı anda, fikir `go` kalır); `watchDecision` (başka sahip görmez); her hata türünde altı tablonun anlık görüntüsü aynı (sıfır yazım, sıfır olay); 10 `DecisionGateError` vakası; olay yazımı reddedilince geri alma (go, risk_proceed, pivotta iki olayın her biri).
+- Kırmızı kanıtı: depodaki `allowedDecisions` denetimi geçici kapatılınca 10 kapı testi düştü (go vakalarını tetikleyici başka hatayla durdurdu; sonuçsuz, süresi geçmemiş `stop` ise yazıldı: veritabanı saat bilmediği için o kural yalnız alandadır). Geri alındı.
+
+### Görev 4: teslim
+
+- `dart format --set-exit-if-changed lib test`: temiz (çıkış 0).
+- `flutter analyze`: sıfır bulgu.
+- `flutter test`: **2250** yeşil (önce 2084; +166: alan 61, şema 72, geçiş 8, depo 25).
+- `flutter build apk --debug`: derlendi.
+- Katman (`mobile/AGENTS.md` §3) ve saat denetimleri boş (`clock.dart` arayüz satırı dışında).
 
 ## Plandan sapmalar
 
@@ -44,7 +59,8 @@ Sürüyor.
 
 ## Ertelenen bulgular
 
-Yok.
+- Süresi geçmemiş, sonuçsuz deneyde `stop` yasağı yalnız alanda (veritabanı saat bilmez; plan §2 bunu kabul ediyor). Ham SQL ile böyle bir `stop` yazılabilir; B3'ün negatif matrisinde "yalnız alan" olarak işaretlenmeli.
+- `DecisionContext` pivot hipotezini taşımıyor; pivot zinciri yalnız tetikleyicide (bkz. sapmalar).
 
 ## İlyas'tan beklenen
 
