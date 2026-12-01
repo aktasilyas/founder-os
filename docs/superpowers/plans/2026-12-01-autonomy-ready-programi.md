@@ -26,7 +26,7 @@
 | 1 | Temel | Claude: Alpha. Codex: yedek, kurtarma, kalite tabanı | Alpha A2–A4 birleşti; YEDEK-1/2 birleşti | — | Drift APK cihazda denenmedi | Sentetik olarak bitti; gerçek cihaz kanıtı açık |
 | 2 | Doğrulama ve sağlayıcı | Claude: B1–B3. Codex: SAĞLAYICI-2, matris | B1 #171, B2 #190 ve SAĞLAYICI-2 #184 birleşti; B3 #192 aktif (PR #200) | B3 kabulü | GO kapısı yalnız sentetik veriyle sınandı | Sürüyor |
 | 3 | Mission Control, şirket hafızası, güvenli ortam ve onay sözleşmesi | Claude: MC-1, YEDEK-T1, C4 telefon. Codex: F0-2b/A54 karar kartı, F0-3/5 kalanları, F0-4 ve C4 sözleşme hazırlığı | §4 "Görünürlük" ve "Veri" şartları sentetik olarak; F0-2b ortam kararı verilmiş | **F0-2b kurucu kararı (kritik yol)** | Ortam adayı yok | Hazırlık |
-| 4 | Güvenli yürütme ve dayanıklılık | Codex: F0-6 (DURDURMA-1 #197 ilk dilim), lease, fencing, idempotency, bütçe. Claude: DUR-T1, duruş yüzeyi | F0-6 kabulü seçilmiş ortamda ölçülmüş; E1 kanıtı | Aşama 3'teki ortam | Gerçek süreç ağacı ölçümü ortamsız yapılamaz | #197 READY_NEEDS_TRIGGER |
+| 4 | Güvenli yürütme ve dayanıklılık | Codex: F0-6 (DURDURMA-1 #197 ilk dilim), lease, fencing, idempotency, bütçe. Claude: DUR-T1, duruş yüzeyi | F0-6 kabulü seçilmiş ortamda ölçülmüş; E1 kanıtı | Aşama 3'teki ortam | Gerçek süreç ağacı ölçümü ortamsız yapılamaz | #197 teslim edildi (PR #205) |
 | 5 | Bütün P0'lar, bağımsız denetim, gözetimli sentetik E2E | İki CTO; denetçi | N1, B2, B4 ve A54 kapalı; E2E kaydı; yedek ve geri yükleme provası | Aşama 4 | — | Başlamadı |
 | 6 | Sınırlı gözetimsiz sentetik pilot ve işletim kanıtı | Kurucu kararı; iki CTO | spec §4 "İşletim" ölçütleri iki pencerede | Ayrı kurucu kararı | — | Başlamadı |
 
@@ -60,7 +60,7 @@ Codex CTO'nun kayıtlarından alındı; Codex CTO bu tabloyu kendi yazısıyla d
 
 | Sprint | İş | Durum |
 |---|---|---|
-| 1 | DURDURMA-1 #197 (iş iptali yalıtımı, sentetik) | READY_NEEDS_TRIGGER |
+| 1 | DURDURMA-1 #197 (iş iptali yalıtımı, sentetik) | REVIEW (PR #205) |
 | 2 | F0-2b/A54 karar kartı (salt okunur) → kurucu | Kanıt listesi hazır (7307541403) |
 | 2 | F0-3 A58, F0-5 A55–A56 kalanları; F0-4 ve C4 sözleşme hazırlığı | Codex CTO yazacak |
 
