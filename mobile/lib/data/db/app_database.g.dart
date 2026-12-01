@@ -3553,6 +3553,1318 @@ class IdeaEvidenceCompanion extends UpdateCompanion<IdeaEvidenceRow> {
   }
 }
 
+class Hypotheses extends Table with TableInfo<Hypotheses, HypothesisRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  Hypotheses(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _ownerIdMeta = const VerificationMeta(
+    'ownerId',
+  );
+  late final GeneratedColumn<String> ownerId = GeneratedColumn<String>(
+    'owner_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _ideaIdMeta = const VerificationMeta('ideaId');
+  late final GeneratedColumn<String> ideaId = GeneratedColumn<String>(
+    'idea_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _statementMeta = const VerificationMeta(
+    'statement',
+  );
+  late final GeneratedColumn<String> statement = GeneratedColumn<String>(
+    'statement',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+        $customConstraints: 'NOT NULL',
+      ).withConverter<DateTime>(Hypotheses.$convertercreatedAt);
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    ownerId,
+    ideaId,
+    kind,
+    statement,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'hypotheses';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HypothesisRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('owner_id')) {
+      context.handle(
+        _ownerIdMeta,
+        ownerId.isAcceptableOrUnknown(data['owner_id']!, _ownerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerIdMeta);
+    }
+    if (data.containsKey('idea_id')) {
+      context.handle(
+        _ideaIdMeta,
+        ideaId.isAcceptableOrUnknown(data['idea_id']!, _ideaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ideaIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('statement')) {
+      context.handle(
+        _statementMeta,
+        statement.isAcceptableOrUnknown(data['statement']!, _statementMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statementMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  HypothesisRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HypothesisRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      ownerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_id'],
+      )!,
+      ideaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}idea_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      statement: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}statement'],
+      )!,
+      createdAt: Hypotheses.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  Hypotheses createAlias(String alias) {
+    return Hypotheses(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const UtcMillisConverter();
+  @override
+  List<String> get customConstraints => const [
+    'FOREIGN KEY(owner_id)REFERENCES users(id)',
+    'FOREIGN KEY(idea_id)REFERENCES ideas(id)',
+    'CONSTRAINT hypotheses_kind CHECK(kind IN (\'icp\', \'problem\', \'channel\', \'price\', \'willingness_to_pay\'))',
+    'CONSTRAINT hypotheses_statement_len CHECK(length(trim(statement)) BETWEEN 1 AND 280 AND statement = trim(statement))',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class HypothesisRow extends DataClass implements Insertable<HypothesisRow> {
+  final String id;
+  final String ownerId;
+  final String ideaId;
+  final String kind;
+  final String statement;
+  final DateTime createdAt;
+  const HypothesisRow({
+    required this.id,
+    required this.ownerId,
+    required this.ideaId,
+    required this.kind,
+    required this.statement,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['owner_id'] = Variable<String>(ownerId);
+    map['idea_id'] = Variable<String>(ideaId);
+    map['kind'] = Variable<String>(kind);
+    map['statement'] = Variable<String>(statement);
+    {
+      map['created_at'] = Variable<int>(
+        Hypotheses.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    return map;
+  }
+
+  HypothesesCompanion toCompanion(bool nullToAbsent) {
+    return HypothesesCompanion(
+      id: Value(id),
+      ownerId: Value(ownerId),
+      ideaId: Value(ideaId),
+      kind: Value(kind),
+      statement: Value(statement),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory HypothesisRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HypothesisRow(
+      id: serializer.fromJson<String>(json['id']),
+      ownerId: serializer.fromJson<String>(json['owner_id']),
+      ideaId: serializer.fromJson<String>(json['idea_id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      statement: serializer.fromJson<String>(json['statement']),
+      createdAt: serializer.fromJson<DateTime>(json['created_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'owner_id': serializer.toJson<String>(ownerId),
+      'idea_id': serializer.toJson<String>(ideaId),
+      'kind': serializer.toJson<String>(kind),
+      'statement': serializer.toJson<String>(statement),
+      'created_at': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  HypothesisRow copyWith({
+    String? id,
+    String? ownerId,
+    String? ideaId,
+    String? kind,
+    String? statement,
+    DateTime? createdAt,
+  }) => HypothesisRow(
+    id: id ?? this.id,
+    ownerId: ownerId ?? this.ownerId,
+    ideaId: ideaId ?? this.ideaId,
+    kind: kind ?? this.kind,
+    statement: statement ?? this.statement,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  HypothesisRow copyWithCompanion(HypothesesCompanion data) {
+    return HypothesisRow(
+      id: data.id.present ? data.id.value : this.id,
+      ownerId: data.ownerId.present ? data.ownerId.value : this.ownerId,
+      ideaId: data.ideaId.present ? data.ideaId.value : this.ideaId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      statement: data.statement.present ? data.statement.value : this.statement,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HypothesisRow(')
+          ..write('id: $id, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('ideaId: $ideaId, ')
+          ..write('kind: $kind, ')
+          ..write('statement: $statement, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, ownerId, ideaId, kind, statement, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HypothesisRow &&
+          other.id == this.id &&
+          other.ownerId == this.ownerId &&
+          other.ideaId == this.ideaId &&
+          other.kind == this.kind &&
+          other.statement == this.statement &&
+          other.createdAt == this.createdAt);
+}
+
+class HypothesesCompanion extends UpdateCompanion<HypothesisRow> {
+  final Value<String> id;
+  final Value<String> ownerId;
+  final Value<String> ideaId;
+  final Value<String> kind;
+  final Value<String> statement;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const HypothesesCompanion({
+    this.id = const Value.absent(),
+    this.ownerId = const Value.absent(),
+    this.ideaId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.statement = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HypothesesCompanion.insert({
+    required String id,
+    required String ownerId,
+    required String ideaId,
+    required String kind,
+    required String statement,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       ownerId = Value(ownerId),
+       ideaId = Value(ideaId),
+       kind = Value(kind),
+       statement = Value(statement),
+       createdAt = Value(createdAt);
+  static Insertable<HypothesisRow> custom({
+    Expression<String>? id,
+    Expression<String>? ownerId,
+    Expression<String>? ideaId,
+    Expression<String>? kind,
+    Expression<String>? statement,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ownerId != null) 'owner_id': ownerId,
+      if (ideaId != null) 'idea_id': ideaId,
+      if (kind != null) 'kind': kind,
+      if (statement != null) 'statement': statement,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HypothesesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? ownerId,
+    Value<String>? ideaId,
+    Value<String>? kind,
+    Value<String>? statement,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return HypothesesCompanion(
+      id: id ?? this.id,
+      ownerId: ownerId ?? this.ownerId,
+      ideaId: ideaId ?? this.ideaId,
+      kind: kind ?? this.kind,
+      statement: statement ?? this.statement,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (ownerId.present) {
+      map['owner_id'] = Variable<String>(ownerId.value);
+    }
+    if (ideaId.present) {
+      map['idea_id'] = Variable<String>(ideaId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (statement.present) {
+      map['statement'] = Variable<String>(statement.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        Hypotheses.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HypothesesCompanion(')
+          ..write('id: $id, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('ideaId: $ideaId, ')
+          ..write('kind: $kind, ')
+          ..write('statement: $statement, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class Experiments extends Table with TableInfo<Experiments, ExperimentRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  Experiments(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _ownerIdMeta = const VerificationMeta(
+    'ownerId',
+  );
+  late final GeneratedColumn<String> ownerId = GeneratedColumn<String>(
+    'owner_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _hypothesisIdMeta = const VerificationMeta(
+    'hypothesisId',
+  );
+  late final GeneratedColumn<String> hypothesisId = GeneratedColumn<String>(
+    'hypothesis_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _methodMeta = const VerificationMeta('method');
+  late final GeneratedColumn<String> method = GeneratedColumn<String>(
+    'method',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _metricMeta = const VerificationMeta('metric');
+  late final GeneratedColumn<String> metric = GeneratedColumn<String>(
+    'metric',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _directionMeta = const VerificationMeta(
+    'direction',
+  );
+  late final GeneratedColumn<String> direction = GeneratedColumn<String>(
+    'direction',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _successValueMeta = const VerificationMeta(
+    'successValue',
+  );
+  late final GeneratedColumn<double> successValue = GeneratedColumn<double>(
+    'success_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _stopValueMeta = const VerificationMeta(
+    'stopValue',
+  );
+  late final GeneratedColumn<double> stopValue = GeneratedColumn<double>(
+    'stop_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  late final GeneratedColumnWithTypeConverter<DateTime, int> deadline =
+      GeneratedColumn<int>(
+        'deadline',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+        $customConstraints: 'NOT NULL',
+      ).withConverter<DateTime>(Experiments.$converterdeadline);
+  static const VerificationMeta _resultValueMeta = const VerificationMeta(
+    'resultValue',
+  );
+  late final GeneratedColumn<double> resultValue = GeneratedColumn<double>(
+    'result_value',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _resultSourceMeta = const VerificationMeta(
+    'resultSource',
+  );
+  late final GeneratedColumn<String> resultSource = GeneratedColumn<String>(
+    'result_source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _resultRefMeta = const VerificationMeta(
+    'resultRef',
+  );
+  late final GeneratedColumn<String> resultRef = GeneratedColumn<String>(
+    'result_ref',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> resultRecordedAt =
+      GeneratedColumn<int>(
+        'result_recorded_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        $customConstraints: '',
+      ).withConverter<DateTime?>(Experiments.$converterresultRecordedAtn);
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+        $customConstraints: 'NOT NULL',
+      ).withConverter<DateTime>(Experiments.$convertercreatedAt);
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    ownerId,
+    hypothesisId,
+    method,
+    metric,
+    unit,
+    direction,
+    successValue,
+    stopValue,
+    deadline,
+    resultValue,
+    resultSource,
+    resultRef,
+    resultRecordedAt,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'experiments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ExperimentRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('owner_id')) {
+      context.handle(
+        _ownerIdMeta,
+        ownerId.isAcceptableOrUnknown(data['owner_id']!, _ownerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerIdMeta);
+    }
+    if (data.containsKey('hypothesis_id')) {
+      context.handle(
+        _hypothesisIdMeta,
+        hypothesisId.isAcceptableOrUnknown(
+          data['hypothesis_id']!,
+          _hypothesisIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_hypothesisIdMeta);
+    }
+    if (data.containsKey('method')) {
+      context.handle(
+        _methodMeta,
+        method.isAcceptableOrUnknown(data['method']!, _methodMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_methodMeta);
+    }
+    if (data.containsKey('metric')) {
+      context.handle(
+        _metricMeta,
+        metric.isAcceptableOrUnknown(data['metric']!, _metricMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_metricMeta);
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unitMeta);
+    }
+    if (data.containsKey('direction')) {
+      context.handle(
+        _directionMeta,
+        direction.isAcceptableOrUnknown(data['direction']!, _directionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_directionMeta);
+    }
+    if (data.containsKey('success_value')) {
+      context.handle(
+        _successValueMeta,
+        successValue.isAcceptableOrUnknown(
+          data['success_value']!,
+          _successValueMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_successValueMeta);
+    }
+    if (data.containsKey('stop_value')) {
+      context.handle(
+        _stopValueMeta,
+        stopValue.isAcceptableOrUnknown(data['stop_value']!, _stopValueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stopValueMeta);
+    }
+    if (data.containsKey('result_value')) {
+      context.handle(
+        _resultValueMeta,
+        resultValue.isAcceptableOrUnknown(
+          data['result_value']!,
+          _resultValueMeta,
+        ),
+      );
+    }
+    if (data.containsKey('result_source')) {
+      context.handle(
+        _resultSourceMeta,
+        resultSource.isAcceptableOrUnknown(
+          data['result_source']!,
+          _resultSourceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('result_ref')) {
+      context.handle(
+        _resultRefMeta,
+        resultRef.isAcceptableOrUnknown(data['result_ref']!, _resultRefMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ExperimentRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ExperimentRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      ownerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_id'],
+      )!,
+      hypothesisId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hypothesis_id'],
+      )!,
+      method: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}method'],
+      )!,
+      metric: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}metric'],
+      )!,
+      unit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit'],
+      )!,
+      direction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}direction'],
+      )!,
+      successValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}success_value'],
+      )!,
+      stopValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}stop_value'],
+      )!,
+      deadline: Experiments.$converterdeadline.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deadline'],
+        )!,
+      ),
+      resultValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}result_value'],
+      ),
+      resultSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}result_source'],
+      ),
+      resultRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}result_ref'],
+      ),
+      resultRecordedAt: Experiments.$converterresultRecordedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}result_recorded_at'],
+        ),
+      ),
+      createdAt: Experiments.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  Experiments createAlias(String alias) {
+    return Experiments(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterdeadline =
+      const UtcMillisConverter();
+  static TypeConverter<DateTime, int> $converterresultRecordedAt =
+      const UtcMillisConverter();
+  static TypeConverter<DateTime?, int?> $converterresultRecordedAtn =
+      NullAwareTypeConverter.wrap($converterresultRecordedAt);
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const UtcMillisConverter();
+  @override
+  List<String> get customConstraints => const [
+    'FOREIGN KEY(owner_id)REFERENCES users(id)',
+    'FOREIGN KEY(hypothesis_id)REFERENCES hypotheses(id)',
+    'CONSTRAINT experiments_method_len CHECK(length(trim(method)) BETWEEN 1 AND 280 AND method = trim(method))',
+    'CONSTRAINT experiments_metric_len CHECK(length(trim(metric)) BETWEEN 1 AND 120 AND metric = trim(metric))',
+    'CONSTRAINT experiments_unit_len CHECK(length(trim(unit)) BETWEEN 1 AND 40 AND unit = trim(unit))',
+    'CONSTRAINT experiments_direction CHECK(direction IN (\'higher_is_better\', \'lower_is_better\'))',
+    'CONSTRAINT experiments_success_value CHECK(typeof(success_value) = \'real\' AND success_value = success_value AND success_value BETWEEN -1000000000000000 AND 1000000000000000)',
+    'CONSTRAINT experiments_stop_value CHECK(typeof(stop_value) = \'real\' AND stop_value = stop_value AND stop_value BETWEEN -1000000000000000 AND 1000000000000000)',
+    'CONSTRAINT experiments_threshold_order CHECK((direction = \'higher_is_better\' AND stop_value < success_value)OR(direction = \'lower_is_better\' AND stop_value > success_value))',
+    'CONSTRAINT experiments_created_at CHECK(typeof(created_at) = \'integer\')',
+    'CONSTRAINT experiments_deadline CHECK(typeof(deadline) = \'integer\' AND deadline % 86400000 = 0 AND deadline >= created_at - created_at % 86400000)',
+    'CONSTRAINT experiments_result_complete CHECK((result_value IS NULL)=(result_source IS NULL)AND(result_source IS NULL)=(result_recorded_at IS NULL))',
+    'CONSTRAINT experiments_result_ref_needs_result CHECK(result_ref IS NULL OR result_recorded_at IS NOT NULL)',
+    'CONSTRAINT experiments_result_value CHECK(result_value IS NULL OR(typeof(result_value) = \'real\' AND result_value = result_value AND result_value BETWEEN -1000000000000000 AND 1000000000000000))',
+    'CONSTRAINT experiments_result_source CHECK(result_source IS NULL OR result_source IN (\'synthetic\', \'real\', \'unknown\'))',
+    'CONSTRAINT experiments_result_real_ref CHECK(result_source IS NULL OR result_source <> \'real\' OR result_ref IS NOT NULL)',
+    'CONSTRAINT experiments_result_ref_len CHECK(result_ref IS NULL OR(length(trim(result_ref)) BETWEEN 1 AND 500 AND result_ref = trim(result_ref)))',
+    'CONSTRAINT experiments_result_recorded_at CHECK(result_recorded_at IS NULL OR(typeof(result_recorded_at) = \'integer\' AND result_recorded_at >= created_at))',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class ExperimentRow extends DataClass implements Insertable<ExperimentRow> {
+  final String id;
+  final String ownerId;
+  final String hypothesisId;
+  final String method;
+  final String metric;
+  final String unit;
+  final String direction;
+  final double successValue;
+  final double stopValue;
+  final DateTime deadline;
+  final double? resultValue;
+  final String? resultSource;
+  final String? resultRef;
+  final DateTime? resultRecordedAt;
+  final DateTime createdAt;
+  const ExperimentRow({
+    required this.id,
+    required this.ownerId,
+    required this.hypothesisId,
+    required this.method,
+    required this.metric,
+    required this.unit,
+    required this.direction,
+    required this.successValue,
+    required this.stopValue,
+    required this.deadline,
+    this.resultValue,
+    this.resultSource,
+    this.resultRef,
+    this.resultRecordedAt,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['owner_id'] = Variable<String>(ownerId);
+    map['hypothesis_id'] = Variable<String>(hypothesisId);
+    map['method'] = Variable<String>(method);
+    map['metric'] = Variable<String>(metric);
+    map['unit'] = Variable<String>(unit);
+    map['direction'] = Variable<String>(direction);
+    map['success_value'] = Variable<double>(successValue);
+    map['stop_value'] = Variable<double>(stopValue);
+    {
+      map['deadline'] = Variable<int>(
+        Experiments.$converterdeadline.toSql(deadline),
+      );
+    }
+    if (!nullToAbsent || resultValue != null) {
+      map['result_value'] = Variable<double>(resultValue);
+    }
+    if (!nullToAbsent || resultSource != null) {
+      map['result_source'] = Variable<String>(resultSource);
+    }
+    if (!nullToAbsent || resultRef != null) {
+      map['result_ref'] = Variable<String>(resultRef);
+    }
+    if (!nullToAbsent || resultRecordedAt != null) {
+      map['result_recorded_at'] = Variable<int>(
+        Experiments.$converterresultRecordedAtn.toSql(resultRecordedAt),
+      );
+    }
+    {
+      map['created_at'] = Variable<int>(
+        Experiments.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    return map;
+  }
+
+  ExperimentsCompanion toCompanion(bool nullToAbsent) {
+    return ExperimentsCompanion(
+      id: Value(id),
+      ownerId: Value(ownerId),
+      hypothesisId: Value(hypothesisId),
+      method: Value(method),
+      metric: Value(metric),
+      unit: Value(unit),
+      direction: Value(direction),
+      successValue: Value(successValue),
+      stopValue: Value(stopValue),
+      deadline: Value(deadline),
+      resultValue: resultValue == null && nullToAbsent
+          ? const Value.absent()
+          : Value(resultValue),
+      resultSource: resultSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(resultSource),
+      resultRef: resultRef == null && nullToAbsent
+          ? const Value.absent()
+          : Value(resultRef),
+      resultRecordedAt: resultRecordedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(resultRecordedAt),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory ExperimentRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ExperimentRow(
+      id: serializer.fromJson<String>(json['id']),
+      ownerId: serializer.fromJson<String>(json['owner_id']),
+      hypothesisId: serializer.fromJson<String>(json['hypothesis_id']),
+      method: serializer.fromJson<String>(json['method']),
+      metric: serializer.fromJson<String>(json['metric']),
+      unit: serializer.fromJson<String>(json['unit']),
+      direction: serializer.fromJson<String>(json['direction']),
+      successValue: serializer.fromJson<double>(json['success_value']),
+      stopValue: serializer.fromJson<double>(json['stop_value']),
+      deadline: serializer.fromJson<DateTime>(json['deadline']),
+      resultValue: serializer.fromJson<double?>(json['result_value']),
+      resultSource: serializer.fromJson<String?>(json['result_source']),
+      resultRef: serializer.fromJson<String?>(json['result_ref']),
+      resultRecordedAt: serializer.fromJson<DateTime?>(
+        json['result_recorded_at'],
+      ),
+      createdAt: serializer.fromJson<DateTime>(json['created_at']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'owner_id': serializer.toJson<String>(ownerId),
+      'hypothesis_id': serializer.toJson<String>(hypothesisId),
+      'method': serializer.toJson<String>(method),
+      'metric': serializer.toJson<String>(metric),
+      'unit': serializer.toJson<String>(unit),
+      'direction': serializer.toJson<String>(direction),
+      'success_value': serializer.toJson<double>(successValue),
+      'stop_value': serializer.toJson<double>(stopValue),
+      'deadline': serializer.toJson<DateTime>(deadline),
+      'result_value': serializer.toJson<double?>(resultValue),
+      'result_source': serializer.toJson<String?>(resultSource),
+      'result_ref': serializer.toJson<String?>(resultRef),
+      'result_recorded_at': serializer.toJson<DateTime?>(resultRecordedAt),
+      'created_at': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  ExperimentRow copyWith({
+    String? id,
+    String? ownerId,
+    String? hypothesisId,
+    String? method,
+    String? metric,
+    String? unit,
+    String? direction,
+    double? successValue,
+    double? stopValue,
+    DateTime? deadline,
+    Value<double?> resultValue = const Value.absent(),
+    Value<String?> resultSource = const Value.absent(),
+    Value<String?> resultRef = const Value.absent(),
+    Value<DateTime?> resultRecordedAt = const Value.absent(),
+    DateTime? createdAt,
+  }) => ExperimentRow(
+    id: id ?? this.id,
+    ownerId: ownerId ?? this.ownerId,
+    hypothesisId: hypothesisId ?? this.hypothesisId,
+    method: method ?? this.method,
+    metric: metric ?? this.metric,
+    unit: unit ?? this.unit,
+    direction: direction ?? this.direction,
+    successValue: successValue ?? this.successValue,
+    stopValue: stopValue ?? this.stopValue,
+    deadline: deadline ?? this.deadline,
+    resultValue: resultValue.present ? resultValue.value : this.resultValue,
+    resultSource: resultSource.present ? resultSource.value : this.resultSource,
+    resultRef: resultRef.present ? resultRef.value : this.resultRef,
+    resultRecordedAt: resultRecordedAt.present
+        ? resultRecordedAt.value
+        : this.resultRecordedAt,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  ExperimentRow copyWithCompanion(ExperimentsCompanion data) {
+    return ExperimentRow(
+      id: data.id.present ? data.id.value : this.id,
+      ownerId: data.ownerId.present ? data.ownerId.value : this.ownerId,
+      hypothesisId: data.hypothesisId.present
+          ? data.hypothesisId.value
+          : this.hypothesisId,
+      method: data.method.present ? data.method.value : this.method,
+      metric: data.metric.present ? data.metric.value : this.metric,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      direction: data.direction.present ? data.direction.value : this.direction,
+      successValue: data.successValue.present
+          ? data.successValue.value
+          : this.successValue,
+      stopValue: data.stopValue.present ? data.stopValue.value : this.stopValue,
+      deadline: data.deadline.present ? data.deadline.value : this.deadline,
+      resultValue: data.resultValue.present
+          ? data.resultValue.value
+          : this.resultValue,
+      resultSource: data.resultSource.present
+          ? data.resultSource.value
+          : this.resultSource,
+      resultRef: data.resultRef.present ? data.resultRef.value : this.resultRef,
+      resultRecordedAt: data.resultRecordedAt.present
+          ? data.resultRecordedAt.value
+          : this.resultRecordedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExperimentRow(')
+          ..write('id: $id, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('hypothesisId: $hypothesisId, ')
+          ..write('method: $method, ')
+          ..write('metric: $metric, ')
+          ..write('unit: $unit, ')
+          ..write('direction: $direction, ')
+          ..write('successValue: $successValue, ')
+          ..write('stopValue: $stopValue, ')
+          ..write('deadline: $deadline, ')
+          ..write('resultValue: $resultValue, ')
+          ..write('resultSource: $resultSource, ')
+          ..write('resultRef: $resultRef, ')
+          ..write('resultRecordedAt: $resultRecordedAt, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    ownerId,
+    hypothesisId,
+    method,
+    metric,
+    unit,
+    direction,
+    successValue,
+    stopValue,
+    deadline,
+    resultValue,
+    resultSource,
+    resultRef,
+    resultRecordedAt,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ExperimentRow &&
+          other.id == this.id &&
+          other.ownerId == this.ownerId &&
+          other.hypothesisId == this.hypothesisId &&
+          other.method == this.method &&
+          other.metric == this.metric &&
+          other.unit == this.unit &&
+          other.direction == this.direction &&
+          other.successValue == this.successValue &&
+          other.stopValue == this.stopValue &&
+          other.deadline == this.deadline &&
+          other.resultValue == this.resultValue &&
+          other.resultSource == this.resultSource &&
+          other.resultRef == this.resultRef &&
+          other.resultRecordedAt == this.resultRecordedAt &&
+          other.createdAt == this.createdAt);
+}
+
+class ExperimentsCompanion extends UpdateCompanion<ExperimentRow> {
+  final Value<String> id;
+  final Value<String> ownerId;
+  final Value<String> hypothesisId;
+  final Value<String> method;
+  final Value<String> metric;
+  final Value<String> unit;
+  final Value<String> direction;
+  final Value<double> successValue;
+  final Value<double> stopValue;
+  final Value<DateTime> deadline;
+  final Value<double?> resultValue;
+  final Value<String?> resultSource;
+  final Value<String?> resultRef;
+  final Value<DateTime?> resultRecordedAt;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const ExperimentsCompanion({
+    this.id = const Value.absent(),
+    this.ownerId = const Value.absent(),
+    this.hypothesisId = const Value.absent(),
+    this.method = const Value.absent(),
+    this.metric = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.direction = const Value.absent(),
+    this.successValue = const Value.absent(),
+    this.stopValue = const Value.absent(),
+    this.deadline = const Value.absent(),
+    this.resultValue = const Value.absent(),
+    this.resultSource = const Value.absent(),
+    this.resultRef = const Value.absent(),
+    this.resultRecordedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ExperimentsCompanion.insert({
+    required String id,
+    required String ownerId,
+    required String hypothesisId,
+    required String method,
+    required String metric,
+    required String unit,
+    required String direction,
+    required double successValue,
+    required double stopValue,
+    required DateTime deadline,
+    this.resultValue = const Value.absent(),
+    this.resultSource = const Value.absent(),
+    this.resultRef = const Value.absent(),
+    this.resultRecordedAt = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       ownerId = Value(ownerId),
+       hypothesisId = Value(hypothesisId),
+       method = Value(method),
+       metric = Value(metric),
+       unit = Value(unit),
+       direction = Value(direction),
+       successValue = Value(successValue),
+       stopValue = Value(stopValue),
+       deadline = Value(deadline),
+       createdAt = Value(createdAt);
+  static Insertable<ExperimentRow> custom({
+    Expression<String>? id,
+    Expression<String>? ownerId,
+    Expression<String>? hypothesisId,
+    Expression<String>? method,
+    Expression<String>? metric,
+    Expression<String>? unit,
+    Expression<String>? direction,
+    Expression<double>? successValue,
+    Expression<double>? stopValue,
+    Expression<int>? deadline,
+    Expression<double>? resultValue,
+    Expression<String>? resultSource,
+    Expression<String>? resultRef,
+    Expression<int>? resultRecordedAt,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ownerId != null) 'owner_id': ownerId,
+      if (hypothesisId != null) 'hypothesis_id': hypothesisId,
+      if (method != null) 'method': method,
+      if (metric != null) 'metric': metric,
+      if (unit != null) 'unit': unit,
+      if (direction != null) 'direction': direction,
+      if (successValue != null) 'success_value': successValue,
+      if (stopValue != null) 'stop_value': stopValue,
+      if (deadline != null) 'deadline': deadline,
+      if (resultValue != null) 'result_value': resultValue,
+      if (resultSource != null) 'result_source': resultSource,
+      if (resultRef != null) 'result_ref': resultRef,
+      if (resultRecordedAt != null) 'result_recorded_at': resultRecordedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ExperimentsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? ownerId,
+    Value<String>? hypothesisId,
+    Value<String>? method,
+    Value<String>? metric,
+    Value<String>? unit,
+    Value<String>? direction,
+    Value<double>? successValue,
+    Value<double>? stopValue,
+    Value<DateTime>? deadline,
+    Value<double?>? resultValue,
+    Value<String?>? resultSource,
+    Value<String?>? resultRef,
+    Value<DateTime?>? resultRecordedAt,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return ExperimentsCompanion(
+      id: id ?? this.id,
+      ownerId: ownerId ?? this.ownerId,
+      hypothesisId: hypothesisId ?? this.hypothesisId,
+      method: method ?? this.method,
+      metric: metric ?? this.metric,
+      unit: unit ?? this.unit,
+      direction: direction ?? this.direction,
+      successValue: successValue ?? this.successValue,
+      stopValue: stopValue ?? this.stopValue,
+      deadline: deadline ?? this.deadline,
+      resultValue: resultValue ?? this.resultValue,
+      resultSource: resultSource ?? this.resultSource,
+      resultRef: resultRef ?? this.resultRef,
+      resultRecordedAt: resultRecordedAt ?? this.resultRecordedAt,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (ownerId.present) {
+      map['owner_id'] = Variable<String>(ownerId.value);
+    }
+    if (hypothesisId.present) {
+      map['hypothesis_id'] = Variable<String>(hypothesisId.value);
+    }
+    if (method.present) {
+      map['method'] = Variable<String>(method.value);
+    }
+    if (metric.present) {
+      map['metric'] = Variable<String>(metric.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (direction.present) {
+      map['direction'] = Variable<String>(direction.value);
+    }
+    if (successValue.present) {
+      map['success_value'] = Variable<double>(successValue.value);
+    }
+    if (stopValue.present) {
+      map['stop_value'] = Variable<double>(stopValue.value);
+    }
+    if (deadline.present) {
+      map['deadline'] = Variable<int>(
+        Experiments.$converterdeadline.toSql(deadline.value),
+      );
+    }
+    if (resultValue.present) {
+      map['result_value'] = Variable<double>(resultValue.value);
+    }
+    if (resultSource.present) {
+      map['result_source'] = Variable<String>(resultSource.value);
+    }
+    if (resultRef.present) {
+      map['result_ref'] = Variable<String>(resultRef.value);
+    }
+    if (resultRecordedAt.present) {
+      map['result_recorded_at'] = Variable<int>(
+        Experiments.$converterresultRecordedAtn.toSql(resultRecordedAt.value),
+      );
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        Experiments.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExperimentsCompanion(')
+          ..write('id: $id, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('hypothesisId: $hypothesisId, ')
+          ..write('method: $method, ')
+          ..write('metric: $metric, ')
+          ..write('unit: $unit, ')
+          ..write('direction: $direction, ')
+          ..write('successValue: $successValue, ')
+          ..write('stopValue: $stopValue, ')
+          ..write('deadline: $deadline, ')
+          ..write('resultValue: $resultValue, ')
+          ..write('resultSource: $resultSource, ')
+          ..write('resultRef: $resultRef, ')
+          ..write('resultRecordedAt: $resultRecordedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3590,6 +4902,52 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idea_evidence_owner_idea_idx',
     'CREATE INDEX idea_evidence_owner_idea_idx ON idea_evidence (owner_id, idea_id)',
   );
+  late final Hypotheses hypotheses = Hypotheses(this);
+  late final Index hypothesesOwnerIdeaIdx = Index(
+    'hypotheses_owner_idea_idx',
+    'CREATE INDEX hypotheses_owner_idea_idx ON hypotheses (owner_id, idea_id)',
+  );
+  late final Experiments experiments = Experiments(this);
+  late final Index experimentsOwnerHypothesisIdx = Index(
+    'experiments_owner_hypothesis_idx',
+    'CREATE INDEX experiments_owner_hypothesis_idx ON experiments (owner_id, hypothesis_id)',
+  );
+  late final Trigger hypothesesNoUpdate = Trigger(
+    'CREATE TRIGGER hypotheses_no_update BEFORE UPDATE ON hypotheses BEGIN SELECT RAISE (ABORT, \'hypotheses are immutable\');END',
+    'hypotheses_no_update',
+  );
+  late final Trigger hypothesesNoDelete = Trigger(
+    'CREATE TRIGGER hypotheses_no_delete BEFORE DELETE ON hypotheses BEGIN SELECT RAISE (ABORT, \'hypotheses are immutable\');END',
+    'hypotheses_no_delete',
+  );
+  late final Trigger hypothesesNoReinsert = Trigger(
+    'CREATE TRIGGER hypotheses_no_reinsert BEFORE INSERT ON hypotheses WHEN EXISTS (SELECT 1 FROM hypotheses WHERE id = NEW.id) BEGIN SELECT RAISE (ABORT, \'hypotheses are immutable\');END',
+    'hypotheses_no_reinsert',
+  );
+  late final Trigger hypothesesOwnerChain = Trigger(
+    'CREATE TRIGGER hypotheses_owner_chain BEFORE INSERT ON hypotheses WHEN NEW.owner_id IS NULL OR NOT EXISTS (SELECT 1 FROM ideas WHERE id = NEW.idea_id AND owner_id = NEW.owner_id) BEGIN SELECT RAISE (ABORT, \'hypothesis owner chain\');END',
+    'hypotheses_owner_chain',
+  );
+  late final Trigger experimentsNoDelete = Trigger(
+    'CREATE TRIGGER experiments_no_delete BEFORE DELETE ON experiments BEGIN SELECT RAISE (ABORT, \'experiments are immutable\');END',
+    'experiments_no_delete',
+  );
+  late final Trigger experimentsNoReinsert = Trigger(
+    'CREATE TRIGGER experiments_no_reinsert BEFORE INSERT ON experiments WHEN EXISTS (SELECT 1 FROM experiments WHERE id = NEW.id) BEGIN SELECT RAISE (ABORT, \'experiments are immutable\');END',
+    'experiments_no_reinsert',
+  );
+  late final Trigger experimentsOwnerChain = Trigger(
+    'CREATE TRIGGER experiments_owner_chain BEFORE INSERT ON experiments WHEN NEW.owner_id IS NULL OR NOT EXISTS (SELECT 1 FROM hypotheses WHERE id = NEW.hypothesis_id AND owner_id = NEW.owner_id) BEGIN SELECT RAISE (ABORT, \'experiment owner chain\');END',
+    'experiments_owner_chain',
+  );
+  late final Trigger experimentsInsertEmpty = Trigger(
+    'CREATE TRIGGER experiments_insert_empty BEFORE INSERT ON experiments WHEN NEW.result_value IS NOT NULL OR NEW.result_source IS NOT NULL OR NEW.result_ref IS NOT NULL OR NEW.result_recorded_at IS NOT NULL BEGIN SELECT RAISE (ABORT, \'experiment result is written once\');END',
+    'experiments_insert_empty',
+  );
+  late final Trigger experimentsResultOnce = Trigger(
+    'CREATE TRIGGER experiments_result_once BEFORE UPDATE ON experiments WHEN NOT(OLD.result_recorded_at IS NULL AND NEW.result_recorded_at IS NOT NULL AND NEW.result_value IS NOT NULL AND NEW.result_source IS NOT NULL AND NEW.id IS OLD.id AND NEW.owner_id IS OLD.owner_id AND NEW.hypothesis_id IS OLD.hypothesis_id AND NEW.method IS OLD.method AND NEW.metric IS OLD.metric AND NEW.unit IS OLD.unit AND NEW.direction IS OLD.direction AND NEW.success_value IS OLD.success_value AND NEW.stop_value IS OLD.stop_value AND NEW.deadline IS OLD.deadline AND NEW.created_at IS OLD.created_at)BEGIN SELECT RAISE (ABORT, \'experiment result is written once\');END',
+    'experiments_result_once',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3608,6 +4966,19 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     suggestionsOwnerIdeaStatusIdx,
     ideaEvidence,
     ideaEvidenceOwnerIdeaIdx,
+    hypotheses,
+    hypothesesOwnerIdeaIdx,
+    experiments,
+    experimentsOwnerHypothesisIdx,
+    hypothesesNoUpdate,
+    hypothesesNoDelete,
+    hypothesesNoReinsert,
+    hypothesesOwnerChain,
+    experimentsNoDelete,
+    experimentsNoReinsert,
+    experimentsOwnerChain,
+    experimentsInsertEmpty,
+    experimentsResultOnce,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -3622,6 +4993,69 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       on: TableUpdateQuery.onTableName(
         'events',
         limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'hypotheses',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'hypotheses',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'hypotheses',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'hypotheses',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'experiments',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'experiments',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'experiments',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'experiments',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'experiments',
+        limitUpdateKind: UpdateKind.update,
       ),
       result: [],
     ),
@@ -5357,6 +6791,638 @@ typedef $IdeaEvidenceProcessedTableManager =
       IdeaEvidenceRow,
       PrefetchHooks Function()
     >;
+typedef $HypothesesCreateCompanionBuilder = HypothesesCompanion Function({
+  required String id,
+  required String ownerId,
+  required String ideaId,
+  required String kind,
+  required String statement,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $HypothesesUpdateCompanionBuilder = HypothesesCompanion Function({
+  Value<String> id,
+  Value<String> ownerId,
+  Value<String> ideaId,
+  Value<String> kind,
+  Value<String> statement,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+class $HypothesesFilterComposer extends Composer<_$AppDatabase, Hypotheses> {
+  $HypothesesFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ideaId => $composableBuilder(
+    column: $table.ideaId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get statement => $composableBuilder(
+    column: $table.statement,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get createdAt =>
+      $composableBuilder(
+        column: $table.createdAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+}
+
+class $HypothesesOrderingComposer extends Composer<_$AppDatabase, Hypotheses> {
+  $HypothesesOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ideaId => $composableBuilder(
+    column: $table.ideaId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get statement => $composableBuilder(
+    column: $table.statement,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $HypothesesAnnotationComposer
+    extends Composer<_$AppDatabase, Hypotheses> {
+  $HypothesesAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerId =>
+      $composableBuilder(column: $table.ownerId, builder: (column) => column);
+
+  GeneratedColumn<String> get ideaId =>
+      $composableBuilder(column: $table.ideaId, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get statement =>
+      $composableBuilder(column: $table.statement, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $HypothesesTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          Hypotheses,
+          HypothesisRow,
+          $HypothesesFilterComposer,
+          $HypothesesOrderingComposer,
+          $HypothesesAnnotationComposer,
+          $HypothesesCreateCompanionBuilder,
+          $HypothesesUpdateCompanionBuilder,
+          (
+            HypothesisRow,
+            BaseReferences<_$AppDatabase, Hypotheses, HypothesisRow>,
+          ),
+          HypothesisRow,
+          PrefetchHooks Function()
+        > {
+  $HypothesesTableManager(_$AppDatabase db, Hypotheses table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $HypothesesFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $HypothesesOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $HypothesesAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> ownerId = const Value.absent(),
+                Value<String> ideaId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> statement = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HypothesesCompanion(
+                id: id,
+                ownerId: ownerId,
+                ideaId: ideaId,
+                kind: kind,
+                statement: statement,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String ownerId,
+                required String ideaId,
+                required String kind,
+                required String statement,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => HypothesesCompanion.insert(
+                id: id,
+                ownerId: ownerId,
+                ideaId: ideaId,
+                kind: kind,
+                statement: statement,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<Hypotheses, HypothesisRow>(table),
+                  BaseReferences<_$AppDatabase, Hypotheses, HypothesisRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $HypothesesProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      Hypotheses,
+      HypothesisRow,
+      $HypothesesFilterComposer,
+      $HypothesesOrderingComposer,
+      $HypothesesAnnotationComposer,
+      $HypothesesCreateCompanionBuilder,
+      $HypothesesUpdateCompanionBuilder,
+      (HypothesisRow, BaseReferences<_$AppDatabase, Hypotheses, HypothesisRow>),
+      HypothesisRow,
+      PrefetchHooks Function()
+    >;
+typedef $ExperimentsCreateCompanionBuilder = ExperimentsCompanion Function({
+  required String id,
+  required String ownerId,
+  required String hypothesisId,
+  required String method,
+  required String metric,
+  required String unit,
+  required String direction,
+  required double successValue,
+  required double stopValue,
+  required DateTime deadline,
+  Value<double?> resultValue,
+  Value<String?> resultSource,
+  Value<String?> resultRef,
+  Value<DateTime?> resultRecordedAt,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $ExperimentsUpdateCompanionBuilder = ExperimentsCompanion Function({
+  Value<String> id,
+  Value<String> ownerId,
+  Value<String> hypothesisId,
+  Value<String> method,
+  Value<String> metric,
+  Value<String> unit,
+  Value<String> direction,
+  Value<double> successValue,
+  Value<double> stopValue,
+  Value<DateTime> deadline,
+  Value<double?> resultValue,
+  Value<String?> resultSource,
+  Value<String?> resultRef,
+  Value<DateTime?> resultRecordedAt,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+class $ExperimentsFilterComposer extends Composer<_$AppDatabase, Experiments> {
+  $ExperimentsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hypothesisId => $composableBuilder(
+    column: $table.hypothesisId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get method => $composableBuilder(
+    column: $table.method,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get metric => $composableBuilder(
+    column: $table.metric,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get successValue => $composableBuilder(
+    column: $table.successValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get stopValue => $composableBuilder(
+    column: $table.stopValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get deadline =>
+      $composableBuilder(
+        column: $table.deadline,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<double> get resultValue => $composableBuilder(
+    column: $table.resultValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get resultSource => $composableBuilder(
+    column: $table.resultSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get resultRef => $composableBuilder(
+    column: $table.resultRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int>
+  get resultRecordedAt => $composableBuilder(
+    column: $table.resultRecordedAt,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get createdAt =>
+      $composableBuilder(
+        column: $table.createdAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+}
+
+class $ExperimentsOrderingComposer
+    extends Composer<_$AppDatabase, Experiments> {
+  $ExperimentsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hypothesisId => $composableBuilder(
+    column: $table.hypothesisId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get method => $composableBuilder(
+    column: $table.method,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get metric => $composableBuilder(
+    column: $table.metric,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get successValue => $composableBuilder(
+    column: $table.successValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get stopValue => $composableBuilder(
+    column: $table.stopValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deadline => $composableBuilder(
+    column: $table.deadline,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get resultValue => $composableBuilder(
+    column: $table.resultValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get resultSource => $composableBuilder(
+    column: $table.resultSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get resultRef => $composableBuilder(
+    column: $table.resultRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get resultRecordedAt => $composableBuilder(
+    column: $table.resultRecordedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $ExperimentsAnnotationComposer
+    extends Composer<_$AppDatabase, Experiments> {
+  $ExperimentsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerId =>
+      $composableBuilder(column: $table.ownerId, builder: (column) => column);
+
+  GeneratedColumn<String> get hypothesisId => $composableBuilder(
+    column: $table.hypothesisId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get method =>
+      $composableBuilder(column: $table.method, builder: (column) => column);
+
+  GeneratedColumn<String> get metric =>
+      $composableBuilder(column: $table.metric, builder: (column) => column);
+
+  GeneratedColumn<String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<String> get direction =>
+      $composableBuilder(column: $table.direction, builder: (column) => column);
+
+  GeneratedColumn<double> get successValue => $composableBuilder(
+    column: $table.successValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get stopValue =>
+      $composableBuilder(column: $table.stopValue, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get deadline =>
+      $composableBuilder(column: $table.deadline, builder: (column) => column);
+
+  GeneratedColumn<double> get resultValue => $composableBuilder(
+    column: $table.resultValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get resultSource => $composableBuilder(
+    column: $table.resultSource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get resultRef =>
+      $composableBuilder(column: $table.resultRef, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime?, int> get resultRecordedAt =>
+      $composableBuilder(
+        column: $table.resultRecordedAt,
+        builder: (column) => column,
+      );
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $ExperimentsTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          Experiments,
+          ExperimentRow,
+          $ExperimentsFilterComposer,
+          $ExperimentsOrderingComposer,
+          $ExperimentsAnnotationComposer,
+          $ExperimentsCreateCompanionBuilder,
+          $ExperimentsUpdateCompanionBuilder,
+          (
+            ExperimentRow,
+            BaseReferences<_$AppDatabase, Experiments, ExperimentRow>,
+          ),
+          ExperimentRow,
+          PrefetchHooks Function()
+        > {
+  $ExperimentsTableManager(_$AppDatabase db, Experiments table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $ExperimentsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $ExperimentsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $ExperimentsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> ownerId = const Value.absent(),
+                Value<String> hypothesisId = const Value.absent(),
+                Value<String> method = const Value.absent(),
+                Value<String> metric = const Value.absent(),
+                Value<String> unit = const Value.absent(),
+                Value<String> direction = const Value.absent(),
+                Value<double> successValue = const Value.absent(),
+                Value<double> stopValue = const Value.absent(),
+                Value<DateTime> deadline = const Value.absent(),
+                Value<double?> resultValue = const Value.absent(),
+                Value<String?> resultSource = const Value.absent(),
+                Value<String?> resultRef = const Value.absent(),
+                Value<DateTime?> resultRecordedAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExperimentsCompanion(
+                id: id,
+                ownerId: ownerId,
+                hypothesisId: hypothesisId,
+                method: method,
+                metric: metric,
+                unit: unit,
+                direction: direction,
+                successValue: successValue,
+                stopValue: stopValue,
+                deadline: deadline,
+                resultValue: resultValue,
+                resultSource: resultSource,
+                resultRef: resultRef,
+                resultRecordedAt: resultRecordedAt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String ownerId,
+                required String hypothesisId,
+                required String method,
+                required String metric,
+                required String unit,
+                required String direction,
+                required double successValue,
+                required double stopValue,
+                required DateTime deadline,
+                Value<double?> resultValue = const Value.absent(),
+                Value<String?> resultSource = const Value.absent(),
+                Value<String?> resultRef = const Value.absent(),
+                Value<DateTime?> resultRecordedAt = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ExperimentsCompanion.insert(
+                id: id,
+                ownerId: ownerId,
+                hypothesisId: hypothesisId,
+                method: method,
+                metric: metric,
+                unit: unit,
+                direction: direction,
+                successValue: successValue,
+                stopValue: stopValue,
+                deadline: deadline,
+                resultValue: resultValue,
+                resultSource: resultSource,
+                resultRef: resultRef,
+                resultRecordedAt: resultRecordedAt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<Experiments, ExperimentRow>(table),
+                  BaseReferences<_$AppDatabase, Experiments, ExperimentRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $ExperimentsProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      Experiments,
+      ExperimentRow,
+      $ExperimentsFilterComposer,
+      $ExperimentsOrderingComposer,
+      $ExperimentsAnnotationComposer,
+      $ExperimentsCreateCompanionBuilder,
+      $ExperimentsUpdateCompanionBuilder,
+      (
+        ExperimentRow,
+        BaseReferences<_$AppDatabase, Experiments, ExperimentRow>,
+      ),
+      ExperimentRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5370,4 +7436,8 @@ class $AppDatabaseManager {
       $SuggestionsTableManager(_db, _db.suggestions);
   $IdeaEvidenceTableManager get ideaEvidence =>
       $IdeaEvidenceTableManager(_db, _db.ideaEvidence);
+  $HypothesesTableManager get hypotheses =>
+      $HypothesesTableManager(_db, _db.hypotheses);
+  $ExperimentsTableManager get experiments =>
+      $ExperimentsTableManager(_db, _db.experiments);
 }

@@ -14,6 +14,7 @@ import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
+import 'generated/schema_v4.dart' as v4;
 
 final t0 = DateTime.utc(2026, 12, 1, 12);
 final ms0 = t0.millisecondsSinceEpoch;
@@ -266,8 +267,8 @@ void main() {
 
       final db = openApp(NativeDatabase(file));
       addTearDown(db.close);
-      expect(db.schemaVersion, 3);
-      expect(await userVersion(db), 3);
+      expect(db.schemaVersion, 4);
+      expect(await userVersion(db), 4);
       expect(await rawRows(db), rawBefore);
 
       final idea = await db.select(db.ideas).getSingle();
@@ -324,7 +325,7 @@ void main() {
 
         final db = openApp(NativeDatabase(file));
         addTearDown(db.close);
-        expect(await userVersion(db), 3);
+        expect(await userVersion(db), 4);
         expect(await rawRows(db), rawBefore);
         expect(await db.select(db.suggestions).get(), isEmpty);
       },
@@ -353,7 +354,7 @@ void main() {
       // ya da öneri satırı kaybolurdu.
       final second = openApp(NativeDatabase(file));
       addTearDown(second.close);
-      expect(await userVersion(second), 3);
+      expect(await userVersion(second), 4);
       expect(await rawRows(second), rawFirst);
       expect((await second.select(second.suggestions).get()).map((s) => s.id), [
         's1',
@@ -540,8 +541,8 @@ void main() {
 
       final db = openApp(NativeDatabase(file));
       addTearDown(db.close);
-      expect(db.schemaVersion, 3);
-      expect(await userVersion(db), 3);
+      expect(db.schemaVersion, 4);
+      expect(await userVersion(db), 4);
       expect(await rawRowsV3(db), rawBefore);
       await expectLater(
         db.customStatement("UPDATE events SET type = 'x'"),
@@ -579,7 +580,7 @@ void main() {
 
         final db = openApp(NativeDatabase(file));
         addTearDown(db.close);
-        expect(await userVersion(db), 3);
+        expect(await userVersion(db), 4);
         expect(await rawRowsV3(db), rawBefore);
         expect(await db.select(db.ideaEvidence).get(), isEmpty);
       },
@@ -595,12 +596,383 @@ void main() {
       // Geçiş yeniden çalışsaydı kanıt satırı kaybolur ya da DDL düşerdi.
       final second = openApp(NativeDatabase(file));
       addTearDown(second.close);
-      expect(await userVersion(second), 3);
+      expect(await userVersion(second), 4);
       expect(await rawRowsV3(second), rawFirst);
       expect(
         (await second.select(second.ideaEvidence).get()).map((e) => e.id),
         ['e1'],
       );
     });
+  });
+
+  // --- v3 → v4 (BETA-B1: hypotheses, experiments) ----------------------------
+
+  /// İki sahip; yerel sahipte go fikir, dosya, kanıt, karar ve olaylar.
+  void insertV3Fixture(Batch b, v3.DatabaseAtV3 old) {
+    b.insertAll(old.users, [
+      v3.UsersData(id: AppDatabase.localUserId, name: '', createdAt: ms0),
+      v3.UsersData(id: 'other', name: 'Öteki', createdAt: ms0),
+    ]);
+    b.insertAll(old.ideas, [
+      v3.IdeasData(
+        id: 'i1',
+        ownerId: AppDatabase.localUserId,
+        title: 'Doğrulama adayı',
+        pitch: 'neden',
+        importance: 3,
+        status: 'go',
+        createdAt: ms0,
+        pooledAt: ms0,
+        researchStartedAt: ms0 + day,
+        decidedAt: ms0 + 3 * day,
+      ),
+      v3.IdeasData(
+        id: 'i2',
+        ownerId: 'other',
+        title: 'Ötekinin fikri',
+        pitch: '',
+        importance: 1,
+        status: 'go',
+        createdAt: ms0,
+        pooledAt: ms0,
+        researchStartedAt: ms0 + day,
+        decidedAt: ms0 + 3 * day,
+      ),
+    ]);
+    b.insert(
+      old.suggestions,
+      v3.SuggestionsData(
+        id: 's1',
+        ownerId: AppDatabase.localUserId,
+        ideaId: 'i1',
+        kind: 'research_brief',
+        payload: '{"ideaId":"i1"}',
+        status: 'accepted',
+        source: 'agent:test',
+        createdAt: ms0 + 2 * day,
+        resolvedAt: ms0 + 2 * day,
+      ),
+    );
+    b.insert(
+      old.ideaEvidence,
+      v3.IdeaEvidenceData(
+        id: 'e1',
+        ownerId: AppDatabase.localUserId,
+        ideaId: 'i1',
+        kind: 'brief',
+        polarity: 'supports',
+        strength: 'strong',
+        claim: 'iddia',
+        sourceRef: 'https://example.com/a',
+        observedAt: ms0,
+        briefSuggestionId: 's1',
+        dedupeKey: 'k',
+        createdAt: ms0 + 2 * day,
+      ),
+    );
+    b.insert(
+      old.decisions,
+      v3.DecisionsData(
+        id: 'd1',
+        ownerId: AppDatabase.localUserId,
+        ideaId: 'i1',
+        category: 'idea',
+        question: 'q',
+        choice: 'go',
+        rationale: 'r',
+        alternatives: '[]',
+        status: 'accepted',
+        decidedAt: ms0 + 3 * day,
+      ),
+    );
+    b.insertAll(old.events, [
+      v3.EventsData(
+        id: 1,
+        ownerId: AppDatabase.localUserId,
+        ideaId: 'i1',
+        actor: 'user',
+        type: 'idea.captured',
+        payload: '{}',
+        createdAt: ms0,
+      ),
+      v3.EventsData(
+        id: 2,
+        ownerId: AppDatabase.localUserId,
+        ideaId: 'i1',
+        actor: 'user',
+        type: 'idea_evidence.imported',
+        payload: '{"suggestionId":"s1","added":1,"skipped":0}',
+        createdAt: ms0 + 2 * day,
+      ),
+      v3.EventsData(
+        id: 3,
+        ownerId: AppDatabase.localUserId,
+        ideaId: 'i1',
+        actor: 'user',
+        type: 'idea.decided',
+        payload: '{"verdict":"go"}',
+        createdAt: ms0 + 3 * day,
+      ),
+      v3.EventsData(
+        id: 4,
+        ownerId: 'other',
+        ideaId: 'i2',
+        actor: 'user',
+        type: 'idea.captured',
+        payload: '{}',
+        createdAt: ms0,
+      ),
+    ]);
+  }
+
+  const v4OldTables = [
+    'users',
+    'ideas',
+    'suggestions',
+    'idea_evidence',
+    'decisions',
+    'events',
+  ];
+
+  Future<Map<String, List<Map<String, Object?>>>> rawRowsV4(
+    DatabaseConnectionUser db,
+  ) async => {
+    for (final t in v4OldTables)
+      t: [
+        for (final r
+            in await db.customSelect('SELECT * FROM $t ORDER BY rowid').get())
+          r.data,
+      ],
+  };
+
+  test('migration from v3 to v4 does not corrupt data', () async {
+    final before = <String, List<Map<String, Object?>>>{};
+    await verifier.testWithDataIntegrity(
+      oldVersion: 3,
+      newVersion: 4,
+      createOld: v3.DatabaseAtV3.new,
+      createNew: v4.DatabaseAtV4.new,
+      openTestedDatabase: openApp,
+      createItems: (batch, oldDb) => insertV3Fixture(batch, oldDb),
+      validateItems: (newDb) async {
+        final rows = await rawRowsV4(newDb);
+        expect(rows['users']!.map((r) => r['id']), [
+          AppDatabase.localUserId,
+          'other',
+        ]);
+        expect(rows['ideas']!.map((r) => (r['id'], r['owner_id'])), [
+          ('i1', AppDatabase.localUserId),
+          ('i2', 'other'),
+        ]);
+        expect(rows['suggestions']!.single, containsPair('status', 'accepted'));
+        expect(rows['idea_evidence']!.single, containsPair('id', 'e1'));
+        expect(rows['decisions']!.single, containsPair('choice', 'go'));
+        expect(rows['events']!.map((r) => (r['id'], r['type'])), [
+          (1, 'idea.captured'),
+          (2, 'idea_evidence.imported'),
+          (3, 'idea.decided'),
+          (4, 'idea.captured'),
+        ]);
+        expect(await newDb.select(newDb.hypotheses).get(), isEmpty);
+        expect(await newDb.select(newDb.experiments).get(), isEmpty);
+        before.addAll(rows);
+      },
+    );
+    expect(before, isNotEmpty);
+  });
+
+  group('dosya üzerinde v3 → v4', () {
+    late File file;
+
+    setUp(() {
+      final dir = Directory.systemTemp.createTempSync('fos-mig4-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      file = File('${dir.path}/founder_os.sqlite');
+    });
+
+    Future<int> userVersion(DatabaseConnectionUser db) async =>
+        (await db.customSelect('PRAGMA user_version').getSingle()).read<int>(
+          'user_version',
+        );
+
+    Future<void> writeV3File() async {
+      final old = v3.DatabaseAtV3(NativeDatabase(file));
+      await old.batch((b) => insertV3Fixture(b, old));
+      expect(await userVersion(old), 3);
+      await old.close();
+    }
+
+    const b1Triggers = [
+      'hypotheses_no_update',
+      'hypotheses_no_delete',
+      'hypotheses_no_reinsert',
+      'hypotheses_owner_chain',
+      'experiments_no_delete',
+      'experiments_no_reinsert',
+      'experiments_owner_chain',
+      'experiments_insert_empty',
+      'experiments_result_once',
+    ];
+
+    Future<Set<String>> triggerNames(DatabaseConnectionUser db) async => {
+      for (final r
+          in await db
+              .customSelect(
+                "SELECT name FROM sqlite_master WHERE type = 'trigger'",
+              )
+              .get())
+        r.read<String>('name'),
+    };
+
+    Future<void> writeHypothesisAndExperiment(AppDatabase db) async {
+      await db
+          .into(db.hypotheses)
+          .insert(
+            HypothesesCompanion.insert(
+              id: 'h1',
+              ownerId: AppDatabase.localUserId,
+              ideaId: 'i1',
+              kind: 'problem',
+              statement: 'Kurucular öder',
+              createdAt: t0,
+            ),
+          );
+      await db
+          .into(db.experiments)
+          .insert(
+            ExperimentsCompanion.insert(
+              id: 'x1',
+              ownerId: AppDatabase.localUserId,
+              hypothesisId: 'h1',
+              method: 'Beş görüşme',
+              metric: 'ödeme isteyen',
+              unit: 'kişi',
+              direction: 'higher_is_better',
+              successValue: 3,
+              stopValue: 1,
+              deadline: DateTime.utc(2026, 12, 8),
+              createdAt: t0,
+            ),
+          );
+    }
+
+    test('v3 → v4: veri korunur, olaylar yalnız eklenir', () async {
+      await writeV3File();
+      final before = v3.DatabaseAtV3(NativeDatabase(file));
+      final rawBefore = await rawRowsV4(before);
+      await before.close();
+
+      final db = openApp(NativeDatabase(file));
+      addTearDown(db.close);
+      expect(db.schemaVersion, 4);
+      expect(await userVersion(db), 4);
+      expect(await rawRowsV4(db), rawBefore);
+      expect(await triggerNames(db), containsAll(b1Triggers));
+      await expectLater(
+        db.customStatement("UPDATE events SET type = 'x'"),
+        throwsA(predicate<Object>((e) => '$e'.contains('append-only'))),
+      );
+      await expectLater(
+        db.customStatement('DELETE FROM events'),
+        throwsA(predicate<Object>((e) => '$e'.contains('append-only'))),
+      );
+      expect(await db.select(db.hypotheses).get(), isEmpty);
+      // Sahiplik zinciri geçişle de kurulmuş.
+      await expectLater(
+        db
+            .into(db.hypotheses)
+            .insert(
+              HypothesesCompanion.insert(
+                id: 'h9',
+                ownerId: AppDatabase.localUserId,
+                ideaId: 'i2',
+                kind: 'problem',
+                statement: 's',
+                createdAt: t0,
+              ),
+            ),
+        throwsA(predicate<Object>((e) => '$e'.contains('owner chain'))),
+      );
+    });
+
+    test(
+      'yarıda kalmış geçiş: tablolar, indeksler ve bir kısım tetikleyici var, '
+      'sürüm 3 iken açılır',
+      () async {
+        await writeV3File();
+        // from3To4 DDL'inin bir kısmı yazıldı ama user_version yazılmadan
+        // süreç öldü.
+        final half = v3.DatabaseAtV3(NativeDatabase(file));
+        final s4 = v4.DatabaseAtV4(half.executor);
+        await half.createMigrator().createTable(v4.Hypotheses(half));
+        await half.createMigrator().createTable(v4.Experiments(half));
+        await half.customStatement(
+          s4.hypothesesOwnerIdeaIdx.createStatementsByDialect[SqlDialect
+              .sqlite]!,
+        );
+        await half.customStatement(
+          s4.hypothesesNoUpdate.createStatementsByDialect[SqlDialect.sqlite]!,
+        );
+        await half.customStatement(
+          s4.experimentsResultOnce.createStatementsByDialect[SqlDialect
+              .sqlite]!,
+        );
+        expect(await userVersion(half), 3);
+        final rawBefore = await rawRowsV4(half);
+        await half.close();
+
+        final db = openApp(NativeDatabase(file));
+        addTearDown(db.close);
+        expect(await userVersion(db), 4);
+        expect(await rawRowsV4(db), rawBefore);
+        expect(await triggerNames(db), containsAll(b1Triggers));
+        expect(await db.select(db.experiments).get(), isEmpty);
+        await db.close();
+        // Şema, sıfırdan kurulan v4 ile aynı.
+        final check = openApp(NativeDatabase(file));
+        addTearDown(check.close);
+        await verifier.migrateAndValidate(check, 4);
+      },
+    );
+
+    test(
+      'deney yazılmış dosya kapatılıp açılınca aynı satırı ve tetikleyicileri '
+      'taşır; geçiş ikinci kez çalışmaz',
+      () async {
+        await writeV3File();
+        final first = openApp(NativeDatabase(file));
+        await writeHypothesisAndExperiment(first);
+        final rawFirst = await rawRowsV4(first);
+        final expFirst = await first
+            .customSelect('SELECT * FROM experiments')
+            .get();
+        await first.close();
+
+        final second = openApp(NativeDatabase(file));
+        addTearDown(second.close);
+        expect(await userVersion(second), 4);
+        expect(await rawRowsV4(second), rawFirst);
+        expect(
+          (await second.customSelect('SELECT * FROM experiments').get()).map(
+            (r) => r.data,
+          ),
+          expFirst.map((r) => r.data),
+        );
+        expect(await triggerNames(second), containsAll(b1Triggers));
+        // Tetikleyiciler yeniden açılışta da çalışır.
+        await expectLater(
+          second.customStatement(
+            "UPDATE experiments SET success_value = 9 WHERE id = 'x1'",
+          ),
+          throwsA(predicate<Object>((e) => '$e'.contains('written once'))),
+        );
+        await expectLater(
+          second.customStatement('DELETE FROM hypotheses'),
+          throwsA(predicate<Object>((e) => '$e'.contains('immutable'))),
+        );
+        final row = await second.select(second.experiments).getSingle();
+        expect((row.successValue, row.resultRecordedAt), (3.0, null));
+      },
+    );
   });
 }
