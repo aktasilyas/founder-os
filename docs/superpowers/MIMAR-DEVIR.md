@@ -32,19 +32,12 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 - **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020, Y-027, Y-028, Y-029, Y-030. Y-025 yürürlükte değil (#99 bloklu).
 - **Köprü kuralı (K-024 şart 2):** köprü yalnız kurucu başındayken ve sentetik projeyle çalışır. Gözetimsiz çalışma kapısı (F0-1…F0-6) kapalı; F0-2b BLOCKED.
 - **Kapasite:** yazan en çok 2, bağlam en çok 6. Şu an aktif yazan yok; B3 oturumu teslim etti.
-- **Gerçek entegrasyon bağımlılıkları (açık):**
-  - Drift v5 APK cihazda denenmedi.
-  - GO kapısı yalnız sentetik veriyle sınandı.
-  - Telefon ile köprü arasında canlı akış ölçülmedi.
+- **Gerçek entegrasyon bağımlılıkları (açık):** Drift v5 APK cihazda denenmedi; GO kapısı yalnız sentetik veriyle sınandı; telefon ile köprü arasında canlı akış ölçülmedi.
 - **Worktree'ler** (son gözlem: anlık görüntü saati):
   - Açık işe ait: `cto-program` (#206), `cto-devir` (bu PR), `cto-review-200`, `heuristic-goldberg-b3f4b1` (B3 uygulayıcısı).
   - Birleşmiş işlere ait; yerel değişiklik denetimiyle kaldırılabilir: `190-beta-b2-3bd513`, `cto-alpha-plans`, `cto-b1`, `cto-b2`, `cto-b3`, `cto-devir3`, `cto-k048`, `cto-review-175`, `cto-review-187`, `cto-review-205`, `cto-yedek2`, `ecstatic-nash-88fe4a`, `is-171-beta-b1-f6c4d8`, `unruffled-torvalds-a9f147`.
   - Dokunulmayanlar: `sprint1` (birleşmemiş commit) ve `pensive-bhabha-b9cbb9` (commit'siz deneme; kurucu elle arşivleyebilir).
-- **Sıradaki:**
-  1. B3 kabulleri gelince Y-019 ile birleştirmek.
-  2. DUR-T1a planı ve issue onay bağı.
-  3. #206'yı karşı kabule taşımak.
-  4. Sprint sonu raporu: mock ile gerçek kanıt ayrımı, müdahale sayaçları, ilk kabul, açık kapılar.
+- **Sıradaki:** (1) B3 kabulleri gelince Y-019 ile birleştirmek; (2) DUR-T1a planı ve issue onay bağı; (3) #206'yı karşı kabule taşımak; (4) sprint sonu raporu (mock ile gerçek kanıt ayrımı, müdahale sayaçları, ilk kabul, açık kapılar).
 - **Yeni oturumun ilk görevi:** `/fos-cto`, ardından "Sıradaki".
 
 ## Rol
