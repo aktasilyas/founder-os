@@ -15,7 +15,7 @@ class AppDatabase extends _$AppDatabase {
   final Clock clock;
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -38,6 +38,34 @@ class AppDatabase extends _$AppDatabase {
           'ON idea_evidence (owner_id, idea_id)',
         );
       }),
+      // BETA-B1: yalnız yeni tablolar, indeksler ve tetikleyiciler.
+      from3To4: (m, schema) => transaction(() async {
+        await m.createTable(schema.hypotheses);
+        await m.createTable(schema.experiments);
+        for (final index in [
+          schema.hypothesesOwnerIdeaIdx,
+          schema.experimentsOwnerHypothesisIdx,
+        ]) {
+          await customStatement(
+            _ifNotExists(index.createStatementsByDialect[SqlDialect.sqlite]!),
+          );
+        }
+        for (final trigger in [
+          schema.hypothesesNoUpdate,
+          schema.hypothesesNoDelete,
+          schema.hypothesesNoReinsert,
+          schema.hypothesesOwnerChain,
+          schema.experimentsNoDelete,
+          schema.experimentsNoReinsert,
+          schema.experimentsOwnerChain,
+          schema.experimentsInsertEmpty,
+          schema.experimentsResultOnce,
+        ]) {
+          await customStatement(
+            _ifNotExists(trigger.createStatementsByDialect[SqlDialect.sqlite]!),
+          );
+        }
+      }),
     ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -48,3 +76,11 @@ class AppDatabase extends _$AppDatabase {
     },
   );
 }
+
+/// Geçiş yeniden koşulabilsin: `CREATE INDEX` ve `CREATE TRIGGER` deyimine
+/// `IF NOT EXISTS` ekler (yarım kalan geçişten sonra açılış).
+String _ifNotExists(String createStatement) =>
+    createStatement.replaceFirstMapped(
+      RegExp(r'^CREATE (INDEX|TRIGGER) ', caseSensitive: false),
+      (m) => 'CREATE ${m[1]!.toUpperCase()} IF NOT EXISTS ',
+    );

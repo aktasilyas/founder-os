@@ -44,6 +44,17 @@ enum IdeaField {
   reason,
   claim,
   sourceRef,
+  // BETA-B1: hipotez ve deney alanları.
+  statement,
+  method,
+  metric,
+  unit,
+  successValue,
+  stopValue,
+  deadline,
+  resultValue,
+  resultRef,
+  resultRecordedAt,
 }
 
 /// Alan doğrulama hatası.
@@ -85,4 +96,28 @@ final class DuplicateEvidenceError implements Exception {
   String toString() =>
       'DuplicateEvidenceError: evidence exists: $existingId '
       '(${kind.json}, ${strength.json})';
+}
+
+/// Hipotez, deney ya da sonuç yalnız `go` durumundaki (doğrulama adayı)
+/// fikre yazılır; fikir `go` değil (BETA-B1).
+final class HypothesisStateError implements Exception {
+  const HypothesisStateError(this.ideaId, this.status);
+
+  final String ideaId;
+  final IdeaStatus status;
+
+  @override
+  String toString() =>
+      'HypothesisStateError: idea $ideaId is ${status.dbValue}, not go';
+}
+
+/// Deneyin sonucu zaten yazılmış; sonuç bir kez yazılır (BETA-B1).
+final class ExperimentStateError implements Exception {
+  const ExperimentStateError(this.experimentId);
+
+  final String experimentId;
+
+  @override
+  String toString() =>
+      'ExperimentStateError: experiment $experimentId already has a result';
 }

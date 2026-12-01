@@ -129,3 +129,136 @@ CREATE TABLE idea_evidence (
 ) AS IdeaEvidenceRow;
 
 CREATE INDEX idea_evidence_owner_idea_idx ON idea_evidence (owner_id, idea_id);
+
+-- Hipotez ve deney (BETA-B1). Doğrulama adayı (`go`) fikir hipotez taşır;
+-- deneyin ölçütü, yönü ve eşikleri deneyden önce yazılır ve değişmez. Sonuç
+-- yalnız bir kez, tek UPDATE ile yazılır. Düzenleme ve silme yok.
+-- WITHOUT ROWID (R1): rowid tablosunda `INSERT OR REPLACE (rowid, …)` ve
+-- `UPDATE OR REPLACE … SET rowid` var olan satırı DELETE tetikleyicisi
+-- çalışmadan silebiliyordu; rowid olmayınca bu yol yok.
+CREATE TABLE hypotheses (
+  id TEXT NOT NULL PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  idea_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  statement TEXT NOT NULL,
+  created_at INTEGER NOT NULL MAPPED BY `const UtcMillisConverter()`,
+  FOREIGN KEY (owner_id) REFERENCES users (id),
+  FOREIGN KEY (idea_id) REFERENCES ideas (id),
+  CONSTRAINT hypotheses_kind CHECK (kind IN ('icp', 'problem', 'channel', 'price', 'willingness_to_pay')),
+  CONSTRAINT hypotheses_statement_len CHECK (length(trim(statement)) BETWEEN 1 AND 280 AND statement = trim(statement))
+) WITHOUT ROWID AS HypothesisRow;
+
+CREATE INDEX hypotheses_owner_idea_idx ON hypotheses (owner_id, idea_id);
+
+CREATE TABLE experiments (
+  id TEXT NOT NULL PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  hypothesis_id TEXT NOT NULL,
+  method TEXT NOT NULL,
+  metric TEXT NOT NULL,
+  unit TEXT NOT NULL,
+  direction TEXT NOT NULL,
+  success_value REAL NOT NULL,
+  stop_value REAL NOT NULL,
+  deadline INTEGER NOT NULL MAPPED BY `const UtcMillisConverter()`,
+  result_value REAL,
+  result_source TEXT,
+  result_ref TEXT,
+  result_recorded_at INTEGER MAPPED BY `const UtcMillisConverter()`,
+  created_at INTEGER NOT NULL MAPPED BY `const UtcMillisConverter()`,
+  FOREIGN KEY (owner_id) REFERENCES users (id),
+  FOREIGN KEY (hypothesis_id) REFERENCES hypotheses (id),
+  CONSTRAINT experiments_method_len CHECK (length(trim(method)) BETWEEN 1 AND 280 AND method = trim(method)),
+  CONSTRAINT experiments_metric_len CHECK (length(trim(metric)) BETWEEN 1 AND 120 AND metric = trim(metric)),
+  CONSTRAINT experiments_unit_len CHECK (length(trim(unit)) BETWEEN 1 AND 40 AND unit = trim(unit)),
+  CONSTRAINT experiments_direction CHECK (direction IN ('higher_is_better', 'lower_is_better')),
+  CONSTRAINT experiments_success_value CHECK (typeof(success_value) = 'real' AND success_value = success_value AND success_value BETWEEN -1e15 AND 1e15),
+  CONSTRAINT experiments_stop_value CHECK (typeof(stop_value) = 'real' AND stop_value = stop_value AND stop_value BETWEEN -1e15 AND 1e15),
+  CONSTRAINT experiments_threshold_order CHECK ((direction = 'higher_is_better' AND stop_value < success_value) OR (direction = 'lower_is_better' AND stop_value > success_value)),
+  CONSTRAINT experiments_created_at CHECK (typeof(created_at) = 'integer'),
+  CONSTRAINT experiments_deadline CHECK (typeof(deadline) = 'integer' AND deadline % 86400000 = 0 AND deadline >= created_at - created_at % 86400000),
+  CONSTRAINT experiments_result_complete CHECK ((result_value IS NULL) = (result_source IS NULL) AND (result_source IS NULL) = (result_recorded_at IS NULL)),
+  CONSTRAINT experiments_result_ref_needs_result CHECK (result_ref IS NULL OR result_recorded_at IS NOT NULL),
+  CONSTRAINT experiments_result_value CHECK (result_value IS NULL OR (typeof(result_value) = 'real' AND result_value = result_value AND result_value BETWEEN -1e15 AND 1e15)),
+  CONSTRAINT experiments_result_source CHECK (result_source IS NULL OR result_source IN ('synthetic', 'real', 'unknown')),
+  CONSTRAINT experiments_result_real_ref CHECK (result_source IS NULL OR result_source <> 'real' OR result_ref IS NOT NULL),
+  CONSTRAINT experiments_result_ref_len CHECK (result_ref IS NULL OR (length(trim(result_ref)) BETWEEN 1 AND 500 AND result_ref = trim(result_ref))),
+  CONSTRAINT experiments_result_recorded_at CHECK (result_recorded_at IS NULL OR (typeof(result_recorded_at) = 'integer' AND result_recorded_at >= created_at))
+) WITHOUT ROWID AS ExperimentRow;
+
+CREATE INDEX experiments_owner_hypothesis_idx ON experiments (owner_id, hypothesis_id);
+
+CREATE TRIGGER hypotheses_no_update BEFORE UPDATE ON hypotheses
+BEGIN
+  SELECT RAISE(ABORT, 'hypotheses are immutable');
+END;
+
+CREATE TRIGGER hypotheses_no_delete BEFORE DELETE ON hypotheses
+BEGIN
+  SELECT RAISE(ABORT, 'hypotheses are immutable');
+END;
+
+-- INSERT OR REPLACE satırı siler ve yeniden yazar; recursive_triggers
+-- kapalıyken DELETE tetikleyicisi çalışmaz. Aynı kimlik baştan reddedilir.
+CREATE TRIGGER hypotheses_no_reinsert BEFORE INSERT ON hypotheses
+WHEN EXISTS (SELECT 1 FROM hypotheses WHERE id = NEW.id)
+BEGIN
+  SELECT RAISE(ABORT, 'hypotheses are immutable');
+END;
+
+-- Ham FK sahip eşitliğini sağlamaz; EXISTS ana satır yok, sahibi NULL ya da
+-- başka sahip durumlarının üçünde de reddeder.
+CREATE TRIGGER hypotheses_owner_chain BEFORE INSERT ON hypotheses
+WHEN NEW.owner_id IS NULL OR NOT EXISTS (SELECT 1 FROM ideas WHERE id = NEW.idea_id AND owner_id = NEW.owner_id)
+BEGIN
+  SELECT RAISE(ABORT, 'hypothesis owner chain');
+END;
+
+CREATE TRIGGER experiments_no_delete BEFORE DELETE ON experiments
+BEGIN
+  SELECT RAISE(ABORT, 'experiments are immutable');
+END;
+
+CREATE TRIGGER experiments_no_reinsert BEFORE INSERT ON experiments
+WHEN EXISTS (SELECT 1 FROM experiments WHERE id = NEW.id)
+BEGIN
+  SELECT RAISE(ABORT, 'experiments are immutable');
+END;
+
+CREATE TRIGGER experiments_owner_chain BEFORE INSERT ON experiments
+WHEN NEW.owner_id IS NULL OR NOT EXISTS (SELECT 1 FROM hypotheses WHERE id = NEW.hypothesis_id AND owner_id = NEW.owner_id)
+BEGIN
+  SELECT RAISE(ABORT, 'experiment owner chain');
+END;
+
+-- Yeni deney sonuçsuz yazılır; sonuç yalnız experiments_result_once'un
+-- izin verdiği tek UPDATE ile gelir.
+CREATE TRIGGER experiments_insert_empty BEFORE INSERT ON experiments
+WHEN NEW.result_value IS NOT NULL OR NEW.result_source IS NOT NULL OR NEW.result_ref IS NOT NULL OR NEW.result_recorded_at IS NOT NULL
+BEGIN
+  SELECT RAISE(ABORT, 'experiment result is written once');
+END;
+
+-- Tek izinli UPDATE: sonuçsuz satıra sonuç yazmak; öteki sütunlar aynı.
+CREATE TRIGGER experiments_result_once BEFORE UPDATE ON experiments
+WHEN NOT (
+  OLD.result_recorded_at IS NULL
+  AND NEW.result_recorded_at IS NOT NULL
+  AND NEW.result_value IS NOT NULL
+  AND NEW.result_source IS NOT NULL
+  AND NEW.id IS OLD.id
+  AND NEW.owner_id IS OLD.owner_id
+  AND NEW.hypothesis_id IS OLD.hypothesis_id
+  AND NEW.method IS OLD.method
+  AND NEW.metric IS OLD.metric
+  AND NEW.unit IS OLD.unit
+  AND NEW.direction IS OLD.direction
+  AND NEW.success_value IS OLD.success_value
+  AND NEW.stop_value IS OLD.stop_value
+  AND NEW.deadline IS OLD.deadline
+  AND NEW.created_at IS OLD.created_at
+)
+BEGIN
+  SELECT RAISE(ABORT, 'experiment result is written once');
+END;
