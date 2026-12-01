@@ -6,6 +6,7 @@ namespace FounderOs.Bridge.Tests.Application;
 
 public sealed class EventHubTests : IDisposable
 {
+    private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(10);
     private readonly TempDb _db = new();
 
     public void Dispose() => _db.Dispose();
@@ -198,6 +199,100 @@ public sealed class EventHubTests : IDisposable
         await reader;
 
         Assert.Equal("a", Assert.Single(received).Text);
+    }
+
+    [Fact]
+    public async Task Reconnected_job_stream_replays_after_consumed_seq_and_unsubscribes_on_cancellation()
+    {
+        var store = _db.CreateStore();
+        var hub = new EventHub(store);
+        await store.CreateAsync("b", Stage.Research, "y", default);
+        var job = await store.CreateAsync("a", Stage.Research, "x", default);
+        using var cts = new CancellationTokenSource(ReadTimeout);
+
+        long cursor;
+        await using (var original = hub.SubscribeAsync(job.Id, 0, cts.Token).GetAsyncEnumerator())
+        {
+            var queued = Assert.Single(await store.ReadEventsAsync(job.Id, 0, cts.Token));
+            await AssertNextAsync(original, queued);
+            Assert.NotEqual(original.Current.GlobalId, original.Current.Seq);
+            cursor = original.Current.Seq;
+        }
+        Assert.Equal(0, hub.SubscriberCount(job.Id));
+
+        var firstMissed = await store.AppendEventAsync(job.Id, "sef", EventType.Message, "ilk", cts.Token);
+        var secondMissed = await store.AppendEventAsync(job.Id, "sef", EventType.Message, "ikinci", cts.Token);
+
+        var reconnected = new EventHub(_db.CreateStore());
+        await using var reader = reconnected.SubscribeAsync(job.Id, cursor, cts.Token).GetAsyncEnumerator();
+        await AssertNextAsync(reader, firstMissed);
+        await AssertNextAsync(reader, secondMissed);
+
+        // İlk canlı işaretten önce fazladan bir olay gelmemeli.
+        var marker = await store.AppendEventAsync(job.Id, "sef", EventType.Message, "canlı", cts.Token);
+        reconnected.Publish(marker);
+        await AssertNextAsync(reader, marker);
+        await AssertCancellationUnsubscribesAsync(reader, cts, () => reconnected.SubscriberCount(job.Id));
+    }
+
+    [Fact]
+    public async Task Reconnected_project_stream_replays_after_consumed_global_id_and_unsubscribes_on_cancellation()
+    {
+        const string projectId = "a";
+        var store = _db.CreateStore();
+        var hub = new EventHub(store);
+        using var cts = new CancellationTokenSource(ReadTimeout);
+        var (_, first) = (await store.CreateProjectAsync(projectId, "A", "x", cts.Token))!.Value;
+        var (_, other) = (await store.CreateProjectAsync("b", "B", "y", cts.Token))!.Value;
+        await store.TryMoveAsync(first.Id, JobStatus.Queued, JobStatus.Running, new JobPatch(), "kopru", EventType.Status, "başladı", cts.Token);
+        await store.TryMoveAsync(first.Id, JobStatus.Running, JobStatus.Done, new JobPatch(), "kopru", EventType.Status, "bitti", cts.Token);
+        var second = (await store.CreateNextAsync(first.Id, new NextJob(Stage.Scope, "x"), cts.Token))!;
+        var history = await store.ReadProjectEventsAsync(projectId, 0, cts.Token);
+
+        long cursor;
+        await using (var original = hub.SubscribeProjectAsync(projectId, history[^2].GlobalId, cts.Token).GetAsyncEnumerator())
+        {
+            await AssertNextAsync(original, history[^1]);
+            Assert.Equal(second.Id, original.Current.JobId);
+            Assert.NotEqual(original.Current.Seq, original.Current.GlobalId);
+            cursor = original.Current.GlobalId;
+        }
+        Assert.Equal(0, hub.ProjectSubscriberCount(projectId));
+
+        var firstMissed = await store.AppendEventAsync(first.Id, "sef", EventType.Message, "ilk", cts.Token);
+        await store.AppendEventAsync(other.Id, "sef", EventType.Message, "başka proje", cts.Token);
+        var secondMissed = await store.AppendEventAsync(second.Id, "sef", EventType.Message, "ikinci", cts.Token);
+
+        var reconnected = new EventHub(_db.CreateStore());
+        await using var reader = reconnected.SubscribeProjectAsync(projectId, cursor, cts.Token).GetAsyncEnumerator();
+        await AssertNextAsync(reader, firstMissed);
+        await AssertNextAsync(reader, secondMissed);
+
+        var marker = await store.AppendEventAsync(second.Id, "sef", EventType.Message, "canlı", cts.Token);
+        reconnected.Publish(marker);
+        await AssertNextAsync(reader, marker);
+        await AssertCancellationUnsubscribesAsync(reader, cts, () => reconnected.ProjectSubscriberCount(projectId));
+    }
+
+    private static async Task AssertNextAsync(IAsyncEnumerator<BridgeEvent> reader, BridgeEvent expected)
+    {
+        Assert.True(await reader.MoveNextAsync().AsTask().WaitAsync(ReadTimeout));
+        Assert.Equal(expected, reader.Current);
+    }
+
+    private static async Task AssertCancellationUnsubscribesAsync(
+        IAsyncEnumerator<BridgeEvent> reader, CancellationTokenSource cts, Func<int> subscriberCount)
+    {
+        var pending = reader.MoveNextAsync().AsTask();
+        var wasWaiting = !pending.IsCompleted;
+        var countBeforeCancellation = subscriberCount();
+
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending.WaitAsync(ReadTimeout));
+        Assert.True(wasWaiting, "Canlı okuma iptalden önce bekliyor olmalı.");
+        Assert.Equal(1, countBeforeCancellation);
+        Assert.Equal(0, subscriberCount());
     }
 
     private static async Task WaitUntil(Func<bool> condition)
