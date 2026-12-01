@@ -196,9 +196,9 @@ void main() {
   });
 
   group('G3 duruş', () {
-    testWidgets('aynı aşamada köprünün iptal olayı: 15 sn dolmadan yeniden '
-        'okuma yok, ekran çalışıyor kalır (bulgu); süre dolunca takıldı '
-        'görünür, iptal ayırt edilmez (bulgu)', (t) async {
+    testWidgets('aynı aşamada köprünün iptal olayı: yoklamayı beklemeden '
+        'yeniden okunur ve takıldı görünür (MC-1b); iptal ayırt edilmez '
+        '(bulgu)', (t) async {
       final h = await open(
         t,
         projects: [summary('not-defteri', name: 'Not Defteri')],
@@ -243,21 +243,17 @@ void main() {
       await t.pump(const Duration(seconds: 1));
       await t.pumpAndSettle();
 
-      // BULGU: düzeltmede iptal olayı yoklamayı beklemeden yeniden okutmalı
-      // (sayaçlar artmalı, başlık `officeStuck` olmalı).
-      expect(h.team.listCalls, lists);
-      expect(h.team.getCalls.length, gets);
-      expect(statusRow(t).$1, l.nowWorking(l.teamAgentDeveloper));
-
-      // Yoklama süresi dolunca.
-      await t.pump(todayRefreshInterval);
-      await t.pumpAndSettle();
+      // MC-1b: iptal olayı yoklamayı (`todayRefreshInterval`) beklemeden
+      // 1 sn içinde yeniden okutur.
       expect(h.team.listCalls, greaterThan(lists));
       expect(h.team.getCalls.length, greaterThan(gets));
       expect(statusRow(t), (l.officeStuck, 'Not Defteri'));
       expect(find.text(l.officeStuck), findsOneWidget);
       // BULGU: iptal, düşen koşudan ayırt edilmez; iptal metni ekranda yok.
-      expect(find.textContaining('iptal'), findsNothing);
+      expect(
+        find.textContaining(RegExp('iptal', caseSensitive: false)),
+        findsNothing,
+      );
       await h.dispose(t);
     });
   });

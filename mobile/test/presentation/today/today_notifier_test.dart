@@ -230,7 +230,7 @@ void main() {
     });
 
     test(
-      'ajanın durum olayı ve başka aşamadaki köprü durum olayı okumaz',
+      'ajanın durum olayı okumaz; başka aşamadaki köprü durum olayı okur',
       () async {
         team.projects = [summary('a', name: 'A', stage: TeamStage.merge)];
         team.details['a'] = merging();
@@ -251,15 +251,105 @@ void main() {
         expect(team.listCalls, calls);
 
         // Doğrulama aşamasında: aşama değişimi bir kez okur, köprünün aynı
-        // aşamadaki durum olayı okumaz.
+        // aşamadaki durum olayı da okur (MC-1b).
         team.emit(at(12, TeamStage.verify));
         await settle();
         final afterStage = team.listCalls;
         team.emit(at(13, TeamStage.verify, type: TeamEventType.status));
         await settle();
-        expect(team.listCalls, afterStage);
+        expect(team.listCalls, afterStage + 1);
       },
     );
+  });
+
+  // MC-1b: köprü bir işin durumunu değiştirdiğinde (iptal dahil) aşama
+  // değişmeyebilir; Bugün yoklamayı beklemeden yeniden okur.
+  group('köprü iş durum olayı', () {
+    TeamEvent sameStage(
+      int id, {
+      String agent = 'kopru',
+      TeamEventType type = TeamEventType.status,
+    }) => event(
+      id,
+      jobId: 'a-d',
+      agent: agent,
+      stage: TeamStage.develop,
+      type: type,
+      text: 'Koşu iptal edildi.',
+    );
+
+    Future<void> openWithHistory() async {
+      team.history.add(
+        sameStage(5, agent: 'gelistirici', type: TeamEventType.tool),
+      );
+      await open();
+      expect(read().events.map((e) => e.globalId), [5]);
+    }
+
+    test('F1: aynı aşamadaki köprü durum olayı bir kez yeniden okur', () async {
+      await openWithHistory();
+      final lists = team.listCalls;
+      final gets = team.getCalls.length;
+
+      team.emit(sameStage(6));
+      await settle();
+      expect(team.listCalls, lists + 1);
+      expect(team.getCalls.length, gets + 1);
+    });
+
+    test('F2: aynı aşamadaki başka ajanın durum olayı okumaz', () async {
+      await openWithHistory();
+      final lists = team.listCalls;
+      final gets = team.getCalls.length;
+
+      team.emit(sameStage(6, agent: 'sef'));
+      team.emit(sameStage(7, agent: 'bilinmeyen'));
+      await settle();
+      expect(read().events.map((e) => e.globalId), [5, 6, 7]);
+      expect(team.listCalls, lists);
+      expect(team.getCalls.length, gets);
+    });
+
+    test('F3: aynı köprü durum olayı iki kez gelirse bir kez okur', () async {
+      await openWithHistory();
+      final lists = team.listCalls;
+      final gets = team.getCalls.length;
+
+      team.emit(sameStage(6));
+      team.emit(sameStage(6));
+      await settle();
+      expect(read().events.map((e) => e.globalId), [5, 6]);
+      expect(team.listCalls, lists + 1);
+      expect(team.getCalls.length, gets + 1);
+    });
+
+    test('F4: odak değiştikten sonra eski abonelikten gelen köprü durum '
+        'olayı okumaz', () async {
+      final tapped = _TappedGateway();
+      tapped.projects = team.projects;
+      tapped.details.addAll(team.details);
+      team = tapped;
+      await open();
+      expect(tapped.handlers.keys, ['a']);
+
+      team.projects = [
+        summary('a', name: 'A', phase: TeamPhase.merged),
+        summary('b', name: 'B'),
+      ];
+      team.details['b'] = working('b', name: 'B');
+      await notifier().refresh();
+      await settle();
+      expect(read().focusId, 'b');
+      final lists = team.listCalls;
+      final gets = team.getCalls.length;
+
+      // Eski aboneliğin dinleyicisi, odak `b`'ye geçtikten sonra çağrılır.
+      tapped.handlers['a']!(sameStage(9));
+      await settle();
+      expect(read().events, isEmpty);
+      expect(team.listCalls, lists);
+      expect(team.getCalls.length, gets);
+    });
   });
 
   test('karar bekleyen projelerin ayrıntısı da okunur', () async {
@@ -594,4 +684,47 @@ void main() {
       expect(read().digest.digest?.done, 3);
     });
   });
+}
+
+/// Her akışın dinleyicisini proje kimliğiyle saklar; test, abonelik
+/// kapandıktan sonra eski dinleyiciyi doğrudan çağırabilir (F4).
+class _TappedGateway extends FakeTeamGateway {
+  final Map<String, void Function(TeamEvent)> handlers = {};
+
+  @override
+  Stream<TeamEvent> projectEvents(
+    String projectId, {
+    int afterGlobalId = 0,
+    void Function()? onConnected,
+  }) => _TapStream(
+    super.projectEvents(
+      projectId,
+      afterGlobalId: afterGlobalId,
+      onConnected: onConnected,
+    ),
+    (onData) => handlers[projectId] = onData,
+  );
+}
+
+class _TapStream extends Stream<TeamEvent> {
+  _TapStream(this._inner, this._tap);
+
+  final Stream<TeamEvent> _inner;
+  final void Function(void Function(TeamEvent)) _tap;
+
+  @override
+  StreamSubscription<TeamEvent> listen(
+    void Function(TeamEvent event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) {
+    if (onData != null) _tap(onData);
+    return _inner.listen(
+      onData,
+      onError: onError,
+      onDone: onDone,
+      cancelOnError: cancelOnError,
+    );
+  }
 }
