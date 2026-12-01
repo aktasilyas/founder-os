@@ -765,6 +765,35 @@ public sealed partial class JobWorkerTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task Invalid_last_result_with_zero_exit_fails_without_advancement(bool followsValidResult)
+    {
+        const string rawResult = "sentetik ham sonuç";
+        const string error = "Sağlayıcı sonuç kaydında is_error alanı boolean olmalıdır.";
+        var invalid = $$"""
+            {
+              "type":"result","is_error":"false","result":"{{rawResult}}",
+              "session_id":"ham-oturum","usage":{"input_tokens":31}
+            }
+            """;
+        _runner.Lines = followsValidResult ? [.. FakeAgentRunner.ResultLines("önceki geçerli sonuç"), invalid] : [invalid];
+        _runner.ExitCode = 0;
+
+        var job = await RunToEnd();
+
+        Assert.Equal(JobStatus.Failed, job.Status);
+        Assert.Equal($"Ajan hata bildirdi: {error}", job.Error);
+        Assert.Null(job.Usage);
+        Assert.NotEqual("ham-oturum", job.SessionId);
+        var events = await AssertNoResultOrAdvancement(job);
+        Assert.DoesNotContain(events, e => e.Text.Contains(rawResult, StringComparison.Ordinal));
+        Assert.Equal(followsValidResult, events.Any(e => e.Type == EventType.Result));
+        Assert.Contains(events, e => e is { Agent: "arastirmaci", Type: EventType.Error } && e.Text == error);
+        Assert.Single(_runner.Specs);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task Timeout_fails_with_timeout_message(bool emitsSuccessfulResult)
     {
         var lines = Samples.Lines("basit");

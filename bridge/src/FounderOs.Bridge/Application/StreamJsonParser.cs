@@ -159,7 +159,17 @@ public sealed class StreamJsonParser(string chiefAgent = StreamJsonParser.ChiefA
 
     private List<ParsedLine> MapResult(JsonElement root)
     {
-        var isError = root.TryGetProperty("is_error", out var e) && e.ValueKind == JsonValueKind.True;
+        if (!root.TryGetProperty("is_error", out var marker)
+            || marker.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+        {
+            return
+            [
+                new ParsedLine(Agent, EventType.Error, "Sağlayıcı sonuç kaydında is_error alanı boolean olmalıdır.",
+                    IsFinal: true, IsError: true),
+            ];
+        }
+
+        var isError = marker.GetBoolean();
         var full = GetString(root, "result") ?? "";
         var text = full.Length == 0 ? (isError ? "Ajan hata bildirdi." : "Koşu bitti.") : Cut(full, MaxTextLength);
         return

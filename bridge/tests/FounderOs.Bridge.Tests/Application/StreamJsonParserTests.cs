@@ -154,6 +154,34 @@ public class StreamJsonParserTests
         Assert.Equal(1, parser.SkippedLines);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("null")]
+    [InlineData("\"false\"")]
+    [InlineData("0")]
+    [InlineData("{\"deger\":false}")]
+    [InlineData("[false]")]
+    public void Invalid_result_marker_produces_only_a_redacted_final_error(string? value)
+    {
+        var parser = new StreamJsonParser("inceleyici");
+        var marker = value is null ? "" : $",\"is_error\":{value}";
+        var line = $$"""
+            {
+              "type":"result"{{marker}},
+              "result":"sentetik ham sonuç",
+              "session_id":"ham-oturum",
+              "usage":{"input_tokens":31},
+              "total_cost_usd":0.25
+            }
+            """;
+
+        var parsed = Assert.Single(parser.Parse(line));
+
+        Assert.Equal(new ParsedLine("inceleyici", EventType.Error,
+            "Sağlayıcı sonuç kaydında is_error alanı boolean olmalıdır.", IsFinal: true, IsError: true), parsed);
+        Assert.Equal(0, parser.SkippedLines);
+    }
+
     [Fact]
     public void Unknown_type_produces_nothing_and_is_not_skipped()
     {
@@ -234,7 +262,7 @@ public class StreamJsonParserTests
         var parser = new StreamJsonParser();
 
         var line = Assert.Single(parser.Parse(
-            "{\"type\":\"result\",\"result\":\"x\",\"usage\":\"yok\",\"modelUsage\":[1],\"total_cost_usd\":\"?\",\"num_turns\":null}"));
+            "{\"type\":\"result\",\"is_error\":false,\"result\":\"x\",\"usage\":\"yok\",\"modelUsage\":[1],\"total_cost_usd\":\"?\",\"num_turns\":null}"));
 
         Assert.Equal(new RunUsage(null, 0, 0, 0, 0, 0m, 0, 0), line.Usage);
     }
@@ -258,7 +286,7 @@ public class StreamJsonParserTests
         var parser = new StreamJsonParser();
 
         var line = Assert.Single(parser.Parse(
-            "{\"type\":\"result\",\"result\":\"x\",\"modelUsage\":{\"claude-haiku\":{\"costUSD\":0.01},\"claude-opus-5-5\":{\"costUSD\":0.5}}}"));
+            "{\"type\":\"result\",\"is_error\":false,\"result\":\"x\",\"modelUsage\":{\"claude-haiku\":{\"costUSD\":0.01},\"claude-opus-5-5\":{\"costUSD\":0.5}}}"));
 
         Assert.Equal("claude-opus-5-5", line.Usage!.Model);
     }
