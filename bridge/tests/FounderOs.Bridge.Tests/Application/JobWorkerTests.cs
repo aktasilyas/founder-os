@@ -699,18 +699,26 @@ public sealed partial class JobWorkerTests : IDisposable
         }
     }
 
-    [Fact]
-    public async Task Exit_without_result_line_fails_without_gate()
+    [Theory]
+    [InlineData(1, null)]
+    [InlineData(0, null)]
+    [InlineData(0, """{"type":"result","is_error":false,"result":""")]
+    public async Task Exit_without_result_line_fails_without_gate(int exitCode, string? malformedResult)
     {
-        _runner.Lines = Samples.Lines("basit").Take(3).ToArray();
-        _runner.ExitCode = 1;
+        var lines = Samples.Lines("basit").Take(3).ToList();
+        if (malformedResult is not null)
+        {
+            lines.Add(malformedResult);
+        }
+        _runner.Lines = lines;
+        _runner.ExitCode = exitCode;
 
         var job = await RunToEnd();
 
         Assert.Equal(JobStatus.Failed, job.Status);
-        Assert.StartsWith("Koşu sonuç vermeden bitti (çıkış kodu 1).", job.Error);
-        var events = await _store.ReadEventsAsync(job.Id, 0, Ct);
-        Assert.DoesNotContain(events, e => e.Type == EventType.Gate);
+        Assert.StartsWith($"Koşu sonuç vermeden bitti (çıkış kodu {exitCode}).", job.Error);
+        var events = await AssertNoResultOrAdvancement(job);
+        Assert.DoesNotContain(events, e => e.Type == EventType.Result);
         Assert.Equal(EventType.Error, events[^1].Type);
     }
 
@@ -741,15 +749,34 @@ public sealed partial class JobWorkerTests : IDisposable
     }
 
     [Fact]
-    public async Task Timeout_fails_with_timeout_message()
+    public async Task Quota_error_result_with_zero_exit_fails_without_retry_or_advancement()
     {
-        _runner.Lines = Samples.Lines("basit").Take(3).ToArray();
+        _runner.Lines = ["""{"type":"result","is_error":true,"result":"Sentetik kota sınırı aşıldı."}"""];
+        _runner.ExitCode = 0;
+
+        var job = await RunToEnd();
+
+        Assert.Equal(JobStatus.Failed, job.Status);
+        Assert.Equal("Ajan hata bildirdi: Sentetik kota sınırı aşıldı.", job.Error);
+        await AssertNoResultOrAdvancement(job);
+        Assert.Single(_runner.Specs);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Timeout_fails_with_timeout_message(bool emitsSuccessfulResult)
+    {
+        var lines = Samples.Lines("basit");
+        _runner.Lines = emitsSuccessfulResult ? lines.ToArray() : lines.Take(3).ToArray();
         _runner.ThrowAfterLines = new TimeoutException();
 
         var job = await RunToEnd();
 
         Assert.Equal(JobStatus.Failed, job.Status);
         Assert.StartsWith("Koşu 30 dakikayı aştı ve durduruldu.", job.Error);
+        var events = await AssertNoResultOrAdvancement(job);
+        Assert.Equal(emitsSuccessfulResult, events.Any(e => e.Type == EventType.Result));
     }
 
     [Fact]
@@ -807,17 +834,29 @@ public sealed partial class JobWorkerTests : IDisposable
         {
             var job = await NewProject("a", "1");
             await WaitForStatus(job.Id, s => s == JobStatus.Running);
+            await WaitUntil(() => Volatile.Read(ref _runner.Running) == 1);
 
             Assert.True(_queue.TryCancel(job.Id));
 
-            Assert.Equal(JobStatus.Cancelled, (await WaitForStatus(job.Id, s => s != JobStatus.Running)).Status);
+            job = await WaitForStatus(job.Id, s => s != JobStatus.Running);
+            Assert.Equal(JobStatus.Cancelled, job.Status);
             Assert.False(_queue.TryCancel(job.Id));
             Assert.Null(await _pipeline.AdvanceAsync("a", Ct));
+            await AssertNoResultOrAdvancement(job);
         }
         finally
         {
             await worker.StopAsync(Ct);
         }
+    }
+
+    private async Task<IReadOnlyList<BridgeEvent>> AssertNoResultOrAdvancement(Job job)
+    {
+        Assert.Null(job.Result);
+        var events = await _store.ReadEventsAsync(job.Id, 0, Ct);
+        Assert.DoesNotContain(events, e => e.Type == EventType.Gate);
+        Assert.Equal(job.Id, Assert.Single(await _store.ListAsync(job.ProjectId, Ct)).Id);
+        return events;
     }
 
     [Fact]

@@ -144,6 +144,17 @@ public class StreamJsonParserTests
     }
 
     [Fact]
+    public void Malformed_result_after_valid_output_is_skipped_without_a_final_event()
+    {
+        var parser = new StreamJsonParser();
+        var first = Assert.Single(parser.Parse("""{"type":"system","subtype":"init","session_id":"oturum-sahte"}"""));
+        Assert.False(first.IsFinal);
+
+        Assert.Empty(parser.Parse("""{"type":"result","is_error":false,"result":"""));
+        Assert.Equal(1, parser.SkippedLines);
+    }
+
+    [Fact]
     public void Unknown_type_produces_nothing_and_is_not_skipped()
     {
         var parser = new StreamJsonParser();
@@ -226,6 +237,19 @@ public class StreamJsonParserTests
             "{\"type\":\"result\",\"result\":\"x\",\"usage\":\"yok\",\"modelUsage\":[1],\"total_cost_usd\":\"?\",\"num_turns\":null}"));
 
         Assert.Equal(new RunUsage(null, 0, 0, 0, 0, 0m, 0, 0), line.Usage);
+    }
+
+    [Fact]
+    public void Result_line_with_partial_usage_preserves_valid_values_and_zeros_invalid_counters()
+    {
+        var parser = new StreamJsonParser();
+        var line = Assert.Single(parser.Parse(
+            """{"type":"result","is_error":false,"result":"tamam","usage":""" +
+            """{"input_tokens":2147483648,"output_tokens":"73","cache_read_input_tokens":9223372036854775808}""" +
+            ""","total_cost_usd":0.125,"duration_ms":1250,"num_turns":2}"""));
+
+        Assert.True(line.IsFinal);
+        Assert.Equal(new RunUsage(null, 2147483648L, 0, 0, 0, 0.125m, 1250, 2), line.Usage);
     }
 
     [Fact]
