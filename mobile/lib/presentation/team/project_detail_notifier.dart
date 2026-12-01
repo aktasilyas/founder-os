@@ -179,14 +179,14 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
     );
     final stageChanged = _lastStage != null && event.stage != _lastStage;
     _lastStage = event.stage;
-    // Son maddenin otomatik birleştirmesi aynı aşamada tek bir köprü durum
-    // olayıyla biter; ardından olay gelmez.
-    final merged =
-        event.type == TeamEventType.status &&
-        event.agent == bridgeAgent &&
-        event.stage == TeamStage.merge;
+    // Köprü durum olayını yalnız iş durumu değişince yazar (kuyruk→koşu,
+    // koşu→bitti, koşu→iptal; son maddenin otomatik birleştirmesi dahil);
+    // aşama değişmeyebilir ve ardından olay gelmeyebilir. Her biri telefondaki
+    // durumu eskitir, aşamadan bağımsız yeniden okutur.
+    final jobMoved =
+        event.type == TeamEventType.status && event.agent == bridgeAgent;
     if (stageChanged ||
-        merged ||
+        jobMoved ||
         event.type == TeamEventType.gate ||
         event.type == TeamEventType.result ||
         event.type == TeamEventType.error) {

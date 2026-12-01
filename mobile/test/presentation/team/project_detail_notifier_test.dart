@@ -119,6 +119,76 @@ void main() {
     },
   );
 
+  test(
+    'E1: aynı aşamada köprünün durum olayı (develop) bir kez okutur',
+    () async {
+      team.history.add(
+        event(1, stage: TeamStage.develop, agent: 'gelistirici'),
+      );
+      await open();
+      final before = team.getCalls.length;
+      team.emit(
+        event(
+          2,
+          stage: TeamStage.develop,
+          agent: 'kopru',
+          type: TeamEventType.status,
+          text: 'Koşu iptal edildi.',
+        ),
+      );
+      await settle();
+      expect(team.getCalls.length, before + 1);
+    },
+  );
+
+  test('E2: aynı aşamada başka ajanın durum olayı okutmaz', () async {
+    team.history.add(event(1, stage: TeamStage.develop, agent: 'gelistirici'));
+    await open();
+    final before = team.getCalls.length;
+    team
+      ..emit(
+        event(
+          2,
+          stage: TeamStage.develop,
+          agent: 'sef',
+          type: TeamEventType.status,
+        ),
+      )
+      ..emit(
+        event(
+          3,
+          stage: TeamStage.develop,
+          agent: 'bilinmeyen',
+          type: TeamEventType.status,
+        ),
+      );
+    await settle();
+    expect(team.getCalls.length, before);
+  });
+
+  test(
+    'E3: aynı globalId ile köprü durum olayı iki kez bir kez okutur',
+    () async {
+      team.history.add(
+        event(1, stage: TeamStage.develop, agent: 'gelistirici'),
+      );
+      await open();
+      final before = team.getCalls.length;
+      final cancelled = event(
+        2,
+        stage: TeamStage.develop,
+        agent: 'kopru',
+        type: TeamEventType.status,
+        text: 'Koşu iptal edildi.',
+      );
+      team
+        ..emit(cancelled)
+        ..emit(cancelled);
+      await settle();
+      expect(team.getCalls.length, before + 1);
+    },
+  );
+
   test('Unreachable hatası şeridi açar, sonraki olay kapatır', () async {
     await open();
     team.emitError(const Unreachable());
