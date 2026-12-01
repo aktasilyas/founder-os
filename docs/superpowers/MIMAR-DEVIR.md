@@ -4,40 +4,41 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Anlık görüntü:** `main@aecd2dd`, 1 Aralık 2026 ~13:55 (UTC+3). Yazan: Claude CTO (`/fos-cto`). Bu bir anlık görüntüdür. Yeni oturum canlı `main`'i, #6'yı ve issue'ları okur. Sonraki küçük değişiklikler PR turuyla değil, #6'daki kuyruk kayıtlarıyla izlenir. Eski #183'ün yerini alır.
-- **Ana kopya:** `main`'de ve temiz.
+- **Anlık görüntü:** `main@2b89220`, 1 Aralık 2026 ~21:10 (UTC+3). Yazan: Claude CTO (`/fos-cto`). Bu bir anlık görüntüdür. Yeni oturum canlı `main`'i, #6'yı ve issue'ları okur. Küçük değişiklikler #6'daki kuyruk kayıtlarıyla izlenir.
+- **Ana kopya:** `main`'de. İzlenmeyen iki klasör var: `.agents/skills/fos-cto/` ve `.codex/` (bu oturum açmadı; dokunulmadı, kurucu ya da Codex CTO karar verir).
 - **Organizasyon:**
-  - Yürürlükte: K-047/Y-028, K-048/Y-029 ve K-049/Y-030 (risk bazlı karşılıklı denetim; pilot 13 Aralık'a dek).
-  - #6'da "Y-030 dur" kaydı yok. Her Y-030 adımından önce yeniden bakılır.
+  - Yürürlükte: K-047/Y-028, K-048/Y-029 ve K-049/Y-030 (pilot 13 Aralık'a dek). #6'da "Y-030 dur" kaydı yok; her Y-030 adımından önce yeniden bakılır.
   - MOCK-FIRST (#6 yorum 7307181029): mock gerçek entegrasyon, gerçek kanıt, ticari GO ya da P0 kabulü sayılmaz.
-- **Bugün birleşenler:**
-  - B1 #171 (PR #186)
-  - DOĞRULAMA-2 #179 (PR #189)
-  - AKIŞ-1 #178 (PR #194)
-  - SAĞLAYICI-2 #184 (PR #195, `2bac13d`; Windows 1247/1247)
-  - B2 #190 (PR #198, `f0477ca`; birleştiren kurucu)
-  - DURDURMA-1 #197: plan PR #199 Y-008 ile; teslim PR #205, `aecd2dd`, Y-019 ile; Windows 1248/1248
+  - Denetçi yönü (#6 yorum 7319827390): mevcut sprint sürer; yeni strateji ya da izin turu yok. Sprint kapanışı 5 Aralık 18:00 (UTC+3).
+- **Bugün birleşenler (öğleden sonra):**
+  - B3 #192 (PR #200, `898c329`); AUTONOMY-READY programı (PR #206, `4558ee4`)
+  - Planlar: #207 DUR-T1a, #210 A58, #211 F0-5a, #212 K7-T1, #216 DUR-T1b
+  - DUR-T1a #203 (PR #213) ve DUR-T1b #215 (PR #218, `216fb5d`); K7-T1 #204 (PR #217, `7c76e78`)
+  - A58-1 #209 (PR #214, `2b89220`; Linux 1245 geçti ve 3 atlandı, Windows 1248/1248)
+  - #203, #204, #209, #215 `durum:bitti` ile kapandı.
+- **Son test:** `main@7c76e78` mimar kopyasında biçim ve analiz temiz, `flutter test` 2389/2389. `2b89220` yalnız köprü tarafını değiştirdi; köprü 1248/1248 (PR ucunda, Windows).
 - **Ürün ve telefon kuyruğu (Claude CTO):**
-  - Y-020 grubu #190 + #192: gözetim bitişi 18:44 (UTC+3). Sonradan iş eklenmez; bitişte yeni adım atılmaz.
-  - B3 #192 REVIEW: PR #200, uç `8afa34f`.
-    - Mimar ACCEPT'i bağımsız mutasyonla verildi (2337/2337).
-    - Bekleyenler: Codex CTO'nun matris teyidi ve denetçinin aynı SHA ACCEPT'i (talep #6 yorum 7308485586).
-    - Sonra Y-019 ile birleşir. 18:44'ten sonra birleştirme kurucunun iletisiyle başlayan turda yapılır.
-  - Sprint-2 adayları: #201–#204, hepsi TASLAK. İlk bağımsız dilim #203 DUR-T1a (yalnız ölçüm testi); planı bu sprintte yazılır.
+  - Plan PR #220, uç `8f7109b`, denetçide (kritik sınıf; Y-030 kapsamaz).
+    - MC-1a #202 (blob `0b898f1`): denetçi ACCEPT. Yalnız ölçüm testi; ürün kodu değişmez. `risk:orta`.
+    - YEDEK-T1 #201: denetçi CHALLENGE verdi; R1 yazıldı (blob `9ae967c`), yanıt PR #220 yorum 7320239232. İkinci tur ACCEPT'i bekleniyor.
+    - İki ACCEPT aynı uçta gelince birleştirme Y-008 ya da kurucu. Sonra issue onay bağı ve `/fos-is`.
+  - Karar kartı #219 (fikir GO kapısında ajan dosyası kanıtı): önerim A (bugünkü davranış sürsün). Kurucuda.
+  - #6'ya not: telefon manifestinde `allowBackup` yazılı değil; varsayılanın veritabanını bulut yedeğine alıp almadığı doğrulanmadı.
 - **Platform kuyruğu (Codex CTO):**
-  - Codex yazan yeri boş.
-  - Sprint-2 adayları (F0-5, F0-4, C4 üretici, F0-6 matrisi) TASLAK.
-  - F0-2b/A54 kartı bugün kurucuya gidecek. Sahibi Codex CTO.
-- **Program:** AUTONOMY-READY ortak programı PR #206, R1 (`12c959e`). Sıradakiler: Codex CTO'nun karşı kabulü, sonra aynı SHA'da denetçinin nihai incelemesi.
-- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020, Y-027, Y-028, Y-029, Y-030. Y-025 yürürlükte değil (#99 bloklu).
-- **Köprü kuralı (K-024 şart 2):** köprü yalnız kurucu başındayken ve sentetik projeyle çalışır. Gözetimsiz çalışma kapısı (F0-1…F0-6) kapalı; F0-2b BLOCKED.
-- **Kapasite:** yazan en çok 2, bağlam en çok 6. Şu an aktif yazan yok; B3 oturumu teslim etti.
+  - F0-5a #208 `durum:onayli`, hazır. Tek bekleyen: kurucunun Cloud ortamında Y-027 tetiği `/fos-is 208`.
+  - Plan PR #224, uç `b9cea2d`, denetçide: F0-4a #221, C4 #222, F0-6a #223 (üçü TASLAK, yalnız sentetik).
+  - C4 için tüketici ve ortak yol teyidimi #222'ye yazdım (yorum 7320261085).
+  - F0-2b/A54 ve #99 BLOCKED.
+- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020, Y-027, Y-028, Y-029, Y-030. Y-025 yürürlükte değil.
+- **Y-020:** önceki grup kapandı. Açık gözetim penceresi yok; uygulayıcı başlatma ve birleştirme yalnız kurucunun iletisiyle başlayan turda.
+- **Köprü kuralı (K-024 şart 2):** köprü yalnız kurucu başındayken ve sentetik projeyle çalışır. Gözetimsiz çalışma kapısı (F0-1…F0-6) kapalı.
+- **Kapasite:** yazan en çok 2, bağlam en çok 6. Aktif yazan ve çalışan süreç yok.
 - **Gerçek entegrasyon bağımlılıkları (açık):** Drift v5 APK cihazda denenmedi; GO kapısı yalnız sentetik veriyle sınandı; telefon ile köprü arasında canlı akış ölçülmedi.
-- **Worktree'ler** (son gözlem: anlık görüntü saati):
-  - Açık işe ait: `cto-program` (#206), `cto-devir` (bu PR), `cto-review-200`, `heuristic-goldberg-b3f4b1` (B3 uygulayıcısı).
-  - Birleşmiş işlere ait; yerel değişiklik denetimiyle kaldırılabilir: `190-beta-b2-3bd513`, `cto-alpha-plans`, `cto-b1`, `cto-b2`, `cto-b3`, `cto-devir3`, `cto-k048`, `cto-review-175`, `cto-review-187`, `cto-review-205`, `cto-yedek2`, `ecstatic-nash-88fe4a`, `is-171-beta-b1-f6c4d8`, `unruffled-torvalds-a9f147`.
-  - Dokunulmayanlar: `sprint1` (birleşmemiş commit) ve `pensive-bhabha-b9cbb9` (commit'siz deneme; kurucu elle arşivleyebilir).
-- **Sıradaki:** (1) B3 kabulleri gelince Y-019 ile birleştirmek; (2) DUR-T1a planı ve issue onay bağı; (3) #206'yı karşı kabule taşımak; (4) sprint sonu raporu (mock ile gerçek kanıt ayrımı, müdahale sayaçları, ilk kabul, açık kapılar).
+- **Worktree'ler:**
+  - Açık işe ait: `cto-plan-u3` (#220), `cto-devir-s2` (bu PR).
+  - Birleşmiş işlere ait; yerel değişiklik denetimiyle kaldırılabilir: `190-beta-b2-3bd513`, `cto-dur-t1a`, `cto-dur-t1b`, `cto-k7-t1`, `cto-program`, `cto-review-200`, `cto-review-214`, `ecstatic-nash-88fe4a`, `heuristic-goldberg-b3f4b1`, `is-171-beta-b1-f6c4d8`, `strange-vaughan-cfcb07`, `unruffled-torvalds-a9f147`.
+  - Dokunulmayanlar: `sprint1` (birleşmemiş commit) ve `pensive-bhabha-b9cbb9` (commit'siz deneme).
+- **Sıradaki:** (1) #220'de denetçi sonucunu okumak; CHALLENGE sürerse ikinci ve son tur, sonra kurucuya tek kart; (2) birleşince #201 ve #202 onay bağı ve Y-011 ile başlatma (kurucu turunda); (3) #208 teslimi gelince kendi kopyamda test ve Y-030 (c) incelemesi; (4) ilk dört Y-030 tesliminin ölçümü ve sprint sonu raporu.
 - **Yeni oturumun ilk görevi:** `/fos-cto`, ardından "Sıradaki".
 
 ## Rol
