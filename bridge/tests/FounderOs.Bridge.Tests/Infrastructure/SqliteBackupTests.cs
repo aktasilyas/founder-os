@@ -322,9 +322,52 @@ public sealed class SqliteBackupTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Failure_detail_omits_path_from_exception_message(bool restore)
+    {
+        using var source = new TempDir("diagnostic source");
+        using var destination = new TempDir("diagnostic target");
+        var input = source.Combine("input.db");
+        CopyV4Fixture(input);
+        CreateReleasedStore(input);
+        var target = destination.Combine("target.db");
+        var copier = new SqliteBackup(beforePublish: () => throw new FileNotFoundException(target));
+
+        var (status, failure) = RunWithFailure(copier, restore, input, target);
+
+        Assert.Equal(BackupStatus.IoFailed, status);
+        AssertOnly(destination);
+        Assert.Equal("IoError Publication FileNotFoundException 0x80070002", failure);
+    }
+
+    [Theory]
+    [InlineData(false, "bad-fk", "ForeignKeyCheckRejected SourceInspection")]
+    [InlineData(true, "bad-fk", "ForeignKeyCheckRejected SourceInspection")]
+    [InlineData(false, "bad-header", "SqliteDatabaseError SourceInspection SqliteException 0x80004005 sqlite=26")]
+    [InlineData(true, "bad-header", "SqliteDatabaseError SourceInspection SqliteException 0x80004005 sqlite=26")]
+    [InlineData(false, "truncated", "SqliteDatabaseError SourceInspection SqliteException 0x80004005 sqlite=11")]
+    [InlineData(true, "truncated", "SqliteDatabaseError SourceInspection SqliteException 0x80004005 sqlite=11")]
+    [InlineData(false, "duplicate-v5-column", "MigrationFailed Migration SqliteException 0x80004005 sqlite=1")]
+    [InlineData(true, "duplicate-v5-column", "MigrationFailed Migration SqliteException 0x80004005 sqlite=1")]
+    public void Integrity_failure_reports_its_cause_without_publishing(bool restore, string variant, string expected)
+    {
+        using var source = new TempDir("invalid source");
+        using var destination = new TempDir("invalid target");
+        var input = source.Combine("input.db");
+        PrepareInvalidSource(input, variant);
+        var before = File.ReadAllBytes(input);
+
+        var (status, failure) = RunWithFailure(new(), restore, input, destination.Combine("target.db"));
+
+        Assert.Equal(BackupStatus.IntegrityFailed, status);
+        AssertOnly(destination);
+        Assert.Equal(before, File.ReadAllBytes(input));
+        Assert.Equal(expected, failure);
+    }
+
+    [Theory]
     [InlineData("missing", nameof(BackupStatus.SourceMissing))]
-    [InlineData("bad-header", nameof(BackupStatus.IntegrityFailed))]
-    [InlineData("truncated", nameof(BackupStatus.IntegrityFailed))]
     [InlineData("empty", nameof(BackupStatus.NotBridgeDatabase))]
     [InlineData("unrelated", nameof(BackupStatus.NotBridgeDatabase))]
     [InlineData("fake-version", nameof(BackupStatus.NotBridgeDatabase))]
@@ -335,19 +378,19 @@ public sealed class SqliteBackupTests
     [InlineData("generated-column", nameof(BackupStatus.NotBridgeDatabase))]
     [InlineData("missing-trigger", nameof(BackupStatus.NotBridgeDatabase))]
     [InlineData("inert-trigger", nameof(BackupStatus.NotBridgeDatabase))]
-    [InlineData("bad-fk", nameof(BackupStatus.IntegrityFailed))]
     public void Invalid_inputs_leave_no_output(string variant, string expected)
     {
-        using var source = new TempDb();
+        using var source = new TempDir("invalid source");
         using var destination = new TempDir("invalid");
-        PrepareInvalidSource(source, variant);
+        var input = source.Combine("input.db");
+        PrepareInvalidSource(input, variant);
         var target = destination.Combine("target.db");
 
-        var backup = new SqliteBackup().Backup(source.Path, target);
+        var backup = new SqliteBackup().Backup(input, target);
         Assert.True(expected == backup.Status.ToString(), $"yedek: {backup.Status} {backup.Failure}");
-        var restore = new SqliteBackup().Restore(source.Path, target);
+        var restore = new SqliteBackup().Restore(input, target);
         Assert.True(expected == restore.Status.ToString(), $"geri yükleme: {restore.Status} {restore.Failure}");
-        Assert.Equal(variant != "missing", File.Exists(source.Path));
+        Assert.Equal(variant != "missing", File.Exists(input));
         Assert.Empty(Directory.EnumerateFileSystemEntries(destination.Path));
     }
 
@@ -361,7 +404,7 @@ public sealed class SqliteBackupTests
         MigrationTests.CreatePopulatedV5(source);
         if (sourceVersion == 6)
         {
-            CreateReleasedStore(source);
+            CreateReleasedStore(source.Path);
             using var edited = source.OpenRaw();
             Execute(edited, "UPDATE projects SET source_idea_id='idea-123' WHERE id='kafe-defteri'");
         }
@@ -441,7 +484,7 @@ public sealed class SqliteBackupTests
         MigrationTests.CreatePopulatedV5(source);
         if (version == 6)
         {
-            CreateReleasedStore(source);
+            CreateReleasedStore(source.Path);
         }
         using var schema = source.OpenRaw();
 
@@ -463,57 +506,60 @@ public sealed class SqliteBackupTests
     // Depo bağlantısı havuzda kalırsa paralel bir testin ClearAllPools çağrısı onu yedek sırasında kapatır.
     // Son kapanışta SQLite -wal/-shm dosyalarını siler ve yedekleyici yan dosyayı denetimin ortasında kaybeder.
     // Bu yüzden fikstür kurulduktan sonra yalnız bu dosyanın havuzu hemen boşaltılır.
-    private static void CreateReleasedStore(TempDb source)
+    private static void CreateReleasedStore(string path)
     {
-        source.CreateStore();
+        new SqliteJobStore(path, FixedClock.Default()).Initialize();
         using var pooled = new SqliteConnection(new SqliteConnectionStringBuilder
         {
-            DataSource = source.Path,
+            DataSource = path,
             ForeignKeys = true,
             DefaultTimeout = 30,
         }.ToString());
         SqliteConnection.ClearPool(pooled);
-        Assert.False(File.Exists(source.Path + "-wal"));
-        Assert.False(File.Exists(source.Path + "-shm"));
+        Assert.False(File.Exists(path + "-wal"));
+        Assert.False(File.Exists(path + "-shm"));
     }
 
-    private static void PrepareInvalidSource(TempDb source, string variant)
+    private static void CopyV4Fixture(string path) =>
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "bridge-v4.db"), path);
+
+    private static void PrepareInvalidSource(string path, string variant)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(source.Path)!);
         switch (variant)
         {
             case "missing":
                 return;
             case "bad-header":
-                File.WriteAllBytes(source.Path, Enumerable.Repeat((byte)0x48, 512).ToArray());
+                File.WriteAllBytes(path, Enumerable.Repeat((byte)0x48, 512).ToArray());
                 return;
             case "empty":
-                using (Open(source.Path, SqliteOpenMode.ReadWriteCreate))
+                using (Open(path, SqliteOpenMode.ReadWriteCreate))
                 {
                 }
                 return;
             case "unrelated":
             case "fake-version":
-                using (var unrelated = Open(source.Path, SqliteOpenMode.ReadWriteCreate))
+                using (var unrelated = Open(path, SqliteOpenMode.ReadWriteCreate))
                 {
                     Execute(unrelated, "CREATE TABLE other (id TEXT)" + (variant == "fake-version" ? "; PRAGMA user_version=6" : ""));
                 }
                 return;
             case "v4":
-                source.CopyFixture("bridge-v4.db");
+                CopyV4Fixture(path);
                 return;
             case "truncated":
-                source.CopyFixture("bridge-v4.db");
-                using (var file = File.OpenWrite(source.Path))
+                CopyV4Fixture(path);
+                using (var file = File.OpenWrite(path))
                 {
                     file.SetLength(file.Length / 2 + 17);
                 }
                 return;
         }
 
-        MigrationTests.CreatePopulatedV5(source);
-        CreateReleasedStore(source);
-        using var conn = source.OpenRaw();
+        CopyV4Fixture(path);
+        CreateReleasedStore(path);
+        using var conn = Open(path, SqliteOpenMode.ReadWrite);
+        Assert.Equal("delete", Scalar(conn, "PRAGMA journal_mode = DELETE"));
         Execute(conn, variant switch
         {
             "newer" => $"PRAGMA user_version={Migrations.CurrentVersion + 1}",
@@ -530,12 +576,27 @@ public sealed class SqliteBackupTests
                 BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
                 """,
             "bad-fk" => "PRAGMA foreign_keys=OFF; INSERT INTO events VALUES ('missing',1,100,'test','status','orphan')",
+            // v6'nın v5'ten tek farkı bu sütun. Sürümü 5'e çekmek v5 → v6 işlemini tekrar denetir.
+            "duplicate-v5-column" => "PRAGMA user_version=5",
             _ => throw new ArgumentOutOfRangeException(nameof(variant)),
         });
     }
 
     private static BackupStatus Run(SqliteBackup copier, bool restore, string source, string target) =>
         restore ? copier.Restore(source, target).Status : copier.Backup(source, target).Status;
+
+    private static (BackupStatus Status, string? Failure) RunWithFailure(
+        SqliteBackup copier, bool restore, string source, string target)
+    {
+        if (restore)
+        {
+            var result = copier.Restore(source, target);
+            return (result.Status, result.Failure);
+        }
+
+        var backup = copier.Backup(source, target);
+        return (backup.Status, backup.Failure);
+    }
 
     private static string[] Snapshot(SqliteConnection conn, int version)
     {
