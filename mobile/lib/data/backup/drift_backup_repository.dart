@@ -57,11 +57,24 @@ final class DriftBackupRepository implements BackupRepository {
     final work = await _openWorkDir();
     final target = _child(work, databaseName);
 
+    // VACUUM INTO boş dosyaya ve bağın gösterdiği dosyaya yazabilir: hedef ad
+    // hiçbir türde (bağ izlenmeden) var olmamalı. Denetim ile yazım arasındaki
+    // pencerede özel köke başka sürecin yazması bu dilimde dışlanamaz; kökün
+    // özel dizin olması ön koşuldur.
+    if (await FileSystemEntity.type(target.path, followLinks: false) !=
+        FileSystemEntityType.notFound) {
+      throw const BackupException(BackupFailure.publishFailed);
+    }
     await _as(
       BackupFailure.publishFailed,
       () => _ops.vacuumInto(_live, target),
     );
     await _step(BackupStep.fileWritten);
+    try {
+      await checkBackupPath(target);
+    } on BackupException {
+      throw const BackupException(BackupFailure.publishFailed);
+    }
 
     await checkBackupFile(target);
     await _expectOnly(work, const {databaseName});
@@ -83,6 +96,7 @@ final class DriftBackupRepository implements BackupRepository {
     final source = File(sourcePath);
     // Kaynağın yol denetimi kopyadan önce; kopyada yinelenir.
     await checkBackupPath(source);
+    await _rejectHalfWorkDir(source);
     final work = await _openWorkDir();
     final target = _child(work, databaseName);
 
@@ -132,6 +146,31 @@ final class DriftBackupRepository implements BackupRepository {
     type: type,
     createdAt: _clock.now(),
   );
+
+  /// Kaynak kökün altındaki işaretsiz (yarım) bir çalışma klasöründeyse ret.
+  /// İşaret bütünlük kanıtı değildir: işaretli klasördeki kaynak da her zaman
+  /// tam denetimden geçer.
+  Future<void> _rejectHalfWorkDir(File source) async {
+    final String parent;
+    final String root;
+    try {
+      parent = await source.parent.resolveSymbolicLinks();
+      root = await Directory(_root).resolveSymbolicLinks();
+    } on FileSystemException {
+      throw const BackupException(BackupFailure.pathRejected);
+    }
+    if (_samePath(Directory(parent).parent.path, root) &&
+        await FileSystemEntity.type(
+              _child(Directory(parent), markerName).path,
+              followLinks: false,
+            ) !=
+            FileSystemEntityType.file) {
+      throw const BackupException(BackupFailure.pathRejected);
+    }
+  }
+
+  static bool _samePath(String a, String b) =>
+      Platform.isWindows ? a.toLowerCase() == b.toLowerCase() : a == b;
 
   Future<Directory> _openWorkDir() async {
     if (await FileSystemEntity.type(_root, followLinks: false) !=

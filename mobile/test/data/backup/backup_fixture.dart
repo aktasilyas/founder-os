@@ -138,3 +138,42 @@ Map<String, List<int>> snapshotTree(Directory root) => {
   for (final e in root.listSync(recursive: true, followLinks: false))
     if (e is File) e.path.substring(root.path.length): e.readAsBytesSync(),
 };
+
+/// Düzeltme turu 1'den önceki ayraçlı kodlama (alanlar U+0000, kayıtlar
+/// U+0001). Yalnız gömme denemesinin eski kodlamada gerçekten çakıştığını
+/// göstermek için; üretim kodu uzunluk önekli kodlamayı kullanır.
+List<String> legacyFingerprintEntries(Iterable<Map<String, Object?>> rows) {
+  final entries = <String>[];
+  for (final r in rows) {
+    final type = '${r['type']}';
+    final name = '${r['name']}';
+    final sql = r['sql'];
+    if (type == 'table' &&
+        const {
+          'sqlite_sequence',
+          'sqlite_stat1',
+          'sqlite_stat2',
+          'sqlite_stat3',
+          'sqlite_stat4',
+        }.contains(name)) {
+      continue;
+    }
+    if (type == 'index' &&
+        sql == null &&
+        name.startsWith('sqlite_autoindex_')) {
+      continue;
+    }
+    entries.add(
+      [
+        type,
+        name,
+        '${r['tbl_name']}',
+        sql == null ? '\u0002' : '$sql',
+      ].join('\u0000'),
+    );
+  }
+  return entries..sort();
+}
+
+String legacyJoined(Iterable<Map<String, Object?>> rows) =>
+    legacyFingerprintEntries(rows).join('\u0001');

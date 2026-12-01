@@ -226,6 +226,47 @@ void main() {
       await expectRejected(checkBackupFile(f), {BackupFailure.schemaMismatch});
     });
 
+    test('gömme: kaldırılan tetikleyicinin kaydı önceki nesnenin SQL '
+        'metnine gömülmüş', () async {
+      const master = 'SELECT type, name, tbl_name, sql FROM sqlite_master';
+      final rows = await rawSelect(v5, master);
+      final entries = legacyFingerprintEntries(rows);
+      final hidden = entries.indexWhere(
+        (e) => e.startsWith('trigger\u0000events_no_update\u0000'),
+      );
+      expect(hidden, greaterThan(0));
+      final host = rows.firstWhere(
+        (r) => entries[hidden - 1].startsWith(
+          '${r['type']}\u0000${r['name']}\u0000',
+        ),
+      );
+      final forgedSql = '${host['sql']}\u0001${entries[hidden]}';
+      final forgedRows = [
+        for (final r in rows)
+          if (r['name'] == 'events_no_update')
+            null
+          else if (r['name'] == host['name'])
+            {...r, 'sql': forgedSql}
+          else
+            r,
+      ].nonNulls;
+      // Eski kodlamada bu dosya temiz v5 ile aynı dizgeye inerdi.
+      expect(legacyJoined(forgedRows), legacyJoined(rows));
+      String lit(String v) =>
+          "'${v.replaceAll("'", "''").replaceAll('\u0000', "' || char(0) || '").replaceAll('\u0001', "' || char(1) || '")}'";
+      await rawEdit(v5, [
+        'DROP TRIGGER events_no_update',
+        'PRAGMA writable_schema = ON',
+        'UPDATE sqlite_master SET sql = ${lit(forgedSql)} '
+            "WHERE name = ${lit('${host['name']}')}",
+        'PRAGMA writable_schema = OFF',
+      ]);
+      await expectRejected(checkBackupFile(v5), {
+        BackupFailure.schemaMismatch,
+        BackupFailure.corrupt,
+      });
+    });
+
     test('v3 dosyasında fazladan tetikleyici', () async {
       final v3 = await writeVersionFile(
         verifier,

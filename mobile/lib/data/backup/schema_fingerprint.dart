@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:founder_os/data/backup/sha256.dart';
 
@@ -7,24 +8,58 @@ import 'package:founder_os/data/backup/sha256.dart';
 /// nesneleri (`sqlite_sequence`, istatistik tabloları, SQL'siz otomatik
 /// dizinler) dışarıda kalır; `sqlite_` adlı başka her nesne parmak izine girer
 /// ve tabloda olmadığı için reddedilir.
+///
+/// Kodlama belirsizlik taşımaz: her alan ve her kayıt uzunluk önekiyle yazılır
+/// (8 bayt, büyük uçlu), SQL'siz nesne ayrı bir etiketle. Böylece bir nesnenin
+/// SQL metnine gömülen ayraç ya da kayıt başka bir nesnenin yokluğunu
+/// gizleyemez.
 String schemaFingerprint(Iterable<Map<String, Object?>> masterRows) {
-  final entries = <String>[];
+  final entries = <List<int>>[];
   for (final r in masterRows) {
     final type = '${r['type']}';
     final name = '${r['name']}';
     final sql = r['sql'];
     if (_isInternal(type, name, sql)) continue;
-    entries.add(
-      [
-        type,
-        name,
-        '${r['tbl_name']}',
-        sql == null ? '\u0002' : '$sql',
-      ].join('\u0000'),
-    );
+    final e = BytesBuilder(copy: false);
+    _field(e, type);
+    _field(e, name);
+    _field(e, '${r['tbl_name']}');
+    if (sql == null) {
+      e.addByte(0);
+    } else {
+      e.addByte(1);
+      _field(e, '$sql');
+    }
+    entries.add(e.takeBytes());
   }
-  entries.sort();
-  return sha256Hex(utf8.encode(entries.join('\u0001')));
+  entries.sort(_compareBytes);
+  final out = BytesBuilder(copy: false);
+  _length(out, entries.length);
+  for (final e in entries) {
+    _length(out, e.length);
+    out.add(e);
+  }
+  return sha256Hex(out.takeBytes());
+}
+
+void _field(BytesBuilder b, String value) {
+  final bytes = utf8.encode(value);
+  _length(b, bytes.length);
+  b.add(bytes);
+}
+
+void _length(BytesBuilder b, int n) {
+  for (var shift = 56; shift >= 0; shift -= 8) {
+    b.addByte((n >> shift) & 0xff);
+  }
+}
+
+int _compareBytes(List<int> a, List<int> b) {
+  final n = a.length < b.length ? a.length : b.length;
+  for (var i = 0; i < n; i++) {
+    if (a[i] != b[i]) return a[i] - b[i];
+  }
+  return a.length - b.length;
 }
 
 bool _isInternal(String type, String name, Object? sql) =>
@@ -46,9 +81,9 @@ const _internalTables = {
 /// güncellenmezse kırılır. Her sürümde temiz kurulum ve geçişle varılan şema
 /// aynı parmak izini verir (SQLite `IF NOT EXISTS`i saklamaz).
 const acceptedSchemaFingerprints = <int, Set<String>>{
-  1: {'3411f85ab01887545d088a62a8409d102795c8471027fced970f75629664f1d8'},
-  2: {'bc50a9646ae2f74a925e003dab821ad7cd1a5a994422f89d50e2e24e40cf967e'},
-  3: {'f3686e3e415377bf2a8bef3ab37d50c29e739f8e5176b7cac43cd44a4597ab5b'},
-  4: {'b351beac6afcc9af7e46e07bcbbdb3e2844a4a52efe2ed5ae526016f2bc47c12'},
-  5: {'cb93220be50f45332b372bf256f21b7310fc9acd48616bdaad1c06e7fef21702'},
+  1: {'221b71d0b2e9bba43b35a148376f6996892a046459501ce362dd63edd63d49e5'},
+  2: {'85e54a1fa280750b4c63f04d208afe5cf73559dee867eb00a7d2846d5cbd65e5'},
+  3: {'98f1483099548dbf65c9d17fe415c6bbc1774b5f2497f10d0ef6dc2033bd15bd'},
+  4: {'580e2aa4fcbcaf9a85a13822b013ce28e697f68619908920450ca7b51b2fe130'},
+  5: {'96763440be67c95dfd34e8e948e7e2dd63abac11c0db326c4d148f60a2d86c1b'},
 };

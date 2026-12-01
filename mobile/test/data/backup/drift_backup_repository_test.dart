@@ -463,6 +463,72 @@ void main() {
       },
     );
 
+    // Denetçi sınırı 1: yedek hedefi VACUUM INTO'dan önce üç biçimde konmuş.
+    final outside = <String, File>{};
+    final plants = <String, Future<void> Function(File target)>{
+      '(i) dolu dosya': (t) async => t.writeAsBytesSync(List.filled(5000, 7)),
+      '(ii) boş dosya': (t) async => t.writeAsBytesSync(const []),
+      '(iii) sembolik bağ': (t) async {
+        final o = File('${tmp.path}/dis_hedef')..writeAsBytesSync([1, 2, 3]);
+        outside['bag'] = o;
+        Link(t.path).createSync(o.path);
+      },
+    };
+    plants.forEach((name, plant) {
+      test('(b) yedek hedefi önceden konmuş: $name', () async {
+        late File target;
+        final out = repo(
+          onStep: (s) async {
+            if (s == BackupStep.workDirCreated) {
+              final work = workDirs(root).single;
+              target = File('${work.path}${Platform.pathSeparator}$dbName');
+              await plant(target);
+            }
+          },
+        ).exportBackup();
+        await expectFailure(out, BackupFailure.publishFailed);
+        final kind = FileSystemEntity.typeSync(target.path, followLinks: false);
+        if (name.contains('bağ')) {
+          expect(kind, FileSystemEntityType.link);
+          expect(outside['bag']!.readAsBytesSync(), [1, 2, 3]);
+        } else {
+          expect(kind, FileSystemEntityType.file);
+          expect(
+            target.readAsBytesSync(),
+            name.contains('dolu') ? List.filled(5000, 7) : <int>[],
+          );
+        }
+        expect(hasMarker(target.parent), isFalse);
+        expect(await liveEvents('backup.exported'), 0);
+      });
+    });
+
+    // Denetçi sınırı 2: işaret bütünlük kanıtı değildir.
+    test('işaretli klasördeki bozulmuş yedek geri yüklenmez', () async {
+      final b = File(await repo().exportBackup());
+      expect(hasMarker(b.parent), isTrue);
+      final all = b.readAsBytesSync();
+      final pageSize = (all[16] << 8) | all[17];
+      for (var i = pageSize; i < pageSize * 2; i++) {
+        all[i] = 0xA5;
+      }
+      b.writeAsBytesSync(all);
+      final before = snapshotTree(root);
+      await expectLater(
+        repo().restoreToNewFile(b.path),
+        throwsA(
+          isA<BackupException>().having(
+            (e) => e.failure,
+            'failure',
+            isIn([BackupFailure.corrupt, BackupFailure.unreadable]),
+          ),
+        ),
+      );
+      final now = snapshotTree(root);
+      before.forEach((k, v) => expect(now[k], v, reason: k));
+      expect(workDirs(root).where(hasMarker), hasLength(1));
+    });
+
     test('(c) kök sembolik bağ', () async {
       final real = await Directory('${tmp.path}/gercek').create();
       final link = Link('${tmp.path}/bagli')..createSync(real.path);
@@ -516,6 +582,28 @@ void main() {
   });
 
   group('Y8: yol', () {
+    // Denetçi sınırı 3.
+    test('kaynak kökün altındaki işaretsiz (yarım) klasörde', () async {
+      await expectLater(
+        repo(
+          onStep: (s) async {
+            if (s == BackupStep.checked) throw Interrupted();
+          },
+        ).exportBackup(),
+        throwsA(isA<Interrupted>()),
+      );
+      final half = workDirs(root).single;
+      expect(hasMarker(half), isFalse);
+      final before = snapshotTree(root);
+      await expectFailure(
+        repo().restoreToNewFile('${half.path}${Platform.pathSeparator}$dbName'),
+        BackupFailure.pathRejected,
+      );
+      expect(workDirs(root), hasLength(1));
+      final now = snapshotTree(root);
+      before.forEach((k, v) => expect(now[k], v, reason: k));
+    });
+
     test('kök yok', () async {
       final r = DriftBackupRepository(
         live: live,
@@ -706,10 +794,65 @@ void main() {
         throwsA(isA<Interrupted>()),
       );
       expect(src.readAsBytesSync(), srcBytes);
+      final done = workDirs(root)
+          .where(hasMarker)
+          .where(
+            (d) => !rootBefore.keys.any(
+              (k) => k.contains(d.path.substring(root.path.length)),
+            ),
+          )
+          .toList();
+      expect(done, hasLength(1));
+      expect(
+        await checkBackupFile(
+          File('${done.single.path}/$dbName'),
+          requiredVersion: 5,
+        ),
+        5,
+      );
     });
   });
 
   group('Y10: yedekte hata', () {
+    // Denetçi sınırı 4: yayımdan sonra, olay yazımından önce kesinti.
+    test('yayımdan sonra kesinti: dosya ve işaret kalır, başarı dönmez, '
+        'olay yok', () async {
+      await expectLater(
+        repo(
+          onStep: (s) async {
+            if (s == BackupStep.published) throw Interrupted();
+          },
+        ).exportBackup(),
+        throwsA(isA<Interrupted>()),
+      );
+      final work = workDirs(root).single;
+      expect(hasMarker(work), isTrue);
+      expect(await checkBackupFile(File('${work.path}/$dbName')), 5);
+      expect(await liveEvents('backup.exported'), 0);
+    });
+
+    for (final step in [
+      BackupStep.workDirCreated,
+      BackupStep.fileWritten,
+      BackupStep.checked,
+    ]) {
+      test(
+        'yayımdan önce ${step.name} adımında kesinti: işaret yok, olay yok',
+        () async {
+          await expectLater(
+            repo(
+              onStep: (s) async {
+                if (s == step) throw Interrupted();
+              },
+            ).exportBackup(),
+            throwsA(isA<Interrupted>()),
+          );
+          expect(workDirs(root).where(hasMarker), isEmpty);
+          expect(await liveEvents('backup.exported'), 0);
+        },
+      );
+    }
+
     test('denetim reddi', () async {
       await live.customStatement(
         'CREATE TRIGGER yabanci AFTER INSERT ON ideas BEGIN SELECT 1; END',
@@ -757,33 +900,47 @@ void main() {
     );
     var written = 0;
     var stop = false;
-    final loop = () async {
-      while (!stop) {
-        final id = 'w$written';
-        await writer.transaction(() async {
-          await writer.customStatement(
-            'INSERT INTO ideas (id, owner_id, title, importance, created_at, '
-            "pooled_at) VALUES ('$id', 'local', 'Yazan', 1, $ms0, $ms0)",
-          );
-          await writer.customStatement(
-            'INSERT INTO events (owner_id, idea_id, actor, type, created_at) '
-            "VALUES ('local', '$id', 'user', 'idea.captured', $ms0)",
-          );
-        });
-        written++;
+    Object? writerError;
+    // Yazıcı hata verirse ya da durursa bekleme sonsuza gitmez.
+    Future<void> waitFor(int n) async {
+      final deadline = DateTime.now().add(const Duration(seconds: 60));
+      while (written < n) {
+        if (writerError != null) fail('yazıcı hata verdi: $writerError');
+        if (DateTime.now().isAfter(deadline)) fail('yazıcı ilerlemedi');
+        await Future<void>.delayed(const Duration(milliseconds: 5));
       }
-    }();
-    while (written < 20) {
-      await Future<void>.delayed(const Duration(milliseconds: 5));
     }
+
+    final loop =
+        () async {
+          while (!stop) {
+            final id = 'w$written';
+            await writer.transaction(() async {
+              await writer.customStatement(
+                'INSERT INTO ideas (id, owner_id, title, importance, created_at, '
+                "pooled_at) VALUES ('$id', 'local', 'Yazan', 1, $ms0, $ms0)",
+              );
+              await writer.customStatement(
+                'INSERT INTO events (owner_id, idea_id, actor, type, created_at) '
+                "VALUES ('local', '$id', 'user', 'idea.captured', $ms0)",
+              );
+            });
+            written++;
+            // Kilidi yeniden almadan önce kısa ara: sıkı döngü tam takım
+            // yükünde canlı bağlantıyı busy_timeout'u aşacak kadar aç
+            // bırakıyordu (kilit açlığı; uygulamada tek bağlantı var).
+            await Future<void>.delayed(const Duration(milliseconds: 1));
+          }
+        }().catchError((Object e) {
+          writerError = e;
+        });
+    await waitFor(20);
     final startCount = written;
     final path = await repo().exportBackup();
-    final target = written + 20;
-    while (written < target) {
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-    }
+    await waitFor(written + 20);
     stop = true;
     await loop;
+    if (writerError != null) fail('yazıcı hata verdi: $writerError');
     await writer.close();
 
     final b = File(path);
