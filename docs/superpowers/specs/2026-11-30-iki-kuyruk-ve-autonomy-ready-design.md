@@ -35,7 +35,7 @@
 - **Yazma kapsamı:** yalnız bu tablodaki liste geçerlidir. Y-017 ve Y-027'nin sınıf dışı saydığı yollar (yönetim dosyaları, `bridge/AGENTS.md`, `bridge/roles/**`, `.claude/**`, `.agents/**`, `.github/**`) her iki kuyruğun da dışındadır. **Tek norm:** issue kapsamı, kilit ve iki CTO teyidi bu listeyi daraltır, genişletmez. Listede olmayan bir yol ayrı ve açık kurucu yetkisi ister. Claude'un iki Domain dosyasını yalnız Claude hattı yazar; Codex hattı ayrı yetki olmadan yazamaz. Güvenlik ve yönetim değişiklikleri her durumda hariçtir.
 - **Rol adları (yetki kayıtlarında):**
   - "Mimar (CTO)" diye geçen satırlar Claude CTO'dur: Y-005, Y-011, Y-018, Y-019, Y-020.
-  - Codex CTO'nun yetkisi yalnız Y-028 (a) ve Y-029'dur.
+  - Codex CTO'nun yetkisi yalnız Y-028 (a) ve Y-029'dur; pilot süresince geçici ek olarak Y-030 (a) ve (c) kabulleri ve (b) plan birleştirmesi (K-049).
   - "Uygulayan (Codex)" Codex Cloud görevidir (Y-027). "Uygulayan (Claude Code)" Y-017'dir.
   - Bu kayıt mevcut birleştirme yetkilerini değiştirmez.
 - **Kayıt:** her CTO kendi kuyruğunu #6'da ayrı bir yorumla tutar; issue'nun Sahiplik tablosu bağlayıcıdır.
