@@ -30,13 +30,15 @@
 | `rationale` | kırpılmış, 1–500 karakter, denetim karakteri yok |
 | `evidence_id` | boş olabilir; FK `idea_evidence`; `go` için zorunlu, ötekilerde boş |
 | `pivot_hypothesis_id` | boş olabilir; FK `hypotheses`; `pivot` için zorunlu, ötekilerde boş |
-| `decided_at` | INTEGER, `UtcMillisConverter`; `>= ` deneyin `created_at`'ı |
+| `decided_at` | INTEGER, `UtcMillisConverter`; `typeof = 'integer'` (CHECK); deneyin `created_at`'ından, `go` ve `pivot`'ta `result_recorded_at`'ından eski olamaz (tablolar arası olduğu için tetikleyici `_time_order`, §2) |
 
 CHECK: `(decision = 'go') = (evidence_id IS NOT NULL)`, `(decision = 'pivot') = (pivot_hypothesis_id IS NOT NULL)`, metin ve tip kuralları B1 biçiminde. İndeks `(owner_id, experiment_id)`.
 
 ### 2. Tetikleyiciler (`RAISE(ABORT, …)`, B1 biçimi)
 
 - `experiment_decisions_no_update`, `_no_delete`, `_no_reinsert` (aynı `id`).
+- `_one_per_experiment` (BEFORE INSERT): aynı `experiment_id` için karar varsa, yeni kimlik farklı olsa da red. UNIQUE kısıtı tek başına yetmez: `INSERT OR REPLACE` çakışan satırı silme tetikleyicisi koşmadan siler (B1 R1 dersi); BEFORE INSERT tetikleyicisi çakışma çözümünden önce koşar ve bu yolu kapatır.
+- `_time_order` (BEFORE INSERT): `NEW.decided_at` deneyin `created_at`'ından, `go` ve `pivot`'ta ayrıca `result_recorded_at`'ından küçükse red.
 - `_owner_chain` (BEFORE INSERT): `NEW.owner_id IS NULL` ya da aynı sahibin deneyi yoksa red (`EXISTS`, fail-closed).
 - `_needs_result` (BEFORE INSERT): `go` ve `pivot` için deneyin `result_recorded_at`'ı NULL ise red. `stop` ve `risk_proceed` sonuçsuz yazılabilir (süre geçmişliği alanda denetlenir; veritabanı saat bilmez).
 - `_go_gate` (BEFORE INSERT, `NEW.decision = 'go'`): aşağıdakilerin hepsi tek `EXISTS` sorgusunda tutmuyorsa red: deney aynı sahibin; `result_source = 'real'` ve `result_ref IS NOT NULL`; değer başarı eşiğini karşılıyor (`higher_is_better` için `result_value >= success_value`, `lower_is_better` için `<=`); deneyin fikri `status = 'go'`; `evidence_id` aynı sahibin ve **aynı fikrin** kanıtı, `kind = 'manual'`, `polarity = 'supports'`, `strength IN ('medium', 'strong')`, `observed_at <= NEW.decided_at`.
@@ -53,12 +55,13 @@ Saf kod (B1 ile aynı içe aktarım ve saat kuralları).
 
 - `Decision` (`go`, `pivot`, `stop`, `riskProceed`), `ExperimentDecision`, `ResultOutcome` (`pending`, `success`, `stopHit`, `inconclusive`).
 - `resultOutcome(Experiment)`: sonuç yoksa `pending`; başarı eşiğini karşılıyorsa `success`; durdurma eşiğini karşılıyorsa (`higher_is_better` için `<= stop_value`) `stopHit`; arada `inconclusive`.
-- `allowedDecisions(Experiment, {Evidence? evidence, required DateTime now})`: tetikleyicilerle aynı kararı verir. `go` yalnız `success` + `real` + uygun kanıt; `pivot` sonuç varsa; `stop` sonuç varsa ya da `experimentState == overdue`; `risk_proceed` her zaman (gerekçeyle). Dart ile CHECK ve tetikleyici aynı kararı verir; tablo güdümlü testle eşlenir.
+- `DecisionContext`: deneyin kendisi, hipotezinin `ideaId`'si, o fikrin **güncel** `status`'u ve (varsa) kanıtın `ideaId`, `ownerId`, `kind`, `polarity`, `strength`, `observedAt`'ı. Saf kural fikir bağlamını kendisi çözmez; depo sahibin deney → hipotez → fikir zincirini ve kanıtı karar işleminin içinde okuyup verir (tetikleyicinin okuduğu girdinin aynısı).
+- `allowedDecisions(DecisionContext, {required DateTime now})`: tetikleyicilerle aynı kararı verir. `go` yalnız `success` + `real` + uygun kanıt; `pivot` sonuç varsa; `stop` sonuç varsa ya da `experimentState == overdue`; `risk_proceed` her zaman (gerekçeyle). Dart ile CHECK ve tetikleyici aynı kararı verir; tablo güdümlü testle eşlenir.
 
 ### 5. Depo (`ExperimentRepository`'ye ek; `DriftExperimentRepository`)
 
 - `decide({experimentId, decision, rationale, evidenceId?, pivotKind?, pivotStatement?})`, `watchDecision(experimentId)`.
-- Hepsi tek işlemde; fikir `go` değilse `HypothesisStateError`; deney yok ya da başka sahibinse `NotFoundError`; karar zaten varsa `ExperimentStateError`; izinli değilse yeni `DecisionGateError` (`idea_errors.dart`). Hata durumunda sıfır yazım ve sıfır olay.
+- Hepsi tek işlemde: önce `DecisionContext` aynı işlemde okunur, sonra saf kural, sonra yazım. Fikir `go` değilse `HypothesisStateError`; deney yok ya da başka sahibinse `NotFoundError`; karar zaten varsa `ExperimentStateError`; izinli değilse yeni `DecisionGateError` (`idea_errors.dart`). Hata durumunda sıfır yazım ve sıfır olay.
 - `pivot`: yeni hipotezi (`addHypothesis` kurallarıyla) ve kararı aynı işlemde yazar; olaylar `hypothesis.added` ve `experiment.decided`.
 - Olay `experiment.decided` {experimentId, decision}, aktör `user`. Fikrin durumu değişmez.
 
@@ -74,8 +77,8 @@ Saf kod (B1 ile aynı içe aktarım ve saat kuralları).
 
 ## Görevler
 
-- [ ] **Görev 1: alan (sözleşme 4).** Önce testler: `resultOutcome` dört durumu iki yönde ve eşik eşitliğinde; `allowedDecisions` tablosu (kaynak × sonuç × kanıt türü, kutbu, gücü, fikri, tarihi × süre geçmişliği); `rationale` sınırları (500/501) ve denetim karakteri.
-- [ ] **Görev 2: şema, tetikleyici ve geçiş (sözleşme 1–3).** `schema_test.dart`, normal uygulama bağlantısında ve ham SQL ile: her CHECK ve FK; ikinci karar; UPDATE, DELETE, aynı kimlikle INSERT ve `INSERT OR REPLACE`; `go` için ayrı ayrı: `synthetic`, `unknown`, ref'siz, eşik altı, ara değer, sonuçsuz, fikri `go` olmayan, başka fikrin kanıtı, başka sahibin kanıtı, `brief` kanıt, `contradicts`, `weak`, karardan sonra gözlenmiş kanıt; `pivot` için aynı hipotez, başka fikrin ya da başka sahibin hipotezi. Her redde satır sayısı ve var olan satırlar aynı. Meşru `go`, `pivot`, `stop`, `risk_proceed` geçer. `migration_test.dart`: v1–v4 → v5, `testWithDataIntegrity` v4 → v5 (B1 verisi korunur), yeniden açılış.
+- [ ] **Görev 1: alan (sözleşme 4).** Önce testler: `resultOutcome` dört durumu iki yönde ve eşik eşitliğinde; `allowedDecisions` tablosu (kaynak × sonuç × kanıt türü, kutbu, gücü, fikri, tarihi × süre geçmişliği); fikir bağlamı için ortak vakalar: aynı fikir, başka fikrin kanıtı, artık `go` olmayan fikir (yeniden açılmış ya da kararı değişmiş). Bu ortak vakalar Görev 2'de aynı girdilerle şemada da koşar ve iki katman aynı sonucu verir; `rationale` sınırları (500/501) ve denetim karakteri.
+- [ ] **Görev 2: şema, tetikleyici ve geçiş (sözleşme 1–3).** `schema_test.dart`, normal uygulama bağlantısında ve ham SQL ile: her CHECK ve FK; ikinci karar **farklı kimlikle** (`INSERT`, `INSERT OR REPLACE`, `INSERT OR IGNORE`) ve **aynı kimlikle** ayrı vakalar, her birinde var olan kararın kimliği ve değerleri ile olay anlık görüntüsü aynı; UPDATE, DELETE; `decided_at` deneyin `created_at`'ından ya da (`go`, `pivot`) `result_recorded_at`'ından eski; `go` için ayrı ayrı: `synthetic`, `unknown`, ref'siz, eşik altı, ara değer, sonuçsuz, fikri `go` olmayan, başka fikrin kanıtı, başka sahibin kanıtı, `brief` kanıt, `contradicts`, `weak`, karardan sonra gözlenmiş kanıt; `pivot` için aynı hipotez, başka fikrin ya da başka sahibin hipotezi. Her redde satır sayısı ve var olan satırlar aynı. Meşru `go`, `pivot`, `stop`, `risk_proceed` geçer. `migration_test.dart`: v1–v4 → v5, `testWithDataIntegrity` v4 → v5 (B1 verisi korunur), yeniden açılış.
 - [ ] **Görev 3: depo (sözleşme 5).** Bellek içi veritabanı ve `FixedClock`: dört kararın meşru yolu; her hata türünde sıfır yazım ve sıfır olay; pivotta iki olay ve tek işlem; olay yazımı reddedilince geri alma.
 - [ ] **Görev 4: teslim.** `dart format --set-exit-if-changed lib test`, `flutter analyze`, `flutter test` (sayı önce ve sonra), `flutter build apk --debug`.
 
