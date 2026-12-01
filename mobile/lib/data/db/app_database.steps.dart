@@ -1074,7 +1074,7 @@ final class Schema4 extends i0.VersionedSchema {
   late final Shape6 hypotheses = Shape6(
     source: i0.VersionedTable(
       entityName: 'hypotheses',
-      withoutRowId: false,
+      withoutRowId: true,
       isStrict: false,
       tableConstraints: [
         'FOREIGN KEY(owner_id)REFERENCES users(id)',
@@ -1101,7 +1101,7 @@ final class Schema4 extends i0.VersionedSchema {
   late final Shape7 experiments = Shape7(
     source: i0.VersionedTable(
       entityName: 'experiments',
-      withoutRowId: false,
+      withoutRowId: true,
       isStrict: false,
       tableConstraints: [
         'FOREIGN KEY(owner_id)REFERENCES users(id)',

@@ -10,8 +10,8 @@ Bitti — İlyas'ın kabulünü bekliyor (önce mimar incelemesi, Codex CTO test
 
 ## Kaldığı yer
 
-- Son biten: Görev 4 (teslim denetimleri). Taslak PR #186.
-- Sıradaki: yok; mimar incelemesi.
+- Son biten: düzeltme turu R1 (rowid REPLACE açığı; taban `cfe7941`). Taslak PR #186.
+- Sıradaki: yok; mimarın ve denetçinin yeni uçta yeniden incelemesi.
 - Yarım iş: yok.
 
 ## Görevler
@@ -65,10 +65,23 @@ Bitti — İlyas'ın kabulünü bekliyor (önce mimar incelemesi, Codex CTO test
 - `flutter test`: 2080 yeşil (önce 1759; +321 yeni test).
 - `flutter build apk --debug`: derlendi. Telefona kurulmadı (kapsam dışı).
 
+### Düzeltme turu R1: rowid REPLACE açığı
+
+Issue #171 yorum 7304276196 (denetçi CHALLENGE, mimar doğruladı). İki yeni tablo rowid tablosuydu; `recursive_triggers` kapalıyken `INSERT OR REPLACE INTO <tablo> (rowid, id, …)` (yeni kimlik, var olan rowid) ve `UPDATE OR REPLACE experiments SET rowid = <öteki>, <geçerli ilk sonuç>` korunan satırı DELETE tetikleyicisi çalışmadan siliyordu.
+
+- Çözüm, tercih edilen yol: `hypotheses` ve `experiments` `WITHOUT ROWID`. Kimlik çakışması zaten `*_no_reinsert` ve kilitli `id` ile kapalı. Var olan tablolar ve tetikleyicileri değişmedi; `recursive_triggers` açılmadı.
+- v4 tanımı yerinde değişti (telefona kurulmadı): `drift_schema_v4.json` silinip yeniden üretildi; `app_database.steps.dart`, `app_database.g.dart`, `test/drift/founder_os/generated/schema_v4.dart` yeniden üretildi. `from3To4` aynı (tabloyu üretilen şemadan kurar).
+- Depo: `ORDER BY created_at, rowid` → `ORDER BY created_at, id`.
+- Önce kırmızı (3 test, eski şemada düştü), sonra yeşil. `schema_test.dart`'a 4 test: iki tabloda yeni kimlik ve var olan rowid ile `INSERT OR REPLACE` reddi (deneyde sonuçsuz ve sonuçlu satırda); `UPDATE OR REPLACE … SET rowid` reddi, iki deney yerinde; meşru yol (boş INSERT ve tek sonuç UPDATE'i) geçer. Her redde `hypotheses`, `experiments`, `events` anlık görüntüsü aynı.
+- Geçiş: `migrateAndValidate` v1/v2/v3 → v4, veri bütünlüğü, yarım geçiş ve yeniden açılış testleri değişmeden yeşil.
+- Denetim (`mobile`): biçim temiz, analiz sıfır, `flutter test` 2084 yeşil (önce 2080), `flutter build apk --debug` derlendi.
+
 ## Plandan sapmalar
 
 - `migration_test.dart`'taki var olan v1 → v2 ve v2 → v3 dosya testleri açılıştan sonra `schemaVersion` ve `user_version` için sabit `3` bekliyordu; bunlar `4` yapıldı. Sınanan davranış aynı: uygulama dosyayı son sürüme taşır. Başka var olan test değişmedi.
 - NUL: SQLite `length()` ilk NUL'da durduğundan yalnız baştaki NUL CHECK'e takılır; ortadaki NUL'u yalnız Dart reddeder. Sözleşme 4'teki yön (CHECK'e takılan her değer Dart'ta da reddedilir) tutuyor; şema testi baştaki NUL ile yazıldı.
+
+- R1: `schema_test.dart` ve `experiment_repository_test.dart`'taki anlık görüntü yardımcıları satırları `ORDER BY rowid` ile okuyordu; `WITHOUT ROWID` tablolarda rowid olmadığından B1 tabloları için `ORDER BY id` yapıldı (`events` rowid ile kalır). Depo testlerinin beklentileri değişmedi; yalnız bu okuma sırası.
 
 ## Sorunlar
 

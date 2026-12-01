@@ -33,7 +33,7 @@ final class DriftExperimentRepository implements ExperimentRepository {
   Stream<List<Hypothesis>> watchHypotheses(String ideaId) => _db
       .customSelect(
         'SELECT * FROM hypotheses WHERE owner_id = ?1 AND idea_id = ?2 '
-        'ORDER BY created_at, rowid',
+        'ORDER BY created_at, id',
         variables: [Variable.withString(_userId), Variable.withString(ideaId)],
         readsFrom: {_db.hypotheses},
       )
@@ -44,7 +44,7 @@ final class DriftExperimentRepository implements ExperimentRepository {
   Stream<List<Experiment>> watchExperiments(String hypothesisId) => _db
       .customSelect(
         'SELECT * FROM experiments WHERE owner_id = ?1 AND hypothesis_id = ?2 '
-        'ORDER BY created_at, rowid',
+        'ORDER BY created_at, id',
         variables: [
           Variable.withString(_userId),
           Variable.withString(hypothesisId),

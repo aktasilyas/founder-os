@@ -69,7 +69,12 @@ void main() {
     for (final t in ['hypotheses', 'experiments', 'events'])
       t: [
         for (final r
-            in await db.customSelect('SELECT * FROM $t ORDER BY rowid').get())
+            in await db
+                .customSelect(
+                  // B1 tabloları WITHOUT ROWID (R1): kimliğe göre sıra.
+                  'SELECT * FROM $t ORDER BY ${t == 'events' ? 'rowid' : 'id'}',
+                )
+                .get())
           r.data,
       ],
   };

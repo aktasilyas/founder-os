@@ -3060,6 +3060,8 @@ class Hypotheses extends Table with TableInfo<Hypotheses, HypothesesData> {
   }
 
   @override
+  bool get withoutRowId => true;
+  @override
   List<String> get customConstraints => const [
     'FOREIGN KEY(owner_id)REFERENCES users(id)',
     'FOREIGN KEY(idea_id)REFERENCES ideas(id)',
@@ -3196,7 +3198,6 @@ class HypothesesCompanion extends UpdateCompanion<HypothesesData> {
   final Value<String> kind;
   final Value<String> statement;
   final Value<int> createdAt;
-  final Value<int> rowid;
   const HypothesesCompanion({
     this.id = const Value.absent(),
     this.ownerId = const Value.absent(),
@@ -3204,7 +3205,6 @@ class HypothesesCompanion extends UpdateCompanion<HypothesesData> {
     this.kind = const Value.absent(),
     this.statement = const Value.absent(),
     this.createdAt = const Value.absent(),
-    this.rowid = const Value.absent(),
   });
   HypothesesCompanion.insert({
     required String id,
@@ -3213,7 +3213,6 @@ class HypothesesCompanion extends UpdateCompanion<HypothesesData> {
     required String kind,
     required String statement,
     required int createdAt,
-    this.rowid = const Value.absent(),
   }) : id = Value(id),
        ownerId = Value(ownerId),
        ideaId = Value(ideaId),
@@ -3227,7 +3226,6 @@ class HypothesesCompanion extends UpdateCompanion<HypothesesData> {
     Expression<String>? kind,
     Expression<String>? statement,
     Expression<int>? createdAt,
-    Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3236,7 +3234,6 @@ class HypothesesCompanion extends UpdateCompanion<HypothesesData> {
       if (kind != null) 'kind': kind,
       if (statement != null) 'statement': statement,
       if (createdAt != null) 'created_at': createdAt,
-      if (rowid != null) 'rowid': rowid,
     });
   }
 
@@ -3247,7 +3244,6 @@ class HypothesesCompanion extends UpdateCompanion<HypothesesData> {
     Value<String>? kind,
     Value<String>? statement,
     Value<int>? createdAt,
-    Value<int>? rowid,
   }) {
     return HypothesesCompanion(
       id: id ?? this.id,
@@ -3256,7 +3252,6 @@ class HypothesesCompanion extends UpdateCompanion<HypothesesData> {
       kind: kind ?? this.kind,
       statement: statement ?? this.statement,
       createdAt: createdAt ?? this.createdAt,
-      rowid: rowid ?? this.rowid,
     );
   }
 
@@ -3281,9 +3276,6 @@ class HypothesesCompanion extends UpdateCompanion<HypothesesData> {
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
     return map;
   }
 
@@ -3295,8 +3287,7 @@ class HypothesesCompanion extends UpdateCompanion<HypothesesData> {
           ..write('ideaId: $ideaId, ')
           ..write('kind: $kind, ')
           ..write('statement: $statement, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('rowid: $rowid')
+          ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
@@ -3524,6 +3515,8 @@ class Experiments extends Table with TableInfo<Experiments, ExperimentsData> {
     return Experiments(attachedDatabase, alias);
   }
 
+  @override
+  bool get withoutRowId => true;
   @override
   List<String> get customConstraints => const [
     'FOREIGN KEY(owner_id)REFERENCES users(id)',
@@ -3826,7 +3819,6 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentsData> {
   final Value<String?> resultRef;
   final Value<int?> resultRecordedAt;
   final Value<int> createdAt;
-  final Value<int> rowid;
   const ExperimentsCompanion({
     this.id = const Value.absent(),
     this.ownerId = const Value.absent(),
@@ -3843,7 +3835,6 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentsData> {
     this.resultRef = const Value.absent(),
     this.resultRecordedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
-    this.rowid = const Value.absent(),
   });
   ExperimentsCompanion.insert({
     required String id,
@@ -3861,7 +3852,6 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentsData> {
     this.resultRef = const Value.absent(),
     this.resultRecordedAt = const Value.absent(),
     required int createdAt,
-    this.rowid = const Value.absent(),
   }) : id = Value(id),
        ownerId = Value(ownerId),
        hypothesisId = Value(hypothesisId),
@@ -3889,7 +3879,6 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentsData> {
     Expression<String>? resultRef,
     Expression<int>? resultRecordedAt,
     Expression<int>? createdAt,
-    Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3907,7 +3896,6 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentsData> {
       if (resultRef != null) 'result_ref': resultRef,
       if (resultRecordedAt != null) 'result_recorded_at': resultRecordedAt,
       if (createdAt != null) 'created_at': createdAt,
-      if (rowid != null) 'rowid': rowid,
     });
   }
 
@@ -3927,7 +3915,6 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentsData> {
     Value<String?>? resultRef,
     Value<int?>? resultRecordedAt,
     Value<int>? createdAt,
-    Value<int>? rowid,
   }) {
     return ExperimentsCompanion(
       id: id ?? this.id,
@@ -3945,7 +3932,6 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentsData> {
       resultRef: resultRef ?? this.resultRef,
       resultRecordedAt: resultRecordedAt ?? this.resultRecordedAt,
       createdAt: createdAt ?? this.createdAt,
-      rowid: rowid ?? this.rowid,
     );
   }
 
@@ -3997,9 +3983,6 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentsData> {
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
     return map;
   }
 
@@ -4020,8 +4003,7 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentsData> {
           ..write('resultSource: $resultSource, ')
           ..write('resultRef: $resultRef, ')
           ..write('resultRecordedAt: $resultRecordedAt, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('rowid: $rowid')
+          ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }

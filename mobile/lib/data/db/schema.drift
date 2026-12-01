@@ -133,6 +133,9 @@ CREATE INDEX idea_evidence_owner_idea_idx ON idea_evidence (owner_id, idea_id);
 -- Hipotez ve deney (BETA-B1). Doğrulama adayı (`go`) fikir hipotez taşır;
 -- deneyin ölçütü, yönü ve eşikleri deneyden önce yazılır ve değişmez. Sonuç
 -- yalnız bir kez, tek UPDATE ile yazılır. Düzenleme ve silme yok.
+-- WITHOUT ROWID (R1): rowid tablosunda `INSERT OR REPLACE (rowid, …)` ve
+-- `UPDATE OR REPLACE … SET rowid` var olan satırı DELETE tetikleyicisi
+-- çalışmadan silebiliyordu; rowid olmayınca bu yol yok.
 CREATE TABLE hypotheses (
   id TEXT NOT NULL PRIMARY KEY,
   owner_id TEXT NOT NULL,
@@ -144,7 +147,7 @@ CREATE TABLE hypotheses (
   FOREIGN KEY (idea_id) REFERENCES ideas (id),
   CONSTRAINT hypotheses_kind CHECK (kind IN ('icp', 'problem', 'channel', 'price', 'willingness_to_pay')),
   CONSTRAINT hypotheses_statement_len CHECK (length(trim(statement)) BETWEEN 1 AND 280 AND statement = trim(statement))
-) AS HypothesisRow;
+) WITHOUT ROWID AS HypothesisRow;
 
 CREATE INDEX hypotheses_owner_idea_idx ON hypotheses (owner_id, idea_id);
 
@@ -182,7 +185,7 @@ CREATE TABLE experiments (
   CONSTRAINT experiments_result_real_ref CHECK (result_source IS NULL OR result_source <> 'real' OR result_ref IS NOT NULL),
   CONSTRAINT experiments_result_ref_len CHECK (result_ref IS NULL OR (length(trim(result_ref)) BETWEEN 1 AND 500 AND result_ref = trim(result_ref))),
   CONSTRAINT experiments_result_recorded_at CHECK (result_recorded_at IS NULL OR (typeof(result_recorded_at) = 'integer' AND result_recorded_at >= created_at))
-) AS ExperimentRow;
+) WITHOUT ROWID AS ExperimentRow;
 
 CREATE INDEX experiments_owner_hypothesis_idx ON experiments (owner_id, hypothesis_id);
 

@@ -3720,6 +3720,8 @@ class Hypotheses extends Table with TableInfo<Hypotheses, HypothesisRow> {
   static TypeConverter<DateTime, int> $convertercreatedAt =
       const UtcMillisConverter();
   @override
+  bool get withoutRowId => true;
+  @override
   List<String> get customConstraints => const [
     'FOREIGN KEY(owner_id)REFERENCES users(id)',
     'FOREIGN KEY(idea_id)REFERENCES ideas(id)',
@@ -3860,7 +3862,6 @@ class HypothesesCompanion extends UpdateCompanion<HypothesisRow> {
   final Value<String> kind;
   final Value<String> statement;
   final Value<DateTime> createdAt;
-  final Value<int> rowid;
   const HypothesesCompanion({
     this.id = const Value.absent(),
     this.ownerId = const Value.absent(),
@@ -3868,7 +3869,6 @@ class HypothesesCompanion extends UpdateCompanion<HypothesisRow> {
     this.kind = const Value.absent(),
     this.statement = const Value.absent(),
     this.createdAt = const Value.absent(),
-    this.rowid = const Value.absent(),
   });
   HypothesesCompanion.insert({
     required String id,
@@ -3877,7 +3877,6 @@ class HypothesesCompanion extends UpdateCompanion<HypothesisRow> {
     required String kind,
     required String statement,
     required DateTime createdAt,
-    this.rowid = const Value.absent(),
   }) : id = Value(id),
        ownerId = Value(ownerId),
        ideaId = Value(ideaId),
@@ -3891,7 +3890,6 @@ class HypothesesCompanion extends UpdateCompanion<HypothesisRow> {
     Expression<String>? kind,
     Expression<String>? statement,
     Expression<int>? createdAt,
-    Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3900,7 +3898,6 @@ class HypothesesCompanion extends UpdateCompanion<HypothesisRow> {
       if (kind != null) 'kind': kind,
       if (statement != null) 'statement': statement,
       if (createdAt != null) 'created_at': createdAt,
-      if (rowid != null) 'rowid': rowid,
     });
   }
 
@@ -3911,7 +3908,6 @@ class HypothesesCompanion extends UpdateCompanion<HypothesisRow> {
     Value<String>? kind,
     Value<String>? statement,
     Value<DateTime>? createdAt,
-    Value<int>? rowid,
   }) {
     return HypothesesCompanion(
       id: id ?? this.id,
@@ -3920,7 +3916,6 @@ class HypothesesCompanion extends UpdateCompanion<HypothesisRow> {
       kind: kind ?? this.kind,
       statement: statement ?? this.statement,
       createdAt: createdAt ?? this.createdAt,
-      rowid: rowid ?? this.rowid,
     );
   }
 
@@ -3947,9 +3942,6 @@ class HypothesesCompanion extends UpdateCompanion<HypothesisRow> {
         Hypotheses.$convertercreatedAt.toSql(createdAt.value),
       );
     }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
     return map;
   }
 
@@ -3961,8 +3953,7 @@ class HypothesesCompanion extends UpdateCompanion<HypothesisRow> {
           ..write('ideaId: $ideaId, ')
           ..write('kind: $kind, ')
           ..write('statement: $statement, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('rowid: $rowid')
+          ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
@@ -4345,6 +4336,8 @@ class Experiments extends Table with TableInfo<Experiments, ExperimentRow> {
   static TypeConverter<DateTime, int> $convertercreatedAt =
       const UtcMillisConverter();
   @override
+  bool get withoutRowId => true;
+  @override
   List<String> get customConstraints => const [
     'FOREIGN KEY(owner_id)REFERENCES users(id)',
     'FOREIGN KEY(hypothesis_id)REFERENCES hypotheses(id)',
@@ -4658,7 +4651,6 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentRow> {
   final Value<String?> resultRef;
   final Value<DateTime?> resultRecordedAt;
   final Value<DateTime> createdAt;
-  final Value<int> rowid;
   const ExperimentsCompanion({
     this.id = const Value.absent(),
     this.ownerId = const Value.absent(),
@@ -4675,7 +4667,6 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentRow> {
     this.resultRef = const Value.absent(),
     this.resultRecordedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
-    this.rowid = const Value.absent(),
   });
   ExperimentsCompanion.insert({
     required String id,
@@ -4693,7 +4684,6 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentRow> {
     this.resultRef = const Value.absent(),
     this.resultRecordedAt = const Value.absent(),
     required DateTime createdAt,
-    this.rowid = const Value.absent(),
   }) : id = Value(id),
        ownerId = Value(ownerId),
        hypothesisId = Value(hypothesisId),
@@ -4721,7 +4711,6 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentRow> {
     Expression<String>? resultRef,
     Expression<int>? resultRecordedAt,
     Expression<int>? createdAt,
-    Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4739,7 +4728,6 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentRow> {
       if (resultRef != null) 'result_ref': resultRef,
       if (resultRecordedAt != null) 'result_recorded_at': resultRecordedAt,
       if (createdAt != null) 'created_at': createdAt,
-      if (rowid != null) 'rowid': rowid,
     });
   }
 
@@ -4759,7 +4747,6 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentRow> {
     Value<String?>? resultRef,
     Value<DateTime?>? resultRecordedAt,
     Value<DateTime>? createdAt,
-    Value<int>? rowid,
   }) {
     return ExperimentsCompanion(
       id: id ?? this.id,
@@ -4777,7 +4764,6 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentRow> {
       resultRef: resultRef ?? this.resultRef,
       resultRecordedAt: resultRecordedAt ?? this.resultRecordedAt,
       createdAt: createdAt ?? this.createdAt,
-      rowid: rowid ?? this.rowid,
     );
   }
 
@@ -4835,9 +4821,6 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentRow> {
         Experiments.$convertercreatedAt.toSql(createdAt.value),
       );
     }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
     return map;
   }
 
@@ -4858,8 +4841,7 @@ class ExperimentsCompanion extends UpdateCompanion<ExperimentRow> {
           ..write('resultSource: $resultSource, ')
           ..write('resultRef: $resultRef, ')
           ..write('resultRecordedAt: $resultRecordedAt, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('rowid: $rowid')
+          ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
@@ -6798,7 +6780,6 @@ typedef $HypothesesCreateCompanionBuilder = HypothesesCompanion Function({
   required String kind,
   required String statement,
   required DateTime createdAt,
-  Value<int> rowid,
 });
 typedef $HypothesesUpdateCompanionBuilder = HypothesesCompanion Function({
   Value<String> id,
@@ -6807,7 +6788,6 @@ typedef $HypothesesUpdateCompanionBuilder = HypothesesCompanion Function({
   Value<String> kind,
   Value<String> statement,
   Value<DateTime> createdAt,
-  Value<int> rowid,
 });
 
 class $HypothesesFilterComposer extends Composer<_$AppDatabase, Hypotheses> {
@@ -6954,7 +6934,6 @@ class $HypothesesTableManager
                 Value<String> kind = const Value.absent(),
                 Value<String> statement = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
               }) => HypothesesCompanion(
                 id: id,
                 ownerId: ownerId,
@@ -6962,7 +6941,6 @@ class $HypothesesTableManager
                 kind: kind,
                 statement: statement,
                 createdAt: createdAt,
-                rowid: rowid,
               ),
           createCompanionCallback:
               ({
@@ -6972,7 +6950,6 @@ class $HypothesesTableManager
                 required String kind,
                 required String statement,
                 required DateTime createdAt,
-                Value<int> rowid = const Value.absent(),
               }) => HypothesesCompanion.insert(
                 id: id,
                 ownerId: ownerId,
@@ -6980,7 +6957,6 @@ class $HypothesesTableManager
                 kind: kind,
                 statement: statement,
                 createdAt: createdAt,
-                rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -7029,7 +7005,6 @@ typedef $ExperimentsCreateCompanionBuilder = ExperimentsCompanion Function({
   Value<String?> resultRef,
   Value<DateTime?> resultRecordedAt,
   required DateTime createdAt,
-  Value<int> rowid,
 });
 typedef $ExperimentsUpdateCompanionBuilder = ExperimentsCompanion Function({
   Value<String> id,
@@ -7047,7 +7022,6 @@ typedef $ExperimentsUpdateCompanionBuilder = ExperimentsCompanion Function({
   Value<String?> resultRef,
   Value<DateTime?> resultRecordedAt,
   Value<DateTime> createdAt,
-  Value<int> rowid,
 });
 
 class $ExperimentsFilterComposer extends Composer<_$AppDatabase, Experiments> {
@@ -7334,7 +7308,6 @@ class $ExperimentsTableManager
                 Value<String?> resultRef = const Value.absent(),
                 Value<DateTime?> resultRecordedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
               }) => ExperimentsCompanion(
                 id: id,
                 ownerId: ownerId,
@@ -7351,7 +7324,6 @@ class $ExperimentsTableManager
                 resultRef: resultRef,
                 resultRecordedAt: resultRecordedAt,
                 createdAt: createdAt,
-                rowid: rowid,
               ),
           createCompanionCallback:
               ({
@@ -7370,7 +7342,6 @@ class $ExperimentsTableManager
                 Value<String?> resultRef = const Value.absent(),
                 Value<DateTime?> resultRecordedAt = const Value.absent(),
                 required DateTime createdAt,
-                Value<int> rowid = const Value.absent(),
               }) => ExperimentsCompanion.insert(
                 id: id,
                 ownerId: ownerId,
@@ -7387,7 +7358,6 @@ class $ExperimentsTableManager
                 resultRef: resultRef,
                 resultRecordedAt: resultRecordedAt,
                 createdAt: createdAt,
-                rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
               .map(

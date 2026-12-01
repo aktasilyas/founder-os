@@ -485,7 +485,12 @@ void main() {
       for (final t in ['hypotheses', 'experiments', 'events'])
         t: [
           for (final r
-              in await db.customSelect('SELECT * FROM $t ORDER BY rowid').get())
+              in await db
+                  .customSelect(
+                    // B1 tabloları WITHOUT ROWID (R1): kimliğe göre sıra.
+                    'SELECT * FROM $t ORDER BY ${t == 'events' ? 'rowid' : 'id'}',
+                  )
+                  .get())
             r.data,
         ],
     };
@@ -593,6 +598,22 @@ void main() {
           (await db.select(db.hypotheses).get()).first.statement,
           'Kurucular ödeme yapar',
         );
+      });
+
+      // R1: rowid tablosunda yeni kimlik + var olan rowid ile REPLACE,
+      // DELETE tetikleyicisi çalışmadan var olan satırı siliyordu.
+      test('yeni kimlik ve var olan rowid ile INSERT OR REPLACE reddedilir', () async {
+        await rejects(
+          () => db.customStatement(
+            'INSERT OR REPLACE INTO hypotheses (rowid, id, owner_id, idea_id, '
+            'kind, statement, created_at) VALUES (1, ?, ?, ?, ?, ?, ?)',
+            ['h9', local, 'i1', 'problem', 'başka', ms0],
+          ),
+        );
+        expect((await db.select(db.hypotheses).get()).map((h) => h.id), [
+          'h1',
+          'h2',
+        ]);
       });
     });
 
@@ -802,6 +823,49 @@ void main() {
         );
         final row = await db.select(db.experiments).getSingle();
         expect((row.successValue, row.resultValue), (3.0, 2.0));
+      });
+
+      // R1: rowid yolu.
+      test(
+        'yeni kimlik ve var olan rowid ile INSERT OR REPLACE reddedilir',
+        () async {
+          await rejects(
+            () => insertExp({'id': 'x9', 'rowid': 1}, 'INSERT OR REPLACE'),
+          );
+          await setResult(validResult());
+          await rejects(
+            () => insertExp({'id': 'x9', 'rowid': 1}, 'INSERT OR REPLACE'),
+          );
+          final row = await db.select(db.experiments).getSingle();
+          expect((row.id, row.successValue, row.resultValue), ('x1', 3.0, 2.0));
+        },
+      );
+
+      test("UPDATE OR REPLACE ile öteki deneyin rowid'si alınamaz", () async {
+        await insertExp({'id': 'x2'});
+        await rejects(
+          () => db.customStatement(
+            'UPDATE OR REPLACE experiments SET rowid = 1, result_value = ?, '
+            'result_source = ?, result_ref = ?, result_recorded_at = ? '
+            'WHERE id = ?',
+            [...validResult().values, 'x2'],
+          ),
+        );
+        final rows = await db.select(db.experiments).get();
+        expect(rows.map((r) => (r.id, r.resultRecordedAt)), [
+          ('x1', null),
+          ('x2', null),
+        ]);
+      });
+
+      test("meşru yol: boş INSERT ve tek sonuç UPDATE'i geçer", () async {
+        await insertExp({'id': 'x2'});
+        await setResult(validResult(), id: 'x2');
+        final rows = await db.select(db.experiments).get();
+        expect(rows.map((r) => (r.id, r.resultValue)), [
+          ('x1', null),
+          ('x2', 2.0),
+        ]);
       });
     });
   });
