@@ -24,6 +24,9 @@ final Matcher _gateRepo = isA<DecisionGateError>().having(
 );
 final Matcher _gateSql = sqlError(['decision go gate']);
 
+/// Yol kuralı (plan): iki katmanlı her GO vakası ham SQL'de iki fiille koşar.
+const _sqlVerbs = ['INSERT', 'INSERT OR REPLACE'];
+
 void main() {
   late GoGateFixture f;
 
@@ -49,10 +52,16 @@ void main() {
     Matcher? sql,
   }) async {
     await f.rejects(() => repoGo(experimentId, ev: ev), repo ?? _gateRepo);
-    await f.rejects(
-      () => f.sqlDecision(experimentId: experimentId, evidenceId: ev),
-      sql ?? _gateSql,
-    );
+    for (final verb in _sqlVerbs) {
+      await f.rejects(
+        () => f.sqlDecision(
+          experimentId: experimentId,
+          evidenceId: ev,
+          verb: verb,
+        ),
+        sql ?? _gateSql,
+      );
+    }
     expect(await f.decisionCount(), 0);
   }
 
@@ -87,15 +96,17 @@ void main() {
       },
     );
 
-    test('ham SQL: go yazılır, fikir ve olaylar aynı', () async {
-      final e = await f.baseGo();
-      final before = await f.snapshot();
-      await f.sqlDecision(experimentId: e.id);
-      final after = await f.snapshot();
-      expect(after['ideas'], before['ideas']);
-      expect(after['events'], before['events']);
-      expect(after['experiment_decisions']!.single['decision'], 'go');
-    });
+    for (final verb in _sqlVerbs) {
+      test('ham SQL $verb: go yazılır, fikir ve olaylar aynı', () async {
+        final e = await f.baseGo();
+        final before = await f.snapshot();
+        await f.sqlDecision(experimentId: e.id, verb: verb);
+        final after = await f.snapshot();
+        expect(after['ideas'], before['ideas']);
+        expect(after['events'], before['events']);
+        expect(after['experiment_decisions']!.single['decision'], 'go');
+      });
+    }
   });
 
   // --- N1 -----------------------------------------------------------------------
@@ -117,10 +128,12 @@ void main() {
     test('evidence_id boş: depo ArgumentError, SQL CHECK', () async {
       final e = await f.baseGo();
       await f.rejects(() => repoGo(e.id, ev: null), isA<ArgumentError>());
-      await f.rejects(
-        () => f.sqlDecision(experimentId: e.id, evidenceId: null),
-        sqlError(['experiment_decisions_evidence', 'decision go gate']),
-      );
+      for (final verb in _sqlVerbs) {
+        await f.rejects(
+          () => f.sqlDecision(experimentId: e.id, evidenceId: null, verb: verb),
+          sqlError(['experiment_decisions_evidence', 'decision go gate']),
+        );
+      }
       expect(await f.decisionCount(), 0);
     });
 
@@ -168,10 +181,12 @@ void main() {
         ),
         isA<NotFoundError>(),
       );
-      await f.rejects(
-        () => f.sqlDecision(experimentId: e.id, owner: other),
-        sqlError(['decision owner chain', 'decision go gate']),
-      );
+      for (final verb in _sqlVerbs) {
+        await f.rejects(
+          () => f.sqlDecision(experimentId: e.id, owner: other, verb: verb),
+          sqlError(['decision owner chain', 'decision go gate']),
+        );
+      }
     });
   });
 
@@ -260,10 +275,12 @@ void main() {
         sql: sqlError(['decision go gate', 'FOREIGN KEY']),
       );
       await f.rejects(() => repoGo(e.id, ev: null), isA<ArgumentError>());
-      await f.rejects(
-        () => f.sqlDecision(experimentId: e.id, evidenceId: null),
-        sqlError(['experiment_decisions_evidence', 'decision go gate']),
-      );
+      for (final verb in _sqlVerbs) {
+        await f.rejects(
+          () => f.sqlDecision(experimentId: e.id, evidenceId: null, verb: verb),
+          sqlError(['experiment_decisions_evidence', 'decision go gate']),
+        );
+      }
     });
   });
 
@@ -293,11 +310,13 @@ void main() {
         final e = await f.baseGo(direction: dir, value: v);
         expect((await repoGo(e.id)).decision, Decision.go);
       });
-      test('${dir.json} değer $v: ham SQL', () async {
-        final e = await f.baseGo(direction: dir, value: v);
-        await f.sqlDecision(experimentId: e.id);
-        expect(await f.decisionCount(), 1);
-      });
+      for (final verb in _sqlVerbs) {
+        test('${dir.json} değer $v: ham SQL $verb', () async {
+          final e = await f.baseGo(direction: dir, value: v);
+          await f.sqlDecision(experimentId: e.id, verb: verb);
+          expect(await f.decisionCount(), 1);
+        });
+      }
     }
   });
 
@@ -410,12 +429,12 @@ void main() {
       'eşik değiştirme denemesinden sonra ara değerle go yine reddedilir',
       () async {
         final e = await f.baseGo(value: 2);
-        await expectLater(
-          f.db.customStatement(
+        await f.rejects(
+          () => f.db.customStatement(
             'UPDATE experiments SET success_value = 2.0 WHERE id = ?',
             [e.id],
           ),
-          throwsA(anything),
+          sqlError(sqlImmutable),
         );
         await goRejectedBoth(e.id);
       },
@@ -458,10 +477,12 @@ void main() {
             ExperimentConflict.decided,
           ),
         );
-        await f.rejects(
-          () => f.sqlDecision(experimentId: e.id, id: 'sql-d2'),
-          sqlError(['one decision per experiment', 'decision go gate']),
-        );
+        for (final verb in _sqlVerbs) {
+          await f.rejects(
+            () => f.sqlDecision(experimentId: e.id, id: 'sql-d2', verb: verb),
+            sqlError(['one decision per experiment', 'decision go gate']),
+          );
+        }
 
         // Okuma yolları onu GO olarak vermez.
         expect(
@@ -633,20 +654,24 @@ void main() {
         ),
         validation,
       );
-      await f.rejects(
-        () => f.sqlDecision(experimentId: e.id, rationale: long),
-        sqlError(['experiment_decisions_rationale_len']),
-      );
+      for (final verb in _sqlVerbs) {
+        await f.rejects(
+          () => f.sqlDecision(experimentId: e.id, rationale: long, verb: verb),
+          sqlError(['experiment_decisions_rationale_len']),
+        );
+      }
       expect(await f.decisionCount(), 0);
     });
 
     test('kırpılmamış ve boş gerekçe: SQL CHECK', () async {
       final e = await f.baseGo();
       for (final r in [' Gerekçe ', '', '   ']) {
-        await f.rejects(
-          () => f.sqlDecision(experimentId: e.id, rationale: r),
-          sqlError(['experiment_decisions_rationale_len']),
-        );
+        for (final verb in _sqlVerbs) {
+          await f.rejects(
+            () => f.sqlDecision(experimentId: e.id, rationale: r, verb: verb),
+            sqlError(['experiment_decisions_rationale_len']),
+          );
+        }
       }
     });
 

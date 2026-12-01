@@ -8,15 +8,36 @@ Bitti — İlyas'ın kabulünü bekliyor (mimar incelemesi, Codex CTO matris tey
 
 ## Kaldığı yer
 
-- Görev 1 (fikstür), Görev 2 (matris), Görev 3 (teslim denetimleri) bitti. Commit'ler dalda; son uç PR'da.
-- Sıradaki: yok. Yarım iş yok.
+- Görev 1 (fikstür), Görev 2 (matris), Görev 3 (teslim denetimleri) bitti; ilk teslim ucu `8afa34f`.
+- Düzeltme turu R1 (#192 yorum 7309011060; kaynak denetçi CHALLENGE 7308839456) uygulandı; yeni uç PR #200'de ve issue'da.
+- Sıradaki: yok. Yarım iş yok. İkinci tur gerekirse uygulayıcı durur (Y-020).
 
 ## Sonuç
 
 - Yeni dosyalar: `mobile/test/negative/go_gate_fixture.dart`, `mobile/test/negative/go_gate_negative_test.dart`. Ürün kodu, şema, var olan testler değişmedi.
-- 87 yeni test, **hepsi yeşil**; kırmızı vaka yok, ürün kodunda bulgu yok.
+- 90 yeni test (R1 sonrası; ilk teslim 87), **hepsi yeşil**; kırmızı vaka yok, ürün kodunda bulgu yok.
 - `dart format --set-exit-if-changed lib test`: 0 değişiklik. `flutter analyze`: sorun yok.
-- `flutter test`: önce **2250**, sonra **2337** (2250 + 87); var olan testlerin hepsi aynı sayıda geçer.
+- `flutter test`: önce **2250**, ilk teslim **2337**, R1 sonrası **2340** (2250 + 90); var olan testlerin hepsi aynı sayıda geçer.
+
+## Düzeltme turu R1
+
+1. **Yol kuralı, iki SQL fiili.** `goRejectedBoth` ham SQL yolunu aynı girdiyle hem `INSERT` hem `INSERT OR REPLACE` ile koşar (`_sqlVerbs`); her fiilden sonra 8 tablo anlık görüntüsü aynı. Elle yazılmış iki katmanlı SQL çağrıları da iki fiile genişledi: N2 (`evidence_id` boş), N3 (başka sahibin kararı), N5b (kanıtsız, boş kimlik), N9 (risk kaydından sonra `go`), N11 (501 karakter; kırpılmamış ve boş gerekçe). Bunlar `goRejectedBoth` üzerinden zaten iki fiille koşar: N1, N2 (var olmayan), N3, N4, N5a, N5b, N6, N8 son test, N12.
+2. **Pozitif kontroller** her fiil için ayrı testte, ayrı temiz fikstürde: P1 SQL (`INSERT`, `INSERT OR REPLACE`), N7 SQL (iki yön × iki fiil). N8 (27 + 2) ve N10 (a, b) kapsamı aynı kaldı.
+3. **N8 son test:** `throwsA(anything)` yerine `rejects` + `sqlError(sqlImmutable)`; 8 tablo anlık görüntüsü denetlenir.
+4. Kırmızı vaka çıkmadı.
+5. Denetimler: format 0 değişiklik, analyze temiz, `flutter test` 2340/2340 (+3: P1 SQL bir, N7 SQL iki yeni fiil testi).
+
+R1 ucunda uygulayıcının yeniden koştuğu mutasyon minimumu (her biri geri alındı, commit'te yok):
+
+| Gevşetilen şart | Kırmızıya dönen |
+|---|---|
+| N2 katmanlı: go kapısında `v.id = NEW.evidence_id` → `v.id IS NOT NULL` **ve** `experiment_decisions_evidence` CHECK'i **ve** `evidence_id` FK'sı birlikte kaldırıldı | N2 iki testi (boş ve var olmayan kimlik), N3 üçü, N4 dördü |
+| SQL go kapısı: `result_source = 'real'` | N5a ikisi |
+| SQL go kapısı: `result_value >= success_value` → `>= stop_value` | N6 `higher` 2 ve 1; N8 son test |
+| SQL `result_once`: `success_value` eşitliği | N8 "sonuç yazarken eşik" |
+| SQL `one_per_experiment` devre dışı | N10a altı SQL testi |
+
+N2 savunma katmanları: boş kimliği CHECK, var olmayan kimliği FK, ikisini de go kapısının JOIN'i ayrı ayrı reddeder; tek katmanın gevşetilmesi N2'yi yeşil bırakır (öteki katman tutar), üçü birlikte gevşetilince N2 kırmızıya döner. Gerçek negatif kontrol budur.
 
 ## Matris eşlemesi
 
