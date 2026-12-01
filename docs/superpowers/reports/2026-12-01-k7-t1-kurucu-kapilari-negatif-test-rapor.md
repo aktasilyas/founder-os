@@ -4,13 +4,25 @@ Plan: `docs/superpowers/plans/2026-12-01-k7-t1-kurucu-kapilari-negatif-test.md` 
 
 ## Durum
 
-Sürüyor.
+Bitti — İlyas'ın kabulünü bekliyor (kritik iş: mimar incelemesi ve aynı SHA için denetçi ACCEPT'i).
 
 ## Kaldığı yer
 
-- Son biten görev: Görev 2 (K6 ve P2; notifier ve ekran). Görev 1 `0a4573e`.
-- Sıradaki görev: Görev 3 (teslim denetimleri).
+- Son biten görev: Görev 3 (teslim denetimleri). Görev 1 `0a4573e`, Görev 2 `af1fcb9`.
+- Sıradaki görev: yok; mimar incelemesi ve plan "Kabul" bölümündeki örneklem mutasyonları (a)–(d).
 - Yarım iş: yok.
+
+## Teslim denetimleri (Görev 3)
+
+`mobile/` içinde, taban `main@898c329` üstünde:
+
+| Komut | Sonuç |
+|---|---|
+| `dart format --set-exit-if-changed lib test` | 289 dosya, 0 değişti, çıkış 0 |
+| `flutter analyze` | No issues found |
+| `flutter test` | 2380 geçti, 0 kırmızı, 0 atlandı (önce 2340; yeni 40: veri katmanı 36, köprü olayları 4) |
+
+Farkta yalnız izinli dosyalar: `mobile/test/negative/founder_gate_negative_test.dart`, `mobile/test/negative/founder_gate_fixture.dart`, bu rapor. `mobile/lib/**`, şema, B3 dosyaları, var olan testler ve `fake_team.dart` değişmedi. Testler mock ve bellek içi veritabanıyla koşar; gerçek köprü, cihaz ya da gerçek kanıt yoktur.
 
 ## Plandan sapmalar
 
@@ -28,7 +40,7 @@ Sürüyor.
 | K5 | `K5 yalnız ajan kaynaklı kanıtla fikir GO kapısı` | yeşil (bulgu aşağıda) |
 | K7 | `tearDown` taraması + `K7 olay aktörleri` | yeşil |
 | P1 | `P1 pozitif kontrol` | yeşil |
-| K6 | `K6 notifier` (9 olay türü × 9 ajan adı × 9 aşama = 567 olay ve 63 onay metinli `gate` olayı, canlı ve geçmişten) ve `K6 ve P2 ekran` (63 onay metinli `gate` olayı) | yeşil |
+| K6 | `K6 notifier` (7 olay türü × 9 ajan adı × 9 aşama = 567 olay ve 63 onay metinli `gate` olayı, canlı ve geçmişten) ve `K6 ve P2 ekran` (63 onay metinli `gate` olayı) | yeşil |
 | P2 | `P2: kullanıcı Onayla düğmesine basınca tam bir decide kaydı` | yeşil |
 
 ### K2: yok sayılan ve reddedilen alanlar
