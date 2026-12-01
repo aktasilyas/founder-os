@@ -1,5 +1,6 @@
 // YEDEK-T1 Görev 3: yedek alma ve yeni dosyaya geri yükleme.
 // Y1–Y3, Y7 (çalışmayan tetikleyici), Y8 (akış), Y9–Y13, Y15, P1.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
@@ -813,6 +814,61 @@ void main() {
     });
   });
 
+  // Düzeltme turu 2: çalışma klasöründe yan dosya listesinde olmayan
+  // yabancı bir ad varken yayım yapılmaz (`_expectOnly`).
+  group('Y10: çalışma klasöründe beklenmeyen ad', () {
+    const foreign = 'yabanci.txt';
+    Directory halfDir() => workDirs(root).where((d) => !hasMarker(d)).single;
+
+    test('yedek: denetimden önce yabancı ad', () async {
+      await expectFailure(
+        repo(
+          onStep: (s) async {
+            if (s == BackupStep.fileWritten) {
+              File('${halfDir().path}/$foreign').writeAsBytesSync([1]);
+            }
+          },
+        ).exportBackup(),
+        BackupFailure.publishFailed,
+      );
+      expect(workDirs(root).where(hasMarker), isEmpty);
+      expect(await liveEvents('backup.exported'), 0);
+    });
+
+    for (final (label, step) in [
+      ('denetimden önce', BackupStep.fileWritten),
+      ('kapatmadan önce (ikinci denetim)', BackupStep.eventWritten),
+    ]) {
+      test('geri yükleme: $label yabancı ad', () async {
+        final source = await repo().exportBackup();
+        final exported = await liveEvents('backup.exported');
+        await expectFailure(
+          repo(
+            onStep: (s) async {
+              if (s == step) {
+                File('${halfDir().path}/$foreign').writeAsBytesSync([1]);
+              }
+            },
+          ).restoreToNewFile(source),
+          BackupFailure.publishFailed,
+        );
+        // Yalnız kaynak yedeğin klasörü işaretli; yeni klasör yayımlanmadı.
+        expect(workDirs(root).where(hasMarker), hasLength(1));
+        expect(hasMarker(halfDir()), isFalse);
+        expect(await liveEvents('backup.exported'), exported);
+        final copy = File('${halfDir().path}/$dbName');
+        if (step == BackupStep.fileWritten) {
+          // Olay yazımına varılmadı: kopyada backup.imported yok.
+          final rows = await rawSelect(
+            copy,
+            "SELECT id FROM events WHERE type = 'backup.imported'",
+          );
+          expect(rows, isEmpty);
+        }
+      });
+    }
+  });
+
   group('Y10: yedekte hata', () {
     // Denetçi sınırı 4: yayımdan sonra, olay yazımından önce kesinti.
     test('yayımdan sonra kesinti: dosya ve işaret kalır, başarı dönmez, '
@@ -891,6 +947,12 @@ void main() {
   });
 
   test('Y11: eşzamanlı yazım sürerken yedek iç tutarlı', () async {
+    // Belirlenimci sıralama (düzeltme turu 2): yazıcı ayrı isolate'te ayrı
+    // bağlantıdır. Bir yazım işlemi VACUUM INTO başlamadan önce açılır, ilk
+    // satırını yazar ve yedek alınırken taahhüt edilmeden bekler; VACUUM INTO
+    // bittikten sonra tamamlanır. Yedek sürerken bir yazım daha taahhüt
+    // edilir. Serbest yarışan döngü canlı bağlantıyı busy_timeout'u aşacak
+    // kadar aç bırakıyordu (kilit açlığı); yarış yok, beklemeler sınırlı.
     final writer = AppDatabase(
       NativeDatabase.createInBackground(
         liveFile,
@@ -898,56 +960,65 @@ void main() {
       ),
       clock: clock,
     );
-    var written = 0;
-    var stop = false;
-    Object? writerError;
-    // Yazıcı hata verirse ya da durursa bekleme sonsuza gitmez.
-    Future<void> waitFor(int n) async {
-      final deadline = DateTime.now().add(const Duration(seconds: 60));
-      while (written < n) {
-        if (writerError != null) fail('yazıcı hata verdi: $writerError');
-        if (DateTime.now().isAfter(deadline)) fail('yazıcı ilerlemedi');
-        await Future<void>.delayed(const Duration(milliseconds: 5));
-      }
-    }
+    Future<void> insertIdea(String id) => writer.customStatement(
+      'INSERT INTO ideas (id, owner_id, title, importance, created_at, '
+      "pooled_at) VALUES ('$id', 'local', 'Yazan', 1, $ms0, $ms0)",
+    );
+    Future<void> insertEvent(String id) => writer.customStatement(
+      'INSERT INTO events (owner_id, idea_id, actor, type, created_at) '
+      "VALUES ('local', '$id', 'user', 'idea.captured', $ms0)",
+    );
+    Future<void> writeIdea(String id) => writer.transaction(() async {
+      await insertIdea(id);
+      await insertEvent(id);
+    });
+    Future<T> bounded<T>(Future<T> f) => f.timeout(const Duration(seconds: 30));
 
-    final loop =
-        () async {
-          while (!stop) {
-            final id = 'w$written';
-            await writer.transaction(() async {
-              await writer.customStatement(
-                'INSERT INTO ideas (id, owner_id, title, importance, created_at, '
-                "pooled_at) VALUES ('$id', 'local', 'Yazan', 1, $ms0, $ms0)",
-              );
-              await writer.customStatement(
-                'INSERT INTO events (owner_id, idea_id, actor, type, created_at) '
-                "VALUES ('local', '$id', 'user', 'idea.captured', $ms0)",
-              );
-            });
-            written++;
-            // Kilidi yeniden almadan önce kısa ara: sıkı döngü tam takım
-            // yükünde canlı bağlantıyı busy_timeout'u aşacak kadar aç
-            // bırakıyordu (kilit açlığı; uygulamada tek bağlantı var).
-            await Future<void>.delayed(const Duration(milliseconds: 1));
-          }
-        }().catchError((Object e) {
-          writerError = e;
-        });
-    await waitFor(20);
-    final startCount = written;
-    final path = await repo().exportBackup();
-    await waitFor(written + 20);
-    stop = true;
-    await loop;
-    if (writerError != null) fail('yazıcı hata verdi: $writerError');
+    for (var i = 0; i < 20; i++) {
+      await writeIdea('w$i');
+    }
+    final firstRowWritten = Completer<void>();
+    final release = Completer<void>();
+    Future<void>? held;
+    var heldCommittedAfterSnapshot = false;
+    final path = await repo(
+      onStep: (s) async {
+        if (s == BackupStep.workDirCreated) {
+          held = writer.transaction(() async {
+            await insertIdea('h');
+            firstRowWritten.complete();
+            await release.future;
+            await insertEvent('h');
+          });
+          // Yazım işlemi açık ve ilk satırı yazılmış: VACUUM INTO bunun
+          // üstünde koşar.
+          await bounded(firstRowWritten.future);
+        } else if (s == BackupStep.fileWritten) {
+          release.complete();
+          await bounded(held!);
+          heldCommittedAfterSnapshot = true;
+          // Yedek henüz yayımlanmadan taahhüt edilen ikinci yazım.
+          await bounded(writeIdea('a'));
+        }
+      },
+    ).exportBackup();
+    expect(heldCommittedAfterSnapshot, isTrue);
+    for (var i = 20; i < 40; i++) {
+      await writeIdea('w$i');
+    }
     await writer.close();
 
     final b = File(path);
     expect(await checkBackupFile(b), 5);
-    final ideas = await rawSelect(b, "SELECT id FROM ideas WHERE id LIKE 'w%'");
-    expect(ideas.length, greaterThanOrEqualTo(startCount));
-    expect(ideas.length, lessThan(written));
+    final ideas = await rawSelect(
+      b,
+      "SELECT id FROM ideas WHERE id LIKE 'w%' OR id IN ('h', 'a')",
+    );
+    // Yedek, VACUUM INTO anındaki taahhütlü durumdur: önceki 20 yazım var;
+    // açık işlemin yazdığı satır ve sonra taahhüt edilenler yok.
+    expect(ideas.map((r) => r['id']).toSet(), {
+      for (var i = 0; i < 20; i++) 'w$i',
+    });
     expect(
       await rawSelect(
         b,
@@ -959,11 +1030,23 @@ void main() {
     expect(
       await rawSelect(
         b,
-        "SELECT e.id FROM events e WHERE e.idea_id LIKE 'w%' AND NOT EXISTS "
+        'SELECT e.id FROM events e WHERE e.idea_id IS NOT NULL AND NOT EXISTS '
         '(SELECT 1 FROM ideas i WHERE i.id = e.idea_id)',
       ),
       isEmpty,
     );
+    // Canlıda yazımların hepsi tamamlandı: yazım gerçekten yedek sürerken
+    // ilerledi.
+    final liveIdeas = await live
+        .customSelect(
+          "SELECT id FROM ideas WHERE id LIKE 'w%' OR id IN ('h', 'a')",
+        )
+        .get();
+    expect(liveIdeas, hasLength(42));
+    final heldEvents = await live
+        .customSelect("SELECT id FROM events WHERE idea_id = 'h'")
+        .get();
+    expect(heldEvents, hasLength(1));
   });
 
   test('Y12: kaynak kopyalandıktan sonra değişir', () async {

@@ -4,11 +4,11 @@ Plan: `docs/superpowers/plans/2026-12-01-yedek-t1-telefon-yedegi-veri-katmani.md
 
 ## Durum
 
-Bitti (Görev 1–4 ve düzeltme turu 1); kabul bekleniyor.
+Bitti (Görev 1–4, düzeltme turu 1 ve 2); kabul bekleniyor.
 
 ## Kaldığı yer
 
-- Son biten: düzeltme turu 1 (mimar yorumu 7326664789) ve denetçi kabul sınırları (7326236978); ardından Görev 4 yeni uçta yeniden koşuldu. Commit'ler: Görev 1 `6c2c9ef`, Görev 2 `8ae7ecb`, Görev 3 `07272a3`, düzeltme turu 1 ve Görev 4 bu raporla aynı commit.
+- Son biten: düzeltme turu 2 (mimar yorumu 7327495250): Y11 belirlenimci, `_expectOnly` testleri; bu raporla aynı commit. Önceki commit'ler: Görev 1 `6c2c9ef`, Görev 2 `8ae7ecb`, Görev 3 `07272a3`, düzeltme turu 1 ve sınırlar `1c4f466`.
 - Sıradaki: yok; PR #230 bağımsız doğrulama ve kabul bekliyor.
 - Yarım iş yok.
 
@@ -81,14 +81,23 @@ Sınırlar:
 | Rapor | Durum, Kaldığı yer, Görev 3–4, sapmalar ve sınır satırları güncellendi |
 
 Engellemeyen notlar:
-- Y11 yazıcısı: beklemeler 60 sn süre sınırlı; yazıcı hata verirse test hemen düşer.
+- Y11 yazıcısı: beklemeler süre sınırlı (düzeltme turu 2'de 30 sn `timeout`).
 - SHA-256: 55, 56, 63, 64, 65 baytlık sınır vektörleri eklendi (beklenen değerler Python `hashlib` ile bağımsız üretildi).
 - Windows'ta sembolik bağ testleri bu makinede ayrıcalık hatası vermeden çalıştı; atlanan test yok.
 - `writeFrom` oluşturmayı önceki dışlayıcı `createExclusive` çağrısına bırakıyor; değiştirilmedi (akışta her `writeFrom` öncesinde dışlayıcı oluşturma var, Y15 kaydı bunu ölçüyor).
 
+## Düzeltme turu 2 (yorum 7327495250)
+
+| Madde | Yapılan |
+|---|---|
+| 1. Y11 kararsız | Serbest yarışan yazıcı döngüsü kaldırıldı; sıralama `onStep` kancalarıyla belirlenimci. Yazıcı ayrı isolate'te ayrı bağlantı (`createInBackground`, `busy_timeout`). Önce 20 yazım taahhüt edilir. `workDirCreated` adımında (VACUUM INTO öncesi) bir yazım işlemi açılır, fikir satırını yazar ve taahhüt edilmeden bekler; VACUUM INTO bu açık işlemin üstünde koşar. `fileWritten` adımında işlem olay satırıyla tamamlanır ve yedek yayımlanmadan bir yazım daha taahhüt edilir; yedekten sonra 20 yazım daha. Ölçülen: yedekteki fikirler tam olarak ilk 20'dir (açık işlemin satırı ve sonra taahhüt edilenler yok), her fikrin olayı ve her olayın fikri var; canlıda 42 fikrin hepsi ve açık işlemin olayı var. Kilit yarışı kalmadığı için olay yazımı beklemez. Ürün kodu değişmedi. |
+| 2. `_expectOnly` testi (M4) | `Y10: çalışma klasöründe beklenmeyen ad`: yedekte `fileWritten` adımında çalışma klasörüne `yabanci.txt` konur → `publishFailed`, işaret yok, `backup.exported` yok. Geri yüklemede iki vaka: ilk denetim (`fileWritten`) ve ikinci denetim (`eventWritten`, kapatma öncesi) → `publishFailed`, yeni klasörde işaret yok; ilk vakada kopyada `backup.imported` yok. M4 (`_expectOnly` koşulu `false`) uygulandığında üç test de düştü (99 geçti, 3 düştü); dosya geri alındı. |
+
+Kanıt (aynı uç): `flutter test test/data/backup` art arda 30 koşu, 30/30 yeşil (her koşu 102 test); tam takım iki koşu 2498/2498 (taban 2396 + 102); format 0 değişiklik, analyze bulgu yok.
+
 ## Görev 4 (yeni uçta)
 
-`dart format --set-exit-if-changed lib test`, `flutter analyze`, `flutter test` (tam takım, iki koşu), `flutter build apk --debug`. Sonuçlar: format temiz (0 değişiklik), analyze temiz, tam takım iki koşuda 2495/2495 yeşil (taban 2396 + 99 yedek testi; `test/data/backup/` 99/99), debug APK derlendi.
+`dart format --set-exit-if-changed lib test`, `flutter analyze`, `flutter test` (tam takım, iki koşu), `flutter build apk --debug`. Sonuçlar (`1c4f466`): format temiz (0 değişiklik), analyze temiz, tam takım iki koşuda 2495/2495 yeşil (taban 2396 + 99 yedek testi), debug APK derlendi. Düzeltme turu 2 ucunda: tam takım iki koşu 2498/2498 (yalnız test dosyası değişti; APK yeniden derlenmedi).
 
 ## Plandan sapmalar
 
@@ -97,7 +106,7 @@ Engellemeyen notlar:
 
 ## Sorunlar
 
-- Çözüldü: tam takım koşusunda Y11 bir kez `BackupException(eventWriteFailed)` ile düştü (tek başına ve backup klasöründe sekiz koşuda yeşil). Neden: arka plan yazıcısının sıkı döngüsü kilidi hemen yeniden alıyor, takım yükünde canlı bağlantının olay yazımı `busy_timeout` (10 sn) süresini aşıyordu (kilit açlığı; uygulamada tek bağlantı var). Yazıcıya işlemler arasında 1 ms ara eklendi; testin ölçtüğü şey (yazım sürerken yedeğin iç tutarlılığı) değişmedi.
+- Çözüldü: tam takım koşusunda Y11 bir kez `BackupException(eventWriteFailed)` ile düştü (tek başına ve backup klasöründe sekiz koşuda yeşil). Neden: arka plan yazıcısının sıkı döngüsü kilidi hemen yeniden alıyor, takım yükünde canlı bağlantının olay yazımı `busy_timeout` (10 sn) süresini aşıyordu (kilit açlığı; uygulamada tek bağlantı var). `1c4f466`'da yazıcıya 1 ms ara eklendi; bu yetmedi (mimarın bağımsız koşusunda 11 koşuda 3 düşüş). Düzeltme turu 2'de yarış kaldırıldı, sıralama belirlenimci (yukarıda).
 
 ## Ertelenen bulgular
 
