@@ -8,8 +8,8 @@ Sürüyor.
 
 ## Kaldığı yer
 
-- Son biten: Görev 1 (`6c2c9ef`): dosya işlemleri arayüzü ve dur koşulunun üç özelliği gerçek dosya sisteminde doğrulandı.
-- Sıradaki: Görev 2 (dosya denetimi, şema kimliği tablosu, koruma testi).
+- Son biten: Görev 2: dosya denetimi (`backup_checker.dart`), şema parmak izi ve kabul kümesi (`schema_fingerprint.dart`, SHA-256 `sha256.dart`), koruma testi Y14; Y4–Y8 (yol), Y13. Görev 1: `6c2c9ef`.
+- Sıradaki: Görev 3 (yedek alma ve geri yükleme akışları).
 - Yarım iş yok.
 
 ## Görev 1 kanıtı (R3 dur koşulu)
@@ -25,6 +25,13 @@ Sürüyor.
 Ek: akışla yazma (`writeOnlyAppend`, kırpmaz) baytları aynen taşır, boş olmayan hedefe yazmaz. Y15'in kaynak taraması: `lib/data/backup/**` içinde `delete`, `rename`, `copy`, `writeAs*`, `openWrite`, `createSync`, `FileMode.write/append` yok; her `.create(` `exclusive: true` taşır. Y3 ve Y15'in akış düzeyindeki vakaları Görev 3'te (yedek ve geri yükleme akışı yazılınca) eklenir.
 
 R2 takılması (tarihçe): `File.rename` var olan adı siliyordu (`af42f20`); R3 taşımayı kaldırdı.
+
+## Görev 2 notları
+
+- Kabul kümesi: her sürümde tek parmak izi. Temiz kurulum (üretilmiş şema ve v5'te uygulamanın kendi kurulumu) ile her eski sürümden gerçek geçiş adımlarıyla varılan şema aynı parmak izini veriyor (SQLite `IF NOT EXISTS`i saklamıyor). Koruma testi geçişin hedef sürüme vardığını `user_version` ile de doğrular.
+- SHA-256 elle yazıldı (paket eklemeden); FIPS vektörleri (boş, `abc`, 448 bit, bir milyon `a`) testte.
+- Salt okunur açılış: drift `NativeDatabase(enableMigrations: false)` ve kurulumda `PRAGMA query_only = ON`, `PRAGMA trusted_schema = OFF`. `sqlite3` paketine doğrudan bağımlılık eklenmedi (onaylı listede yok), bu yüzden SQLite'ın `SQLITE_OPEN_READONLY` kipi kullanılmadı. Denetlenen dosya her zaman çağrının kendi çalışma klasöründeki kopya ya da `VACUUM INTO` çıktısıdır; kaynak SQLite ile hiç açılmaz.
+- Mutasyon (a) yoklaması: ilk Y4 vakaları `integrity_check` atlanınca da başka okumada düşüyordu; yalnız bütünlük denetiminin yakalayacağı "dizin sayfası bozulmuş" vakası eklendi ve mutasyonu kırdığı görüldü.
 
 ## Plandan sapmalar
 
