@@ -315,4 +315,73 @@ public sealed class VerifierTests : IDisposable
         Assert.Null(report.Steps[0].TestsRan);
         Assert.Null(report.Steps[^1].TestsRan);
     }
+
+    [Fact]
+    public async Task Final_summary_with_crlf_and_trailing_blank_lines_runs_apk_once()
+    {
+        const string output = "00:01 +2: ilerleme\r\n00:02 +3: All tests passed!\r\n\r\n \r\n";
+        _commands.Handler = (_, c) => new CommandResult(0, c == "flutter test" ? output : "");
+
+        var report = await Run();
+
+        Assert.True(report.Ran);
+        Assert.True(report.Passed);
+        Assert.Equal(["flutter pub get", "flutter analyze", "flutter test", "flutter build apk --debug"], _commands.Calls);
+        Assert.Equal(_commands.Calls, report.Steps.Select(s => s.Command));
+        Assert.All(report.Steps, s => Assert.True(s.Passed));
+
+        var testStep = report.Steps[2];
+        Assert.Equal(TestSummaryProblem.None, testStep.Problem);
+        Assert.Equal(3, testStep.TestsRan);
+    }
+
+    [Theory]
+    [InlineData("Warning: Flutter test output incomplete.")]
+    [InlineData("00:03 +3: ilerleme")]
+    public async Task Non_summary_line_after_positive_summary_stops_before_apk(string lastLine)
+    {
+        var output = $"00:01 +2: ilerleme\n00:02 +3: All tests passed!\n{lastLine}\n";
+        _commands.Handler = (_, c) => new CommandResult(0, c == "flutter test" ? output : "");
+
+        var report = await Run();
+
+        Assert.True(report.Ran);
+        Assert.False(report.Passed);
+        Assert.Equal(["flutter pub get", "flutter analyze", "flutter test"], _commands.Calls);
+        Assert.Equal(_commands.Calls, report.Steps.Select(s => s.Command));
+
+        var testStep = report.Steps[^1];
+        Assert.Equal(0, testStep.ExitCode);
+        Assert.False(testStep.Passed);
+        Assert.Equal(TestSummaryProblem.Missing, testStep.Problem);
+        Assert.Null(testStep.TestsRan);
+        Assert.Contains("## `flutter test`: başarısız (test özeti yok)", report.ToMarkdown());
+    }
+
+    [Fact]
+    public async Task Final_summary_preserves_skip_and_failure_counts_and_stops_before_apk()
+    {
+        const string output = "00:01 +2: ilerleme\n00:02 +3 ~1 -2: Some tests failed.\n";
+        _commands.Handler = (_, c) => new CommandResult(0, c == "flutter test" ? output : "");
+
+        var report = await Run();
+
+        Assert.True(report.Ran);
+        Assert.False(report.Passed);
+        Assert.Equal(["flutter pub get", "flutter analyze", "flutter test"], _commands.Calls);
+        Assert.Equal(_commands.Calls, report.Steps.Select(s => s.Command));
+
+        var testStep = report.Steps[^1];
+        Assert.Equal(0, testStep.ExitCode);
+        Assert.False(testStep.Passed);
+        Assert.Equal(TestSummaryProblem.Failures, testStep.Problem);
+        Assert.Equal(3, testStep.TestsRan);
+        Assert.Equal(1, testStep.Skipped);
+        Assert.Equal(2, testStep.FailedTests);
+        Assert.Equal(1, report.SkippedTests);
+
+        var markdown = report.ToMarkdown();
+        Assert.Contains("Kapatılmış test: 1.", markdown);
+        Assert.Contains("## `flutter test`: başarısız (başarısız test: 2)", markdown);
+    }
 }
