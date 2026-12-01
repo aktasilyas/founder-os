@@ -15,7 +15,7 @@ class AppDatabase extends _$AppDatabase {
   final Clock clock;
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -60,6 +60,32 @@ class AppDatabase extends _$AppDatabase {
           schema.experimentsOwnerChain,
           schema.experimentsInsertEmpty,
           schema.experimentsResultOnce,
+        ]) {
+          await customStatement(
+            _ifNotExists(trigger.createStatementsByDialect[SqlDialect.sqlite]!),
+          );
+        }
+      }),
+      // BETA-B2: yalnız yeni tablo, indeks ve tetikleyiciler.
+      from4To5: (m, schema) => transaction(() async {
+        await m.createTable(schema.experimentDecisions);
+        await customStatement(
+          _ifNotExists(
+            schema
+                .experimentDecisionsOwnerExperimentIdx
+                .createStatementsByDialect[SqlDialect.sqlite]!,
+          ),
+        );
+        for (final trigger in [
+          schema.experimentDecisionsNoUpdate,
+          schema.experimentDecisionsNoDelete,
+          schema.experimentDecisionsNoReinsert,
+          schema.experimentDecisionsOnePerExperiment,
+          schema.experimentDecisionsOwnerChain,
+          schema.experimentDecisionsTimeOrder,
+          schema.experimentDecisionsNeedsResult,
+          schema.experimentDecisionsGoGate,
+          schema.experimentDecisionsPivotChain,
         ]) {
           await customStatement(
             _ifNotExists(trigger.createStatementsByDialect[SqlDialect.sqlite]!),
