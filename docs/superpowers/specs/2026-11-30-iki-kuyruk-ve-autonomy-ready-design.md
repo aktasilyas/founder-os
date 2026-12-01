@@ -54,7 +54,7 @@
   - `risk:orta` işte aynı SHA için denetçinin ACCEPT'i gerekir.
   - `risk:dusuk` işte tek bir bağımsız kabul yeter.
   - Kimse kendi teslimini kabul etmez.
-  - Birleştirme Y-019 ve Y-027 şart 6 ile Claude CTO'da, Y-008 ile denetçidedir; öteki PR'lar kurucudadır. Codex CTO'ya birleştirme yetkisi verilmez.
+  - Birleştirme Y-019 ve Y-027 şart 6 ile Claude CTO'da, Y-008 ile denetçidedir; öteki PR'lar kurucudadır. Codex CTO'ya birleştirme yetkisi verilmez; tek istisna K-049 ile Y-030 (b): Claude CTO'nun plan PR'ı.
 - **İnceleme paketleri:** denetçiye ve öteki CTO'ya giden talepler mümkün olduğunca tek pakette toplanır: aynı tur, birden çok PR, her biri kendi SHA'sıyla. Toplama, aynı SHA denetimini kaldırmaz.
 - **Sözleşme issue'su:** iki alanı birden ilgilendiren her değişiklik bir sözleşme issue'suyla yapılır.
   - Üretici değişikliğini ve fixture'ı Codex yazar.
