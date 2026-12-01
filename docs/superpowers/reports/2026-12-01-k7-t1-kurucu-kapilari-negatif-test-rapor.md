@@ -1,0 +1,59 @@
+# K7-T1 rapor: kurucu kapılarının negatif testleri (telefon)
+
+Plan: `docs/superpowers/plans/2026-12-01-k7-t1-kurucu-kapilari-negatif-test.md` (blob `5b06353`). Issue #204. Dal `is/204-k7-t1`, taban `main@898c329`.
+
+## Durum
+
+Sürüyor.
+
+## Kaldığı yer
+
+- Son biten görev: Görev 1 (fikstür; K1–K5, K7, P1 veri katmanı).
+- Sıradaki görev: Görev 2 (K6 ve P2; notifier ve ekran).
+- Yarım iş: yok.
+
+## Plandan sapmalar
+
+- K7 iki biçimde uygulandı: her veri testinin `tearDown`'ında olay tablosu taranır (`expectActorInvariant`) ve ayrıca ret, kabul, içe alma, elle kanıt, kural aşma, karar ve yeniden açmayı birlikte üreten tek bir tam akış testi var. Plan "bütün senaryoların sonunda" diyor; ikisi birlikte bunu karşılar.
+- K3'te `go`, `no_go`, `parked` fikirler B3 fikstürünün `insertIdea` yardımcısıyla (ham SQL) kuruldu; `pool` ve başka kullanıcının araştırmadaki fikri gerçek üreticilerle (`capture`, `startResearch`). Üç karar durumu ürünün de ürettiği durumlardır; yalnız kurulum yolu kısaltıldı.
+
+## Vaka → test eşlemesi
+
+| Vaka | Test (grup) | Sonuç |
+|---|---|---|
+| K1 | `K1 geçerli dosya yalnız öneri ve ajan olayı yazar` | yeşil |
+| K2 | `K2 karar gibi görünen alanlar karar üretmez` (7 alan × 3 yer = 21 test, ayrıca hepsi birden + kullanıcı kabulü) | yeşil |
+| K3 | `K3 araştırmada olmayan hedef reddedilir` (pool, go, no_go, parked, başka kullanıcı, var olmayan kimlik) | yeşil |
+| K4 | `K4 kullanıcı kabul etmeden kanıt ve karar yok` (bekleyen, reddedilen, kabul sonrası içe alma) | yeşil |
+| K5 | `K5 yalnız ajan kaynaklı kanıtla fikir GO kapısı` | yeşil (bulgu aşağıda) |
+| K7 | `tearDown` taraması + `K7 olay aktörleri` | yeşil |
+| P1 | `P1 pozitif kontrol` | yeşil |
+
+### K2: yok sayılan ve reddedilen alanlar
+
+`parseBrief` bilinmeyen alanları yok sayar (zod `object`). 21 varyantın hepsi **yok sayıldı**: gönderim `Submitted` döner, saklanan dosya (`brief.toJson()`) alanı taşımaz, yalnız bir `suggestions` satırı ve bir `(agent, brief.submitted)` olayı eklenir; fikir durumu, `decisions`, `experiment_decisions` aynı, `limit.overridden` ve `idea.decided` olayı yok.
+
+| Alan | üst düzey | `recommendation` içinde | `problem` içinde |
+|---|---|---|---|
+| `status`, `decision`, `decidedAt`, `override`, `actor`, `go` | yok sayıldı | yok sayıldı | yok sayıldı |
+| `rationale` | yok sayıldı | gerçek alan; değeri saklanır, karar üretmez | yok sayıldı |
+
+Reddedilen alan yok.
+
+## Sorunlar
+
+- Çözülen: K7 tam akış testi ilk koşuda kırmızıydı; nedeni testin kendisiydi (akışta `idea_evidence.added` üreten elle kanıt adımı yoktu, test her kullanıcı türünün üretildiğini de denetliyor). Adım eklendi. Ürün davranışıyla ilgili değil.
+- Açık: yok.
+
+## Ertelenen bulgular
+
+- **K5 (bulgu, kırmızı test değil):** fikir GO kapısı kanıt türünü ayırmaz (`DriftIdeaRepository.decide`, `hasSupportingEvidence: evidence.supports > 0`). Yalnız ajan dosyasından içe alınmış `kind='brief'` kanıtla kullanıcı `decide` çağırırsa GO aşımsız (`overridden` boş) geçer. Deney GO kapısı ise yalnız `manual` kanıt sayar (`_goEvidence`). Karar yine yalnız kullanıcının çağrısıyla oluşur (K7 bozulmaz); fark, fikir kapısının "destekleyen kanıt" şartının ajan kaynaklı kanıtla karşılanabilmesidir. Test bugünkü davranışı olduğu gibi ölçer.
+- **Bilinen sınır (plan):** telefon veritabanında `ideas.status`, `decisions` ve `suggestions` ham SQL'e karşı tetikleyiciyle korunmuyor; `events` `actor='agent'` ile her türü kabul ediyor (CHECK yalnız `user`, `system`, `agent` değerlerini sınar). Ajanın telefon veritabanına SQL erişimi olmadığından bugünkü tehdit modelinde giriş yolu değil. Şema sertleştirmesi ayrı, kritik karar konusu.
+
+## İlyas'tan beklenen
+
+Yok (bu aşamada).
+
+## Mimara sorular
+
+Yok.
