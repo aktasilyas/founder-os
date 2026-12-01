@@ -10,8 +10,8 @@ Sürüyor.
 
 ## Kaldığı yer
 
-- Son biten: Görev 2 (şema, tetikleyici, geçiş).
-- Sıradaki: Görev 3 (depo).
+- Son biten: Görev 3 (depo).
+- Sıradaki: Görev 4 (teslim denetimleri).
 - Yarım iş: yok.
 
 ## Görevler
@@ -39,9 +39,26 @@ Sürüyor.
 - `migration_test.dart`: v1/v2/v3 → v4 `migrateAndValidate` (var olan döngü); `testWithDataIntegrity` v3 → v4 (iki sahip, go fikirler, dosya, kanıt, karar, dört olay korunur); dosyada v3 → v4 (veri korunur, `events` yalnız ekleme, dokuz tetikleyici var, sahiplik zinciri çalışır); yarım kalan geçiş (tablolar, bir indeks ve iki tetikleyici yazılmış, sürüm 3) açılır ve şema sıfırdan v4 ile aynı; deney yazılmış dosya kapatılıp açılınca aynı satır, tetikleyiciler çalışır, geçiş ikinci kez koşmaz.
 - Denetim: `flutter test` 2059 yeşil (önce 1759), analiz sıfır, biçim temiz.
 
+### Görev 3: depo
+
+- `domain/experiments/experiment_repository.dart` (arayüz), `data/experiments/drift_experiment_repository.dart` (gerçekleme; kurucu ve kurallar `drift_evidence_repository.dart` ile aynı: `_userId`, `_clock`, `newId`, sahip süzgeci, aynı işlemde olay, aktör `user`).
+  - `addHypothesis`: fikir yok ya da başka sahibin → `NotFoundError`; `go` değil → `HypothesisStateError`; olay `hypothesis.added` {hypothesisId, kind}.
+  - `addExperiment`: hipotez yok ya da başka sahibin → `NotFoundError`; fikir artık `go` değil → `HypothesisStateError`; olay `experiment.added` {experimentId, hypothesisId}.
+  - `recordResult`: deney yok ya da başka sahibin → `NotFoundError`; sonuç var → `ExperimentStateError`; fikir artık `go` değil → `HypothesisStateError`; UPDATE `result_recorded_at IS NULL` koşuluyla, etkilenen satır 1 değilse `ExperimentStateError`; olay `experiment.result_recorded` {experimentId, source}.
+  - Alan doğrulaması işlemden önce (`ValidationError`); kayıt anının deneyden önce olmaması işlem içinde, kayıt okunduktan sonra.
+  - Olayın `idea_id` alanı hipotezin fikridir.
+- `presentation/experiments/experiment_providers.dart`: `experimentRepositoryProvider`, `ideaHypothesesProvider`, `hypothesisExperimentsProvider`; `app/bootstrap.dart`'ta bağlandı.
+- Testler `test/data/experiments/experiment_repository_test.dart` (21; bellek içi veritabanı, `FixedClock`): her redde `hypotheses`, `experiments`, `events` anlık görüntüsü aynı (sıfır yazım, sıfır olay).
+  - Geçerli eklemeler, kırpma, olay tipi, aktör, `idea_id` ve yük; `pool`, `researching`, `no_go`, `parked` fikirde hipotez reddi; üç yöntemde yok ve başka sahip kimliğe `NotFoundError`; alan hataları; sonucun bir kez yazılması; `synthetic` ve `unknown` kaynaksız; saat deneyden önceyse red.
+  - Fikir yeniden açılınca (go → pool) yeni hipotez, deney ve sonuç `HypothesisStateError`; eski kayıtlar okunur.
+  - Okuma yalnız aynı sahibin zinciri, kayıt sırası; akış yeni deneyde ve sonuçta yeni değer verir.
+  - Üç olay tipinde geçici tetikleyiciyle olay yazımı reddedilince işlem geri alınır (A2 yöntemi).
+- Codex CTO matrisi (PR #172 yorum 7291463082 ve 7292302251): boş INSERT zorunluluğu, tek tek ve birlikte dolu sonuç reddi, tek başına `result_ref`, boş INSERT → tek UPDATE → ikinci UPDATE reddi, NULL sahip, eksik ana satır, başka sahip, eşiklerde NaN; hepsi Görev 2'nin şema testlerinde.
+- Denetim: `flutter test` 2080 yeşil, analiz sıfır, biçim temiz; katman denetimleri (`mobile/AGENTS.md` §3) boş.
+
 ## Plandan sapmalar
 
-- `migration_test.dart`'taki var olan v1 → v2 ve v2 → v3 dosya testleri açılıştan sonra `schemaVersion` ve `user_version` için sabit `3` bekliyordu; bunlar `4` yapıldı (A2'de `2` → `3` yapıldığı gibi). Sınanan davranış aynı: uygulama dosyayı son sürüme taşır. Başka var olan test değişmedi.
+- `migration_test.dart`'taki var olan v1 → v2 ve v2 → v3 dosya testleri açılıştan sonra `schemaVersion` ve `user_version` için sabit `3` bekliyordu; bunlar `4` yapıldı. Sınanan davranış aynı: uygulama dosyayı son sürüme taşır. Başka var olan test değişmedi.
 - NUL: SQLite `length()` ilk NUL'da durduğundan yalnız baştaki NUL CHECK'e takılır; ortadaki NUL'u yalnız Dart reddeder. Sözleşme 4'teki yön (CHECK'e takılan her değer Dart'ta da reddedilir) tutuyor; şema testi baştaki NUL ile yazıldı.
 
 ## Sorunlar
