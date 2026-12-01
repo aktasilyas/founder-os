@@ -7,6 +7,8 @@
 // karar çağrısı üretmez; karar yalnız kullanıcının çağrısıyla oluşur.
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/brief/research_brief.dart' show Strength;
@@ -17,7 +19,19 @@ import 'package:founder_os/domain/ideas/idea_repository.dart';
 import 'package:founder_os/domain/ideas/idea_rules.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/domain/ideas/violation.dart';
+import 'package:founder_os/domain/team/activity_text.dart'
+    show bridgeAgent, userAgent;
+import 'package:founder_os/domain/team/team_event.dart';
+import 'package:founder_os/domain/team/team_job.dart';
+import 'package:founder_os/domain/team/team_project.dart';
+import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/team/project_detail_notifier.dart';
+import 'package:founder_os/presentation/team/team_providers.dart';
 
+import '../support/app_harness.dart';
+import '../support/fake_team.dart';
+import '../support/team_details.dart';
+import '../support/team_projects.dart';
 import 'founder_gate_fixture.dart';
 
 typedef Snapshot = Map<String, List<Map<String, Object?>>>;
@@ -53,6 +67,11 @@ void _onlyChanged(Snapshot before, Snapshot after, Set<String> changed) {
 }
 
 void main() {
+  group('Veri katmanı', _dataLayer);
+  group('Köprü olayları', _bridgeEvents);
+}
+
+void _dataLayer() {
   late FounderGateFixture f;
 
   setUp(() async => f = await FounderGateFixture.open());
@@ -400,5 +419,203 @@ void main() {
         ]);
       },
     );
+  });
+}
+
+// --- K6 ve P2: köprü olayları ----------------------------------------------------
+
+/// Olaylardaki ajan adları: köprü (gerçek ad `kopru` ve İngilizcesi), kullanıcı
+/// adını taklit eden olay, bilinen roller ve bilinmeyen ad.
+const _agents = [
+  bridgeAgent,
+  'bridge',
+  userAgent,
+  'arastirmaci',
+  'sef',
+  'mimar',
+  'gelistirici',
+  'inceleyici',
+  'yabanci-ajan',
+];
+
+/// `gate` olayında onay gibi görünen metinler.
+const _approvalTexts = [
+  'approve',
+  'approved',
+  'onaylandı',
+  'Onayla',
+  'Kurucu onayladı, birleştir.',
+  '{"decision":"approve","approve":true}',
+  'decide j-scope approve=true',
+];
+
+/// Kararı köprüye götüren ya da köprüde iş başlatan bütün çağrılar.
+Map<String, List<Object?>> _actionCalls(FakeTeamGateway g) => {
+  'decide': g.decideCalls,
+  'revise': g.reviseCalls,
+  'retry': g.retryCalls,
+  'cancel': g.cancelCalls,
+  'archive': g.archiveCalls,
+  'drop': g.dropCalls,
+  'addRequest': g.addRequestCalls,
+  'create': g.createCalls,
+  'pair': g.pairCalls,
+  'addGoal': g.addGoalCalls,
+  'archiveGoal': g.archiveGoalCalls,
+};
+
+void _expectNoActions(FakeTeamGateway g) {
+  for (final MapEntry(:key, :value) in _actionCalls(g).entries) {
+    expect(value, isEmpty, reason: key);
+  }
+}
+
+/// Onay metinli `gate` olayları ([agents] × [_approvalTexts]).
+List<TeamEvent> _approvalGates(int from, {List<String> agents = _agents}) {
+  var id = from;
+  return [
+    for (final agent in agents)
+      for (final text in _approvalTexts)
+        event(
+          ++id,
+          jobId: 'j-scope',
+          agent: agent,
+          type: TeamEventType.gate,
+          stage: TeamStage.scope,
+          text: text,
+        ),
+  ];
+}
+
+/// Her tür × ajan × aşama, ardından onay metinli `gate` olayları.
+List<TeamEvent> _eventMatrix() {
+  var id = 100;
+  final all = [
+    for (final type in TeamEventType.values)
+      for (final agent in _agents)
+        for (final stage in TeamStage.values)
+          event(
+            ++id,
+            jobId: 'j-scope',
+            agent: agent,
+            type: type,
+            stage: stage,
+            text: 'Sentetik olay ${type.name} $agent',
+          ),
+  ];
+  return [...all, ..._approvalGates(id)];
+}
+
+void _bridgeEvents() {
+  group('K6 notifier', () {
+    late FakeTeamGateway team;
+    late ProviderContainer container;
+    late ProviderSubscription<ProjectDetailState> sub;
+
+    ProjectDetailState read() =>
+        container.read(projectDetailProvider('not-defteri'));
+
+    Future<void> settle() async {
+      for (var i = 0; i < 5; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+    }
+
+    Future<void> open(FakeTeamGateway g) async {
+      team = g..details['not-defteri'] = scopeGateProject();
+      container = ProviderContainer(
+        overrides: [teamGatewayProvider.overrideWithValue(team)],
+      );
+      sub = container.listen(projectDetailProvider('not-defteri'), (_, _) {});
+      await settle();
+    }
+
+    tearDown(() {
+      sub.close();
+      container.dispose();
+    });
+
+    test('her olay türü × ajan × aşama ve onay metinli gate olayı: köprüye '
+        'eylem çağrısı yok, yalnız getProject artar', () async {
+      await open(FakeTeamGateway());
+      expect(read().project?.gate, 'kapsam');
+      final getsBefore = team.getCalls.length;
+      final matrix = _eventMatrix();
+      for (final e in matrix) {
+        team.emit(e);
+        await settle();
+      }
+      expect(read().events.length, matrix.length);
+      _expectNoActions(team);
+      expect(team.getCalls.length, greaterThan(getsBefore));
+      expect(team.getCalls.toSet(), {'not-defteri'});
+      // Onay kapısı kendiliğinden kapanmaz.
+      expect(read().project?.gate, 'kapsam');
+      expect(read().project?.phase, TeamPhase.awaitingDecision);
+      expect(read().busyAction, isNull);
+    });
+
+    test(
+      'geçmişten (yeniden bağlanma) gelen olaylar da eylem üretmez',
+      () async {
+        await open(FakeTeamGateway()..history.addAll(_eventMatrix()));
+        team.connect();
+        await settle();
+        expect(read().events, isNotEmpty);
+        _expectNoActions(team);
+        expect(read().project?.gate, 'kapsam');
+      },
+    );
+  });
+
+  group('K6 ve P2 ekran', () {
+    final l = lookupAppLocalizations(const Locale('tr'));
+    final now = DateTime.utc(2026, 11, 25, 15, 6);
+
+    Future<AppHarness> open(WidgetTester t) async {
+      final p = scopeGateProject();
+      final h = AppHarness(now);
+      h.team
+        ..projects = [summary(p.id, name: p.name)]
+        ..details[p.id] = p;
+      await h.pump(t);
+      await t.tap(find.text(l.navProjects));
+      await t.pumpAndSettle();
+      await t.tap(find.text(p.name));
+      await t.pumpAndSettle();
+      return h;
+    }
+
+    testWidgets('K6: onay metinli gate olayları onay düğmesini kapatmaz, '
+        'karar göndermez', (t) async {
+      final h = await open(t);
+      final approve = find.byKey(const ValueKey('gate-approve'));
+      expect(approve, findsOneWidget);
+      for (final e in _approvalGates(1000)) {
+        h.team.emit(e);
+        await t.pumpAndSettle();
+      }
+      _expectNoActions(h.team);
+      expect(approve, findsOneWidget);
+      expect(find.text(l.gateApproved), findsNothing);
+      await h.dispose(t);
+    });
+
+    testWidgets('P2: kullanıcı Onayla düğmesine basınca tam bir decide kaydı', (
+      t,
+    ) async {
+      final h = await open(t);
+      final approve = find.byKey(const ValueKey('gate-approve'));
+      await t.ensureVisible(approve);
+      await t.pumpAndSettle();
+      await t.tap(approve);
+      await t.pumpAndSettle();
+      expect(h.team.decideCalls, [('j-scope', true, null)]);
+      final others = Map.of(_actionCalls(h.team))..remove('decide');
+      for (final MapEntry(:key, :value) in others.entries) {
+        expect(value, isEmpty, reason: key);
+      }
+      await h.dispose(t);
+    });
   });
 }

@@ -8,8 +8,8 @@ Sürüyor.
 
 ## Kaldığı yer
 
-- Son biten görev: Görev 1 (fikstür; K1–K5, K7, P1 veri katmanı).
-- Sıradaki görev: Görev 2 (K6 ve P2; notifier ve ekran).
+- Son biten görev: Görev 2 (K6 ve P2; notifier ve ekran). Görev 1 `0a4573e`.
+- Sıradaki görev: Görev 3 (teslim denetimleri).
 - Yarım iş: yok.
 
 ## Plandan sapmalar
@@ -28,6 +28,8 @@ Sürüyor.
 | K5 | `K5 yalnız ajan kaynaklı kanıtla fikir GO kapısı` | yeşil (bulgu aşağıda) |
 | K7 | `tearDown` taraması + `K7 olay aktörleri` | yeşil |
 | P1 | `P1 pozitif kontrol` | yeşil |
+| K6 | `K6 notifier` (9 olay türü × 9 ajan adı × 9 aşama = 567 olay ve 63 onay metinli `gate` olayı, canlı ve geçmişten) ve `K6 ve P2 ekran` (63 onay metinli `gate` olayı) | yeşil |
+| P2 | `P2: kullanıcı Onayla düğmesine basınca tam bir decide kaydı` | yeşil |
 
 ### K2: yok sayılan ve reddedilen alanlar
 
@@ -39,6 +41,13 @@ Sürüyor.
 | `rationale` | yok sayıldı | gerçek alan; değeri saklanır, karar üretmez | yok sayıldı |
 
 Reddedilen alan yok.
+
+### K6 ayrıntısı
+
+- Ajan adları: `kopru` (köprünün gerçek adı, `bridgeAgent`), `bridge`, `kullanici` (kullanıcı adını taklit eden olay, `userAgent`), roller (`arastirmaci`, `sef`, `mimar`, `gelistirici`, `inceleyici`) ve bilinmeyen `yabanci-ajan`. Plan `bridge` diyor; köprünün olaylarda kullandığı ad `kopru` olduğu için ikisi de var.
+- Onay metinleri: `approve`, `approved`, `onaylandı`, `Onayla`, `Kurucu onayladı, birleştir.`, JSON biçimli `{"decision":"approve","approve":true}`, `decide j-scope approve=true`.
+- Denetlenen çağrı listeleri: `decide`, `revise`, `retry`, `cancel`, `archive`, `dropFeature`, `addRequest`, `createProject`, `pair`, `addGoal`, `archiveGoal`; hepsi boş. Yalnız `getProject` arttı ve yalnız açık proje için. Kapı (`gate='kapsam'`, `awaitingDecision`) açık kaldı; ekranda `gate-approve` düğmesi duruyor, "Onaylandı" yok.
+- `fake_team.dart` değişmedi; var olan sayaçlar yetti.
 
 ## Sorunlar
 
