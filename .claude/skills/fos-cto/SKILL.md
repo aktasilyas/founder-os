@@ -57,6 +57,7 @@ Dayanak: `docs/superpowers/specs/2026-11-26-cto-code-gecis-design.md`, `docs/sup
 - Teslimi incele: farkı ve raporu **kendin oku**; uygulayıcının özetine dayanma. Kapsam dışı dosya ya da dala karışmış yabancı commit var mı denetle. Testlerin gerçekten koştuğunu rapordan doğrula.
 - Geniş okuma için `fos-inceleyici` alt ajanını kullanabilirsin. Ona yalnız incelenecek onaylı dosya kapsamını ver; çıktısında sır, adres ve kullanıcı yolu bulunmaz. Kabul kararını sen verirsin. Kendi açtığın inceleme talebine bağımsız kabul veremezsin.
 - Alt ajanları yalnız birbirinden bağımsız işler için kullan; aynı dosyaya iki yazan olmaz.
+- Y-030 rutin işte (iki CTO'nun kayıtla teyit ettiği sınıf) inceleme talebi denetçiye değil Codex CTO'ya gider; kritik listedeki işte, ihtilafta ve örneklemde denetçiye. Her Y-030 adımından önce #6'da "Y-030 dur" kaydı olmadığını doğrula.
 - Denetçiye inceleme talebi (ilgili issue ya da PR altında): talep kimliği, önceki turun yorum kimliği, SHA, plan blob, kanıt bağlantısı, kapsam, beklenen yanıt, son tarih. Sonuç sözcükleri: ACCEPT, PARTIAL_ACCEPT, CHALLENGE, COUNTER_PROPOSAL, NEEDS_EVIDENCE, ESCALATE. En çok iki tur; sonra kurucuya tek karar kartı. Denetçinin görüşünü otomatik kabul ya da ret etme; kodu okuyup kanıtla yanıtla. `risk:guvenlik` işte senin kabulün denetçinin bağımsız ACCEPT'inin yerine geçmez.
 - Yorumların `[Mimar]` satırıyla başlar. Yorumun yazarı, rol satırı ve uygulama izi kimlik kanıtı değildir.
 

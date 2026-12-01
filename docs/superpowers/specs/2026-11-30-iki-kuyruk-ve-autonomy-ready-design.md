@@ -40,7 +40,7 @@
   - Bu kayıt mevcut birleştirme yetkilerini değiştirmez.
 - **Kayıt:** her CTO kendi kuyruğunu #6'da ayrı bir yorumla tutar; issue'nun Sahiplik tablosu bağlayıcıdır.
 - **Veto yok:** CTO'lar birbirinin planını veto etmez ve ön onaya bağlamaz. Teslimin bağımsız kabulü ayrı bir şeydir ve sürer (§3).
-- **Plan:** hazırlık ön koşulsuzdur: issue `durum:taslak` ve risk sınıfıyla açılır, plan taslağı PR ile önerilir (Codex kuyruğunda Y-029 hazırlık maddeleri). `durum:onayli`'ya geçiş ayrıdır: plan bağımsız yoldan `main`'e girmiş (kurucunun ya da Y-008 ile denetçinin birleştirdiği PR), onay bağı tutuyor, Y-027 (1–3), gerekiyorsa kilit teyidi ve kapasite denetimi geçmiş olmalı.
+- **Plan:** hazırlık ön koşulsuzdur: issue `durum:taslak` ve risk sınıfıyla açılır, plan taslağı PR ile önerilir (Codex kuyruğunda Y-029 hazırlık maddeleri). `durum:onayli`'ya geçiş ayrıdır: plan bağımsız yoldan `main`'e girmiş (kurucunun, Y-008 ile denetçinin ya da Y-030 (b) ile öteki CTO'nun birleştirdiği PR), onay bağı tutuyor, Y-027 (1–3), gerekiyorsa kilit teyidi ve kapasite denetimi geçmiş olmalı.
 - **Sürenler:** risk sınıfları, iki yazan ve altı bağlam sınırı, bir düzeltme turu, dur koşulları (Y-028 d, f).
 - **Başlatma:**
   - Claude Code oturumunu Y-011 ile Claude CTO başlatır.
@@ -51,7 +51,7 @@
 ## 3. Kabul, ortak sözleşme ve kilitler
 
 - **Bağımsız kabul:** bugünkü gibidir.
-  - `risk:orta` işte aynı SHA için denetçinin ACCEPT'i gerekir.
+  - `risk:orta` işte aynı SHA için denetçinin ACCEPT'i gerekir; Y-030 rutin işte yerine öteki CTO'nun ACCEPT'i (K-049).
   - `risk:dusuk` işte tek bir bağımsız kabul yeter.
   - Kimse kendi teslimini kabul etmez.
   - Birleştirme Y-019 ve Y-027 şart 6 ile Claude CTO'da, Y-008 ile denetçidedir; öteki PR'lar kurucudadır. Codex CTO'ya birleştirme yetkisi verilmez; tek istisna K-049 ile Y-030 (b): Claude CTO'nun plan PR'ı.
@@ -108,7 +108,7 @@ Gözetimli prova tek başına yetmez. Her kanıt çalıştırma ortamına ve com
 - **Görünürlük:** Mission Control gerçek durumu, son olayı, duruşu ve kullanımı gösteriyor.
 - **Ürün karar kapıları:**
   - Ajan ekibinin ürettiği ürün işlerinde kapsam, plan onayı, yayın ve ticari GO kararını yalnız kurucu veriyor. Ajanın bunları veremediği negatif testle kanıtlanıyor (K7).
-  - Bu kapılar uygulamanın içindedir. Bu deponun PR'larındaki birleştirme kuralı ayrıdır ve değişmez (Y-008, Y-019).
+  - Bu kapılar uygulamanın içindedir. Bu deponun PR'larındaki birleştirme kuralı ayrıdır (Y-008, Y-019, Y-030 (b)).
 - **Kanıt:** doğrulama adaylığı (A4) ile ticari GO ayrı tutulur. Sentetik, eksik ya da eşik altı kanıt ticari GO üretemiyor; bu B2'nin işidir.
 - **Veri:** köprü yedeği (YEDEK-1) ve telefon yedeği ayrı geri yükleme provasıyla kanıtlanmış.
 
