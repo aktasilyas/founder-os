@@ -6,6 +6,8 @@ plugins {
 
 android {
     namespace = "com.aktasilyas.founder_os"
+    // GP-04a negatif test A-n: geçersiz ayar; birleşmez.
+    gecersizAyarGp04a = true
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
