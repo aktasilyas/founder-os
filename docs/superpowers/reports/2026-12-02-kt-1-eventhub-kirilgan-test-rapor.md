@@ -4,13 +4,13 @@ Plan: `docs/superpowers/plans/2026-12-02-kt-1-eventhub-kirilgan-test.md` · Issu
 
 ## Durum
 
-Takıldı — Görev 3 kabulü tutmadı (10 Windows işinin 5'i düştü); plan ile koşucu gerçeği çelişiyor, `CHALLENGE` yazıldı.
+Bitti — İlyas'ın kabulünü bekliyor. Düzeltme turu 1 (R1) kabulü tuttu: 10 Windows işinin 10'u yeşil, hiçbir EventHub testi 5 saniyeyi geçmedi.
 
 ## Kaldığı yer
 
-- Son biten görev: Görev 2 (test düzeltmesi), commit `5606602`. Görev 3 koşuldu, kabul tutmadı.
-- Sıradaki: mimarın `CHALLENGE` yanıtı (aşağıdaki seçenekler). Yanıt gelmeden ikinci deneme yapılmaz.
-- Yarım iş: yok. Deneme PR #256 kapatıldı, `deneme/253-kt1-10x` dalı silindi. Taslak PR #255 açık.
+- Son biten: düzeltme turu 1, commit `68b8c6b`; deneme koşusu 46878366751 yeşil.
+- Sıradaki: mimarın incelemesi ve birleştirme kararı (Y-034). PR #255 taslak.
+- Yarım iş: yok. Deneme PR'ları #256 ve #257 kapatıldı; `deneme/253-kt1-10x` ve `deneme/253-kt1-r1-10x` silindi.
 
 ## Görev 1: neden (kanıt)
 
@@ -61,17 +61,41 @@ On TRX'in hepsinde (`trx-windows`, `trx-windows-2…10`) EventHub sınıfının 
 
 TRX zaman çözümlemesi (kopya 7, `trx-windows-7`): düşen test 14,5–33,0 sn arasında koştu ve 356 testle çakıştı. Aynı pencerede normalde 1 saniyenin altındaki testler 20–60 sn sürdü: `JobWorkerTests.Two_clean_items_merge_on_their_own_with_real_git` 61,8 sn, `ProjectEndpointsTests.Detail_carries_…` 55,8 sn, `ProjectScaffolderTests.Placeholders_…` 43,9 sn, `GitCliClientTests.Index_filled_…` 41,4 sn, `ProcessCommandRunnerTests.Runs_without_shell_…` 29,4 sn, `PairingServiceTests.Concurrent_redeems_…` 23,2 sn. Koşunun yaklaşık 10.–35. saniyesinde test süreci onlarca saniye boyunca async devamlarını çalıştıramıyor (iş parçacığı havuzu ya da xUnit 2.5.3'ün sınırlı `MaxConcurrencySyncContext`'i aç kalıyor; hangisi olduğu doğrulanmadı). Öteki testler yalnız yavaşlıyor, EventHub testleri sabit okuma sınırı taşıdığı için düşüyor.
 
+## Düzeltme turu 1 (R1)
+
+Mimarın R1 yorumu (#253, 7344710778): `EventHubTests` paralel olmayan bir xUnit koleksiyonuna alındı. Aynı dosyada `[CollectionDefinition("EventHub", DisableParallelization = true)]` taşıyan `EventHubCollection` ve `EventHubTests` üzerinde `[Collection("EventHub")]` var. Zaman sınırları, test sayısı, doğrulamalar ve `5606602` kalıbı değişmedi. Commit `68b8c6b`. Yerel Windows: biçim temiz, `-warnaserror` 0 uyarı ve 0 hata, takım 1.248 geçen.
+
+Deneme: dal `deneme/253-kt1-r1-10x` (HEAD `fafbe69` = `68b8c6b` + GP-02 `5be544c`), PR #257 (birleştirilmedi, kapatıldı). Koşu: https://github.com/aktasilyas/founder-os/actions/runs/46878366751 — **başarılı** (`sayim` dahil). Actions: işlerin toplamı ~68 dk.
+
+| Kopya | Sonuç | EventHub başlangıcı | En uzun EventHub testi | 8 testin toplamı | Çakışan test |
+|---|---|---|---|---|---|
+| 1 | 1.248 geçen | 278. sn | 0,16 sn | 0,80 sn | 0 |
+| 2 | 1.248 geçen | 267. sn | 0,12 sn | 0,74 sn | 0 |
+| 3 | 1.248 geçen | 280. sn | 0,11 sn | 0,73 sn | 0 |
+| 4 | 1.248 geçen | 313. sn | 0,12 sn | 0,81 sn | 0 |
+| 5 | 1.248 geçen | 300. sn | 0,25 sn | 1,05 sn | 0 |
+| 6 | 1.248 geçen | 277. sn | 0,11 sn | 0,73 sn | 0 |
+| 7 | 1.248 geçen | 250. sn | 0,08 sn | 0,50 sn | 0 |
+| 8 | 1.248 geçen | 265. sn | 0,08 sn | 0,55 sn | 0 |
+| 9 | 1.248 geçen | 270. sn | 0,13 sn | 0,80 sn | 0 |
+| 10 | 1.248 geçen | 297. sn | 0,13 sn | 0,82 sn | 0 |
+| Linux | 1.245 geçen, 3 atlanan | | | | |
+
+Süreler TRX'ten (`trx-windows`, `trx-windows-2…10`). EventHub testleri her işte öteki bütün testler bittikten sonra koştu (çakışan 0). En uzunu 0,25 sn; 5 sn şartı tutuyor.
+
+Kabul kaydı: düzeltme HEAD `68b8c6b`; birleştirilen GP-02 HEAD `5be544c`; deneme koşusu 46878366751; Actions ilk deneme ~61 dk, R1 denemesi ~68 dk.
+
 ## Plandan sapmalar
 
 - Plan "sırayı `AssertNextAsync` ile doğrula" diyor. Beklenen olayların bir kısmı (ör. depo yazdığı "Sıraya alındı") test içinde nesne olarak yok; bu yüzden aynı zaman aşımlı `MoveNextAsync` beklemesiyle olaylar toplanıp mevcut liste karşılaştırmaları aynen korundu. Bekleme mekanizması `AssertNextAsync` ile aynıdır.
 
 ## Sorunlar
 
-- Açık: plan görev 2 kalıbı (ilk `MoveNextAsync` test iş parçacığında) kayıt beklemesini kaldırdı ama canlı okumanın kendisi de bir devamın zamanlanmasına bağlı; koşunun ~10.–35. saniyesindeki açlık 10 saniyeyi aşıyor. Hata metni: `System.TimeoutException : The operation has timed out.` — `EventHubTests.ReadUntilAsync` (satır 269), çağıran `Events_of_other_jobs_are_not_delivered` (satır 75). Bu, planın "Yalnız süreyi uzatmak çözüm değildir" yasağıyla ve "10'un 10'u yeşil" kabulüyle yazma kapsamı içinde çözülemiyor görünüyor; tahminle ikinci deneme yapılmadı.
+- Çözüldü: ilk deneme (koşu 46875232335) 5/10 düştü (`Events_of_other_jobs_are_not_delivered`, `System.TimeoutException`, `EventHubTests.cs:269`). Neden: Windows koşucusunda takım açılışındaki havuz yığılması kanal devamını ~10 sn bekletiyordu. R1 ile EventHub testleri yığılmanın dışına alındı.
 
 ## Ertelenen bulgular
 
-Yok.
+- Windows koşucusunda takımın ilk ~35 saniyesinde test süreci onlarca saniye tıkanıyor; takım ~4–5 dk sürüyor (Linux 22 sn). R1 yalnız EventHub testlerini ayırır, yığılmanın kaynağını gidermez. Aday kaynaklar: `RetryEndpointTests`'teki `GetAwaiter().GetResult()` ve `Thread.Sleep` beklemesi, gerçek `git`/süreç başlatan testler. Platform kuyruğu işi; mimar #6'ya kaydedecek.
 
 ## İlyas'tan beklenen
 
@@ -79,8 +103,4 @@ Yok.
 
 ## Mimara sorular
 
-`CHALLENGE` (issue #253). Seçenekler:
-
-1. **EventHub testlerini paralel olmayan bir koleksiyona al (önerim; R1 olarak).** `EventHubTests.cs` içinde `[CollectionDefinition(..., DisableParallelization = true)]` + `[Collection(...)]`. xUnit 2.5.3 böyle bir koleksiyonu bütün paralel koleksiyonlar bittikten sonra, tek başına koşar. Yerelde doğrulandı (commit edilmedi): tam takım 1.248 geçen; EventHub testleri 125,95–126,07. saniyede, öteki bütün testler 125,95. saniyede bitmiş, çakışan test 0. Böylece açlık penceresinin dışına çıkar. Yazma kapsamı içinde kalır (Y-034'ün tek düzeltme turu); görev 2 kalıbı korunur, süre uzatma yoktur. Kabul yine 10 kopyalı deneme koşusuyla.
-2. **Açlığın kaynağını düzelt (izleyen iş).** Koşunun başındaki 20–60 sn'lik yavaşlamanın kaynağı (ör. `RetryEndpointTests`'teki `GetAwaiter().GetResult()` + `Thread.Sleep` beklemesi, gerçek `git`/süreç başlatan testler). Yazma kapsamı dışında; ayrı plan ve yetki ister.
-3. **Okuma sınırını yalnız asılma koruması olarak büyüt** (ör. 60 sn). Plan bunu tek başına yasaklıyor; mimar kararı gerekir.
+Yok. İlk denemedeki `CHALLENGE` (7344847725) R1 ile yanıtlandı.
