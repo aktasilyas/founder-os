@@ -4,37 +4,36 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Anlık görüntü:** `main@9b73bf9`, 2 Aralık 2026 ~06:50 (UTC+3). Yazan: Claude CTO, zamanlanmış koordinasyon çalışması (KOORD-1, Y-005; yalnız GitHub'dan okunan durum). Bu bir anlık görüntüdür. Yeni oturum canlı `main`'i, #6'yı ve issue'ları okur.
-- **Bu çalışmanın göremediği:** kurucunun bilgisayarındaki worktree'ler ve izlenmeyen klasörler. Aşağıdaki "Worktree'ler" satırı 1 Aralık ~21:10 kaydından taşındı ve doğrulanmadı.
+- **Anlık görüntü:** `main@f2d695b`, 2 Aralık 2026 ~18:45 (UTC+3). Yazan: Claude CTO (`/fos-cto`, kurucunun iletisiyle başlayan tur). Bu bir anlık görüntüdür. Yeni oturum canlı `main`'i, #6'yı ve issue'ları okur.
+- **Ana kopya:** `main`'de, `f2d695b`. İzlenmeyen dört klasör var: `.agents/skills/fos-cto/`, `.codex/`, `reports/`, `research_notes/` (bu oturum açmadı; dokunulmadı).
 - **Organizasyon:**
-  - Yürürlükte: K-047/Y-028, K-048/Y-029, K-049/Y-030, **K-050/Y-031** (PR #232, `68dbedf`) ve **K-051/Y-032** (PR #235, `ccf9926`). Pilot ölçümü 13 Aralık. #6'da Y-030 ya da Y-031 dur kaydı yok (son bakış: #6 yorum 7326841093); her adımdan önce yeniden bakılır.
-  - Y-031 özeti: her CTO kendi departmanının yazmadığı uygulayıcı teslimini aynı uçta bağımsız doğrular, birleştirir ve kapatır. Kritik sınıfta denetçi ACCEPT'i ve bağımsız koşu sürer. Plan yazarı kendi planını birleştirmez. Tam metin `YETKILER.md`.
-  - MOCK-FIRST (#6 yorum 7307181029) geçerli. Sprint kapanışı 5 Aralık 18:00 (UTC+3).
-  - Denetçi yönü (#6 yorum 7326969332; öneri, yetki değil): yeni yönetim turu açılmaz; planlar iki sprintlik paketle, durum kaydı #6 ve issue'da.
-- **1 Aralık 21:10'dan sonra birleşenler:**
-  - Planlar: #224 (platform Sprint 2, `ca3d8d3`), #227 MC-1a (`bac775a`), #220 YEDEK-T1 R2 (`a6f42ad`), #233 YEDEK-T1 R3 (`24ca390`), #237 MC-1b (`9444166`), #238 F0-6a R1 (`9b73bf9`). Devir PR #225 (`79e101d`).
-  - Teslimler: F0-5a #208 (PR #226, `f5e714b`) ve MC-1a #202 (PR #229, `5cd423c`); ikisi `durum:bitti` ile kapandı.
-- **Son test (mimar kopyası, PR uçlarında):** #230 `5e68f13` üzerinde `flutter test` 2498/2498; #240 `4d91b2f` üzerinde 2400/2400. `main@9b73bf9` için ayrı koşu kaydı yok.
-- **Ürün ve telefon kuyruğu (Claude CTO):**
-  - YEDEK-T1 #201, taslak PR #230, uç `5e68f13`, plan blob `6957ad2` (R3). İki düzeltme turu kullanıldı. CTO koşusu ve altı mutasyon tamam (PR #230 yorum 7328223231). **Bekleyen: denetçinin aynı uçta ACCEPT'i** (kritik sınıf: veri bütünlüğü); talep son tarihi 2 Aralık 12:00.
-  - MC-1b #236, taslak PR #240, uç `4d91b2f`, plan blob `d6635b4`. CTO koşusu ve üç mutasyon tamam (PR #240 yorum 7327331878). **Bekleyen: denetçinin aynı uçta ACCEPT'i**; son tarih 2 Aralık 12:00.
-  - İki ACCEPT'ten sonra: taslaktan çıkarma, Y-031 ile birleştirme ve kapanış (kurucunun iletisiyle başlayan turda). Uç değişirse koşu ve kabul geçersizdir.
-  - Karar kartı #219 (fikir GO kapısında ajan dosyası kanıtı): önerim A. Kurucuda.
-  - Açık not (#6): telefon manifestinde `allowBackup` yazılı değil; varsayılanın bulut yedeğine etkisi doğrulanmadı.
-  - Yol haritası PR #241 (bu commit'i de taşır); yazan birleştirmez.
-- **Platform kuyruğu (Codex CTO):**
-  - F0-4a #221, taslak PR #228, uç `79b23e1`: denetçi statik ACCEPT (yalnız ölçüm raporu). Bağımsız .NET koşusu eksik.
-  - C4 #222, taslak PR #231, uç `342e761`: denetçi statik ACCEPT. Bağımsız .NET koşusu eksik.
-  - F0-6a #223, taslak PR #234, uç `49fa304`: denetçi CHALLENGE (test filtresi sıfır test eşledi). R1 planı birleşti (#238). Bekleyen: kurucunun Y-027 Cloud tetiği (#223 yorum 7326762196).
-  - CTO-BOOT #239 (`durum:taslak`, `risk:yuksek`): Codex CTO için sürümlü rol girişi ve kabul provası önerisi. Ürün tarafı görüşü aynı issue'da.
-  - F0-2b/A54 (#16) ve #99 BLOCKED.
-- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020, Y-027, Y-028, Y-029, Y-030, Y-031, Y-032. Y-025 yürürlükte değil. Kaynak her zaman `main`'deki `YETKILER.md`.
-- **Y-020:** #201 ve #236 iş grubunun gözetim penceresi 1 Aralık 23:48Z'de (2 Aralık 02:48 UTC+3) bitti (#201 yorum 7326832812). Açık pencere yok; uygulayıcı başlatma ve birleştirme yalnız kurucunun iletisiyle başlayan turda.
-- **Köprü kuralı (K-024 şart 2):** köprü yalnız kurucu başındayken ve sentetik projeyle çalışır. Gözetimsiz çalışma kapısı (F0-1…F0-6) kapalı.
-- **Kapasite:** yazan en çok 2, bağlam en çok 6. GitHub'da 1 Aralık 22:42Z'den sonra commit ya da yorum yok.
+  - Yürürlükte: K-047/Y-028, K-048/Y-029, K-049/Y-030, K-050/Y-031, K-051/Y-032 ve **K-052/Y-033 (Kapılı Hat geçişi; PR #245, `c741704`)**. Pilot ölçümü 13 Aralık. #6'da Y-030 ya da Y-031 dur kaydı görülmedi; her adımdan önce yeniden bakılır.
+  - Y-033 özeti: GP-01–GP-11 ve GP-12a için. GitHub koşucusunda `ci` koşusu bağımsız test koşusu sayılır (GP-08'e dek). `.github/**` değiştiren PR'ları ve GP paket PR'larını yalnız kurucu birleştirir. Derleme ve test yalnız GitHub koşucusunda; mimarın yerel kopyasında test koşusu aranmaz. Tam metin `YETKILER.md`; kabul farkları `plans/2026-12-02-gp-kabul-farklari.md`.
+  - MOCK-FIRST (#6 yorum 7307181029) geçerli.
+- **2 Aralık'ta birleşenler:**
+  - Rapor PR #242 (`8127f92`; öneri, karar değil). Yönetim: PR #245 GP-00 (`c741704`), PR #254 KT-1 planı ve Y-034 (`87933d2`).
+  - GP-02 #244: köprü .NET CI (PR #246, `a23c414`). KT-1 #253: kırılgan `EventHubTests` düzeltmesi (PR #255, `2dba5fe`). GP-03 #252: mobil Flutter CI (PR #258, `f2d695b`).
+  - #243, #244, #252 ve #253 kapalı. #244 ve #252 `risk:yuksek` olduğundan etiketleri `durum:uygulama` kaldı; `durum:bitti` mimarın yetkisinde değil.
+- **CI (`.github/workflows/ci.yml`):** beş iş: `ci-kopru` (Linux), `ci-kopru-windows`, `ci-mobil` (Linux, altın dışı), `ci-mobil-altin` (Windows, `test/goldens/`), `sayim`. Taban (`.github/kapi/taban.json`): köprü Linux 1.245, köprü Windows 1.248, mobil 2.349, altın 47. Koşu başına yaklaşık 10 Windows dakikası.
+- **Son test:** `main@f2d695b` üzerinde `ci` koşusu 46913045938 beş işte yeşil: köprü Linux 1.245 (3 atlanan), köprü Windows 1.248, mobil 2.349, altın 47 (mobil toplam 2.396).
+- **GP-11 (bekleyen teslimler; sürüyor).** Üç PR'ın `ci` koşusu `main@f2d695b` ile birleşim bağlamında yeşil; dal uçları değişmedi. Birleştirmeler sırayla yapılır: her biri `main`'i ilerletir ve kalanların koşusu yenilenir (PR kapatılıp yeniden açılarak; dala commit eklenmez).
+  - C4 #222, PR #231, uç `342e761`, koşu 46913426937: denetçi statik ACCEPT ve bağımsız koşu tamam. Platform kuyruğu; birleştirme Codex CTO, denetçi ya da kurucuda.
+  - MC-1b #236, PR #240, uç `4d91b2f`, koşu 46913729304 (mobil 2.353 + 47): **bekleyen denetçi ACCEPT'i** (talep 1 Aralık, PR #240).
+  - YEDEK-T1 #201, PR #230, uç `5e68f13`, koşu 46913823488 (mobil 2.451 + 47): **bekleyen denetçi ACCEPT'i** (talep 1 Aralık, PR #230).
+  - İki mobil PR birleşince mobil sayı yaklaşık 2.455 olur; `taban.json` 2.349'da kalır. Yükseltme `.github/**` değişikliğidir.
+- **Açık CI riskleri:**
+  - Altın işinde geçici saat dilimi köprüsü (`Turkey Standard Time`); kaldırma işi KT-2 #263 (`durum:taslak`). Köprüyü kaldırmak `.github/**` değiştirir; Y-033 bunu yalnız GP paketlerinde verir, plan yazılırken kurucuya tek karar.
+  - Köprü test yarışı `JobWorkerFeatureLoopTests.cs:717` (Linux'ta bir kez; #6'da platform kuyruğuna bulgu). Bu yüzden kırmızı dönen ana koşu yeşil sayılmaz.
+  - `sayim` özetindeki "Taban SHA" alanı yeniden açılan eski PR'da bayat değer gösterebiliyor (#6'da bulgu); taban birleşim commit'inin ebeveynlerinden doğrulanır.
+  - CI kendi `.github/` dosyalarını henüz korumuyor (GP-04, GP-05).
+- **Bu oturumda doğrulanmayan, 2 Aralık ~06:50 kaydından taşınan:** F0-4a #221 (PR #228, `79b23e1`; bağımsız .NET koşusu eksikti); F0-6a #223 (PR #234, `49fa304`; denetçi CHALLENGE, Cloud tetiği bekliyordu); CTO-BOOT #239; karar kartı #219 (önerim A, kurucuda); `allowBackup` notu (#6); F0-2b/A54 (#16) ve #99 BLOCKED.
+- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020, Y-027, Y-028, Y-029, Y-030, Y-031, Y-032, Y-033. Y-034 bitti (KT-1 birleşti). Y-025 yürürlükte değil. Kaynak her zaman `main`'deki `YETKILER.md`.
+- **Y-020:** açık gözetim penceresi yok; uygulayıcı başlatma ve birleştirme yalnız kurucunun iletisiyle başlayan turda.
+- **Köprü kuralı (K-024 şart 2):** köprü yalnız kurucu başındayken ve sentetik projeyle çalışır. Gözetimsiz çalışma kapısı (F0-1…F0-6) kapalı; gözetimsiz bulut da kapalı (Y-033(5)).
+- **Kapasite:** aktif yazan ve çalışan süreç yok. Üç uygulayıcı oturumu (GP-02, KT-1, GP-03) işini bitirdi; arşivlenmedi.
 - **Gerçek entegrasyon bağımlılıkları (açık):** Drift v5 APK cihazda denenmedi; GO kapısı yalnız sentetik veriyle sınandı; telefon ile köprü arasında canlı akış ölçülmedi; yedek ve geri yükleme cihazda koşulmadı.
-- **Worktree'ler (doğrulanmadı):** `sprint1` (birleşmemiş commit) ve `pensive-bhabha-b9cbb9` dokunulmaz. Birleşmiş işlere ait olanlar yerel değişiklik denetimiyle kaldırılabilir. #201 ve #236 worktree'leri PR'lar birleşene dek kalır.
-- **Sıradaki:** (1) #230 ve #240'ta denetçi sonucunu okumak; CHALLENGE gelirse #201'de üçüncü tur yok, kurucuya tek kart; (2) ACCEPT'lerle birleştirme ve kapanış; (3) Sprint 3'ün ilk bağımsız işini 5 Aralık 18:00'den önce READY ya da gerekçeli BLOCKED kaydetmek (#6 yorum 7326338397; DC-1 ve C4-T adayları); (4) #6'da tek tablo kuyruk kaydı; (5) Y-031 ilk dört teslim ölçümü ve sprint sonu raporu.
+- **Worktree'ler (2 Aralık ~18:45, `git worktree list`):** 32 worktree var. Dokunulmayanlar: `sprint1` (birleşmemiş commit) ve `pensive-bhabha-b9cbb9`. Açık işe ait: `fervent-mahavira-68e640` (#236), `friendly-robinson-455ac8` (#201), bu PR'ın worktree'si `devir-gp03-gp11`. Kalanlar birleşmiş ya da kapanmış işlere aittir; yerel değişiklik denetimiyle kaldırılabilir (GP-10 kapsamı).
+- **Sıradaki:** (1) GP-11: #240 ve #230'da denetçi sonucunu okumak; ACCEPT gelince birleştirme sırası ve koşu yenileme; CHALLENGE gelirse #201'de üçüncü tur yok, kurucuya tek kart. (2) Paket sırası (kabul farkları): GP-01 (kurucu), GP-04, GP-05. (3) KT-2 #263 planı ve yetki sorusu. (4) Y-031 ilk dört teslim ölçümü ve 13 Aralık değerlendirmesi.
 - **Yeni oturumun ilk görevi:** `/fos-cto`, ardından "Sıradaki".
 
 ## Rol
