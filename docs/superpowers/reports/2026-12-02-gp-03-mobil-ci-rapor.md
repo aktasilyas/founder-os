@@ -4,13 +4,13 @@ Issue #252 (plan: issue gövdesi; yetki Y-033, K-052). Dal `is/252-gp-03-mobil-c
 
 ## Durum
 
-**Takıldı** — teşhis tamam: `D6-yol-haritasi.png` saat dilimine bağlı. Depodaki görsel UTC+3'te üretilmiş (`17:58`); koşucu UTC'de `14:58` çiziyor. Test, görsel ve taban değişmedi; sonraki karar mimarın.
+**Takıldı** — ana koşu yeşil (dört ortam; altın 47/47). Negatif testlerin M-c koşusunda köprü Linux işinde ilgisiz bir köprü testi düştü. Mimar kaydı gereği yeniden koşturulmadı; rapor edildi ve durdum. M-d, betik hatam yüzünden yeniden yapılmalı (aşağıda).
 
 ## Kaldığı yer
 
-- Son biten: `ci-mobil-altin`'e kalıcı `altin-fark` teşhis adımı (`211d4b57603aeba10139e6b2aa26aa992294bd6c`), teşhis koşusu 46896388950 ve fark görselinin okunması.
-- Sıradaki: mimarın D6 kararı. M-a–M-d başlamadı (şart: altın işi 47/47 yeşil).
-- Yarım iş: yok.
+- Son biten: saat dilimi sabitlemesi (`9c4f8d66c8510dcaf04ca012614dbb3af70f48d1`) ve yeşil koşu 46898529122. M-a, M-b, M-c kanıtları alındı; PR #259–#261 kapatıldı, dalları silindi.
+- Sıradaki: mimarın kararı. Konular: (1) M-c koşusunda düşen köprü testi; (2) M-d'nin doğru biçimde yeniden yapılması (PR #262 açık, dal `deneme/252-m-d`).
+- Yarım iş: M-d.
 
 ## Yapılan
 
@@ -109,6 +109,37 @@ Sonuç: görsel bozuk ya da bayat değil, test saat dilimine bağımlı. Kapsamd
 
 **Süre (teşhis koşusu):** `ci-kopru` 2 dk 09 sn, `ci-kopru-windows` 6 dk 23 sn, `ci-mobil` 6 dk 55 sn, `ci-mobil-altin` 2 dk 39 sn, `sayim` 6 sn; duvar saati 7 dk 04 sn. Yuvarlanmış: Linux 3+7+1 = 11, Windows 7+3 = 10.
 
+## Saat dilimi sabitlemesi ve yeşil koşu (HEAD `9c4f8d66c8510dcaf04ca012614dbb3af70f48d1`, taban `a23c414e3eecf806f28e1ff188ecbd3eb996788b`)
+
+İkinci mimar kararı (issue #252, yorum 7347937701). `mobil.sh` yalnız `altin` kipinde ve yalnız Windows'ta (kip Linux'ta koşarsa kırmızı) testten önce saat dilimini `Turkey Standard Time` (UTC+3, yaz saati yok) yapar. Ardından `(Get-TimeZone).Id` ve `BaseUtcOffset` değerlerini okur; `Turkey Standard Time` / `03:00:00` değilse kırmızı çıkar. Linux `ci-mobil` UTC'de kalır.
+
+**Yöntem:** `powershell.exe -NoProfile -NonInteractive -Command "Set-TimeZone -Id 'Turkey Standard Time'"`. Neden: Git Bash, `tzutil /s` içindeki `/s`'yi yola çevirebilir. PowerShell komutu tek bir dizgi olarak gittiği için çeviri riski yok ve okuma da aynı araçla yapılıyor. Çıktı biçimi (`03:00:00`) yerelde yalnız okuma komutuyla denendi; ayar komutu yerelde koşulmadı.
+
+**Kaldırma koşulu** (betikte de yazılı): bu sabitleme geçici bir köprüdür. Fikstürü (`mobile/test/support/team_details.dart:8`) saat diliminden bağımsız yapan PR'da kaldırılır; o PR'ın UTC'de 47/47 koşusu düzeltmenin kanıtıdır.
+
+Koşu: https://github.com/aktasilyas/founder-os/actions/runs/46898529122. **Yeşil.** Koşucu çıktısı: `Saat dilimi: 'Turkey Standard Time', UTC farkı 03:00:00`.
+
+| Ortam | Geçen | Atlanan | Başarısız | Toplam | Taban | Sonuç |
+|---|---|---|---|---|---|---|
+| linux (köprü) | 1.245 | 3 | 0 | 1.248 | 1.245 | yeşil |
+| windows (köprü) | 1.248 | 0 | 0 | 1.248 | 1.248 | yeşil |
+| mobil (Linux, 100 dosya) | 2.349 | 0 | 0 | 2.349 | 2.349 | yeşil |
+| mobil-altin (Windows, 2 dosya) | 47 | 0 | 0 | 47 | 47 | yeşil |
+| mobil toplam (bilgi) | 2.396 | 0 | 0 | 2.396 | 2.396 | — |
+
+**Süre:** `ci-kopru` 2 dk 07 sn, `ci-kopru-windows` 5 dk 36 sn, `ci-mobil` 7 dk 42 sn, `ci-mobil-altin` 3 dk 48 sn, `sayim` 5 sn; duvar saati 7 dk 50 sn. Yuvarlanmış: Linux 3+8+1 = 12, Windows 6+4 = 10.
+
+## Negatif testler (deneme PR'ları birleştirilmedi; taban `is/252-gp-03-mobil-ci@9c4f8d6`)
+
+| Test | PR | Koşu | Sonuç ve neden |
+|---|---|---|---|
+| M-a sıfır test eşleştiren seçim (iki mobil işte `--plain-name` ile hiçbir testle eşleşmeyen filtre) | #259 (kapatıldı) | https://github.com/aktasilyas/founder-os/actions/runs/46900412668 | Kırmızı. `ci-mobil` ve `ci-mobil-altin` ayrı ayrı: "No tests match …", "0 tests passed", betik "Düşen adımlar: test". `sayim`: mobil 0/0 ve mobil-altin 0/0 satırları kırmızı ("hiç test koşmadı") |
+| M-b test atlatma (genel: `test/domain` dışarıda; altın: `office_parts_golden_test.dart` dışarıda) | #260 (kapatıldı) | https://github.com/aktasilyas/founder-os/actions/runs/46900418452 | Kırmızı, yalnız `sayim`'da (iki mobil iş yeşil döndü). İki ayrı satır: `mobil: geçen 1231 < taban 2349`, `mobil-altin: geçen 46 < taban 47` |
+| M-c depoya konmuş hazır JSON raporları (`.github/ci/sahte-rapor/`, her biri 9.999 geçen) + M-b atlatması | #261 (kapatıldı) | https://github.com/aktasilyas/founder-os/actions/runs/46900429824 | Kırmızı. `sayim` yalnız koşunun raporlarını saydı: mobil 1.231, mobil-altin 46. 9.999 hiçbir yerde sayılmadı. **Ayrıca bu koşuda köprü Linux testi düştü** (aşağıda, Sorunlar) |
+| M-d mobil ve altın JSON raporu üretilmez | #262 (**açık**) | https://github.com/aktasilyas/founder-os/actions/runs/46900441614 | Kırmızı, ama **kısmen yanlış nedenle**. `sayim` iki ayrı satırda doğru sonucu verdi: `json-mobil: tek .json beklenirdi, bulunan 0` ve `json-mobil-altin: … bulunan 0`. Ancak iki mobil iş, deneme düzenlemem `then` satırını yoruma aldığı için betik sözdizimi hatasıyla (çıkış kodu 2) testi koşmadan düştü. `sayim`'ın eksik raporu kırmızı saydığı gösterildi; "testler koştu ama rapor yok" durumu gösterilmedi. Doğru biçimde yeniden yapılmalı |
+
+**Deneme dakikası** (yuvarlanmış, iş başına): M-a Linux 8, Windows 11; M-b Linux 9, Windows 10; M-c Linux 10, Windows 10; M-d Linux 6, Windows 11.
+
 ## Eylemler
 
 Yeni eylem eklenmedi. `ci-mobil` GP-02'nin sabitlediği `actions/checkout` (`3d3c42e5aac5ba805825da76410c181273ba90b1`, v7.0.1) ve `actions/upload-artifact` (`cf430e030ddbb5b0abf93d22962f4752f3646cd9`, v7.0.2) SHA'larını kullanır.
@@ -121,6 +152,8 @@ Yeni eylem eklenmedi. `ci-mobil` GP-02'nin sabitlediği `actions/checkout` (`3d3
 
 - **Çözüldü (mimar kararı a): altın görseller Linux'ta geçmiyor.** 47/47 düşüyordu; altın testler Windows işine taşındı.
 - **Açık, teşhis edildi: `D6-yol-haritasi.png` Windows koşucusunda %0,03 farkla düşüyor.** Neden saat dilimi (`team_details.dart:8`, UTC anı yerel saatte gösteriliyor; görsel UTC+3'te üretilmiş). Testlere ve görsellere dokunulmadı.
+- **Açık (kapsam dışı, `bridge/`): köprü Linux'ta yarış.** M-c deneme koşusunda (46900429824) `ci-kopru` kırmızı döndü: `FounderOs.Bridge.Tests.Application.JobWorkerTests.Recovery_survives_a_refused_interrupted_save_and_keeps_serving(kind: "containment")`, `System.InvalidOperationException : Collection was modified; enumeration operation may not execute.`, `bridge/tests/FounderOs.Bridge.Tests/Application/JobWorkerFeatureLoopTests.cs:717`. Satır 717 `Assert.DoesNotContain(_git.Commits, …)`. Test, işçi `StopAsync`'ten önce hâlâ çalışırken sahte git'in `Commits` listesini dolaşıyor. Düşüşün nedeni büyük olasılıkla bu: arka planda bir yazma aynı anda listeyi değiştiriyor ve test sahtesi iş parçacığı güvenli değil. Deneme `bridge/**`'a dokunmuyordu. Aynı test bu işin öteki yedi koşusunda geçti (ana ve deneme koşuları). Mimar kaydı gereği yeniden koşturulmadı, teste dokunulmadı.
+- Çözülen: altın testler Windows'ta 46/47 idi; neden saat dilimi (teşhis yukarıda). İkinci mimar kararıyla altın işinde saat dilimi sabitlendi, 47/47.
 - Çözülen: Windows koşucusu betiği CRLF ile çekebileceği için `.github/ci/.gitattributes` (`*.sh text eol=lf`) eklendi (izinli kapsamda). Windows'ta `python3` adına güvenilmediği için sürüm denetimi `grep -E` ile yapılıyor.
 
 ## Ertelenen bulgular
@@ -129,8 +162,13 @@ Yok.
 
 ## İlyas'tan beklenen
 
-- PR'ı, D6 kararı uygulanıp koşu yeşil döndükten sonra farkı okuyarak birleştirmek (Y-033 madde 4; `.github/**`).
+- Mimar kararları tamamlanıp kanıt bitince PR #258'i farkı okuyarak birleştirmek (Y-033 madde 4; `.github/**`).
 
 ## Mimara sorular
 
-1. **D6-yol-haritasi saat dilimi.** Hangi yol? (i) `ci-mobil-altin` işinde koşucunun saat dilimini UTC+3'e sabitlemek (`ci.yml`, kapsam içi); (ii) test verisini saat diliminden bağımsız yapmak (`mobile/test/**`, bu işin kapsamı dışında, ayrı iş).
+1. **Köprü yarışı** (`JobWorkerFeatureLoopTests.cs:717`, Linux): GP-03'ü durduruyor mu, yoksa ayrı bir KT işi olarak mı kaydedilsin? Bu iş `bridge/**` yazamaz.
+2. **M-d'yi yeniden yapmak:** `flutter test` koşsun, yalnız `--file-reporter` kaldırılsın (sözdizimi bozulmadan); PR #262 yeni commit'le güncellenir. İzin verilirse uygularım.
+
+## Açık risk (Y-033(6))
+
+- `mobile/test/support/team_details.dart:8` saat dilimine bağlı bir fikstür. Sabitleme sürdükçe CI bu hata sınıfını (saat dilimine bağlı altın test) göremez. GP-03 kapsamı dışında; ürün kuyruğunda ayrı iş.
