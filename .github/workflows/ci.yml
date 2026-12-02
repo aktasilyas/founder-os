@@ -1,4 +1,5 @@
-# Köprü (bridge/) için bağımsız .NET CI (GP-02, issue #244; K-052, Y-033).
+# Köprü (bridge/) için bağımsız .NET CI (GP-02, issue #244; K-052, Y-033)
+# ve mobil (mobile/) için bağımsız Flutter CI (GP-03, issue #252).
 # Komutların tek kaynağı .github/ci/ altındadır; bu dosya yalnız sırayı kurar.
 # Güven tabanı kurallarını .github/ci/bekci.py denetler (K1–K7).
 name: ci
@@ -85,12 +86,37 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Mobil (mobile/) için bağımsız Flutter CI (GP-03, issue #252).
+  # Flutter'ı resmî arşivden sabit sürüm ve sağlama toplamıyla .github/ci/mobil.sh kurar.
+  ci-mobil:
+    name: ci-mobil
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Depoyu çek
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Flutter kur, bağımlılık, biçim, analiz, test
+        shell: bash
+        run: bash ./.github/ci/mobil.sh "$RUNNER_TEMP/json-mobil"
+
+      - name: JSON raporu yükle
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: json-mobil
+          path: ${{ runner.temp }}/json-mobil
+          if-no-files-found: error
+          retention-days: 7
+
   # Depoyu çekmez: aynı koşunun artifact'larını veri olarak sayar.
   sayim:
     name: sayim
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: [ci-kopru, ci-kopru-windows]
+    needs: [ci-kopru, ci-kopru-windows, ci-mobil]
     if: ${{ !cancelled() }}
     steps:
       - name: Aynı koşunun artifact'larını indir
@@ -123,4 +149,5 @@ jobs:
           python3 "$GIRDI/sayim-girdi/ci/sayim.py" \
             "$GIRDI/sayim-girdi/kapi/taban.json" \
             "$GIRDI/trx-linux" \
-            "$GIRDI/trx-windows"
+            "$GIRDI/trx-windows" \
+            "$GIRDI/json-mobil"
