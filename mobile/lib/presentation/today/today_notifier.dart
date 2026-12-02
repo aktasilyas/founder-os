@@ -9,7 +9,6 @@ import 'package:founder_os/domain/team/office_state.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_gateway.dart';
-import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/presentation/team/team_providers.dart';
 
@@ -363,15 +362,14 @@ class TodayNotifier extends Notifier<TodayState> {
       goals: state.goals,
       digest: state.digest,
     );
-    // Son maddenin otomatik birleştirmesi aynı aşamada tek bir köprü durum
-    // olayıyla biter; ardından olay gelmez (`ProjectDetailNotifier` ile aynı
-    // koşul).
-    final merged =
-        event.type == TeamEventType.status &&
-        event.agent == bridgeAgent &&
-        event.stage == TeamStage.merge;
+    // Köprünün durum olayı bir iş geçişidir (kuyruk→koşu, koşu→bitti,
+    // koşu→iptal; son maddenin otomatik birleştirmesi dahil); aşama
+    // değişmeyebilir ve ardından olay gelmeyebilir. Aşamadan bağımsız
+    // yeniden okutur (`ProjectDetailNotifier` ile aynı koşul).
+    final jobMoved =
+        event.type == TeamEventType.status && event.agent == bridgeAgent;
     if (stageChanged ||
-        merged ||
+        jobMoved ||
         event.type == TeamEventType.gate ||
         event.type == TeamEventType.result ||
         event.type == TeamEventType.error) {
