@@ -2,11 +2,12 @@
 """Test sayımı ve taban karşılaştırması (GP-02, issue #244; GP-03, issue #252).
 
 Kullanım: sayim.py <taban.json> <linux-trx-klasörü> <windows-trx-klasörü>
-                   <mobil-json-klasörü>
+                   <mobil-json-klasörü> <mobil-altin-json-klasörü>
 
-Klasörler aynı koşunun ci-kopru, ci-kopru-windows ve ci-mobil işlerinin
-yüklediği artifact'lardır. Üç ortamın hepsi zorunludur; eksik ortam yeşil
-sayılmaz.
+Klasörler aynı koşunun ci-kopru, ci-kopru-windows, ci-mobil ve ci-mobil-altin
+işlerinin yüklediği artifact'lardır. Dört ortamın hepsi zorunludur; eksik
+ortam yeşil sayılmaz. Mobil toplamı (genel + altın) özet tablosunda ayrı bir
+bilgi satırıdır.
 
 Köprü: her klasörde tam bir .trx dosyası olmalıdır. Sayım UnitTestResult
 öğelerinden yapılır ve ResultSummary/Counters ile karşılaştırılır.
@@ -133,10 +134,10 @@ def say_json(klasor: pathlib.Path) -> tuple[dict[str, int], list[str]]:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 5:
+    if len(argv) != 6:
         print(
             "kullanım: sayim.py <taban.json> <linux-klasörü> <windows-klasörü> "
-            "<mobil-klasörü>"
+            "<mobil-klasörü> <mobil-altin-klasörü>"
         )
         return 2
     taban = json.loads(pathlib.Path(argv[1]).read_text(encoding="utf-8"))
@@ -144,7 +145,9 @@ def main(argv: list[str]) -> int:
         "linux": (pathlib.Path(argv[2]), say),
         "windows": (pathlib.Path(argv[3]), say),
         "mobil": (pathlib.Path(argv[4]), say_json),
+        "mobil-altin": (pathlib.Path(argv[5]), say_json),
     }
+    sonuclar: dict[str, dict[str, int]] = {}
 
     hatalar: list[str] = []
     satirlar = [
@@ -173,6 +176,25 @@ def main(argv: list[str]) -> int:
             f"{sonuc.get('toplam', '-')} | {alt} | {durum} |"
         )
         hatalar.extend(ortam_hatalari)
+        sonuclar[ortam] = sonuc
+
+    # Bilgi satırı: mobil toplamı (genel + altın). Kendi başına hata üretmez;
+    # iki bileşen yukarıda ayrı ayrı denetlenir.
+    mobil = [sonuclar.get("mobil", {}), sonuclar.get("mobil-altin", {})]
+    if all(mobil):
+        def topla(anahtar: str) -> int:
+            return sum(s[anahtar] for s in mobil)
+
+        alt_toplam = int(taban["mobil"]["gecen_en_az"]) + int(
+            taban["mobil-altin"]["gecen_en_az"]
+        )
+        satirlar.append(
+            f"| mobil toplam (bilgi) | {topla('gecen')} | {topla('atlanan')} | "
+            f"{topla('basarisiz')} | {topla('diger')} | {topla('toplam')} | "
+            f"{alt_toplam} | — |"
+        )
+    else:
+        satirlar.append("| mobil toplam (bilgi) | - | - | - | - | - | - | — |")
 
     ozet = ["## sayim", "", *satirlar, ""]
     if hatalar:

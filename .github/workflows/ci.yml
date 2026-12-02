@@ -98,9 +98,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Flutter kur, bağımlılık, biçim, analiz, test
+      - name: Flutter kur, bağımlılık, biçim, analiz, test (altın dışı)
         shell: bash
-        run: bash ./.github/ci/mobil.sh "$RUNNER_TEMP/json-mobil"
+        run: bash ./.github/ci/mobil.sh genel "$RUNNER_TEMP/json-mobil"
 
       - name: JSON raporu yükle
         if: ${{ !cancelled() }}
@@ -111,12 +111,37 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Altın görsel testleri (mobile/test/goldens/) Windows'ta koşar: görseller
+  # Linux'ta piksel farkıyla düşüyor (GP-03 mimar kararı, seçenek a).
+  ci-mobil-altin:
+    name: ci-mobil-altin
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Depoyu çek
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Flutter kur, bağımlılık, altın testler
+        shell: bash
+        run: bash ./.github/ci/mobil.sh altin "$RUNNER_TEMP/json-mobil-altin"
+
+      - name: JSON raporu yükle
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: json-mobil-altin
+          path: ${{ runner.temp }}/json-mobil-altin
+          if-no-files-found: error
+          retention-days: 7
+
   # Depoyu çekmez: aynı koşunun artifact'larını veri olarak sayar.
   sayim:
     name: sayim
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: [ci-kopru, ci-kopru-windows, ci-mobil]
+    needs: [ci-kopru, ci-kopru-windows, ci-mobil, ci-mobil-altin]
     if: ${{ !cancelled() }}
     steps:
       - name: Aynı koşunun artifact'larını indir
@@ -150,4 +175,5 @@ jobs:
             "$GIRDI/sayim-girdi/kapi/taban.json" \
             "$GIRDI/trx-linux" \
             "$GIRDI/trx-windows" \
-            "$GIRDI/json-mobil"
+            "$GIRDI/json-mobil" \
+            "$GIRDI/json-mobil-altin"

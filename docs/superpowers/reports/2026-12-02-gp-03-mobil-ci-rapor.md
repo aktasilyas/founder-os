@@ -4,13 +4,13 @@ Issue #252 (plan: issue gövdesi; yetki Y-033, K-052). Dal `is/252-gp-03-mobil-c
 
 ## Durum
 
-**Takıldı** — altın görseller Linux koşucusunda geçmedi (47/47). Plan gereği testler değiştirilmedi, görseller yeniden üretilmedi; karar mimarındır.
+Sürüyor — mimar kararı (issue #252, yorum 7347201608): seçenek (a), altın testler ayrı Windows işine. İlk koşu Linux'ta 47/47 altın test düşmüştü (aşağıda).
 
 ## Kaldığı yer
 
-- Son biten: CI dosyaları ve ilk koşu (HEAD `1d602e3ad733943b3b021a5796003098120b5289`, koşu https://github.com/aktasilyas/founder-os/actions/runs/46891646181).
-- Sıradaki: mimarın altın görsel kararı (aşağıda "Mimara sorular"). Karardan sonra: `taban.json` mobil değeri gerçek sayıyla, sonra M-a–M-d deneme PR'ları.
-- Yarım iş: yok. M-a–M-d başlatılmadı (ana koşu yeşil değilken negatif testin anlamı yok).
+- Son biten: ilk koşu (HEAD `1d602e3`), takıldı kaydı (`a0d7e65`), mimar kararı. Şimdi: `ci-mobil-altin` (Windows) ve iki kipli `mobil.sh`, iki ayrı mobil taban.
+- Sıradaki: ikinci koşunun okunması. Altın işi 47/47 yeşilse M-a–M-d (iki mobil iş için ayrı ayrı); düşerse rapor "takıldı", dur (üçüncü yol yok).
+- Yarım iş: yok.
 
 ## Yapılan
 
