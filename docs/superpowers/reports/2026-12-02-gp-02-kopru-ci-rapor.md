@@ -4,12 +4,12 @@ Issue #244 (plan: issue gövdesi; yetki Y-033, K-052). Dal `is/244-gp-02-kopru-c
 
 ## Durum
 
-Sürüyor — dosyalar yazıldı ve itildi; ilk koşunun sonucu ve negatif test PR'ları bekleniyor.
+Bitti — İlyas'ın kabulünü bekliyor (PR #246 taslak; `.github/**` olduğu için yalnız kurucu birleştirir).
 
 ## Kaldığı yer
 
-- Son biten: CI dosyaları (`.github/ci/kopru.ps1`, `.github/ci/bekci.py`, `.github/ci/sayim.py`, `.github/workflows/ci.yml`, `.github/kapi/taban.json`) ve bu rapor; ilk commit.
-- Sıradaki: ilk koşunun sayılarını okumak, gerekiyorsa tabanı gerçek sayıya çekmek; N-a–N-e deneme PR'ları.
+- Son biten: CI dosyaları ve ilk koşu (`2986a5576d23b56eaba801475130a321c6166ff0`), N-a–N-e deneme PR'ları (#247–#251, kapatıldı), bu rapor güncellemesi.
+- Sıradaki: kurucu birleştirmesi; ardından GP-03 (mobil CI), sonra #231'in bağımsız koşusu (GP-11).
 - Yarım iş: yok.
 
 ## Yapılan
@@ -19,6 +19,38 @@ Sürüyor — dosyalar yazıldı ve itildi; ilk koşunun sonucu ve negatif test 
 - **Sayım** `.github/ci/sayim.py`: `sayim` işi depoyu çekmez; aynı koşunun artifact'larını (`trx-linux`, `trx-windows` ve `ci-kopru` işinin yüklediği `sayim-girdi`: `sayim.py` + `taban.json`) indirir. `UnitTestResult` öğelerini sayar, `Counters` ile karşılaştırır; başarısız test, sıfır test, tek olmayan TRX ya da tabanın altı kırmızıdır. Özet HEAD SHA, taban SHA, koşulan birleşim commit'i ve koşu bağlantısını yazar (olay değerleri yalnız `env:` üzerinden).
 - **Tetikler**: `pull_request` (opened, synchronize, reopened, ready_for_review), `main`'e itme, her gece 03:23 UTC.
 - **Taban** `.github/kapi/taban.json`: Linux geçen ≥ 1.245, Windows geçen ≥ 1.248 (depodaki son beyan; ilk koşudan sonra gerçek sayı yazılır).
+
+## İlk koşu (HEAD `2986a5576d23b56eaba801475130a321c6166ff0`, taban `c741704cb54bdb4100e6f0e5f001b2fbfdb7bc3d`)
+
+Koşu: https://github.com/aktasilyas/founder-os/actions/runs/46862042075 (olay `pull_request`, birleşim ref'i). Sonuç: yeşil (biçim, derleme, test, sayım).
+
+| Ortam | Geçen | Atlanan | Başarısız | Toplam | Taban |
+|---|---|---|---|---|---|
+| Linux | 1.245 | 3 | 0 | 1.248 | 1.245 |
+| Windows | 1.248 | 0 | 0 | 1.248 | 1.248 |
+
+Gerçek sayılar depodaki beyanla birebir aynı; taban değiştirilmedi.
+
+**Süre ve dakika** (iş başlangıç–bitiş zamanından; faturalama uç noktası `timing` 0 döndürdü, bu yüzden sayılar iş süresidir):
+
+| İş | Süre | Yuvarlanmış dakika |
+|---|---|---|
+| `ci-kopru` (Linux) | 2 dk 00 sn | 2 |
+| `ci-kopru-windows` | 5 dk 59 sn | 6 |
+| `sayim` (Linux) | 5 sn | 1 |
+| Koşu toplamı (duvar saati) | 6 dk 11 sn | Linux 3, Windows 6 |
+
+Depo özel olduğundan GitHub belgesine göre Windows dakikası kotadan 2 kat düşer (≈12 Linux eşdeğeri). Beş deneme koşusu ek olarak Linux ≈13, Windows ≈24 yuvarlanmış dakika tüketti.
+
+## Negatif testler (deneme PR'ları birleştirilmedi, kapatıldı)
+
+| Test | PR | Koşu | Sonuç ve neden |
+|---|---|---|---|
+| N-a sıfır test eşleştiren filtre | #247 | https://github.com/aktasilyas/founder-os/actions/runs/46863287273 | Kırmızı. Test adımı: "No test matches the given testcase filter" (TreatNoTestsAsError), `sayim`: "hiç test koşmadı" |
+| N-b test atlatma (Api testleri filtreyle dışarıda) | #248 | https://github.com/aktasilyas/founder-os/actions/runs/46863304114 | Kırmızı. `sayim`: Linux geçen 1.074 < 1.245, Windows 1.076 < 1.248 |
+| N-c depoya konmuş hazır TRX (9.999 geçen beyanı) + N-b filtresi | #249 | https://github.com/aktasilyas/founder-os/actions/runs/46863322106 | Kırmızı. `sayim` yalnız koşunun TRX'ini saydı: Linux 1.074, Windows 1.077; 9.999 hiçbir yerde sayılmadı |
+| N-d `actions/cache` adımı + `download-artifact` `run-id` | #250 | https://github.com/aktasilyas/founder-os/actions/runs/46863339713 | Kırmızı. Bekçi: K3 önbellek eylemi, K4 başka koşudan indirme |
+| N-e `pull_request_target` + `run:` içinde `${{ github.event.pull_request.title }}` | #251 | https://github.com/aktasilyas/founder-os/actions/runs/46863358349 | Kırmızı. Bekçi: K1 `pull_request_target`, K5 olay ifadesi |
 
 ## Eylemler (yalnız GitHub resmî)
 
@@ -38,7 +70,7 @@ SHA'lar `gh api repos/<eylem>/commits/<etiket>` ile 2 Aralık 2026'da okundu.
 
 ## Sorunlar
 
-Henüz yok.
+- **Açık (kapsam dışı, `bridge/`): Windows'ta kırılgan test.** `FounderOs.Bridge.Tests.Application.EventHubTests.Replays_then_streams_live_without_duplicates` altı Windows koşusunun ikisinde (N-b ve N-d deneme koşuları, aynı anda beş koşu varken) "Koşul zamanında sağlanmadı." hatasıyla düştü (`EventHubTests.cs:303` `WaitUntil`, çağrı satırı 37). Ana koşuda ve öteki üç koşuda geçti. Zamanlamaya bağlı bekleme yavaş koşucuda süreyi aşıyor. `bridge/**` bu işin kapsamında olmadığı için dokunulmadı; ayrı iş önerilir. Etkisi: `ci` zaman zaman ürün değişikliği olmadan kırmızı olabilir.
 
 ## Ertelenen bulgular
 
