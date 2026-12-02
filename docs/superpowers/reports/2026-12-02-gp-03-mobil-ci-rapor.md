@@ -4,12 +4,12 @@ Issue #252 (plan: issue gövdesi; yetki Y-033, K-052). Dal `is/252-gp-03-mobil-c
 
 ## Durum
 
-**Takıldı** — mimar kararı (a) uygulandı, altın testler Windows koşucusunda 46/47 geçti; **1 test düştü** (`D6 · Takıldı, yol haritası`, %0,03). Mimar talimatı gereği üçüncü yol denenmedi, test ve görsele dokunulmadı; karar kurucuya tek karar olarak gider.
+**Takıldı** — teşhis tamam: `D6-yol-haritasi.png` saat dilimine bağlı. Depodaki görsel UTC+3'te üretilmiş (`17:58`); koşucu UTC'de `14:58` çiziyor. Test, görsel ve taban değişmedi; sonraki karar mimarın.
 
 ## Kaldığı yer
 
-- Son biten: iki kipli `mobil.sh` ve `ci-mobil-altin` (Windows) işi, iki ayrı mobil taban, `.github/ci/.gitattributes` (betik Windows'ta LF). İkinci koşu (HEAD `994a73cba179f7a244d074f8f80f49507525b33b`).
-- Sıradaki: kurucunun `D6-yol-haritasi.png` kararı. M-a–M-d başlatılmadı (mimar şartı: altın işi 47/47 yeşil dönmeden başlamaz).
+- Son biten: `ci-mobil-altin`'e kalıcı `altin-fark` teşhis adımı (`211d4b57603aeba10139e6b2aa26aa992294bd6c`), teşhis koşusu 46896388950 ve fark görselinin okunması.
+- Sıradaki: mimarın D6 kararı. M-a–M-d başlamadı (şart: altın işi 47/47 yeşil).
 - Yarım iş: yok.
 
 ## Yapılan
@@ -97,6 +97,18 @@ Mimar kararı (issue #252, yorum 7347201608): seçenek (a). Koşu: https://githu
 
 Yeni iş her koşuya ≈4 Windows dakikası ekler (kotada ≈8 Linux eşdeğeri). Ara commit'lerin iki koşusu (46893211031, 46894143908) yarıda iptal edildi; tükettikleri dakika ölçülmedi.
 
+## Teşhis koşusu: fark görseli (HEAD `211d4b57603aeba10139e6b2aa26aa992294bd6c`)
+
+Mimar talimatı (issue #252, yorum 7347616533): `ci-mobil-altin` işine, iş düştüğünde `mobile/test/goldens/failures/` klasörünü `altin-fark` artifact'i olarak yükleyen kalıcı adım eklendi (`if: failure()`, klasör yoksa hata yok, 7 gün; eylem SHA'sı mevcut `upload-artifact` ile aynı). `sayim` bu artifact'i saymaz ve istemez; bekçi yeşil.
+
+Koşu: https://github.com/aktasilyas/founder-os/actions/runs/46896388950. Sonuç bir önceki koşuyla aynı: köprü yeşil, `ci-mobil` yeşil, `ci-mobil-altin` 46/47 (aynı D6 testi düştü), `sayim` kırmızı. `altin-fark` yüklendi (264.512 bayt; `D6-yol-haritasi_{masterImage,testImage,isolatedDiff,maskedDiff}.png`).
+
+**Bulgu:** iki görsel, yol haritası kartının ilk satırındaki saat dışında aynı. Depodaki görselde `Birleşti · 17:58`, koşucunun çizdiğinde `Birleşti · 14:58`; `isolatedDiff` yalnız bu saat metnini işaretliyor. Fark 3 saattir, yani saat dilimi farkı (UTC+3 ile UTC). Neden test verisinde: `mobile/test/support/team_details.dart:8` → `final detailBase = DateTime.utc(2026, 11, 25, 14, 58);`. Ekran bu UTC anını yerel saate çevirerek gösteriyor; sonuç makinenin saat dilimine bağlı. Depodaki görsel UTC+3 bir makinede üretilmiş. Aynı dosyadaki öteki zamanlı altınlar `local(14, 58)` gibi yerel zaman kullandığı için saat diliminden bağımsız (`screens_golden_test.dart:666`, `:691`); bu yüzden yalnız D6-yol-haritasi düşüyor.
+
+Sonuç: görsel bozuk ya da bayat değil, test saat dilimine bağımlı. Kapsamdaki seçenekler mimarın kararıdır: koşucunun saat dilimini UTC+3'e sabitlemek `ci.yml`'de yapılabilir (Windows'ta örneğin `tzutil`); test verisini yerel zamana çevirmek ise `mobile/**` değişikliğidir, bu işin kapsamı dışında.
+
+**Süre (teşhis koşusu):** `ci-kopru` 2 dk 09 sn, `ci-kopru-windows` 6 dk 23 sn, `ci-mobil` 6 dk 55 sn, `ci-mobil-altin` 2 dk 39 sn, `sayim` 6 sn; duvar saati 7 dk 04 sn. Yuvarlanmış: Linux 3+7+1 = 11, Windows 7+3 = 10.
+
 ## Eylemler
 
 Yeni eylem eklenmedi. `ci-mobil` GP-02'nin sabitlediği `actions/checkout` (`3d3c42e5aac5ba805825da76410c181273ba90b1`, v7.0.1) ve `actions/upload-artifact` (`cf430e030ddbb5b0abf93d22962f4752f3646cd9`, v7.0.2) SHA'larını kullanır.
@@ -108,7 +120,7 @@ Yeni eylem eklenmedi. `ci-mobil` GP-02'nin sabitlediği `actions/checkout` (`3d3
 ## Sorunlar
 
 - **Çözüldü (mimar kararı a): altın görseller Linux'ta geçmiyor.** 47/47 düşüyordu; altın testler Windows işine taşındı.
-- **Açık: `D6-yol-haritasi.png` Windows koşucusunda da %0,03 farkla düşüyor.** Testlere ve görsellere dokunulmadı.
+- **Açık, teşhis edildi: `D6-yol-haritasi.png` Windows koşucusunda %0,03 farkla düşüyor.** Neden saat dilimi (`team_details.dart:8`, UTC anı yerel saatte gösteriliyor; görsel UTC+3'te üretilmiş). Testlere ve görsellere dokunulmadı.
 - Çözülen: Windows koşucusu betiği CRLF ile çekebileceği için `.github/ci/.gitattributes` (`*.sh text eol=lf`) eklendi (izinli kapsamda). Windows'ta `python3` adına güvenilmediği için sürüm denetimi `grep -E` ile yapılıyor.
 
 ## Ertelenen bulgular
@@ -117,9 +129,8 @@ Yok.
 
 ## İlyas'tan beklenen
 
-- **Tek karar: `D6-yol-haritasi.png`.** Windows'ta %0,03 (429 px) farkla düşen tek altın görsel. Mimar talimatına göre bu işte başka yedek yok; ne yapılacağı kurucunun kararı (bu iş `mobile/**` yazamaz).
-- Karardan sonra PR'ı farkı okuyarak birleştirmek (Y-033 madde 4; `.github/**`).
+- PR'ı, D6 kararı uygulanıp koşu yeşil döndükten sonra farkı okuyarak birleştirmek (Y-033 madde 4; `.github/**`).
 
 ## Mimara sorular
 
-Yok; karar kurucuda (yukarıda).
+1. **D6-yol-haritasi saat dilimi.** Hangi yol? (i) `ci-mobil-altin` işinde koşucunun saat dilimini UTC+3'e sabitlemek (`ci.yml`, kapsam içi); (ii) test verisini saat diliminden bağımsız yapmak (`mobile/test/**`, bu işin kapsamı dışında, ayrı iş).
