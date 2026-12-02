@@ -219,7 +219,8 @@ if [ "$kip" = 'apk' ]; then
   jdk_surum="$(java -version 2>&1 | head -n1)"
   grup_son
 
-  ozet="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+  # Özet hem iş özetine hem günlüğe yazılır (günlükten de okunabilsin).
+  ozet="${GITHUB_STEP_SUMMARY:-/dev/null}"
   {
     echo "## ci-mobil-apk"
     echo ""
@@ -236,7 +237,7 @@ if [ "$kip" = 'apk' ]; then
     echo "| AGP (beyan) | ${agp_beyan:-okunamadı} |"
     echo "| Kotlin Android eklentisi (beyan) | ${kotlin_beyan:-okunamadı} |"
     echo "| JDK (JAVA_HOME) | $jdk_surum |"
-  } >> "$ozet"
+  } | tee -a "$ozet"
   echo "APK: mobile/$apk_yolu, SHA-256 $apk_sha256, $apk_boyut bayt"
   echo "Kip 'apk' yeşil."
   exit 0

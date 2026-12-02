@@ -4,7 +4,7 @@ Issue #266 (plan: issue gövdesi; yetki Y-033, K-052). Dal `is/266-gp-04a-ci-apk
 
 ## Durum
 
-Bitti — mimarın NDK/CMake kararını (Mimara sorular) ve İlyas'ın kabulünü bekliyor. PR #268 taslak; `.github/**` olduğu için yalnız kurucu birleştirir. `ci-mobil-apk` yeşil, ama yeşil koşucuya imajda olmayan NDK 28.2 ve CMake 3.22.1'in derleme sırasında Android SDK yöneticisiyle kendiliğinden kurulmasına dayanıyor; bu düz yeşil sayılmamalı.
+Bitti — mimarın NDK/CMake kararını (Mimara sorular) ve İlyas'ın kabulünü bekliyor. PR #268 taslak; `.github/**` olduğu için yalnız kurucu birleştirir. `ci-mobil-apk` yeşil, ama yeşil koşucuya imajda olmayan NDK 28.2 ve CMake 3.22.1'in derleme sırasında Android SDK yöneticisiyle kendiliğinden kurulmasına dayanıyor; bu düz yeşil sayılmamalı. Teslim kanıtı, bu rapor commit'inden sonra PR #268 HEAD'i için koşan tam `ci` koşusudur (bağlantısı, SHA'ları ve o koşunun APK özeti issue #266'daki son `[Uygulayan]` yorumunda). `ci-mobil-apk` özet tablosu bu commit'ten sonra günlüğe de yazılır (`tee`).
 
 ## Kaldığı yer
 
@@ -26,7 +26,7 @@ Bitti — mimarın NDK/CMake kararını (Mimara sorular) ve İlyas'ın kabulün�
 
 ## Koşucu imajı ile depo ayarının karşılaştırması
 
-`ubuntu-latest` bugün `ubuntu-26.04`'tür (`main` koşusunun günlüğü: "Image: ubuntu-26.04, Version: 20261129.15.1"). Okunan resmî liste: `actions/runner-images` `images/ubuntu/Ubuntu2604-Readme.md` (commit `52bc3f6a`, imaj sürümü 20261122.9.1; koşan sürüm 20261129.15.1, ilk koşunun envanter çıktısıyla teyit edilecek).
+`ubuntu-latest` bugün `ubuntu-26.04`'tür (`main@706590f` koşusunun `ci-mobil` günlüğü: "Image: ubuntu-26.04, Version: 20261129.15.1"). Okunan resmî liste: `actions/runner-images` `images/ubuntu/Ubuntu2604-Readme.md` (commit `52bc3f6a`, imaj sürümü 20261122.9.1). Bu işin ilk koşusunda `ci-mobil-apk` 20261122.9.1 üzerinde koştu ve envanteri listeyle aynı çıktı; aynı etiketteki işler farklı imaj sürümlerine düşebilir.
 
 | Parça | Depo / Flutter 3.47.7 ister | İmajda var | Sonuç |
 |---|---|---|---|
@@ -89,7 +89,7 @@ Kırmızı kurulumdan değil, Gradle derlemesinden geliyor. PR #269 kapatıldı,
 
 ### Actions dakikası
 
-- Eklenen: koşu başına `ci-mobil-apk` ≈ **9 dk 06 sn, 10 faturalı Linux dakikası** (NDK ve CMake indirmesi dahil). Önceki altı iş toplamı Linux 9 + Windows 12 dk; yeni toplam Linux 19 + Windows 12 dk (ilk koşudaki süreler).
+- Eklenen: koşu başına `ci-mobil-apk` ≈ **9 dk 06 sn, 10 faturalı Linux dakikası** (NDK ve CMake indirmesi dahil). Önceki beş iş toplamı Linux 9 + Windows 12 dk; yeni toplam Linux 19 + Windows 12 dk (ilk koşudaki süreler).
 - Koşunun duvar saati: `main@706590f` push koşusunda 6 dk 40 sn (19:25:59–19:32:39Z); bu koşuda 9 dk 06 sn. `sayim` `ci-mobil-apk`'yı beklemez; uzayan yalnız koşunun toplam bitişidir.
 - Negatif koşuda `ci-mobil-apk` 3 dk 23 sn (derleme erken düşer).
 
