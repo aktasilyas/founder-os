@@ -208,7 +208,7 @@ fi
 
 grup "Test ($kip, ${#secilen[@]} dosya)"
 rapor_yolu="$(yerel_yol "$sonuc_klasoru/$rapor_adi")"
-if ! flutter test --file-reporter "json:$rapor_yolu" "${secilen[@]}"; then
+if ! flutter test --plain-name deneme-M-a-hicbir-test-eslesmez --file-reporter "json:$rapor_yolu" "${secilen[@]}"; then
   dusen+=('test')
 fi
 grup_son
