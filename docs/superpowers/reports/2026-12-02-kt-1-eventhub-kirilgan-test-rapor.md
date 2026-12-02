@@ -55,9 +55,11 @@ Deneme dalı `deneme/253-kt1-10x` (HEAD `230ce88`): düzeltme HEAD `5606602` + G
 | 1, 2, 5, 7, 9 | 1 düşen, 1.247 geçen |
 | Linux | yeşil, 1.245 geçen, 3 atlanan (22 sn) |
 
-Beş düşüşün beşi aynı: `EventHubTests.Events_of_other_jobs_are_not_delivered`, `System.TimeoutException` — `ReadUntilAsync` içindeki `WaitAsync(ReadTimeout)` (10 sn), test süresi 11–19 sn, koşunun 25.–34. saniyesinde. Eski `WaitUntil` düşüşü gitti; yerine aynı sınıfın o anda ilk koşan testi ilk canlı okumada 10 saniye bekledi.
+Beş düşüşün beşi aynı: `EventHubTests.Events_of_other_jobs_are_not_delivered`, `System.TimeoutException` — `ReadUntilAsync` içindeki `WaitAsync(ReadTimeout)` (10 sn), test süresi 11–20 sn. Asıl hedef `Replays_then_streams_live_without_duplicates` 10 kopyanın 10'unda geçti (0,1–0,4 sn): kayıt beklemesi düzeltmesi tuttu. Yeni düşüş ayrı bir mekanizma: ilk canlı okumanın devamı zamanlanamıyor.
 
-TRX zaman çözümlemesi (kopya 7, `trx-windows-7`): düşen test 14,5–33,0 sn arasında koştu ve 356 testle çakıştı. Aynı pencerede normalde 1 saniyenin altındaki testler 20–60 sn sürdü: `JobWorkerTests.Two_clean_items_merge_on_their_own_with_real_git` 61,8 sn, `ProjectEndpointsTests.Detail_carries_…` 55,8 sn, `ProjectScaffolderTests.Placeholders_…` 43,9 sn, `GitCliClientTests.Index_filled_…` 41,4 sn, `ProcessCommandRunnerTests.Runs_without_shell_…` 29,4 sn, `PairingServiceTests.Concurrent_redeems_…` 23,2 sn. Koşunun ilk ~70 saniyesinde test süreci onlarca saniye boyunca async devamlarını çalıştıramıyor (iş parçacığı havuzu ya da xUnit 2.5.3'ün sınırlı `MaxConcurrencySyncContext`'i aç kalıyor; hangisi olduğu doğrulanmadı). Öteki testler yalnız yavaşlıyor, EventHub testleri sabit okuma sınırı taşıdığı için düşüyor.
+On TRX'in hepsinde (`trx-windows`, `trx-windows-2…10`) EventHub sınıfının ikinci testi (`Events_of_other_jobs…`) koşunun ~9.–25. saniyesinde başlıyor ve geçtiği kopyalarda bile 6–16,5 sn sürüyor; ardından gelen testler koşunun ~25.–45. saniyesinde yine 1 saniyenin altına iniyor. Gözlenen açlık penceresi koşunun yaklaşık 10.–35. saniyesi; sonrasında yalnız gerçek `git`/süreç testleri yavaş (5–20 sn), öteki testler normal.
+
+TRX zaman çözümlemesi (kopya 7, `trx-windows-7`): düşen test 14,5–33,0 sn arasında koştu ve 356 testle çakıştı. Aynı pencerede normalde 1 saniyenin altındaki testler 20–60 sn sürdü: `JobWorkerTests.Two_clean_items_merge_on_their_own_with_real_git` 61,8 sn, `ProjectEndpointsTests.Detail_carries_…` 55,8 sn, `ProjectScaffolderTests.Placeholders_…` 43,9 sn, `GitCliClientTests.Index_filled_…` 41,4 sn, `ProcessCommandRunnerTests.Runs_without_shell_…` 29,4 sn, `PairingServiceTests.Concurrent_redeems_…` 23,2 sn. Koşunun yaklaşık 10.–35. saniyesinde test süreci onlarca saniye boyunca async devamlarını çalıştıramıyor (iş parçacığı havuzu ya da xUnit 2.5.3'ün sınırlı `MaxConcurrencySyncContext`'i aç kalıyor; hangisi olduğu doğrulanmadı). Öteki testler yalnız yavaşlıyor, EventHub testleri sabit okuma sınırı taşıdığı için düşüyor.
 
 ## Plandan sapmalar
 
@@ -65,7 +67,7 @@ TRX zaman çözümlemesi (kopya 7, `trx-windows-7`): düşen test 14,5–33,0 sn
 
 ## Sorunlar
 
-- Açık: plan görev 2 kalıbı (ilk `MoveNextAsync` test iş parçacığında) kayıt beklemesini kaldırdı ama canlı okumanın kendisi de bir devamın zamanlanmasına bağlı; koşunun ilk ~70 saniyesindeki açlık 10 saniyeyi aşıyor. Hata metni: `System.TimeoutException : The operation has timed out.` — `EventHubTests.ReadUntilAsync` (satır 269), çağıran `Events_of_other_jobs_are_not_delivered` (satır 75). Bu, planın "Yalnız süreyi uzatmak çözüm değildir" yasağıyla ve "10'un 10'u yeşil" kabulüyle yazma kapsamı içinde çözülemiyor görünüyor; tahminle ikinci deneme yapılmadı.
+- Açık: plan görev 2 kalıbı (ilk `MoveNextAsync` test iş parçacığında) kayıt beklemesini kaldırdı ama canlı okumanın kendisi de bir devamın zamanlanmasına bağlı; koşunun ~10.–35. saniyesindeki açlık 10 saniyeyi aşıyor. Hata metni: `System.TimeoutException : The operation has timed out.` — `EventHubTests.ReadUntilAsync` (satır 269), çağıran `Events_of_other_jobs_are_not_delivered` (satır 75). Bu, planın "Yalnız süreyi uzatmak çözüm değildir" yasağıyla ve "10'un 10'u yeşil" kabulüyle yazma kapsamı içinde çözülemiyor görünüyor; tahminle ikinci deneme yapılmadı.
 
 ## Ertelenen bulgular
 
@@ -79,6 +81,6 @@ Yok.
 
 `CHALLENGE` (issue #253). Seçenekler:
 
-1. **Açlığın kaynağını düzelt (önerim).** Koşunun başındaki 20–60 sn'lik yavaşlamanın kaynağını (eşzamanlı engelleyen test ya da gerçek `git`/süreç başlatan testler) TRX ile bulup orada düzelten ayrı bir plan. Yazma kapsamı `EventHubTests.cs` dışına çıkar; yeni yetki ister.
-2. **EventHub testlerini ayrı, paralel olmayan bir koleksiyona al** (`[Collection]` + `DisableParallelization`). Yalnız bu dosyada yapılabilir, ama açlık test sürecinin genelinde olduğundan tek başına yeterli olacağı kanıtlanmadı; yine deneme koşusu ister.
+1. **EventHub testlerini paralel olmayan bir koleksiyona al (önerim; R1 olarak).** `EventHubTests.cs` içinde `[CollectionDefinition(..., DisableParallelization = true)]` + `[Collection(...)]`. xUnit 2.5.3 böyle bir koleksiyonu bütün paralel koleksiyonlar bittikten sonra, tek başına koşar. Yerelde doğrulandı (commit edilmedi): tam takım 1.248 geçen; EventHub testleri 125,95–126,07. saniyede, öteki bütün testler 125,95. saniyede bitmiş, çakışan test 0. Böylece açlık penceresinin dışına çıkar. Yazma kapsamı içinde kalır (Y-034'ün tek düzeltme turu); görev 2 kalıbı korunur, süre uzatma yoktur. Kabul yine 10 kopyalı deneme koşusuyla.
+2. **Açlığın kaynağını düzelt (izleyen iş).** Koşunun başındaki 20–60 sn'lik yavaşlamanın kaynağı (ör. `RetryEndpointTests`'teki `GetAwaiter().GetResult()` + `Thread.Sleep` beklemesi, gerçek `git`/süreç başlatan testler). Yazma kapsamı dışında; ayrı plan ve yetki ister.
 3. **Okuma sınırını yalnız asılma koruması olarak büyüt** (ör. 60 sn). Plan bunu tek başına yasaklıyor; mimar kararı gerekir.
