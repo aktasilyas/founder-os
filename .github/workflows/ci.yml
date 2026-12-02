@@ -1,0 +1,126 @@
+# Köprü (bridge/) için bağımsız .NET CI (GP-02, issue #244; K-052, Y-033).
+# Komutların tek kaynağı .github/ci/ altındadır; bu dosya yalnız sırayı kurar.
+# Güven tabanı kurallarını .github/ci/bekci.py denetler (K1–K7).
+name: ci
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 3 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  ci-kopru:
+    name: ci-kopru
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # pull_request olayında varsayılan ref PR'ın birleşim ref'idir.
+      - name: Depoyu çek
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Güven tabanı denetimi
+        run: python3 .github/ci/bekci.py
+
+      - name: Sayım girdisini yükle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sayim-girdi
+          path: |
+            .github/ci/sayim.py
+            .github/kapi/taban.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: .NET SDK kur
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: bridge/global.json
+
+      - name: Geri yükle, biçim, derle, test
+        shell: pwsh
+        run: ./.github/ci/kopru.ps1 -SonucKlasoru "$env:RUNNER_TEMP/trx-linux" -TrxAdi kopru-linux.trx
+
+      - name: TRX yükle
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trx-linux
+          path: ${{ runner.temp }}/trx-linux
+          if-no-files-found: error
+          retention-days: 7
+
+  ci-kopru-windows:
+    name: ci-kopru-windows
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Depoyu çek
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: .NET SDK kur
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: bridge/global.json
+
+      - name: Geri yükle, biçim, derle, test
+        shell: pwsh
+        run: ./.github/ci/kopru.ps1 -SonucKlasoru "$env:RUNNER_TEMP/trx-windows" -TrxAdi kopru-windows.trx
+
+      - name: TRX yükle
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trx-windows
+          path: ${{ runner.temp }}/trx-windows
+          if-no-files-found: error
+          retention-days: 7
+
+  # Depoyu çekmez: aynı koşunun artifact'larını veri olarak sayar.
+  sayim:
+    name: sayim
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [ci-kopru, ci-kopru-windows]
+    if: ${{ !cancelled() }}
+    steps:
+      - name: Aynı koşunun artifact'larını indir
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/girdi
+
+      - name: Say ve tabanla karşılaştır
+        env:
+          OLAY: ${{ github.event_name }}
+          BIRLESIM_SHA: ${{ github.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          TABAN_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          KOSU: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          KOSU_DENEME: ${{ github.run_attempt }}
+          GIRDI: ${{ runner.temp }}/girdi
+        run: |
+          {
+            echo "## Koşu"
+            echo ""
+            echo "| Alan | Değer |"
+            echo "|---|---|"
+            echo "| Olay | \`$OLAY\` |"
+            echo "| HEAD SHA | \`$HEAD_SHA\` |"
+            echo "| Taban SHA | \`${TABAN_SHA:--}\` |"
+            echo "| Koşulan commit (birleşim ref'i) | \`$BIRLESIM_SHA\` |"
+            echo "| Koşu | $KOSU (deneme $KOSU_DENEME) |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+          python3 "$GIRDI/sayim-girdi/ci/sayim.py" \
+            "$GIRDI/sayim-girdi/kapi/taban.json" \
+            "$GIRDI/trx-linux" \
+            "$GIRDI/trx-windows"
