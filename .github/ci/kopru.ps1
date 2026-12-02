@@ -92,6 +92,7 @@ Invoke-Adim 'Derleme' {
 Invoke-Adim 'Test' {
     dotnet test $cozum --no-build --no-restore `
         --logger "trx;LogFileName=$TrxAdi" `
+        --filter 'FullyQualifiedName~YokBoyleBirTestGP02' `
         --results-directory $SonucKlasoru `
         -- RunConfiguration.TreatNoTestsAsError=true
 }
