@@ -4,41 +4,37 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Anlık görüntü:** `main@2b89220`, 1 Aralık 2026 ~21:10 (UTC+3). Yazan: Claude CTO (`/fos-cto`). Bu bir anlık görüntüdür. Yeni oturum canlı `main`'i, #6'yı ve issue'ları okur. Küçük değişiklikler #6'daki kuyruk kayıtlarıyla izlenir.
-- **Ana kopya:** `main`'de. İzlenmeyen iki klasör var: `.agents/skills/fos-cto/` ve `.codex/` (bu oturum açmadı; dokunulmadı, kurucu ya da Codex CTO karar verir).
+- **Anlık görüntü:** `main@9b73bf9`, 2 Aralık 2026 ~06:50 (UTC+3). Yazan: Claude CTO, zamanlanmış koordinasyon çalışması (KOORD-1, Y-005; yalnız GitHub'dan okunan durum). Bu bir anlık görüntüdür. Yeni oturum canlı `main`'i, #6'yı ve issue'ları okur.
+- **Bu çalışmanın göremediği:** kurucunun bilgisayarındaki worktree'ler ve izlenmeyen klasörler. Aşağıdaki "Worktree'ler" satırı 1 Aralık ~21:10 kaydından taşındı ve doğrulanmadı.
 - **Organizasyon:**
-  - Yürürlükte: K-047/Y-028, K-048/Y-029 ve K-049/Y-030 (pilot 13 Aralık'a dek). #6'da "Y-030 dur" kaydı yok; her Y-030 adımından önce yeniden bakılır.
-  - MOCK-FIRST (#6 yorum 7307181029): mock gerçek entegrasyon, gerçek kanıt, ticari GO ya da P0 kabulü sayılmaz.
-  - Denetçi yönü (#6 yorum 7319827390): mevcut sprint sürer; yeni strateji ya da izin turu yok. Sprint kapanışı 5 Aralık 18:00 (UTC+3).
-- **Bugün birleşenler (öğleden sonra):**
-  - B3 #192 (PR #200, `898c329`); AUTONOMY-READY programı (PR #206, `4558ee4`)
-  - Planlar: #207 DUR-T1a, #210 A58, #211 F0-5a, #212 K7-T1, #216 DUR-T1b
-  - DUR-T1a #203 (PR #213) ve DUR-T1b #215 (PR #218, `216fb5d`); K7-T1 #204 (PR #217, `7c76e78`)
-  - A58-1 #209 (PR #214, `2b89220`; Linux 1245 geçti ve 3 atlandı, Windows 1248/1248)
-  - #203, #204, #209, #215 `durum:bitti` ile kapandı.
-- **Son test:** `main@7c76e78` mimar kopyasında biçim ve analiz temiz, `flutter test` 2389/2389. `2b89220` yalnız köprü tarafını değiştirdi; köprü 1248/1248 (PR ucunda, Windows).
+  - Yürürlükte: K-047/Y-028, K-048/Y-029, K-049/Y-030, **K-050/Y-031** (PR #232, `68dbedf`) ve **K-051/Y-032** (PR #235, `ccf9926`). Pilot ölçümü 13 Aralık. #6'da Y-030 ya da Y-031 dur kaydı yok (son bakış: #6 yorum 7326841093); her adımdan önce yeniden bakılır.
+  - Y-031 özeti: her CTO kendi departmanının yazmadığı uygulayıcı teslimini aynı uçta bağımsız doğrular, birleştirir ve kapatır. Kritik sınıfta denetçi ACCEPT'i ve bağımsız koşu sürer. Plan yazarı kendi planını birleştirmez. Tam metin `YETKILER.md`.
+  - MOCK-FIRST (#6 yorum 7307181029) geçerli. Sprint kapanışı 5 Aralık 18:00 (UTC+3).
+  - Denetçi yönü (#6 yorum 7326969332; öneri, yetki değil): yeni yönetim turu açılmaz; planlar iki sprintlik paketle, durum kaydı #6 ve issue'da.
+- **1 Aralık 21:10'dan sonra birleşenler:**
+  - Planlar: #224 (platform Sprint 2, `ca3d8d3`), #227 MC-1a (`bac775a`), #220 YEDEK-T1 R2 (`a6f42ad`), #233 YEDEK-T1 R3 (`24ca390`), #237 MC-1b (`9444166`), #238 F0-6a R1 (`9b73bf9`). Devir PR #225 (`79e101d`).
+  - Teslimler: F0-5a #208 (PR #226, `f5e714b`) ve MC-1a #202 (PR #229, `5cd423c`); ikisi `durum:bitti` ile kapandı.
+- **Son test (mimar kopyası, PR uçlarında):** #230 `5e68f13` üzerinde `flutter test` 2498/2498; #240 `4d91b2f` üzerinde 2400/2400. `main@9b73bf9` için ayrı koşu kaydı yok.
 - **Ürün ve telefon kuyruğu (Claude CTO):**
-  - Plan PR #220, uç `8f7109b`, denetçide (kritik sınıf; Y-030 kapsamaz).
-    - MC-1a #202 (blob `0b898f1`): denetçi ACCEPT. Yalnız ölçüm testi; ürün kodu değişmez. `risk:orta`.
-    - YEDEK-T1 #201: denetçi CHALLENGE verdi; R1 yazıldı (blob `9ae967c`), yanıt PR #220 yorum 7320239232. İkinci tur ACCEPT'i bekleniyor.
-    - İki ACCEPT aynı uçta gelince birleştirme Y-008 ya da kurucu. Sonra issue onay bağı ve `/fos-is`.
-  - Karar kartı #219 (fikir GO kapısında ajan dosyası kanıtı): önerim A (bugünkü davranış sürsün). Kurucuda.
-  - #6'ya not: telefon manifestinde `allowBackup` yazılı değil; varsayılanın veritabanını bulut yedeğine alıp almadığı doğrulanmadı.
+  - YEDEK-T1 #201, taslak PR #230, uç `5e68f13`, plan blob `6957ad2` (R3). İki düzeltme turu kullanıldı. CTO koşusu ve altı mutasyon tamam (PR #230 yorum 7328223231). **Bekleyen: denetçinin aynı uçta ACCEPT'i** (kritik sınıf: veri bütünlüğü); talep son tarihi 2 Aralık 12:00.
+  - MC-1b #236, taslak PR #240, uç `4d91b2f`, plan blob `d6635b4`. CTO koşusu ve üç mutasyon tamam (PR #240 yorum 7327331878). **Bekleyen: denetçinin aynı uçta ACCEPT'i**; son tarih 2 Aralık 12:00.
+  - İki ACCEPT'ten sonra: taslaktan çıkarma, Y-031 ile birleştirme ve kapanış (kurucunun iletisiyle başlayan turda). Uç değişirse koşu ve kabul geçersizdir.
+  - Karar kartı #219 (fikir GO kapısında ajan dosyası kanıtı): önerim A. Kurucuda.
+  - Açık not (#6): telefon manifestinde `allowBackup` yazılı değil; varsayılanın bulut yedeğine etkisi doğrulanmadı.
+  - Yol haritası PR #241 (bu commit'i de taşır); yazan birleştirmez.
 - **Platform kuyruğu (Codex CTO):**
-  - F0-5a #208 `durum:onayli`, hazır. Tek bekleyen: kurucunun Cloud ortamında Y-027 tetiği `/fos-is 208`.
-  - Plan PR #224, uç `b9cea2d`, denetçide: F0-4a #221, C4 #222, F0-6a #223 (üçü TASLAK, yalnız sentetik).
-  - C4 için tüketici ve ortak yol teyidimi #222'ye yazdım (yorum 7320261085).
-  - F0-2b/A54 ve #99 BLOCKED.
-- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020, Y-027, Y-028, Y-029, Y-030. Y-025 yürürlükte değil.
-- **Y-020:** önceki grup kapandı. Açık gözetim penceresi yok; uygulayıcı başlatma ve birleştirme yalnız kurucunun iletisiyle başlayan turda.
+  - F0-4a #221, taslak PR #228, uç `79b23e1`: denetçi statik ACCEPT (yalnız ölçüm raporu). Bağımsız .NET koşusu eksik.
+  - C4 #222, taslak PR #231, uç `342e761`: denetçi statik ACCEPT. Bağımsız .NET koşusu eksik.
+  - F0-6a #223, taslak PR #234, uç `49fa304`: denetçi CHALLENGE (test filtresi sıfır test eşledi). R1 planı birleşti (#238). Bekleyen: kurucunun Y-027 Cloud tetiği (#223 yorum 7326762196).
+  - CTO-BOOT #239 (`durum:taslak`, `risk:yuksek`): Codex CTO için sürümlü rol girişi ve kabul provası önerisi. Ürün tarafı görüşü aynı issue'da.
+  - F0-2b/A54 (#16) ve #99 BLOCKED.
+- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020, Y-027, Y-028, Y-029, Y-030, Y-031, Y-032. Y-025 yürürlükte değil. Kaynak her zaman `main`'deki `YETKILER.md`.
+- **Y-020:** #201 ve #236 iş grubunun gözetim penceresi 1 Aralık 23:48Z'de (2 Aralık 02:48 UTC+3) bitti (#201 yorum 7326832812). Açık pencere yok; uygulayıcı başlatma ve birleştirme yalnız kurucunun iletisiyle başlayan turda.
 - **Köprü kuralı (K-024 şart 2):** köprü yalnız kurucu başındayken ve sentetik projeyle çalışır. Gözetimsiz çalışma kapısı (F0-1…F0-6) kapalı.
-- **Kapasite:** yazan en çok 2, bağlam en çok 6. Aktif yazan ve çalışan süreç yok.
-- **Gerçek entegrasyon bağımlılıkları (açık):** Drift v5 APK cihazda denenmedi; GO kapısı yalnız sentetik veriyle sınandı; telefon ile köprü arasında canlı akış ölçülmedi.
-- **Worktree'ler:**
-  - Açık işe ait: `cto-plan-u3` (#220), `cto-devir-s2` (bu PR).
-  - Birleşmiş işlere ait; yerel değişiklik denetimiyle kaldırılabilir: `190-beta-b2-3bd513`, `cto-dur-t1a`, `cto-dur-t1b`, `cto-k7-t1`, `cto-program`, `cto-review-200`, `cto-review-214`, `ecstatic-nash-88fe4a`, `heuristic-goldberg-b3f4b1`, `is-171-beta-b1-f6c4d8`, `strange-vaughan-cfcb07`, `unruffled-torvalds-a9f147`.
-  - Dokunulmayanlar: `sprint1` (birleşmemiş commit) ve `pensive-bhabha-b9cbb9` (commit'siz deneme).
-- **Sıradaki:** (1) #220'de denetçi sonucunu okumak; CHALLENGE sürerse ikinci ve son tur, sonra kurucuya tek kart; (2) birleşince #201 ve #202 onay bağı ve Y-011 ile başlatma (kurucu turunda); (3) #208 teslimi gelince kendi kopyamda test ve Y-030 (c) incelemesi; (4) ilk dört Y-030 tesliminin ölçümü ve sprint sonu raporu.
+- **Kapasite:** yazan en çok 2, bağlam en çok 6. GitHub'da 1 Aralık 22:42Z'den sonra commit ya da yorum yok.
+- **Gerçek entegrasyon bağımlılıkları (açık):** Drift v5 APK cihazda denenmedi; GO kapısı yalnız sentetik veriyle sınandı; telefon ile köprü arasında canlı akış ölçülmedi; yedek ve geri yükleme cihazda koşulmadı.
+- **Worktree'ler (doğrulanmadı):** `sprint1` (birleşmemiş commit) ve `pensive-bhabha-b9cbb9` dokunulmaz. Birleşmiş işlere ait olanlar yerel değişiklik denetimiyle kaldırılabilir. #201 ve #236 worktree'leri PR'lar birleşene dek kalır.
+- **Sıradaki:** (1) #230 ve #240'ta denetçi sonucunu okumak; CHALLENGE gelirse #201'de üçüncü tur yok, kurucuya tek kart; (2) ACCEPT'lerle birleştirme ve kapanış; (3) Sprint 3'ün ilk bağımsız işini 5 Aralık 18:00'den önce READY ya da gerekçeli BLOCKED kaydetmek (#6 yorum 7326338397; DC-1 ve C4-T adayları); (4) #6'da tek tablo kuyruk kaydı; (5) Y-031 ilk dört teslim ölçümü ve sprint sonu raporu.
 - **Yeni oturumun ilk görevi:** `/fos-cto`, ardından "Sıradaki".
 
 ## Rol
