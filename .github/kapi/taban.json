@@ -1,0 +1,15 @@
+{
+  "aciklama": "Geçen test sayısının alt sınırı: köprü (GP-02, issue #244) ve mobil (GP-03, issue #252). Mobil toplam 2.396 = 2.349 (mobil: Linux, altın dışı) + 47 (mobil-altin: Windows, test/goldens/). Sayı yalnız GitHub koşucusunun ürettiği TRX ve JSON raporundan okunur; düşürmek kurucu birleştirmesi ister.",
+  "linux": {
+    "gecen_en_az": 1245
+  },
+  "windows": {
+    "gecen_en_az": 1248
+  },
+  "mobil": {
+    "gecen_en_az": 2349
+  },
+  "mobil-altin": {
+    "gecen_en_az": 47
+  }
+}

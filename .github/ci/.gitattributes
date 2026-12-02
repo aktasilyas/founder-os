@@ -1,0 +1,2 @@
+# Windows koşucusunda (ci-mobil-altin) Git Bash betiği CRLF ile çekilmesin (GP-03, #252).
+*.sh text eol=lf
