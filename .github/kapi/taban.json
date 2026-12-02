@@ -1,0 +1,9 @@
+{
+  "aciklama": "Köprü testlerinde geçen sayısının alt sınırı (GP-02, issue #244). Sayı yalnız GitHub koşucusunun ürettiği TRX'ten okunur; düşürmek kurucu birleştirmesi ister.",
+  "linux": {
+    "gecen_en_az": 1245
+  },
+  "windows": {
+    "gecen_en_az": 1248
+  }
+}
