@@ -4,7 +4,7 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Anlık görüntü:** `main@f2d695b`, 2 Aralık 2026 ~18:45 (UTC+3). Yazan: Claude CTO (`/fos-cto`, kurucunun iletisiyle başlayan tur). Bu bir anlık görüntüdür. Yeni oturum canlı `main`'i, #6'yı ve issue'ları okur.
+- **Anlık görüntü:** `main@f2d695b`, 2 Aralık 2026 ~20:15 (UTC+3). Yazan: Claude CTO (`/fos-cto`, kurucunun iletisiyle başlayan tur). Bu bir anlık görüntüdür. Yeni oturum canlı `main`'i, #6'yı ve issue'ları okur.
 - **Ana kopya:** `main`'de, `f2d695b`. İzlenmeyen dört klasör var: `.agents/skills/fos-cto/`, `.codex/`, `reports/`, `research_notes/` (bu oturum açmadı; dokunulmadı).
 - **Organizasyon:**
   - Yürürlükte: K-047/Y-028, K-048/Y-029, K-049/Y-030, K-050/Y-031, K-051/Y-032 ve **K-052/Y-033 (Kapılı Hat geçişi; PR #245, `c741704`)**. Pilot ölçümü 13 Aralık. #6'da Y-030 ya da Y-031 dur kaydı görülmedi; her adımdan önce yeniden bakılır.
@@ -16,10 +16,12 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
   - #243, #244, #252 ve #253 kapalı. #244 ve #252 `risk:yuksek` olduğundan etiketleri `durum:uygulama` kaldı; `durum:bitti` mimarın yetkisinde değil.
 - **CI (`.github/workflows/ci.yml`):** beş iş: `ci-kopru` (Linux), `ci-kopru-windows`, `ci-mobil` (Linux, altın dışı), `ci-mobil-altin` (Windows, `test/goldens/`), `sayim`. Taban (`.github/kapi/taban.json`): köprü Linux 1.245, köprü Windows 1.248, mobil 2.349, altın 47. Koşu başına yaklaşık 10 Windows dakikası.
 - **Son test:** `main@f2d695b` üzerinde `ci` koşusu 46913045938 beş işte yeşil: köprü Linux 1.245 (3 atlanan), köprü Windows 1.248, mobil 2.349, altın 47 (mobil toplam 2.396).
-- **GP-11 (bekleyen teslimler; sürüyor).** Üç PR'ın `ci` koşusu `main@f2d695b` ile birleşim bağlamında yeşil; dal uçları değişmedi. Birleştirmeler sırayla yapılır: her biri `main`'i ilerletir ve kalanların koşusu yenilenir (PR kapatılıp yeniden açılarak; dala commit eklenmez).
-  - C4 #222, PR #231, uç `342e761`, koşu 46913426937: denetçi statik ACCEPT ve bağımsız koşu tamam. Platform kuyruğu; birleştirme Codex CTO, denetçi ya da kurucuda.
-  - MC-1b #236, PR #240, uç `4d91b2f`, koşu 46913729304 (mobil 2.353 + 47): **bekleyen denetçi ACCEPT'i** (talep 1 Aralık, PR #240).
-  - YEDEK-T1 #201, PR #230, uç `5e68f13`, koşu 46913823488 (mobil 2.451 + 47): **bekleyen denetçi ACCEPT'i** (talep 1 Aralık, PR #230).
+- **GP-11 (bekleyen teslimler; sürüyor).** Üç PR'ın `ci` koşusu `main@f2d695b` ile birleşim bağlamında yeşil; dal uçları değişmedi. **Denetçi 2 Aralık 16:46Z'de üçünde de kabul vermedi.** Ortak açık (kabul farkı 2): dallar `main`'in gerisinde; birleştirmeden önce taban güncellemesi ve yeni uçta `ci` koşusu gerekir. Her PR bir kez, kendi birleştirmesinden hemen önce güncellenir.
+  - C4 #222, PR #231, uç `342e761`, koşu 46913426937: denetçi statik ACCEPT'i korunuyor; açık olan yalnız taban güncellemesi (47 commit geride). Dal platform kuyruğunda; sahibi Codex CTO.
+  - MC-1b #236, PR #240, uç `4d91b2f`, koşu 46913729304 (mobil 2.353 + 47): **NEEDS_EVIDENCE.** Plan Kabul (c) mutasyonu (yineleme süzgeci kalkınca F3 kırmızı) koşulmadı; 26 commit geride.
+  - YEDEK-T1 #201, PR #230, uç `5e68f13`, koşu 46913823488 (mobil 2.451 + 47): **NEEDS_EVIDENCE.** Plan R3 Kabul'deki (a)–(k) mutasyonları koşulmadı (1 Aralık'taki M1–M6 başka mutantlar); salt okunur açılış sapmasının teyidi ve APK'nın ürün girdisi bağı isteniyor; 34 commit geride. Toplanan statik kanıt: APK `1c4f466`'da derlendi; `mobile/lib`, `pubspec.yaml`, `pubspec.lock` ve `mobile/android` ağaçları `5e68f13` ile aynı. #201'de düzeltme turu kalmadı.
+  - **Kurucu kararı bekliyor:** eksik mutasyonları kim, nerede koşar. Kabul farkı 1 yerel test koşusunu kapatıyor; tek izinli ortam GitHub koşucusu. Bu, mutasyonlu ürün kodunun birleştirilmeyen bir deneme dalına itilmesini ister; mimarın depoda ürün kodu yazması verilmeyen yetkiler listesindedir ve Y-033(2) GP-11 için yürütücü adlandırmıyor.
+  - Denetçiyle en çok iki tur; yanıt, kanıt tamamlanınca PR başına tek kayıtla verilir. PR'lardaki 2 Aralık düzeltme yorumları yanıt turu değildir.
   - İki mobil PR birleşince mobil sayı yaklaşık 2.455 olur; `taban.json` 2.349'da kalır. Yükseltme `.github/**` değişikliğidir.
 - **Açık CI riskleri:**
   - Altın işinde geçici saat dilimi köprüsü (`Turkey Standard Time`); kaldırma işi KT-2 #263 (`durum:taslak`). Köprüyü kaldırmak `.github/**` değiştirir; Y-033 bunu yalnız GP paketlerinde verir, plan yazılırken kurucuya tek karar.
@@ -33,7 +35,7 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 - **Kapasite:** aktif yazan ve çalışan süreç yok. Üç uygulayıcı oturumu (GP-02, KT-1, GP-03) işini bitirdi; arşivlenmedi.
 - **Gerçek entegrasyon bağımlılıkları (açık):** Drift v5 APK cihazda denenmedi; GO kapısı yalnız sentetik veriyle sınandı; telefon ile köprü arasında canlı akış ölçülmedi; yedek ve geri yükleme cihazda koşulmadı.
 - **Worktree'ler (2 Aralık ~18:45, `git worktree list`):** 32 worktree var. Dokunulmayanlar: `sprint1` (birleşmemiş commit) ve `pensive-bhabha-b9cbb9`. Açık işe ait: `fervent-mahavira-68e640` (#236), `friendly-robinson-455ac8` (#201), bu PR'ın worktree'si `devir-gp03-gp11`. Kalanlar birleşmiş ya da kapanmış işlere aittir; yerel değişiklik denetimiyle kaldırılabilir (GP-10 kapsamı).
-- **Sıradaki:** (1) GP-11: #240 ve #230'da denetçi sonucunu okumak; ACCEPT gelince birleştirme sırası ve koşu yenileme; CHALLENGE gelirse #201'de üçüncü tur yok, kurucuya tek kart. (2) Paket sırası (kabul farkları): GP-01 (kurucu), GP-04, GP-05. (3) KT-2 #263 planı ve yetki sorusu. (4) Y-031 ilk dört teslim ölçümü ve 13 Aralık değerlendirmesi.
+- **Sıradaki:** (1) GP-11: kurucunun mutasyon yürütücüsü kararı; sonra eksik mutasyonlar, denetçiye PR başına tek yanıt, taban güncellemesi ve birleştirme sırası. Yakalanmayan bir mutant çıkarsa #201'de düzeltme turu yok, kurucuya tek kart. (2) Paket sırası (kabul farkları): GP-01 (kurucu), GP-04, GP-05. (3) KT-2 #263 planı ve yetki sorusu. (4) Y-031 ilk dört teslim ölçümü ve 13 Aralık değerlendirmesi.
 - **Yeni oturumun ilk görevi:** `/fos-cto`, ardından "Sıradaki".
 
 ## Rol
