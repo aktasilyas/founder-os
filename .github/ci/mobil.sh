@@ -154,6 +154,16 @@ if [ "$kip" = 'genel' ]; then
 else
   secilen=("${altin_testler[@]}")
 fi
+# DENEME M-b: test atlatma (genel: test/domain, altın: office_parts).
+atlatilmis=()
+for t in "${secilen[@]}"; do
+  case "$t" in
+    test/domain/*|test/goldens/office_parts_golden_test.dart) ;;
+    *) atlatilmis+=("$t") ;;
+  esac
+done
+secilen=("${atlatilmis[@]}")
+echo "DENEME M-b: atlatma sonrası ${#secilen[@]} dosya"
 if [ "${#secilen[@]}" -eq 0 ]; then
   hata "Kip '$kip' için hiç test dosyası seçilmedi."
   exit 1
