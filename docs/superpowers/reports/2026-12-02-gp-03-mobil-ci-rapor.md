@@ -4,12 +4,12 @@ Issue #252 (plan: issue gövdesi; yetki Y-033, K-052). Dal `is/252-gp-03-mobil-c
 
 ## Durum
 
-Sürüyor — mimar kararı (issue #252, yorum 7347201608): seçenek (a), altın testler ayrı Windows işine. İlk koşu Linux'ta 47/47 altın test düşmüştü (aşağıda).
+**Takıldı** — mimar kararı (a) uygulandı, altın testler Windows koşucusunda 46/47 geçti; **1 test düştü** (`D6 · Takıldı, yol haritası`, %0,03). Mimar talimatı gereği üçüncü yol denenmedi, test ve görsele dokunulmadı; karar kurucuya tek karar olarak gider.
 
 ## Kaldığı yer
 
-- Son biten: ilk koşu (HEAD `1d602e3`), takıldı kaydı (`a0d7e65`), mimar kararı. Şimdi: `ci-mobil-altin` (Windows) ve iki kipli `mobil.sh`, iki ayrı mobil taban.
-- Sıradaki: ikinci koşunun okunması. Altın işi 47/47 yeşilse M-a–M-d (iki mobil iş için ayrı ayrı); düşerse rapor "takıldı", dur (üçüncü yol yok).
+- Son biten: iki kipli `mobil.sh` ve `ci-mobil-altin` (Windows) işi, iki ayrı mobil taban, `.github/ci/.gitattributes` (betik Windows'ta LF). İkinci koşu (HEAD `994a73cba179f7a244d074f8f80f49507525b33b`).
+- Sıradaki: kurucunun `D6-yol-haritasi.png` kararı. M-a–M-d başlatılmadı (mimar şartı: altın işi 47/47 yeşil dönmeden başlamaz).
 - Yarım iş: yok.
 
 ## Yapılan
@@ -66,17 +66,50 @@ Koşu: https://github.com/aktasilyas/founder-os/actions/runs/46891646181 (olay `
 
 `ci-mobil` içinde: kurulum ve analiz ≈1 dk 15 sn, test ≈5 dk 35 sn.
 
+## İkinci koşu: altın testler Windows'ta (HEAD `994a73cba179f7a244d074f8f80f49507525b33b`, taban `a23c414e3eecf806f28e1ff188ecbd3eb996788b`)
+
+Mimar kararı (issue #252, yorum 7347201608): seçenek (a). Koşu: https://github.com/aktasilyas/founder-os/actions/runs/46894187100. Sonuç: **kırmızı**, yalnız bir altın test yüzünden.
+
+`sayim` tablosu:
+
+| Ortam | Geçen | Atlanan | Başarısız | Toplam | Taban | Sonuç |
+|---|---|---|---|---|---|---|
+| linux (köprü) | 1.245 | 3 | 0 | 1.248 | 1.245 | yeşil |
+| windows (köprü) | 1.248 | 0 | 0 | 1.248 | 1.248 | yeşil |
+| mobil (Linux, altın dışı; 100 dosya) | 2.349 | 0 | 0 | 2.349 | 2.349 | yeşil |
+| mobil-altin (Windows, `test/goldens/`; 2 dosya) | 46 | 0 | 1 | 47 | 47 | kırmızı |
+| mobil toplam (bilgi) | 2.395 | 0 | 1 | 2.396 | 2.396 | — |
+
+`ci-mobil` (Linux) yeşil: Flutter doğrulaması, kilitli `pub get`, biçim, analiz ve 2.349 test. `ci-mobil-altin` (Windows): Flutter 3.47.7 Windows arşivi (sha256 `c2c875da…`, `releases_windows.json` ile bağımsız doğrulandı; commit `abaf9c52…`, Dart 3.13.5) kuruldu, seçim "toplam 102, genel 100, altın 2" dosya.
+
+**Düşen test (Windows):** `test/goldens/screens_golden_test.dart` → `D6 · Takıldı, yol haritası`, `Golden "D6-yol-haritasi.png": Pixel test failed, 0.03%, 429px diff detected.` Aynı görsel Linux'ta %1,49 farkla düşmüştü. Öteki 46 altın Windows'ta birebir tuttu. Bu görselin farkı, depodaki PNG'nin üretildiği ortamla koşucu arasında küçük bir çizim ayrımına işaret ediyor olabilir; neden bilinmiyor, fark görseli artifact olarak yüklenmedi.
+
+**Süre ve dakika:**
+
+| İş | Süre | Yuvarlanmış dakika |
+|---|---|---|
+| `ci-kopru` (Linux) | 1 dk 33 sn | 2 |
+| `ci-kopru-windows` | 6 dk 36 sn | 7 |
+| `ci-mobil` (Linux) | 6 dk 55 sn | 7 |
+| `ci-mobil-altin` (Windows) | 3 dk 02 sn | 4 |
+| `sayim` (Linux) | 7 sn | 1 |
+| Koşu toplamı (duvar saati) | 7 dk 06 sn | Linux 10, Windows 11 |
+
+Yeni iş her koşuya ≈4 Windows dakikası ekler (kotada ≈8 Linux eşdeğeri). Ara commit'lerin iki koşusu (46893211031, 46894143908) yarıda iptal edildi; tükettikleri dakika ölçülmedi.
+
 ## Eylemler
 
 Yeni eylem eklenmedi. `ci-mobil` GP-02'nin sabitlediği `actions/checkout` (`3d3c42e5aac5ba805825da76410c181273ba90b1`, v7.0.1) ve `actions/upload-artifact` (`cf430e030ddbb5b0abf93d22962f4752f3646cd9`, v7.0.2) SHA'larını kullanır.
 
 ## Plandan sapmalar
 
-Yok (şimdilik).
+- Mimar kararıyla (a): altın testler ayrı Windows işinde (`ci-mobil-altin`); taban iki alt sınır (`mobil` 2.349, `mobil-altin` 47).
 
 ## Sorunlar
 
-- **Açık: altın görseller Linux'ta geçmiyor** (yukarıda). Testlere ve görsellere dokunulmadı.
+- **Çözüldü (mimar kararı a): altın görseller Linux'ta geçmiyor.** 47/47 düşüyordu; altın testler Windows işine taşındı.
+- **Açık: `D6-yol-haritasi.png` Windows koşucusunda da %0,03 farkla düşüyor.** Testlere ve görsellere dokunulmadı.
+- Çözülen: Windows koşucusu betiği CRLF ile çekebileceği için `.github/ci/.gitattributes` (`*.sh text eol=lf`) eklendi (izinli kapsamda). Windows'ta `python3` adına güvenilmediği için sürüm denetimi `grep -E` ile yapılıyor.
 
 ## Ertelenen bulgular
 
@@ -84,12 +117,9 @@ Yok.
 
 ## İlyas'tan beklenen
 
-- PR'ı farkı okuyarak birleştirmek (Y-033 madde 4; `.github/**`).
+- **Tek karar: `D6-yol-haritasi.png`.** Windows'ta %0,03 (429 px) farkla düşen tek altın görsel. Mimar talimatına göre bu işte başka yedek yok; ne yapılacağı kurucunun kararı (bu iş `mobile/**` yazamaz).
+- Karardan sonra PR'ı farkı okuyarak birleştirmek (Y-033 madde 4; `.github/**`).
 
 ## Mimara sorular
 
-1. **Altın görseller için hangi yol?** Seçenekler (karar mimarın; uygulayıcı hiçbirini kendiliğinden yapmaz):
-   - (a) Raporun yedeği: altın testleri Windows koşucusunda ayrı bir işte koşturmak (`ci-mobil-altin`, `windows-latest`), Linux işinde ise yalnız altın dışı testleri. Bunun için `mobil.sh`'nin seçim yapması gerekir (ör. `flutter test` için dizin ya da etiket seçimi); seçim `test/goldens/` yoluyla yapılırsa `mobile/**` değişmez. Windows dakikası kotadan 2 kat düşer. Windows koşucusunda da görsellerin birebir tutacağı bağımsız koşulmadan bilinmez.
-   - (b) Görselleri Linux koşucusunda yeniden üretip kaydetmek: plan bunu yasaklıyor; ayrı karar ve `mobile/**` yetkisi ister.
-   - (c) Altın karşılaştırıcıya tolerans: `mobile/test/**` değişikliği, kapsam dışı.
-2. Seçenek (a) seçilirse `taban.json` mobil değeri nasıl bölünür: Linux 2.349 + Windows altın 47 ayrı mı, tek `mobil` 2.396 mı (iki raporun toplamı)?
+Yok; karar kurucuda (yukarıda).
