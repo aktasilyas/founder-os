@@ -4,6 +4,14 @@ using FounderOs.Bridge.Tests.Support;
 
 namespace FounderOs.Bridge.Tests.Application;
 
+/// <summary>
+/// EventHub testleri paralel koşmaz: xUnit bu koleksiyonu paralel koleksiyonlar bittikten sonra tek başına koşturur.
+/// Canlı okumanın kanal devamı iş parçacığı havuzunda çalışır; takım açılışındaki havuz yığılmasından ayrı tutulur (KT-1).
+/// </summary>
+[CollectionDefinition("EventHub", DisableParallelization = true)]
+public sealed class EventHubCollection;
+
+[Collection("EventHub")]
 public sealed class EventHubTests : IDisposable
 {
     private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(10);
