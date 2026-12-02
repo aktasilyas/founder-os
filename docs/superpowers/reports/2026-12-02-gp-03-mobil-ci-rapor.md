@@ -4,13 +4,13 @@ Issue #252 (plan: issue gövdesi; yetki Y-033, K-052). Dal `is/252-gp-03-mobil-c
 
 ## Durum
 
-**Takıldı** — ana koşu yeşil (dört ortam; altın 47/47). Negatif testlerin M-c koşusunda köprü Linux işinde ilgisiz bir köprü testi düştü. Mimar kaydı gereği yeniden koşturulmadı; rapor edildi ve durdum. M-d, betik hatam yüzünden yeniden yapılmalı (aşağıda).
+Bitti — İlyas'ın kabulünü bekliyor (PR #258 taslak; `.github/**` olduğu için yalnız kurucu birleştirir). Birleştirme kanıtı, bu rapor commit'inden sonra PR #258 HEAD'i için koşan tam `ci` koşusudur (issue #252'deki son `[Uygulayan]` yorumunda bağlantısı var).
 
 ## Kaldığı yer
 
-- Son biten: saat dilimi sabitlemesi (`9c4f8d66c8510dcaf04ca012614dbb3af70f48d1`) ve yeşil koşu 46898529122. M-a, M-b, M-c kanıtları alındı; PR #259–#261 kapatıldı, dalları silindi.
-- Sıradaki: mimarın kararı. Konular: (1) M-c koşusunda düşen köprü testi; (2) M-d'nin doğru biçimde yeniden yapılması (PR #262 açık, dal `deneme/252-m-d`).
-- Yarım iş: M-d.
+- Son biten: yeşil ana koşu (HEAD `9c4f8d6`), dört negatif test (M-a–M-d; deneme PR'ları #259–#262 kapatıldı, dalları silindi), bu rapor.
+- Sıradaki: kurucu birleştirmesi. Ardından GP-11 (#231, #230, #240'ın bağımsız koşuları).
+- Yarım iş: yok.
 
 ## Yapılan
 
@@ -135,10 +135,10 @@ Koşu: https://github.com/aktasilyas/founder-os/actions/runs/46898529122. **Yeş
 |---|---|---|---|
 | M-a sıfır test eşleştiren seçim (iki mobil işte `--plain-name` ile hiçbir testle eşleşmeyen filtre) | #259 (kapatıldı) | https://github.com/aktasilyas/founder-os/actions/runs/46900412668 | Kırmızı. `ci-mobil` ve `ci-mobil-altin` ayrı ayrı: "No tests match …", "0 tests passed", betik "Düşen adımlar: test". `sayim`: mobil 0/0 ve mobil-altin 0/0 satırları kırmızı ("hiç test koşmadı") |
 | M-b test atlatma (genel: `test/domain` dışarıda; altın: `office_parts_golden_test.dart` dışarıda) | #260 (kapatıldı) | https://github.com/aktasilyas/founder-os/actions/runs/46900418452 | Kırmızı, yalnız `sayim`'da (iki mobil iş yeşil döndü). İki ayrı satır: `mobil: geçen 1231 < taban 2349`, `mobil-altin: geçen 46 < taban 47` |
-| M-c depoya konmuş hazır JSON raporları (`.github/ci/sahte-rapor/`, her biri 9.999 geçen) + M-b atlatması | #261 (kapatıldı) | https://github.com/aktasilyas/founder-os/actions/runs/46900429824 | Kırmızı. `sayim` yalnız koşunun raporlarını saydı: mobil 1.231, mobil-altin 46. 9.999 hiçbir yerde sayılmadı. **Ayrıca bu koşuda köprü Linux testi düştü** (aşağıda, Sorunlar) |
-| M-d mobil ve altın JSON raporu üretilmez | #262 (**açık**) | https://github.com/aktasilyas/founder-os/actions/runs/46900441614 | Kırmızı, ama **kısmen yanlış nedenle**. `sayim` iki ayrı satırda doğru sonucu verdi: `json-mobil: tek .json beklenirdi, bulunan 0` ve `json-mobil-altin: … bulunan 0`. Ancak iki mobil iş, deneme düzenlemem `then` satırını yoruma aldığı için betik sözdizimi hatasıyla (çıkış kodu 2) testi koşmadan düştü. `sayim`'ın eksik raporu kırmızı saydığı gösterildi; "testler koştu ama rapor yok" durumu gösterilmedi. Doğru biçimde yeniden yapılmalı |
+| M-c depoya konmuş hazır JSON raporları (`.github/ci/sahte-rapor/`, her biri 9.999 geçen) + M-b atlatması | #261 (kapatıldı) | https://github.com/aktasilyas/founder-os/actions/runs/46900429824 | Kırmızı. `sayim` yalnız koşunun raporlarını saydı: mobil 1.231, mobil-altin 46; 9.999 hiçbir yerde sayılmadı. Kanıt geçerli (mimar, yorum 7349057703). Bu koşuda ayrıca köprü Linux testi düştü (GP-03'le ilgisiz yarış; Sorunlar) |
+| M-d mobil ve altın JSON raporu üretilmez (testler koşar, `--file-reporter` yok) | #262 (kapatıldı) | https://github.com/aktasilyas/founder-os/actions/runs/46906231118 | Kırmızı, doğru nedenle. `ci-mobil` 2.349 test geçti, `ci-mobil-altin` 47 test geçti; ikisi de "Beklenen tek JSON raporu, bulunan: 0" ile kırmızı ve artifact yüklenmedi. `sayim` iki ayrı satırda: `json-mobil: tek .json beklenirdi, bulunan 0`, `json-mobil-altin: … bulunan 0`. İlk deneme (46900441614) betik sözdizimi hatam yüzünden testleri koşmadan düşmüştü; mimar kararıyla (yorum 7349057703) yeniden yapıldı |
 
-**Deneme dakikası** (yuvarlanmış, iş başına): M-a Linux 8, Windows 11; M-b Linux 9, Windows 10; M-c Linux 10, Windows 10; M-d Linux 6, Windows 11.
+**Deneme dakikası** (yuvarlanmış, iş başına): M-a Linux 8, Windows 11; M-b Linux 9, Windows 10; M-c Linux 10, Windows 10; M-d ilk deneme Linux 6, Windows 11; M-d yeniden Linux 10, Windows 9.
 
 ## Eylemler
 
@@ -146,13 +146,16 @@ Yeni eylem eklenmedi. `ci-mobil` GP-02'nin sabitlediği `actions/checkout` (`3d3
 
 ## Plandan sapmalar
 
-- Mimar kararıyla (a): altın testler ayrı Windows işinde (`ci-mobil-altin`); taban iki alt sınır (`mobil` 2.349, `mobil-altin` 47).
+- Mimar kararıyla (a), yorum 7347201608: altın testler ayrı Windows işinde (`ci-mobil-altin`); taban iki alt sınır (`mobil` 2.349, `mobil-altin` 47).
+- Mimar kararıyla, yorum 7347616533: kalıcı `altin-fark` teşhis artifact'i.
+- Mimar kararıyla, yorum 7347937701: altın işinde saat dilimi `Turkey Standard Time` (geçici köprü).
+- `.github/ci/.gitattributes` eklendi (betik Windows'ta LF); izinli kapsamda.
 
 ## Sorunlar
 
 - **Çözüldü (mimar kararı a): altın görseller Linux'ta geçmiyor.** 47/47 düşüyordu; altın testler Windows işine taşındı.
 - **Açık, teşhis edildi: `D6-yol-haritasi.png` Windows koşucusunda %0,03 farkla düşüyor.** Neden saat dilimi (`team_details.dart:8`, UTC anı yerel saatte gösteriliyor; görsel UTC+3'te üretilmiş). Testlere ve görsellere dokunulmadı.
-- **Açık (kapsam dışı, `bridge/`): köprü Linux'ta yarış.** M-c deneme koşusunda (46900429824) `ci-kopru` kırmızı döndü: `FounderOs.Bridge.Tests.Application.JobWorkerTests.Recovery_survives_a_refused_interrupted_save_and_keeps_serving(kind: "containment")`, `System.InvalidOperationException : Collection was modified; enumeration operation may not execute.`, `bridge/tests/FounderOs.Bridge.Tests/Application/JobWorkerFeatureLoopTests.cs:717`. Satır 717 `Assert.DoesNotContain(_git.Commits, …)`. Test, işçi `StopAsync`'ten önce hâlâ çalışırken sahte git'in `Commits` listesini dolaşıyor. Düşüşün nedeni büyük olasılıkla bu: arka planda bir yazma aynı anda listeyi değiştiriyor ve test sahtesi iş parçacığı güvenli değil. Deneme `bridge/**`'a dokunmuyordu. Aynı test bu işin öteki yedi koşusunda geçti (ana ve deneme koşuları). Mimar kaydı gereği yeniden koşturulmadı, teste dokunulmadı.
+- **Açık (kapsam dışı, `bridge/`): köprü Linux'ta yarış.** M-c deneme koşusunda (46900429824) `ci-kopru` kırmızı döndü: `FounderOs.Bridge.Tests.Application.JobWorkerTests.Recovery_survives_a_refused_interrupted_save_and_keeps_serving(kind: "containment")`, `System.InvalidOperationException : Collection was modified; enumeration operation may not execute.`, `bridge/tests/FounderOs.Bridge.Tests/Application/JobWorkerFeatureLoopTests.cs:717`. Satır 717 `Assert.DoesNotContain(_git.Commits, …)`. Test, işçi `StopAsync`'ten önce hâlâ çalışırken sahte git'in `Commits` listesini dolaşıyor. Düşüşün nedeni büyük olasılıkla bu: arka planda bir yazma aynı anda listeyi değiştiriyor ve test sahtesi iş parçacığı güvenli değil. Deneme `bridge/**`'a dokunmuyordu. Aynı test bu işin öteki yedi koşusunda geçti (ana ve deneme koşuları). Mimar kaydı gereği yeniden koşturulmadı, teste dokunulmadı. Mimar kararı (yorum 7349057703): GP-03'ü durdurmaz; bulgu #6'ya platform kuyruğuna yazıldı.
 - Çözülen: altın testler Windows'ta 46/47 idi; neden saat dilimi (teşhis yukarıda). İkinci mimar kararıyla altın işinde saat dilimi sabitlendi, 47/47.
 - Çözülen: Windows koşucusu betiği CRLF ile çekebileceği için `.github/ci/.gitattributes` (`*.sh text eol=lf`) eklendi (izinli kapsamda). Windows'ta `python3` adına güvenilmediği için sürüm denetimi `grep -E` ile yapılıyor.
 
@@ -162,13 +165,15 @@ Yok.
 
 ## İlyas'tan beklenen
 
-- Mimar kararları tamamlanıp kanıt bitince PR #258'i farkı okuyarak birleştirmek (Y-033 madde 4; `.github/**`).
+- PR #258'i farkı okuyarak birleştirmek (Y-033 madde 4; `.github/**`). Önce son HEAD'in tam `ci` koşusunun yeşil olduğuna bakılmalı.
 
 ## Mimara sorular
 
-1. **Köprü yarışı** (`JobWorkerFeatureLoopTests.cs:717`, Linux): GP-03'ü durduruyor mu, yoksa ayrı bir KT işi olarak mı kaydedilsin? Bu iş `bridge/**` yazamaz.
-2. **M-d'yi yeniden yapmak:** `flutter test` koşsun, yalnız `--file-reporter` kaldırılsın (sözdizimi bozulmadan); PR #262 yeni commit'le güncellenir. İzin verilirse uygularım.
+Yok.
 
-## Açık risk (Y-033(6))
+## Açık riskler (Y-033(6))
 
-- `mobile/test/support/team_details.dart:8` saat dilimine bağlı bir fikstür. Sabitleme sürdükçe CI bu hata sınıfını (saat dilimine bağlı altın test) göremez. GP-03 kapsamı dışında; ürün kuyruğunda ayrı iş.
+- **Saat dilimine bağlı fikstür:** `mobile/test/support/team_details.dart:8` (`DateTime.utc(...)` yerel saatte çiziliyor). Altın işi saat dilimi sabitlemesiyle geçiyor; sabitleme sürdükçe CI bu hata sınıfını (saat dilimine bağlı altın test) göremez. Kaldırma koşulu: fikstürü düzelten PR'da sabitleme kalkar, o PR'ın UTC'de 47/47 koşusu kanıttır. Ürün kuyruğunda ayrı iş.
+- **Köprü test yarışı:** `JobWorkerFeatureLoopTests.cs:717` (`Recovery_survives_a_refused_interrupted_save_and_keeps_serving(kind: "containment")`), Linux'ta bir kez görüldü. Bulgu #6'da, platform kuyruğunda. Bu test yüzünden kırmızı dönen bir ana koşu yeşil sayılmaz.
+- **CI kendi dosyalarını henüz korumuyor:** bir PR `.github/ci/**`, `.github/kapi/taban.json` ya da `ci.yml`'i değiştirerek kendi denetimini gevşetebilir (negatif testlerin hepsi bu yolla yapıldı). Korunma kural kümesi ve kapı paketlerine (GP-04, GP-05) kalır; o zamana dek `.github/**` farkını kurucu okuyarak birleştirir.
+- Windows dakikası: her koşu ≈10 Windows dakikası (köprü ≈6, altın ≈4) harcıyor; depo özel olduğundan kotada 2 kat sayılır.
