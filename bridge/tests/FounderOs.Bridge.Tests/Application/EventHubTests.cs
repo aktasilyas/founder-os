@@ -21,25 +21,16 @@ public sealed class EventHubTests : IDisposable
         await store.AppendEventAsync(job.Id, "sef", EventType.Message, "3", default);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
-        var received = new List<long>();
-        var reader = Task.Run(async () =>
+        List<BridgeEvent> received;
+        await using (var reader = hub.SubscribeAsync(job.Id, 1, cts.Token).GetAsyncEnumerator())
         {
-            await foreach (var e in hub.SubscribeAsync(job.Id, 1, cts.Token))
-            {
-                received.Add(e.Seq);
-                if (e.Seq == 5)
-                {
-                    break;
-                }
-            }
-        });
+            var first = StartReading(reader, () => hub.SubscriberCount(job.Id));
+            hub.Publish(await store.AppendEventAsync(job.Id, "sef", EventType.Message, "4", default));
+            hub.Publish(await store.AppendEventAsync(job.Id, "sef", EventType.Message, "5", default));
+            received = await ReadUntilAsync(reader, first, e => e.Seq == 5);
+        }
 
-        await WaitUntil(() => hub.SubscriberCount(job.Id) == 1);
-        hub.Publish(await store.AppendEventAsync(job.Id, "sef", EventType.Message, "4", default));
-        hub.Publish(await store.AppendEventAsync(job.Id, "sef", EventType.Message, "5", default));
-        await reader;
-
-        Assert.Equal([2L, 3L, 4L, 5L], received);
+        Assert.Equal([2L, 3L, 4L, 5L], received.Select(e => e.Seq));
         Assert.Equal(0, hub.SubscriberCount(job.Id));
     }
 
@@ -52,27 +43,18 @@ public sealed class EventHubTests : IDisposable
         var job = await store.CreateAsync("a", Stage.Research, "x", default);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
-        var received = new List<long>();
-        var reader = Task.Run(async () =>
+        List<BridgeEvent> received;
+        await using (var reader = hub.SubscribeAsync(job.Id, 0, cts.Token).GetAsyncEnumerator())
         {
-            await foreach (var e in hub.SubscribeAsync(job.Id, 0, cts.Token))
-            {
-                received.Add(e.Seq);
-                if (e.Seq == 3)
-                {
-                    break;
-                }
-            }
-        });
+            var first = StartReading(reader, () => hub.SubscriberCount(job.Id));
+            // Abone canlı kanala kayıtlı ve depo okuması bekletiliyor: bu arada iki olay yazılıp yayınlanır.
+            hub.Publish(await store.AppendEventAsync(job.Id, "sef", EventType.Message, "2", default));
+            hub.Publish(await store.AppendEventAsync(job.Id, "sef", EventType.Message, "3", default));
+            gate.SetResult();
+            received = await ReadUntilAsync(reader, first, e => e.Seq == 3);
+        }
 
-        await WaitUntil(() => hub.SubscriberCount(job.Id) == 1);
-        // Abone canlı kanala kayıtlı ve depo okuması bekletiliyor: bu arada iki olay yazılıp yayınlanır.
-        hub.Publish(await store.AppendEventAsync(job.Id, "sef", EventType.Message, "2", default));
-        hub.Publish(await store.AppendEventAsync(job.Id, "sef", EventType.Message, "3", default));
-        gate.SetResult();
-        await reader;
-
-        Assert.Equal([1L, 2L, 3L], received);
+        Assert.Equal([1L, 2L, 3L], received.Select(e => e.Seq));
     }
 
     [Fact]
@@ -84,20 +66,14 @@ public sealed class EventHubTests : IDisposable
         var b = await store.CreateAsync("b", Stage.Research, "y", default);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
-        var received = new List<BridgeEvent>();
-        var reader = Task.Run(async () =>
+        List<BridgeEvent> received;
+        await using (var reader = hub.SubscribeAsync(a.Id, 1, cts.Token).GetAsyncEnumerator())
         {
-            await foreach (var e in hub.SubscribeAsync(a.Id, 1, cts.Token))
-            {
-                received.Add(e);
-                break;
-            }
-        });
-
-        await WaitUntil(() => hub.SubscriberCount(a.Id) == 1);
-        hub.Publish(await store.AppendEventAsync(b.Id, "sef", EventType.Message, "b", default));
-        hub.Publish(await store.AppendEventAsync(a.Id, "sef", EventType.Message, "a", default));
-        await reader;
+            var first = StartReading(reader, () => hub.SubscriberCount(a.Id));
+            hub.Publish(await store.AppendEventAsync(b.Id, "sef", EventType.Message, "b", default));
+            hub.Publish(await store.AppendEventAsync(a.Id, "sef", EventType.Message, "a", default));
+            received = await ReadUntilAsync(reader, first, _ => true);
+        }
 
         Assert.Equal("a", Assert.Single(received).Text);
     }
@@ -113,27 +89,18 @@ public sealed class EventHubTests : IDisposable
         var replayFrom = (await store.ReadProjectEventsAsync("a", 0, default))[0].GlobalId;
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
-        var received = new List<BridgeEvent>();
-        var reader = Task.Run(async () =>
+        List<BridgeEvent> received;
+        await using (var reader = hub.SubscribeProjectAsync("a", replayFrom, cts.Token).GetAsyncEnumerator())
         {
-            await foreach (var e in hub.SubscribeProjectAsync("a", replayFrom, cts.Token))
-            {
-                received.Add(e);
-                if (e.Text == "5")
-                {
-                    break;
-                }
-            }
-        });
-
-        await WaitUntil(() => hub.ProjectSubscriberCount("a") == 1);
-        var second = (await store.CreateNextAsync(first.Id, new NextJob(Stage.Scope, "x"), default))!;
-        hub.Publish(await store.AppendEventAsync(second.Id, "sef", EventType.Message, "4", default));
-        // Aynı olay iki kez yayınlansa da bir kez gelir.
-        var five = await store.AppendEventAsync(second.Id, "sef", EventType.Message, "5", default);
-        hub.Publish(five);
-        hub.Publish(five);
-        await reader;
+            var started = StartReading(reader, () => hub.ProjectSubscriberCount("a"));
+            var second = (await store.CreateNextAsync(first.Id, new NextJob(Stage.Scope, "x"), default))!;
+            hub.Publish(await store.AppendEventAsync(second.Id, "sef", EventType.Message, "4", default));
+            // Aynı olay iki kez yayınlansa da bir kez gelir.
+            var five = await store.AppendEventAsync(second.Id, "sef", EventType.Message, "5", default);
+            hub.Publish(five);
+            hub.Publish(five);
+            received = await ReadUntilAsync(reader, started, e => e.Text == "5");
+        }
 
         // "Sıraya alındı" olayı yayınlanmadı ama depodan tamamlandı.
         Assert.Equal(["2", "3", "Sıraya alındı", "4", "5"], received.Select(e => e.Text));
@@ -151,26 +118,17 @@ public sealed class EventHubTests : IDisposable
         var (_, job) = (await store.CreateProjectAsync("a", "A", "x", default))!.Value;
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
-        var received = new List<string>();
-        var reader = Task.Run(async () =>
+        List<BridgeEvent> received;
+        await using (var reader = hub.SubscribeProjectAsync("a", 0, cts.Token).GetAsyncEnumerator())
         {
-            await foreach (var e in hub.SubscribeProjectAsync("a", 0, cts.Token))
-            {
-                received.Add(e.Text);
-                if (e.Text == "3")
-                {
-                    break;
-                }
-            }
-        });
+            var first = StartReading(reader, () => hub.ProjectSubscriberCount("a"));
+            hub.Publish(await store.AppendEventAsync(job.Id, "sef", EventType.Message, "2", default));
+            hub.Publish(await store.AppendEventAsync(job.Id, "sef", EventType.Message, "3", default));
+            gate.SetResult();
+            received = await ReadUntilAsync(reader, first, e => e.Text == "3");
+        }
 
-        await WaitUntil(() => hub.ProjectSubscriberCount("a") == 1);
-        hub.Publish(await store.AppendEventAsync(job.Id, "sef", EventType.Message, "2", default));
-        hub.Publish(await store.AppendEventAsync(job.Id, "sef", EventType.Message, "3", default));
-        gate.SetResult();
-        await reader;
-
-        Assert.Equal(["Sıraya alındı", "2", "3"], received);
+        Assert.Equal(["Sıraya alındı", "2", "3"], received.Select(e => e.Text));
     }
 
     [Fact]
@@ -183,20 +141,14 @@ public sealed class EventHubTests : IDisposable
         var after = (await store.ReadProjectEventsAsync("ab", 0, default))[^1].GlobalId;
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
-        var received = new List<BridgeEvent>();
-        var reader = Task.Run(async () =>
+        List<BridgeEvent> received;
+        await using (var reader = hub.SubscribeProjectAsync("a", after, cts.Token).GetAsyncEnumerator())
         {
-            await foreach (var e in hub.SubscribeProjectAsync("a", after, cts.Token))
-            {
-                received.Add(e);
-                break;
-            }
-        });
-
-        await WaitUntil(() => hub.ProjectSubscriberCount("a") == 1);
-        hub.Publish(await store.AppendEventAsync(b.Id, "sef", EventType.Message, "b", default));
-        hub.Publish(await store.AppendEventAsync(a.Id, "sef", EventType.Message, "a", default));
-        await reader;
+            var first = StartReading(reader, () => hub.ProjectSubscriberCount("a"));
+            hub.Publish(await store.AppendEventAsync(b.Id, "sef", EventType.Message, "b", default));
+            hub.Publish(await store.AppendEventAsync(a.Id, "sef", EventType.Message, "a", default));
+            received = await ReadUntilAsync(reader, first, _ => true);
+        }
 
         Assert.Equal("a", Assert.Single(received).Text);
     }
@@ -295,13 +247,32 @@ public sealed class EventHubTests : IDisposable
         Assert.Equal(0, subscriberCount());
     }
 
-    private static async Task WaitUntil(Func<bool> condition)
+    /// <summary>
+    /// İlk okumayı test iş parçacığında başlatır. Abonelik canlı kanala ilk <c>await</c>'ten önce kaydolduğundan
+    /// kayıt bu çağrı dönmeden tamamdır; iş parçacığı havuzunun zamanlamasını beklemek gerekmez.
+    /// </summary>
+    private static Task<bool> StartReading(IAsyncEnumerator<BridgeEvent> reader, Func<int> subscriberCount)
     {
-        var deadline = DateTime.UtcNow.AddSeconds(5);
-        while (!condition())
+        var first = reader.MoveNextAsync().AsTask();
+        Assert.Equal(1, subscriberCount());
+        return first;
+    }
+
+    /// <summary>Olayları sırayla, <paramref name="isLast"/> tutan olay dahil toplar; her okuma <see cref="ReadTimeout"/> ile sınırlıdır.</summary>
+    private static async Task<List<BridgeEvent>> ReadUntilAsync(
+        IAsyncEnumerator<BridgeEvent> reader, Task<bool> first, Func<BridgeEvent, bool> isLast)
+    {
+        var received = new List<BridgeEvent>();
+        var next = first;
+        while (true)
         {
-            Assert.True(DateTime.UtcNow < deadline, "Koşul zamanında sağlanmadı.");
-            await Task.Delay(10);
+            Assert.True(await next.WaitAsync(ReadTimeout));
+            received.Add(reader.Current);
+            if (isLast(reader.Current))
+            {
+                return received;
+            }
+            next = reader.MoveNextAsync().AsTask();
         }
     }
 }
