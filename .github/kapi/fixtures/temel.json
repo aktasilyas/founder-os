@@ -1,0 +1,80 @@
+{
+  "aciklama": "Yeşil R1 PR'ı: kapi.py'nin okuduğu her API yanıtı. Anahtar, depo köküne göre API yoludur; contents isteklerinde '@<ref>' eklenir. Senaryolar (senaryolar.json) bunun üzerine yazar. HEAD a1…, main b2…, birleşim c3…, eski d4….",
+  "depo": "ornek/depo",
+  "pr": 7,
+  "ayar": {
+    "kurucu": "kurucu",
+    "makine_kullanicisi": "makine",
+    "kontrol_issue": 1,
+    "kapi_uygulama_kimligi": 4242,
+    "tuzak_teli": true
+  },
+  "yanitlar": {
+    "pulls/7": {
+      "number": 7,
+      "state": "open",
+      "draft": false,
+      "title": "Ekran düzeltmesi",
+      "body": "İş #5",
+      "user": {"login": "makine"},
+      "labels": [],
+      "head": {"sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "ref": "is/5-ekran", "repo": {"full_name": "ornek/depo"}},
+      "base": {"sha": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4", "ref": "main"},
+      "mergeable": true,
+      "merge_commit_sha": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+      "changed_files": 3
+    },
+    "git/ref/heads/main": {"object": {"sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"}},
+    "commits/c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3": {
+      "sha": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+      "parents": [
+        {"sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"},
+        {"sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"}
+      ]
+    },
+    "pulls/7/files": [
+      {"filename": "mobile/lib/ui/ekran.dart", "status": "modified", "additions": 10, "deletions": 2, "changes": 12, "patch": "@@ -1,2 +1,10 @@\n-eski\n+yeni"},
+      {"filename": "mobile/test/ui/ekran_test.dart", "status": "added", "additions": 5, "deletions": 0, "changes": 5, "patch": "@@ -0,0 +1,5 @@\n+  test('yeni ekran', () {});"},
+      {"filename": "docs/not.md", "status": "modified", "additions": 1, "deletions": 0, "changes": 1, "patch": "@@ -1 +1,2 @@\n+not"}
+    ],
+    "git/trees/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2": {"truncated": false, "tree": [
+      {"path": "mobile/lib/ui/ekran.dart", "mode": "100644", "sha": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"}
+    ]},
+    "git/trees/a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": {"truncated": false, "tree": [
+      {"path": "mobile/lib/ui/ekran.dart", "mode": "100644", "sha": "f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6"}
+    ]},
+    "issues/7/timeline": [],
+    "issues/7": {"number": 7, "body": "İş #5", "user": {"login": "makine"}, "performed_via_github_app": null},
+    "pulls/7/reviews": [],
+    "issues/1/timeline": [],
+    "issues": [],
+    "actions/workflows": {"total_count": 1, "workflows": [
+      {"id": 55, "name": "ci", "path": ".github/workflows/ci.yml"}
+    ]},
+    "actions/workflows/55/runs": {"total_count": 2, "workflow_runs": [
+      {"id": 900, "workflow_id": 55, "name": "ci", "path": ".github/workflows/ci.yml", "event": "pull_request",
+       "head_sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "head_branch": "is/5-ekran",
+       "head_repository": {"full_name": "ornek/depo"}, "status": "completed", "conclusion": "success",
+       "run_attempt": 1, "created_at": "2026-12-03T10:00:00Z", "check_suite_id": 77},
+      {"id": 800, "workflow_id": 55, "name": "ci", "path": ".github/workflows/ci.yml", "event": "push",
+       "head_sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "head_branch": "main",
+       "head_repository": {"full_name": "ornek/depo"}, "status": "completed", "conclusion": "success",
+       "run_attempt": 1, "created_at": "2026-12-03T09:00:00Z", "check_suite_id": 66}
+    ]},
+    "actions/runs/900/attempts/1/jobs": {"total_count": 6, "jobs": [
+      {"name": "ci-kopru", "conclusion": "success"},
+      {"name": "ci-kopru-windows", "conclusion": "success"},
+      {"name": "ci-mobil", "conclusion": "success"},
+      {"name": "ci-mobil-altin", "conclusion": "success"},
+      {"name": "ci-mobil-apk", "conclusion": "success"},
+      {"name": "sayim", "conclusion": "success"}
+    ]},
+    "check-suites/77": {"id": 77, "app": {"id": 15368, "slug": "github-actions"}},
+    "commits/a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1/check-runs": {"total_count": 2, "check_runs": [
+      {"name": "kapi", "head_sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "conclusion": "success", "app": {"id": 1, "slug": "sahte"}},
+      {"name": "ci", "head_sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "conclusion": "success", "app": {"id": 1, "slug": "sahte"}}
+    ]},
+    "contents/.github/kapi/taban.json@b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2": {"encoding": "base64", "taban": {"linux": {"gecen_en_az": 1245}, "mobil": {"gecen_en_az": 2353}}},
+    "contents/.github/kapi/taban.json@a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": {"encoding": "base64", "taban": {"linux": {"gecen_en_az": 1245}, "mobil": {"gecen_en_az": 2353}}}
+  }
+}

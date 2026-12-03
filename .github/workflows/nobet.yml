@@ -1,0 +1,39 @@
+# nobet: saatlik nöbetçi (GP-04, issue #265). Raporun `bekci.yml` dediği
+# iş akışıdır; `.github/ci/bekci.py` (güven tabanı denetimi) ayrı şeydir.
+#
+# Denetler: main ucu Kapı Uygulaması'nın yeşil `kapi` denetimiyle birleşmiş bir
+# PR mı (değilse "DUR-1 istenir"), Kontrol issue'sunda DUR yürürlükte mi.
+# Bu dilimde YALNIZ BİLGİ YAZAR: etiket koymaz, DUR-1'i başlatmaz (yazma izni
+# yok; K7). DUR-1 asenkron istektir; zorlayıcı durdurma DUR-2, GitHub'ın dal
+# kilididir (Karar 5). Özel depoda contents: read ile PR ve issue okunamazsa
+# sonuç kapalı-hatadır ("DUR-1 istenir") ve öyle yazılır; mantık fixture ile
+# sınanır (.github/kapi/fixtures/nobet.json).
+#
+# Zaman: saatte bir, :17'de (saat başı yoğunluğundan kaçınmak için). schedule
+# en iyi çabadır; gecikebilir ya da düşebilir.
+name: nobet
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nobet:
+    name: nobet
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Depoyu çek (main)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/kapi
+
+      - name: Nöbet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/kapi/kapi.py nobet

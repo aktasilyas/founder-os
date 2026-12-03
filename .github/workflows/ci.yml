@@ -31,6 +31,15 @@ jobs:
       - name: Güven tabanı denetimi
         run: python3 .github/ci/bekci.py
 
+      # Kapı fixture testleri ve bekci negatifleri (GP-04, issue #265). Ağ ve
+      # belirteç kullanmaz; yollar-denetimi haritayı ağaçla karşılaştırıp
+      # yalnız raporlar (özetine yazar, kırmızı yapmaz).
+      - name: Kapı fixture testleri
+        run: |
+          python3 -m unittest discover -s .github/ci -p 'test_*.py' -v
+          python3 -m unittest discover -s .github/kapi -p 'test_*.py' -v
+          python3 .github/kapi/kapi.py yollar-denetimi
+
       - name: Sayım girdisini yükle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

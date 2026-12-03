@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""kapi.py fixture testleri (GP-04, issue #265). Bağımlılıksız: python3 -m
+unittest. `ci` içinde ci-kopru işinde koşar; ağ ve belirteç kullanmaz.
+
+Senaryolar fixtures/senaryolar.json'dadır ve temel.json'un üzerine yazar.
+Sahte API sayfa boyu 2'dir: her liste isteği kapi.py'nin sayfalama döngüsünden
+geçer.
+"""
+from __future__ import annotations
+
+import base64
+import copy
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import unittest
+from unittest import mock
+
+BURASI = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(BURASI))
+
+import kapi  # noqa: E402
+
+FIX = BURASI / "fixtures"
+TEMEL = json.loads((FIX / "temel.json").read_text(encoding="utf-8"))
+SENARYOLAR = json.loads((FIX / "senaryolar.json").read_text(encoding="utf-8"))["senaryolar"]
+NOBET = json.loads((FIX / "nobet.json").read_text(encoding="utf-8"))["senaryolar"]
+HARITA = kapi.Harita.dosyadan()
+GERCEK_AYAR = kapi.ayar_oku()
+
+
+class SahteApi(kapi.Api):
+    sayfa_boyu = 2
+
+    def __init__(self, yanitlar: dict):
+        self.yanitlar = yanitlar
+        self.istekler: list[str] = []
+
+    def _get(self, yol: str, params: dict) -> object:
+        anahtar = yol + (f"@{params['ref']}" if "ref" in params else "")
+        self.istekler.append(anahtar)
+        if anahtar not in self.yanitlar:
+            raise kapi.KapiHatasi(f"HTTP 404 (sahte): {anahtar}")
+        deger = copy.deepcopy(self.yanitlar[anahtar])
+        if isinstance(deger, dict) and "taban" in deger:
+            return {"encoding": "base64", "content": base64.b64encode(json.dumps(deger["taban"]).encode()).decode()}
+        if "page" not in params:
+            return deger
+        b, s = self.sayfa_boyu, params["page"]
+        if params.get("per_page") != b:
+            raise kapi.KapiHatasi("sahte: per_page beklenen değil")
+        if isinstance(deger, list):
+            return deger[(s - 1) * b : s * b]
+        if isinstance(deger, dict):
+            for k, v in deger.items():
+                if isinstance(v, list):
+                    return {**deger, k: v[(s - 1) * b : s * b]}
+        raise kapi.KapiHatasi(f"sahte: sayfalanamaz: {anahtar}")
+
+
+def birlestir(a: object, b: object) -> object:
+    if isinstance(a, dict) and isinstance(b, dict):
+        r = dict(a)
+        for k, v in b.items():
+            r[k] = birlestir(a[k], v) if k in a else v
+        return r
+    return copy.deepcopy(b)
+
+
+def kur(sen: dict) -> tuple[SahteApi, dict]:
+    y = copy.deepcopy(TEMEL["yanitlar"])
+    uret = sen.get("uret_dosyalar")
+    if uret:
+        dosyalar = []
+        for i in range(uret["sayi"]):
+            d = {
+                "filename": uret["filename"].format(i=i),
+                "status": uret["status"],
+                "additions": uret["additions"],
+                "deletions": uret["deletions"],
+                "changes": uret["additions"] + uret["deletions"],
+            }
+            if "previous_filename" in uret:
+                d["previous_filename"] = uret["previous_filename"].format(i=i)
+            dosyalar.append(d)
+        y["pulls/7/files"] = dosyalar
+    for k, v in sen.get("yanitlar", {}).items():
+        if v is None:
+            y.pop(k, None)
+        else:
+            y[k] = copy.deepcopy(v)
+    for k, v in sen.get("yamalar", {}).items():
+        y[k] = birlestir(y[k], v)
+    ayar = birlestir(copy.deepcopy(GERCEK_AYAR), TEMEL["ayar"])
+    ayar = birlestir(ayar, sen.get("ayar", {}))
+    return SahteApi(y), ayar
+
+
+def kodlar(liste: list) -> set[str]:
+    return {n["kod"] for n in liste}
+
+
+def kabuk_yasak(*a, **k):
+    raise AssertionError("kapi.py karar sırasında süreç başlattı")
+
+
+class HukumSenaryolari(unittest.TestCase):
+    """Kabul (B) maddeleri ve denetçi sınırlarının fixture'ları."""
+
+    def setUp(self) -> None:
+        self.yamalar = [
+            mock.patch.object(subprocess, "run", kabuk_yasak),
+            mock.patch.object(subprocess, "Popen", kabuk_yasak),
+            mock.patch.object(os, "system", kabuk_yasak),
+        ]
+        for y in self.yamalar:
+            y.start()
+
+    def tearDown(self) -> None:
+        for y in self.yamalar:
+            y.stop()
+
+    def test_senaryolar(self) -> None:
+        adlar = [s["ad"] for s in SENARYOLAR]
+        self.assertEqual(len(adlar), len(set(adlar)), "senaryo adı yinelenmiş")
+        for sen in SENARYOLAR:
+            with self.subTest(senaryo=sen["ad"], kabul=sen.get("kabul")):
+                api, ayar = kur(sen)
+                h = kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)
+                b = sen["beklenen"]
+                ozet = json.dumps({"nedenler": h["nedenler"], "sinif": h["sinif"]}, ensure_ascii=False)
+                self.assertEqual(h["hukum"], b["hukum"], ozet)
+                if "sinif" in b:
+                    self.assertEqual(h["sinif"], b["sinif"], ozet)
+                self.assertLessEqual(set(b.get("nedenler", [])), kodlar(h["nedenler"]), ozet)
+                self.assertFalse(set(b.get("nedenler_yok", [])) & kodlar(h["nedenler"]), ozet)
+                self.assertLessEqual(set(b.get("sinif_nedenleri", [])), kodlar(h["sinif_nedenleri"]), ozet)
+                self.assertFalse(set(b.get("sinif_nedenleri_yok", [])) & kodlar(h["sinif_nedenleri"]), ozet)
+                self.assertLessEqual(set(b.get("bilgiler", [])), kodlar(h["bilgiler"]), ozet)
+                if "dur1_istenir" in b:
+                    self.assertEqual(h["dur1_istenir"], b["dur1_istenir"])
+                if h["hukum"] == "yesil":
+                    # Karar 4: yeşil hüküm bağlandığı veriyi taşır.
+                    for alan in ("head_sha", "ana_sha", "birlesim_sha", "birlesim_ebeveynleri", "is_akisi_kimligi",
+                                 "is_akisi_yolu", "kosu_kimligi", "kosu_denemesi", "isler", "kosu_uygulamasi"):
+                        self.assertIn(alan, h["baglam"], alan)
+
+    def test_sayfalama_ucuncu_sayfayi_okur(self) -> None:
+        sen = next(s for s in SENARYOLAR if s["ad"] == "sayfalama")
+        api, ayar = kur(sen)
+        kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)
+        self.assertGreaterEqual(api.istekler.count("pulls/7/files"), 3)
+
+    def test_kabuk_ozel_karakter_ciktiya_ham_gecmez(self) -> None:
+        sen = next(s for s in SENARYOLAR if s["ad"] == "kabuk-ozel-karakterli-baslik-ve-dal")
+        api, ayar = kur(sen)
+        h = kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)
+        metin = "\n".join(kapi.hukum_ozeti(h))
+        for yasak in ("$(", "`", "::error", "::set-output", "|&"):
+            self.assertNotIn(yasak, metin)
+        baslik = TEMEL["yanitlar"]["pulls/7"]["title"]
+        g = kapi.guvenli(sen["yamalar"]["pulls/7"]["title"])
+        self.assertNotIn("$", g)
+        self.assertNotIn("`", g)
+        self.assertNotIn("::", g)
+        self.assertNotIn("\n", g)
+        self.assertTrue(baslik)
+
+    def test_karar_3_eski_hukme_dayanmaz(self) -> None:
+        """Aynı HEAD'de onay geri çekilince yeniden sorgu kırmızı verir."""
+        sen = next(s for s in SENARYOLAR if s["ad"] == "r3-onayli")
+        api, ayar = kur(sen)
+        ilk = kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)
+        self.assertEqual(ilk["hukum"], "yesil")
+        api.yanitlar["pulls/7/reviews"].append(
+            {"user": {"login": "kurucu"}, "state": "DISMISSED", "commit_id": ilk["baglam"]["head_sha"]}
+        )
+        ikinci = kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)
+        self.assertEqual(ikinci["hukum"], "kirmizi")
+        api.yanitlar["issues/1/timeline"] = [
+            {"event": "labeled", "label": {"name": "DUR"}, "actor": {"login": "makine"}, "performed_via_github_app": None}
+        ]
+        ucuncu = kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)
+        self.assertIn("dur-etkin", kodlar(ucuncu["nedenler"]))
+
+    def test_sahte_denetimler_hic_okunmaz(self) -> None:
+        """Fark 3 (f): başka kimliğin yazdığı kapi/ci denetimi okunmaz."""
+        api, ayar = kur({})
+        kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)
+        self.assertFalse([i for i in api.istekler if "check-runs" in i])
+
+    def test_olay_taban_alani_kaynak_alinmaz(self) -> None:
+        """Karar 4: PR nesnesindeki base.sha (olayın taşıdığı) değil güncel main."""
+        api, ayar = kur({})
+        h = kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)
+        self.assertEqual(h["baglam"]["ana_sha"], "b2" * 20)
+        self.assertNotEqual(h["baglam"]["ana_sha"], TEMEL["yanitlar"]["pulls/7"]["base"]["sha"])
+
+
+class HaritaTestleri(unittest.TestCase):
+    def test_gercek_yollar_yml_okunur(self) -> None:
+        self.assertTrue(HARITA.listeler["R3"])
+
+    def test_talimat_dosyalari_her_derinlikte_r3(self) -> None:
+        for yol in ("AGENTS.md", "bridge/AGENTS.md", "a/b/c/d/AGENTS.override.md", "CLAUDE.md", "x/y/CLAUDE.local.md",
+                    ".claude/skills/fos-is/SKILL.md", "mobile/.claude/settings.json", ".agents/skills/a/SKILL.md",
+                    "derin/.codex/config.toml", "a/.mcp.json", "b/.claude.json", "mobile/.gitattributes"):
+            with self.subTest(yol=yol):
+                self.assertEqual(HARITA.sinif(yol), "R3")
+
+    def test_siniflar(self) -> None:
+        beklenen = {
+            ".github/kapi/yollar.yml": "R3",
+            ".github/CODEOWNERS": "R3",
+            "bridge/src/FounderOs.Bridge/Api/PairEndpoints.cs": "R3",
+            "bridge/tests/FounderOs.Bridge.Tests/FounderOs.Bridge.Tests.csproj": "R3",
+            "docs/superpowers/KARARLAR.md": "R3",
+            "bridge/src/FounderOs.Bridge/Application/JobRunner.cs": "R2",
+            "bridge/src/FounderOs.Bridge/Domain/CompanyMemory.cs": "R2",
+            "bridge/tests/FounderOs.Bridge.Tests/Fixtures/a.json": "R2",
+            "mobile/lib/app/bootstrap.dart": "R2",
+            "mobile/pubspec.yaml": "R2",
+            "mobile/test/drift/x_test.dart": "R2",
+            "araclar/yeni.sh": "R2",
+            "mobile/lib/ui/ekran.dart": "R1",
+            "mobile/test/ui/ekran_test.dart": "R1",
+            "docs/not.md": "R0",
+            "README.md": "R0",
+        }
+        for yol, sinif in beklenen.items():
+            with self.subTest(yol=yol):
+                self.assertEqual(HARITA.sinif(yol), sinif)
+
+    def test_cakismada_yuksek_sinif(self) -> None:
+        # Ek A'nın R1 'Domain kalanı' satırı bridge/src/** (R2) ile çakışır;
+        # issue #265: çakışmada yüksek sınıf. Raporda erişilemeyen satır olarak yazılı.
+        self.assertEqual(HARITA.sinif("bridge/src/FounderOs.Bridge/Domain/Idea.cs"), "R2")
+
+    def test_desen_dili(self) -> None:
+        self.assertTrue(kapi.desen_derle("a/*.md").fullmatch("a/b.md"))
+        self.assertFalse(kapi.desen_derle("a/*.md").fullmatch("a/x/b.md"))
+        self.assertTrue(kapi.desen_derle("**/x.md").fullmatch("x.md"))
+        self.assertTrue(kapi.desen_derle("**/x.md").fullmatch("a/b/x.md"))
+        self.assertFalse(kapi.desen_derle("a/**").fullmatch("a"))
+        self.assertTrue(kapi.desen_derle("a/{b,c}.dart").fullmatch("a/c.dart"))
+        self.assertFalse(kapi.desen_derle("a/{b,c}.dart").fullmatch("a/d.dart"))
+        for kotu in ("a/**b", "/a", "a/[bc]", "a/{b"):
+            with self.subTest(desen=kotu), self.assertRaises(kapi.KapiHatasi):
+                kapi.desen_derle(kotu)
+
+    def test_yollar_okuyucu_kapali_hata(self) -> None:
+        metin = (BURASI / "yollar.yml").read_text(encoding="utf-8")
+        for bozuk in (metin + "\nR4:\n  - \"a\"\n", metin.replace('  - ".github/**"', "  - .github/**"),
+                      metin + "\n  bilinmeyen satır\n", metin.replace("surum: 1", "surum: 2")):
+            with self.subTest(), self.assertRaises(kapi.KapiHatasi):
+                kapi.yollar_oku(bozuk)
+
+    def test_yollar_denetimi(self) -> None:
+        r = kapi.yollar_denetimi(HARITA, ["README.md", "docs/a.md", "bridge/src/P/Domain/A.cs", "x/y.txt"])
+        self.assertEqual(r["listelenmeyen_dosya"], 1)
+        self.assertIn("R1 bridge/src/**/Domain/**", r["erisilemeyen"])
+        self.assertIn("R3 .github/**", r["hicbir_dosyaya_uymayan"])
+
+
+class KodSahipleri(unittest.TestCase):
+    """CODEOWNERS: her R3 deseni yalnız kurucuya ait; fazla ya da eksik satır yok."""
+
+    def test_r3_desenleri_kurucuda(self) -> None:
+        metin = (BURASI.parent / "CODEOWNERS").read_text(encoding="utf-8")
+        satirlar = [s.split() for s in metin.splitlines() if s.strip() and not s.lstrip().startswith("#")]
+        for s in satirlar:
+            self.assertEqual(s[1:], ["@" + GERCEK_AYAR["kurucu"]], s)
+        desenler = [s[0] for s in satirlar]
+        self.assertEqual(len(desenler), len(set(desenler)), "CODEOWNERS'ta yinelenen desen")
+        r3 = kapi.yollar_oku((BURASI / "yollar.yml").read_text(encoding="utf-8"))["R3"]
+        self.assertEqual(set(desenler), set(r3))
+        # CODEOWNERS {a,b} seçeneğini tanımaz.
+        self.assertFalse([d for d in desenler if "{" in d])
+
+
+class Nobet(unittest.TestCase):
+    def test_nobet_senaryolari(self) -> None:
+        for sen in NOBET:
+            with self.subTest(senaryo=sen["ad"]):
+                ayar = birlestir(copy.deepcopy(GERCEK_AYAR), sen.get("ayar", {}))
+                sonuc = kapi.nobet(SahteApi(copy.deepcopy(sen["yanitlar"])), ayar)
+                self.assertEqual(sonuc["dur1_istenir"], sen["beklenen"]["dur1_istenir"], sonuc)
+                self.assertLessEqual(set(sen["beklenen"].get("nedenler", [])), kodlar(sonuc["nedenler"]), sonuc)
+                if "dur1_yururlukte" in sen["beklenen"]:
+                    self.assertEqual(sonuc.get("dur1_yururlukte"), sen["beklenen"]["dur1_yururlukte"])
+
+
+class Girdiler(unittest.TestCase):
+    def test_pr_listesi(self) -> None:
+        with mock.patch.dict(os.environ, {"PR_LISTESI": "[7, 5, 7]", "PR_GIRDI": ""}):
+            self.assertEqual(kapi.pr_listesi(None), [5, 7])
+        with mock.patch.dict(os.environ, {"PR_LISTESI": "[]", "PR_GIRDI": "12"}):
+            self.assertEqual(kapi.pr_listesi(None), [12])
+        for kotu in ("7; rm -rf /", "$(id)", "0", "-1", "1e3"):
+            with self.subTest(girdi=kotu), self.assertRaises(kapi.KapiHatasi):
+                kapi.pr_listesi(kotu)
+
+    def test_gercek_ayar(self) -> None:
+        self.assertEqual(GERCEK_AYAR["beklenen_isler"],
+                         ["ci-kopru", "ci-kopru-windows", "ci-mobil", "ci-mobil-altin", "ci-mobil-apk", "sayim"])
+        self.assertIsNone(GERCEK_AYAR["kontrol_issue"])
+
+    def test_belirtecsiz_api_kapali_hata(self) -> None:
+        with self.assertRaises(kapi.KapiHatasi):
+            kapi.GitHubApi("ornek/depo", "")
+        with self.assertRaises(kapi.KapiHatasi):
+            kapi.GitHubApi("ornek/depo;id", "x")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
