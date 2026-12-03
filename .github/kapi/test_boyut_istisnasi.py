@@ -99,6 +99,13 @@ class Istisna(unittest.TestCase):
                 agac(api, sha).append({"path": "mobile/lib/yeni.dart", "mode": "100644", "sha": "9" * 40})
                 self.kirmizi(hukum(api, ayar), "boyut-istisnasi-ozet")
 
+    def test_yeniden_adlandirma_silme_ve_ekleme_gorunur(self) -> None:
+        api, ayar = kur()
+        agac(api, ANA).append({"path": "mobile/lib/a.dart", "mode": "100644", "sha": "9" * 40})
+        agac(api, HEAD).append({"path": "mobile/lib/b.dart", "mode": "100644", "sha": "9" * 40})
+        self.kirmizi(hukum(api, ayar), "boyut-istisnasi-ozet")
+        self.assertEqual(kapi.fark_ozeti(api, ANA, HEAD), (beklenen_ozet(api.yanitlar), 3))
+
     def test_onceki_icerik_degisti(self) -> None:
         api, ayar = kur()
         agac(api, ANA)[0]["sha"] = "0" * 39 + "2"
