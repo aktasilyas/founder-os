@@ -1,4 +1,4 @@
-# nobet: saatlik nöbetçi (GP-04, issue #265). Raporun `bekci.yml` dediği
+# nobet: nöbetçi (GP-04, issue #265). Raporun `bekci.yml` dediği
 # iş akışıdır; `.github/ci/bekci.py` (güven tabanı denetimi) ayrı şeydir.
 #
 # Denetler: main ucu Kapı Uygulaması'nın yeşil `kapi` denetimiyle birleşmiş bir
@@ -9,13 +9,13 @@
 # sonuç kapalı-hatadır ("DUR-1 istenir") ve öyle yazılır; mantık fixture ile
 # sınanır (.github/kapi/fixtures/nobet.json).
 #
-# Zaman: saatte bir, :17'de (saat başı yoğunluğundan kaçınmak için). schedule
-# en iyi çabadır; gecikebilir ya da düşebilir.
+# Tetik: bu anahtarsız dilimde yalnız kurucunun main'den elle dispatch'i
+# (düzeltme turu 1, yanıt 5). Saatlik `schedule` GP-01 ayarları (Kapı
+# Uygulaması kimliği, Kontrol issue'su) gelince ayrı bir R3 PR'ıyla açılır;
+# o güne dek her koşu kapalı-hata yazar ve ayda ~720 koşu dakikası harcardı.
 name: nobet
 
 on:
-  schedule:
-    - cron: '17 * * * *'
   workflow_dispatch:
 
 permissions:

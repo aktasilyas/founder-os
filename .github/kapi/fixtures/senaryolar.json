@@ -254,14 +254,15 @@
 
     {"ad": "main-hareket-etti", "kabul": "Karar 4 ve fark 2: birleşim ref'inin ebeveynleri güncel main değil",
      "yanitlar": {"commits/c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3": {"sha": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "parents": [
-       {"sha": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"}, {"sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"}]}},
+       {"sha": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"}, {"sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"}],
+       "commit": {"tree": {"sha": "e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7"}}}},
      "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["birlesim-eski"]}},
 
     {"ad": "birlesebilirlik-belirsiz", "kabul": "Karar 4: mergeable null kapalı-hata",
      "yamalar": {"pulls/7": {"mergeable": null}},
      "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["birlesim-belirsiz"]}},
 
-    {"ad": "eski-yesilin-yeniden-oynatilmasi", "kabul": "Karar 4: main hareket ettikten sonra yeniden koşturulan eski koşu yeşil sayılmaz",
+    {"ad": "eski-yesilin-yeniden-oynatilmasi", "kabul": "Karar 4 ve düzeltme turu 1: main hareket etti, dal güncellenmedi; aynı HEAD'in eski koşusunu yeniden koşturmak yeşil vermez (zamandan bağımsız)",
      "yamalar": {"actions/workflows/55/runs": {"workflow_runs": [
        {"id": 900, "workflow_id": 55, "name": "ci", "path": ".github/workflows/ci.yml", "event": "pull_request",
         "head_sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "head_branch": "is/5-ekran",
@@ -274,8 +275,9 @@
      "yanitlar": {"actions/runs/900/attempts/2/jobs": {"jobs": [
        {"name": "ci-kopru", "conclusion": "success"}, {"name": "ci-kopru-windows", "conclusion": "success"},
        {"name": "ci-mobil", "conclusion": "success"}, {"name": "ci-mobil-altin", "conclusion": "success"},
-       {"name": "ci-mobil-apk", "conclusion": "success"}, {"name": "sayim", "conclusion": "success"}]}},
-     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["ci-eski"]}},
+       {"name": "ci-mobil-apk", "conclusion": "success"}, {"name": "sayim", "conclusion": "success"}]},
+       "compare/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2...a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": {"status": "diverged", "ahead_by": 1, "behind_by": 1}},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["head-main-gerisinde"]}},
 
     {"ad": "ikinci-deneme-yesil", "kabul": "Karar 4: koşu kimliği ve deneme sayısı; işler o denemeden okunur",
      "yamalar": {"actions/workflows/55/runs": {"workflow_runs": [
@@ -295,13 +297,13 @@
        {"name": "ci-mobil-apk", "conclusion": "success"}, {"name": "sayim", "conclusion": "success"}]}},
      "beklenen": {"hukum": "yesil", "sinif": "R1"}},
 
-    {"ad": "main-zamani-kaydi-yok", "kabul": "Karar 4: eksik veri kapalı-hata",
+    {"ad": "main-kosusu-yok", "kabul": "Karar 4: main ucunun push koşusu yoksa kapalı-hata",
      "yamalar": {"actions/workflows/55/runs": {"workflow_runs": [
        {"id": 900, "workflow_id": 55, "name": "ci", "path": ".github/workflows/ci.yml", "event": "pull_request",
         "head_sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "head_branch": "is/5-ekran",
         "head_repository": {"full_name": "ornek/depo"}, "status": "completed", "conclusion": "success",
         "run_attempt": 1, "created_at": "2026-12-03T10:00:00Z", "check_suite_id": 77}]}},
-     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["ci-main-zamani-yok"]}},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["main-ci-yok"]}},
 
     {"ad": "main-kirmizi", "kabul": "main'in güncel ucundaki ci kırmızıysa öteki PR'lar kırmızı",
      "yamalar": {"actions/workflows/55/runs": {"workflow_runs": [
@@ -438,6 +440,68 @@
      "yanitlar": {"pulls/7/reviews": null, "pulls/7/files": [
        {"filename": "bridge/src/FounderOs.Bridge/Application/JobRunner.cs", "status": "modified", "additions": 1, "deletions": 0, "changes": 1, "patch": "+a"}]},
      "yamalar": {"pulls/7": {"changed_files": 1}},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["kapali-hata"]}}
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["kapali-hata"]}},
+
+    {"ad": "dogru-head-yeni-zaman-baska-birlesim", "kabul": "düzeltme turu 1 madde 1 (denetçi): doğru HEAD ve yeni zaman, ama koşunun sınadığı birleşim güncel main + HEAD değil",
+     "yamalar": {"actions/workflows/55/runs": {"workflow_runs": [
+       {"id": 900, "workflow_id": 55, "name": "ci", "path": ".github/workflows/ci.yml", "event": "pull_request",
+        "head_sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "head_branch": "is/5-ekran",
+        "head_repository": {"full_name": "ornek/depo"}, "status": "completed", "conclusion": "success",
+        "run_attempt": 1, "created_at": "2026-12-03T23:00:00Z", "check_suite_id": 77},
+       {"id": 800, "workflow_id": 55, "name": "ci", "path": ".github/workflows/ci.yml", "event": "push",
+        "head_sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "head_branch": "main",
+        "head_repository": {"full_name": "ornek/depo"}, "status": "completed", "conclusion": "success",
+        "run_attempt": 1, "created_at": "2026-12-03T09:00:00Z", "check_suite_id": 66}]},
+       "commits/c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3": {"commit": {"tree": {"sha": "f8f8f8f8f8f8f8f8f8f8f8f8f8f8f8f8f8f8f8f8"}}}},
+     "yanitlar": {"compare/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2...a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": {"status": "diverged", "ahead_by": 1, "behind_by": 1}},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["head-main-gerisinde", "birlesim-agaci-farkli"]}},
+
+    {"ad": "head-main-gerisinde", "kabul": "düzeltme turu 1 madde 1: HEAD güncel main'i içermiyor",
+     "yanitlar": {"compare/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2...a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": {"status": "diverged", "ahead_by": 1, "behind_by": 2}},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["head-main-gerisinde"], "nedenler_yok": ["birlesim-agaci-farkli"]}},
+
+    {"ad": "birlesim-agaci-farkli", "kabul": "düzeltme turu 1 madde 1: birleşim ağacı HEAD ağacından farklı",
+     "yamalar": {"commits/c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3": {"commit": {"tree": {"sha": "f8f8f8f8f8f8f8f8f8f8f8f8f8f8f8f8f8f8f8f8"}}}},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["birlesim-agaci-farkli"], "nedenler_yok": ["head-main-gerisinde"]}},
+
+    {"ad": "compare-okunamadi", "kabul": "düzeltme turu 1 madde 1: bağ gösterilemiyorsa kapalı-hata",
+     "yanitlar": {"compare/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2...a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": null},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["kapali-hata"]}},
+
+    {"ad": "birlesim-agaci-yok", "kabul": "düzeltme turu 1 madde 1: ağaç SHA'sı yoksa kapalı-hata",
+     "yanitlar": {"commits/a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": {"sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["kapali-hata"]}},
+
+    {"ad": "taban-geride", "kabul": "düzeltme turu 1 madde 3: taban main'in güvenilir sayımının gerisinde → yeşil yok",
+     "yanitlar": {"check-runs/8006/annotations": [
+       {"title": "sayim-ozet", "annotation_level": "notice", "message": "{\"linux\":1245,\"mobil\":2455}"}]},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["taban-geride"]}},
+
+    {"ad": "taban-sayim-yok", "kabul": "düzeltme turu 1 madde 3: main sayımı okunamıyorsa kapalı-hata",
+     "yanitlar": {"check-runs/8006/annotations": []},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["taban-sayim-yok"]}},
+
+    {"ad": "taban-sayim-ortam-eksik", "kabul": "düzeltme turu 1 madde 3: sayımda tabandaki bir ortam yoksa kapalı-hata",
+     "yanitlar": {"check-runs/8006/annotations": [
+       {"title": "sayim-ozet", "annotation_level": "notice", "message": "{\"linux\":1245}"}]},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["taban-sayim-yok"]}},
+
+    {"ad": "taban-sayim-baska-baslik", "kabul": "düzeltme turu 1 madde 3: yalnız sabit başlıklı not okunur",
+     "yanitlar": {"check-runs/8006/annotations": [
+       {"title": "sahte", "annotation_level": "notice", "message": "{\"linux\":1245,\"mobil\":2353}"}]},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["taban-sayim-yok"]}},
+
+    {"ad": "pr-kendi-sayimi-kaynak-degil", "kabul": "düzeltme turu 1 madde 3: PR koşusunun sayımı kaynak değildir (yalnız main push koşusu okunur)",
+     "yanitlar": {
+       "actions/runs/900/attempts/1/jobs": {"jobs": [
+         {"name": "ci-kopru", "conclusion": "success"}, {"name": "ci-kopru-windows", "conclusion": "success"},
+         {"name": "ci-mobil", "conclusion": "success"}, {"name": "ci-mobil-altin", "conclusion": "success"},
+         {"name": "ci-mobil-apk", "conclusion": "success"},
+         {"id": 9006, "name": "sayim", "conclusion": "success", "check_run_url": "https://api.github.com/repos/ornek/depo/check-runs/9006"}]},
+       "check-runs/9006/annotations": [
+         {"title": "sayim-ozet", "annotation_level": "notice", "message": "{\"linux\":1,\"mobil\":1}"}],
+       "check-runs/8006/annotations": [
+         {"title": "sayim-ozet", "annotation_level": "notice", "message": "{\"linux\":1245,\"mobil\":2455}"}]},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["taban-geride"]}}
   ]
 }

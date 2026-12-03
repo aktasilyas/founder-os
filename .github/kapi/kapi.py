@@ -7,7 +7,7 @@ Alt komutlar:
         PR'ın sınıfını ve hükmünü hesaplar. GitHub API'den yalnız veri okur;
         PR kodunu çekmez ve çalıştırmaz. PR başlığı, dal adı ve gövde yalnız
         veridir ve kabuğa hiç girmez.
-  nobet Saatlik nöbetçi: main ucu kapı onaylı bir birleşme mi, DUR durumu.
+  nobet Nöbetçi (bu dilimde elle dispatch): main ucu kapı onaylı bir birleşme mi, DUR durumu.
         Yalnız bilgi yazar; DUR-1'i bu dilimde kendisi başlatmaz.
   yollar-denetimi
         yollar.yml'yi `git ls-files` ağacıyla karşılaştırır: hiçbir dosyaya
@@ -25,11 +25,17 @@ Kurallar (rapor E ve G bölümleri; issue #265 Karar 1–6 ve denetçi sınırla
   - Boyut: üretilmiş, test ve R0 dosyaları hariç 400'den çok satır ya da
     25'ten çok dosya "böl" (kırmızı). Yalnız taşıma sayılmaz.
   - ci: koşu API'den doğrulanır (iş akışı kimliği ve yolu, olay, head_sha,
-    depo, deneme, altı işin tümü, koşuyu yazan uygulama). Koşu main'in
-    güncel ucuna ulaştığı andan (main push koşusunun kaydı) sonra yaratılmış
-    olmalıdır; olayın taşıdığı taban alanı kaynak alınmaz (Karar 4).
+    depo, deneme, altı işin tümü, koşuyu yazan uygulama). Koşunun sınadığı
+    içerik zamana değil içeriğe bağlanır (aşağıda Birleşim). main'in güncel
+    ucundaki push koşusu yeşil olmalı; olayın taşıdığı taban alanı kaynak
+    alınmaz (Karar 4).
   - Birleşim: PR'ın birleşim commit'inin ebeveynleri (güncel main, HEAD)
-    olmalıdır; mergeable kesin true olmalıdır.
+    olmalıdır; mergeable kesin true olmalıdır; HEAD güncel main ucunu içermeli
+    (compare: geride 0) ve birleşim ağacı HEAD ağacına eşit olmalıdır.
+  - Test tabanı: main'in push koşusundaki `sayim-ozet` notu taban.json'u
+    aşıyorsa kırmızı (taban gerçek sayının gerisinde kalamaz).
+  - denetim-yaz: yazmadan hemen önce hüküm yeniden hesaplanır; dosyadaki
+    hükümle bağlam alanları tutmuyorsa yeşil yazılmaz.
   - Onay: R2 ve R3'te kurucunun güncel HEAD'e son incelemesi APPROVED.
   - Etiketler (DUR, risk:r3, guvenlik:kritik) zaman çizelgesinden okunur:
     ilk `labeled` olayından kurucunun uygulama izi taşımayan `unlabeled`
@@ -397,10 +403,12 @@ def _karar(api: Api, depo: str, n: int, harita: Harita, ayar: dict, s: Sonuc) ->
         s.kirmizi("birlesim-belirsiz", "birleşebilirlik kesin değil (mergeable true değil)")
     birlesim = pr.get("merge_commit_sha")
     if isinstance(birlesim, str) and SHA.match(birlesim):
-        ebeveynler = [sha_al(p, "sha") for p in (api.al(f"commits/{birlesim}") or {}).get("parents", [])]
+        birlesim_commit = api.al(f"commits/{birlesim}") or {}
+        ebeveynler = [sha_al(p, "sha") for p in birlesim_commit.get("parents", [])]
         s.baglam.update({"birlesim_sha": birlesim, "birlesim_ebeveynleri": ebeveynler})
         if ebeveynler != [ana, head]:
             s.kirmizi("birlesim-eski", "birleşim ref'inin ebeveynleri (güncel main, HEAD) değil; main hareket etti")
+        birlesim_bagi(api, ana, head, birlesim_commit, s)
     else:
         s.kirmizi("birlesim-yok", "birleşim ref'i yok")
 
@@ -592,24 +600,24 @@ def ci_dogrula(api: Api, depo: str, head: str, ana: str, ayar: dict, s: Sonuc) -
     if kosu.get("conclusion") != "success":
         s.kirmizi("ci-basarisiz", f"ci sonucu: {guvenli(kosu.get('conclusion'))}")
 
-    # Koşu main'in güncel ucuna ulaştığı andan sonra yaratılmış olmalı. Yeniden
-    # koşma aynı GITHUB_SHA'yı kullanır; bu yüzden denemenin değil koşunun
-    # yaratılma zamanı esastır. main'in o uca ulaştığı an: push koşusunun kaydı.
+    # Koşunun sınadığı içerik zamandan değil içerikten bağlanır (birlesim_bagi):
+    # HEAD güncel main'i içeriyor ve birleşim ağacı HEAD ağacına eşitse, HEAD'e
+    # ait her pull_request koşusu aynı ağacı sınamıştır. Burada yalnız main'in
+    # güncel ucundaki push koşusunun yeşil olduğu ve test tabanının o koşunun
+    # sayımının gerisinde kalmadığı denetlenir.
     itmeler = [
         r
         for r in api.sayfali(f"actions/workflows/{wid}/runs", anahtar="workflow_runs", event="push", branch=ayar["ana_dal"], head_sha=ana)
         if isinstance(r, dict) and r.get("head_sha") == ana and r.get("event") == "push" and r.get("head_branch") == ayar["ana_dal"]
     ]
     if not itmeler:
-        s.kirmizi("ci-main-zamani-yok", "kapalı-hata: main'in güncel ucuna ulaştığı an GitHub kaydında yok (push koşusu)")
+        s.kirmizi("main-ci-yok", "kapalı-hata: main'in güncel ucu için push ci koşusu yok")
     else:
-        ulasma = min(zaman(r.get("created_at")) for r in itmeler)
-        s.baglam["ana_ulasma"] = ulasma.isoformat()
         son_itme = max(itmeler, key=lambda r: (zaman(r.get("created_at")), r.get("id") or 0))
         if son_itme.get("status") != "completed" or son_itme.get("conclusion") != "success":
             s.kirmizi("main-kirmizi", "main'in güncel ucundaki ci yeşil değil (ya da bitmedi)")
-        if zaman(kosu.get("created_at")) <= ulasma:
-            s.kirmizi("ci-eski", "ci koşusu main'in güncel ucundan önce yaratıldı: koşu yenilenmeli (eski yeşil)")
+        else:
+            taban_kaliciligi(api, ana, son_itme, s)
 
     if not isinstance(deneme, int) or deneme < 1:
         s.kirmizi("ci-is-eksik", "koşu denemesi belirsiz")
@@ -634,6 +642,73 @@ def ci_dogrula(api: Api, depo: str, head: str, ana: str, ayar: dict, s: Sonuc) -
     s.baglam["kosu_uygulamasi"] = uygulama
     if uygulama != ayar["ci_uygulamasi"].casefold():
         s.kirmizi("ci-uygulama", f"koşuyu yazan uygulama beklenen değil: {guvenli(uygulama)}")
+
+
+def birlesim_bagi(api: Api, ana: str, head: str, birlesim_commit: object, s: Sonuc) -> None:
+    """Düzeltme turu 1, madde 1 (fark 2). Koşu kaydı sınadığı birleşim SHA'sını
+    taşımaz; bu yüzden bağ içerikten kurulur: HEAD güncel main ucunu içerir
+    (compare: geride 0) ve güncel birleşim commit'inin ağacı HEAD'in ağacına
+    eşittir. Varsayımlar: main yalnız ileri gider; PR'ın hedef dalı değişmez.
+    O zaman HEAD'e ait her pull_request koşusu bu ağacı sınamıştır."""
+    kar = api.al(f"compare/{ana}...{head}")
+    geride = kar.get("behind_by") if isinstance(kar, dict) else None
+    if not isinstance(geride, int) or isinstance(geride, bool):
+        raise KapiHatasi("compare: behind_by okunamadı")
+    s.baglam["main_gerisinde"] = geride
+    if geride != 0:
+        s.kirmizi("head-main-gerisinde", f"HEAD güncel main'in {geride} commit gerisinde: dal main ile güncellenmeli")
+    birlesim_agaci = sha_al(birlesim_commit, "commit", "tree", "sha")
+    head_agaci = sha_al(api.al(f"commits/{head}"), "commit", "tree", "sha")
+    s.baglam.update({"birlesim_agaci": birlesim_agaci, "head_agaci": head_agaci})
+    if birlesim_agaci != head_agaci:
+        s.kirmizi("birlesim-agaci-farkli", "birleşim ağacı HEAD ağacından farklı: koşunun sınadığı içerik HEAD'e bağlanamıyor")
+
+
+SAYIM_BASLIGI = "sayim-ozet"
+
+
+def taban_kaliciligi(api: Api, ana: str, itme: dict, s: Sonuc) -> None:
+    """Düzeltme turu 1, madde 3. main ucundaki güvenilir push koşusunun `sayim`
+    işi geçen test sayılarını `sayim-ozet` notu olarak yazar (sayim.py). main'deki
+    taban.json bu sayımın gerisindeyse aradaki testler sessizce eksilebilir:
+    kırmızı. Sayım okunamazsa kapalı-hata. PR'ın kendi sayımı kaynak değildir."""
+    deneme = itme.get("run_attempt")
+    if not isinstance(itme.get("id"), int) or not isinstance(deneme, int) or deneme < 1:
+        raise KapiHatasi("main push koşusu belirsiz")
+    isler = [
+        i
+        for i in api.sayfali(f"actions/runs/{itme['id']}/attempts/{deneme}/jobs", anahtar="jobs")
+        if isinstance(i, dict) and i.get("name") == "sayim"
+    ]
+    sayim: dict | None = None
+    if len(isler) == 1:
+        m = re.search(r"/check-runs/([0-9]+)$", str(isler[0].get("check_run_url") or ""))
+        if m:
+            for n in api.sayfali(f"check-runs/{m.group(1)}/annotations"):
+                if isinstance(n, dict) and n.get("title") == SAYIM_BASLIGI and n.get("annotation_level") == "notice":
+                    try:
+                        sayim = json.loads(str(n.get("message")))
+                    except json.JSONDecodeError:
+                        sayim = None
+                    break
+    if not isinstance(sayim, dict):
+        s.kirmizi("taban-sayim-yok", "kapalı-hata: main'in push koşusunda sayim-ozet notu okunamadı; taban sınanamıyor")
+        return
+    s.baglam["main_sayimi"] = {guvenli(k): v for k, v in sayim.items()}
+    taban = taban_oku(api, ana)
+    if taban is None:
+        raise KapiHatasi("main'deki taban.json okunamadı")
+    for ortam, deger in taban.items():
+        if not isinstance(deger, dict) or "gecen_en_az" not in deger:
+            continue
+        sayi = sayim.get(ortam)
+        if not isinstance(sayi, int) or isinstance(sayi, bool):
+            s.kirmizi("taban-sayim-yok", f"kapalı-hata: main sayımında {guvenli(ortam)} yok")
+        elif sayi > deger["gecen_en_az"]:
+            s.kirmizi(
+                "taban-geride",
+                f"taban.json {guvenli(ortam)} {deger['gecen_en_az']}, main'in güvenilir sayımı {sayi}: taban yükseltilmeli",
+            )
 
 
 def kurucu_onayi(incelemeler: list, kurucu: str, head: str) -> bool:
@@ -764,6 +839,52 @@ def hukum_ozeti(h: dict) -> list[str]:
     return s
 
 
+# Yeşil yazmadan önce yeniden okunan hükmün dosyadakiyle aynı olması gereken alanlar.
+YENIDEN_DOGRULANAN = (
+    "head_sha",
+    "ana_sha",
+    "birlesim_sha",
+    "birlesim_ebeveynleri",
+    "birlesim_agaci",
+    "kosu_kimligi",
+    "kosu_denemesi",
+)
+
+
+def denetim_govdesi(api: Api, depo: str, hk: object, harita: Harita, ayar: dict) -> dict | None:
+    """Düzeltme turu 1, madde 2. Yazmadan hemen önce hüküm yeniden hesaplanır
+    (HEAD, main, birleşim, onay, DUR, PR durumu). Dosyadaki hüküm yeşil değilse,
+    yeniden hesaplanan yeşil değilse ya da bağlam alanlarından biri eksik ya da
+    farklıysa yeşil yazılmaz. Denetim dosyadaki HEAD'e yazılır."""
+    if not isinstance(hk, dict) or not isinstance(hk.get("baglam"), dict):
+        return None
+    head = hk["baglam"].get("head_sha")
+    pr_no = hk.get("pr")
+    if not isinstance(head, str) or not SHA.match(head) or not isinstance(pr_no, int):
+        return None
+    taze = karar(api, depo, pr_no, harita, ayar)
+    farklar = []
+    if hk.get("hukum") != "yesil":
+        farklar.append("dosyadaki hüküm yeşil değil")
+    if taze["hukum"] != "yesil":
+        farklar.append("yeniden hesaplanan hüküm yeşil değil")
+    for alan in YENIDEN_DOGRULANAN:
+        if hk["baglam"].get(alan) is None or hk["baglam"].get(alan) != taze["baglam"].get(alan):
+            farklar.append(f"{alan} eksik ya da hükümden sonra değişti")
+    sonuc = dict(taze)
+    if farklar:
+        sonuc["hukum"] = "kirmizi"
+        sonuc["nedenler"] = list(taze["nedenler"]) + [{"kod": "yeniden-dogrulama", "metin": f} for f in farklar]
+    metin = "\n".join(hukum_ozeti(sonuc))[:60000]
+    return {
+        "name": "kapi",
+        "head_sha": head,
+        "status": "completed",
+        "conclusion": "failure" if farklar else "success",
+        "output": {"title": f"{sonuc['hukum']} ({sonuc['sinif']})", "summary": metin},
+    }
+
+
 def pr_listesi(arg: str | None) -> list[int]:
     if arg is not None:
         ham = [arg]
@@ -849,24 +970,16 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if a.komut == "denetim-yaz":
-        api, _ = api_olustur("KAPI_BELIRTECI")
+        harita = Harita.dosyadan()
+        okuma, depo = api_olustur()
+        yazma, _ = api_olustur("KAPI_BELIRTECI")
         for hk in json.loads(pathlib.Path(a.sonuc).read_text(encoding="utf-8")):
-            head = hk["baglam"].get("head_sha")
-            if not isinstance(head, str) or not SHA.match(head):
-                print(f"PR #{hk['pr']}: HEAD yok, denetim yazılmadı")
+            govde = denetim_govdesi(okuma, depo, hk, harita, ayar)
+            if govde is None:
+                print(f"PR #{guvenli(hk.get('pr'))}: HEAD yok, denetim yazılmadı")
                 continue
-            metin = "\n".join(hukum_ozeti(hk))[:60000]
-            api.post(
-                "check-runs",
-                {
-                    "name": "kapi",
-                    "head_sha": head,
-                    "status": "completed",
-                    "conclusion": "success" if hk["hukum"] == "yesil" else "failure",
-                    "output": {"title": f"{hk['hukum']} ({hk['sinif']})", "summary": metin},
-                },
-            )
-            print(f"PR #{hk['pr']}: kapi denetimi yazıldı ({hk['hukum']})")
+            yazma.post("check-runs", govde)
+            print(f"PR #{guvenli(hk.get('pr'))}: kapi denetimi yazıldı ({govde['conclusion']})")
         return 0
     return 2
 

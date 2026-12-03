@@ -4,12 +4,12 @@ Issue #265. Plan issue gövdesindedir (Y-033 (1); denetçi sınırları 73573934
 
 ## Durum
 
-Sürüyor: teslim kanıtı bekleniyor. Dosyalar yazıldı ve ilk commit atıldı; taslak PR'ın `ci` koşusu ve kendi PR'ında kuru koşu sonucu issue'ya yazılacak. Bir kabul maddesi ("daldan anahtarsız kuru koşu") için plan ile GitHub davranışı arasındaki fark Mimara sorular 1'dedir.
+Sürüyor: düzeltme turu 1 (mimar yorumu 7372375561; denetçi CHALLENGE 7372225434) uygulandı, kanıt bekleniyor. Kanıt yalnız PR #275'in güncel uçtaki `ci` koşusudur. Bu turda yerel test ve yerel API koşusu yapılmadı (Y-033 (2)); yalnız dosyaların Python ve JSON sözdizimi ayrıştırıldı. "Daldan kuru koşu" kabulü değişti: kanıt koşucudaki fixture testleri ve birleşmeden sonra `main`'den ilk kuru koşudur (mimar yanıtı 1).
 
 ## Kaldığı yer
 
-- Son biten: bütün dosyalar, bu rapor, ilk commit ve push.
-- Sıradaki: taslak PR'ın `ci` koşusu (`ci-kopru` içindeki "Kapı fixture testleri" adımı), sonucu issue'ya. Mimarın 1–3 numaralı soruları yanıtlayınca gerekirse düzeltme.
+- Son biten: düzeltme turu 1'in üç maddesi ve beş yanıtın gereği; dal güncel `main` ile birleştirildi; commit ve push.
+- Sıradaki: PR #275'in yeni uçtaki `ci` koşusu; sonuç (HEAD, taban, koşu bağlantısı, eklenen fixture adları) issue #265'e. Kırmızıysa aynı turda düzeltilir.
 - Yarım iş: yok.
 
 ## Yapılan
@@ -19,10 +19,9 @@ Sürüyor: teslim kanıtı bekleniyor. Dosyalar yazıldı ve ilk commit atıldı
 | `.github/kapi/yollar.yml` | Ek A desen listesi (R0–R3, `testler`, `altin`, `uretilmis`). Uygulayıcı değiştirmedi; bulgular aşağıda |
 | `.github/kapi/ayar.json` | Kapı ayarı. GP-01 ve GP-05 çıktıları (`makine_kullanicisi`, `kontrol_issue`, `kapi_uygulama_kimligi`) `null`; null girdi kapalı-hatadır |
 | `.github/kapi/kapi.py` | Bağımlılıksız karar betiği. Komutlar: `hukum`, `nobet`, `yollar-denetimi`, `denetim-yaz`. API'den yalnız GET (`denetim-yaz` hariç); PR kodunu çekmez, çalıştırmaz; PR başlığı, dal adı ve gövde yalnız veridir ve çıktıya `guvenli()` ile yazılır |
-| `.github/kapi/fixtures/{temel,senaryolar,nobet}.json`, `.github/kapi/test_kapi.py` | 64 hüküm senaryosu, nöbet senaryoları, harita ve girdi testleri, CODEOWNERS testi |
+| `.github/kapi/fixtures/{temel,senaryolar,nobet}.json`, `.github/kapi/test_kapi.py` | 75 hüküm senaryosu, nöbet senaryoları, harita ve girdi testleri, CODEOWNERS testi |
 | `.github/workflows/kapi.yml` | Tetik yalnız `workflow_run` (`ci`, `completed`) ve `workflow_dispatch`. `ref-denetimi` (ref `main` değilse ya da SHA `main`'in ucu değilse kırmızı), `kapi-kuru` (anahtarsız hüküm, özete yazar), `kapi-hukum` (anahtarlı; bu dilimde `if: ${{ false }}`) |
-| `.github/workflows/durt.yml` | Yetkisiz (`contents: read`), yalnız bilgi yazar; `kapi`'yi tetiklemez (Karar 3) |
-| `.github/workflows/nobet.yml` | Saatlik (`:17`), `contents: read`, yalnız bilgi yazar; etiket koymaz |
+| `.github/workflows/nobet.yml` | Yalnız `workflow_dispatch` (düzeltme turu 1, yanıt 5), `contents: read`, yalnız bilgi yazar; etiket koymaz. `durt.yml` bu PR'dan çıkarıldı (Karar 3) |
 | `.github/CODEOWNERS` | Her R3 deseni tek satır, sahibi yalnız kurucu. Desenler `yollar.yml` ile birebir (test) |
 | `.github/ci/bekci.py` | Yalnız `.github/workflows/kapi.yml` adına bağlı K1, K6, K7 daralması ve KP1–KP8. `--ad <ad> <dosya>` fixture kipi |
 | `.github/ci/fixtures/bekci-kapi-mutasyonlari.json`, `.github/ci/test_bekci.py` | Negatifler: gerçek `kapi.yml`'e tek tek uygulanan 23 değişiklik ve `ci.yml`'e 3 değişiklik |
@@ -53,13 +52,24 @@ Sürüyor: teslim kanıtı bekleniyor. Dosyalar yazıldı ve ilk commit atıldı
 
 **Kapı Uygulaması belirteci** (GP-01, #267 C; bu işte kullanılmıyor): yalnız **Checks: write** (`kapi` denetimini yazmak). Okumayı `GITHUB_TOKEN` yapar; bu yüzden uygulamaya **Pull requests: read** ve **Contents: read** gerekmez. Uygulama kurulumu GitHub'da Metadata: read'i zorunlu getirir. İş akışı belirteci `permission-checks: write` ile yalnız bu izne indirir. Fazla izin istenmedi. Hedefteki "Pull requests ve Contents okuma" ancak okuma da uygulama belirteciyle yapılacaksa gerekir (Mimara sorular 4).
 
+## Düzeltme turu 1 (mimar 7372375561)
+
+1. **`ci` koşusunun sınanan birleşime bağlanması.** Zaman karşılaştırması (`ci-eski`, `ana_ulasma`) kaldırıldı. Koşu kaydı sınadığı birleşim SHA'sını taşımadığı için bağ içerikten kurulur (`birlesim_bagi`): HEAD güncel `main` ucunu içermeli (`compare/{main}...{HEAD}` `behind_by` 0; değilse `head-main-gerisinde`) ve güncel birleşim commit'inin ağaç SHA'sı HEAD'in ağaç SHA'sına eşit olmalı (değilse `birlesim-agaci-farkli`). Okunamayan alan kapalı-hatadır. **Varsayımlar:** `main` yalnız ileri gider (zorla itme yok; GP-05 kural kümesi); PR'ın hedef dalı değişmez (`pr-taban-dali` ayrıca denetlenir). Bu ikisi tutunca HEAD'e ait her `pull_request` koşusu aynı ağacı sınamıştır. **Bedel:** `main` her hareket ettiğinde dal güncellenir, HEAD değişir ve R2/R3 onayı yenilenir. `main` ucunun push koşusunun yeşil olması (`main-kirmizi`, yoksa `main-ci-yok`) korunur. Fixture'lar: `dogru-head-yeni-zaman-baska-birlesim` (denetçinin adıyla), `head-main-gerisinde`, `birlesim-agaci-farkli`, `compare-okunamadi`, `birlesim-agaci-yok`; `eski-yesilin-yeniden-oynatilmasi` artık zamandan bağımsız `head-main-gerisinde` ile kırmızı; `main-zamani-kaydi-yok` → `main-kosusu-yok`.
+2. **Yazmadan önce yeniden doğrulama.** `denetim-yaz` artık `denetim_govdesi` ile hükmü yazmadan hemen önce yeniden hesaplar (HEAD, `main`, birleşim, onay, DUR, PR durumu). Dosyadaki hüküm yeşil değilse, yeniden hesaplanan yeşil değilse ya da `head_sha`, `ana_sha`, `birlesim_sha`, `birlesim_ebeveynleri`, `birlesim_agaci`, `kosu_kimligi`, `kosu_denemesi` alanlarından biri eksik ya da farklıysa `failure` yazar (`yeniden-dogrulama`). Okuma `GITHUB_TOKEN`, yazma Kapı Uygulaması belirteciyle yapılır. Anahtarlı iş kapalı kalır (`if: false`). Testler (`DenetimYaz`): HEAD değişti, `main` değişti, birleşim değişti, onay geri çekildi, DUR kondu, PR kapandı, bağlam alanı eksik, dosyadaki hüküm kırmızı → hiçbiri `success` yazmaz; değişmeyen yeşil → `success`.
+3. **Test tabanının kalıcılığı (yalnız saptama).** `sayim.py` artık `sayim-ozet` başlıklı bir not yazar (`{ortam: geçen}` JSON'u). `kapi.py` (`taban_kaliciligi`) `main` ucunun yeşil push koşusundaki `sayim` işinin notunu okur ve `main`'deki `taban.json` bu sayımın gerisindeyse `taban-geride`, not ya da ortam yoksa `taban-sayim-yok` (kapalı-hata) verir. PR'ın kendi sayımı okunmaz. Harita, sınıf anlamı ve `taban.json` değişmedi; tabanı kimin, hangi sınıfla yükselteceği ayrı karardır. Fixture'lar: `taban-geride`, `taban-sayim-yok`, `taban-sayim-ortam-eksik`, `taban-sayim-baska-baslik`, `pr-kendi-sayimi-kaynak-degil`. Okunan tek check-run uç noktası bu nottur (`test_sahte_denetimler_hic_okunmaz` buna göre daraltıldı: commit'e yazılmış `kapi`/`ci` denetimleri hâlâ hiç okunmaz).
+   - **Sıra (#230 ile):** not, bu PR birleştikten sonraki ilk `main` push koşusunda yazılır. O ana dek her hüküm `taban-sayim-yok` ile kırmızıdır (kapı zaten canlı değil). #230 birleşirse mobil sayım (rapora göre yaklaşık 2.455) taban 2.353'ü aşar ve bütün PR'lar `taban-geride` ile kırmızı olur; ilk iş taban yükseltme PR'ıdır (bugün R3, kurucu onayı). #230 bu PR'dan önce birleşirse aynı durum bu PR birleşince ortaya çıkar.
+
+**Beş yanıtın gereği:** (1) kuru koşu tablosu "kanıt değil" başlığına alındı, tekrarlanmadı; (2) #268'den taşınan iki iş bu PR'a girmedi (GP-10); (3) harita değişmedi; (4) uygulama ayarına dokunulmadı; (5) `nobet.yml`'den `schedule` kaldırıldı, `durt.yml` PR'dan çıkarıldı.
+
 ## Plandan sapmalar
 
 1. **Yerel Python koşusu.** Y-033 (2) "test yalnız GitHub koşucusunda" diyor. Yerelde `python -m unittest` ve `bekci.py` geliştirme sırasında koşuldu; kanıt sayılmaz. Kanıt PR'ın `ci` koşusudur.
 2. **Kuru koşu yerelde, salt okunur.** `kapi.yml` henüz `main`'de olmadığından koşamaz (Mimara sorular 1). Bunun yerine daldaki `kapi.karar` yerelde, `gh api` üzerinden yalnız GET ile gerçek PR'lara koşuldu (geçici betik, repoya girmedi; belirteç görülmedi, `gh` CLI'nin kendi oturumu). Sonuçlar aşağıda.
 3. **`create-github-app-token` girdisi:** `v3.4.0` (`f418cff3`, etiket commit'i doğrulandı) `app-id`'yi kullanımdan kalkmış sayıyor, yerine `client-id`'yi öneriyor. İş `if: false` olduğu için hiç koşmaz; açılacağı R3 PR'ında GP-01'in verdiği kimliğe göre seçilmeli.
 
-## Kuru koşu (daldan, anahtarsız, `main@70e6969`)
+## Kanıt değil: yerel salt okunur API koşusu (ilk tur, `main@70e6969`)
+
+Mimar yanıtı 1 gereği bu tablo kanıt sayılmaz ve koşu tekrarlanmadı.
 
 | PR | Hüküm | Nedenler |
 |---|---|---|
@@ -88,7 +98,8 @@ Dağılım: R0 259, R1 406, R2 235, R3 286; 72 dosya listelenmemiş (R2). Harita
 ## Açık riskler
 
 - **`nobet` izinleri:** `contents: read` ile özel depoda `commits/{sha}/pulls`, check-run'lar ve issue zaman çizelgesi okunamayabilir. Bugün `kapi_uygulama_kimligi` null olduğundan nöbet her saat "DUR-1 istenir (kapalı-hata)" yazar. Yalnız bilgi yazar, etiket koymaz; K7 genişletilmedi.
-- **Actions dakikası:** `nobet` saatte bir koşar. Özel depoda her koşu en az 1 dakika faturalanır: ayda yaklaşık 720 dakika, Free planın 2.000 dakikasının yaklaşık %36'sı. `kapi` her `ci` tamamlanmasında bir kısa koşu ekler (ayrıca `durt` her incelemede). Gerçek ölçüm ilk koşulardan sonra yazılacak.
+- **Actions dakikası:** `nobet` artık yalnız elle koşar (zamanlı koşu ayda ~720 dakika harcardı). `kapi` her `ci` tamamlanmasında `ref-denetimi` ve `kapi-kuru` için iki kısa iş ekler (özel depoda iş başına en az 1 dakika faturalanır); birleşmeden önce koşmaz. `durt` yok.
+- **`nobet` dispatch ref'i:** elle dispatch başka dal seçebilir; iş `contents: read` ile yalnız bilgi yazdığı için etkisi yoktur. Zamanlı koşu açılırken `main` denetimi eklenmeli.
 - `CODEOWNERS`: GitHub ayrıştırıcısı dalda hata bildirmiyor (`codeowners/errors` boş). Yalnız kural kümesinde "kod sahibi incelemesi" açılınca etkilidir (GP-05).
 - `kapi.yml` ve `nobet.yml` birleşmeden koşamaz. İlk gerçek koşuları birleşmeden sonra (`nobet` için ilk `:17`, `kapi` için ilk `ci` tamamlanması) görülecek.
 

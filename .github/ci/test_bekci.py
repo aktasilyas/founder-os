@@ -61,7 +61,7 @@ class KapiIstisnasi(unittest.TestCase):
 
     def test_istisna_dosya_adina_bagli(self) -> None:
         """Aynı kapi.yml başka adla K1, K6 ve K7'ye takılır."""
-        for ad in (".github/workflows/ci.yml", ".github/workflows/kapi2.yml", ".github/workflows/durt.yml"):
+        for ad in (".github/workflows/ci.yml", ".github/workflows/kapi2.yml", ".github/workflows/nobet.yml"):
             with self.subTest(ad=ad):
                 k = kurallar(denetle_metin(self.kapi, ad))
                 self.assertLessEqual({"K1", "K6", "K7"}, k, k)

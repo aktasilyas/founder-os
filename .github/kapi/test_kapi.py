@@ -144,7 +144,8 @@ class HukumSenaryolari(unittest.TestCase):
                 if h["hukum"] == "yesil":
                     # Karar 4: yeşil hüküm bağlandığı veriyi taşır.
                     for alan in ("head_sha", "ana_sha", "birlesim_sha", "birlesim_ebeveynleri", "is_akisi_kimligi",
-                                 "is_akisi_yolu", "kosu_kimligi", "kosu_denemesi", "isler", "kosu_uygulamasi"):
+                                 "is_akisi_yolu", "kosu_kimligi", "kosu_denemesi", "isler", "kosu_uygulamasi",
+                                 "main_gerisinde", "birlesim_agaci", "head_agaci", "main_sayimi"):
                         self.assertIn(alan, h["baglam"], alan)
 
     def test_sayfalama_ucuncu_sayfayi_okur(self) -> None:
@@ -189,7 +190,11 @@ class HukumSenaryolari(unittest.TestCase):
         """Fark 3 (f): başka kimliğin yazdığı kapi/ci denetimi okunmaz."""
         api, ayar = kur({})
         kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)
-        self.assertFalse([i for i in api.istekler if "check-runs" in i])
+        # Tek izinli check-run okuması: main push koşusunun sayim işinin notları
+        # (düzeltme turu 1 madde 3). Commit'e yazılmış denetimler hiç okunmaz.
+        okunan = [i for i in api.istekler if "check-runs" in i]
+        self.assertTrue(okunan)
+        self.assertEqual(set(okunan), {"check-runs/8006/annotations"})
 
     def test_olay_taban_alani_kaynak_alinmaz(self) -> None:
         """Karar 4: PR nesnesindeki base.sha (olayın taşıdığı) değil güncel main."""
@@ -197,6 +202,82 @@ class HukumSenaryolari(unittest.TestCase):
         h = kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)
         self.assertEqual(h["baglam"]["ana_sha"], "b2" * 20)
         self.assertNotEqual(h["baglam"]["ana_sha"], TEMEL["yanitlar"]["pulls/7"]["base"]["sha"])
+
+
+class DenetimYaz(unittest.TestCase):
+    """Düzeltme turu 1 madde 2: yazmadan önce yeniden doğrulama."""
+
+    def ilk(self, ad: str) -> tuple[SahteApi, dict, dict]:
+        sen = next(s for s in SENARYOLAR if s["ad"] == ad)
+        api, ayar = kur(sen)
+        hk = kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)
+        self.assertEqual(hk["hukum"], "yesil", hk["nedenler"])
+        return api, ayar, hk
+
+    def govde(self, api: SahteApi, ayar: dict, hk: dict) -> dict:
+        g = kapi.denetim_govdesi(api, TEMEL["depo"], hk, HARITA, ayar)
+        self.assertIsNotNone(g)
+        self.assertEqual(g["name"], "kapi")
+        self.assertEqual(g["head_sha"], hk["baglam"]["head_sha"])
+        return g
+
+    def test_degismeyen_hukum_yesil_yazilir(self) -> None:
+        api, ayar, hk = self.ilk("r1-temel")
+        self.assertEqual(self.govde(api, ayar, hk)["conclusion"], "success")
+
+    def test_kirmizi_hukum_yesil_yazilmaz(self) -> None:
+        api, ayar, hk = self.ilk("r1-temel")
+        hk = copy.deepcopy(hk)
+        hk["hukum"] = "kirmizi"
+        self.assertEqual(self.govde(api, ayar, hk)["conclusion"], "failure")
+
+    def test_head_degisti(self) -> None:
+        api, ayar, hk = self.ilk("r1-temel")
+        api.yanitlar["pulls/7"]["head"]["sha"] = "d4" * 20
+        self.assertEqual(self.govde(api, ayar, hk)["conclusion"], "failure")
+
+    def test_main_degisti(self) -> None:
+        api, ayar, hk = self.ilk("r1-temel")
+        api.yanitlar["git/ref/heads/main"] = {"object": {"sha": "d4" * 20}}
+        self.assertEqual(self.govde(api, ayar, hk)["conclusion"], "failure")
+
+    def test_birlesim_degisti(self) -> None:
+        api, ayar, hk = self.ilk("r1-temel")
+        api.yanitlar["pulls/7"]["merge_commit_sha"] = "d4" * 20
+        self.assertEqual(self.govde(api, ayar, hk)["conclusion"], "failure")
+
+    def test_onay_geri_cekildi(self) -> None:
+        api, ayar, hk = self.ilk("r3-onayli")
+        api.yanitlar["pulls/7/reviews"].append({"user": {"login": "kurucu"}, "state": "DISMISSED", "commit_id": "a1" * 20})
+        g = self.govde(api, ayar, hk)
+        self.assertEqual(g["conclusion"], "failure")
+        self.assertIn("onay-yok", g["output"]["summary"])
+
+    def test_dur_kondu(self) -> None:
+        api, ayar, hk = self.ilk("r1-temel")
+        api.yanitlar["issues/1/timeline"] = [
+            {"event": "labeled", "label": {"name": "DUR"}, "actor": {"login": "makine"}, "performed_via_github_app": None}
+        ]
+        g = self.govde(api, ayar, hk)
+        self.assertEqual(g["conclusion"], "failure")
+        self.assertIn("dur-etkin", g["output"]["summary"])
+
+    def test_pr_kapandi(self) -> None:
+        api, ayar, hk = self.ilk("r1-temel")
+        api.yanitlar["pulls/7"]["state"] = "closed"
+        self.assertEqual(self.govde(api, ayar, hk)["conclusion"], "failure")
+
+    def test_baglam_alani_eksik(self) -> None:
+        api, ayar, hk = self.ilk("r1-temel")
+        hk = copy.deepcopy(hk)
+        del hk["baglam"]["birlesim_agaci"]
+        self.assertEqual(self.govde(api, ayar, hk)["conclusion"], "failure")
+
+    def test_headsiz_hukum_yazilmaz(self) -> None:
+        api, ayar, hk = self.ilk("r1-temel")
+        hk = copy.deepcopy(hk)
+        hk["baglam"]["head_sha"] = "$(id)"
+        self.assertIsNone(kapi.denetim_govdesi(api, TEMEL["depo"], hk, HARITA, ayar))
 
 
 class HaritaTestleri(unittest.TestCase):
