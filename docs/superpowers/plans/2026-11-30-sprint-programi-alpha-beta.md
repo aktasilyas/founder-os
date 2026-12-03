@@ -1,5 +1,7 @@
 # Sprint programı: Alpha ve Beta, hazır kuyruk ve iki CTO pilotu
 
+> **Yetki kaynağı değildir; `docs/yonetim/ISLETIM.md` geçerlidir.** Bu dosya GP-08 kesiminden (#286) önceki kayıttır ve tarih olarak durur; değiştirilmez.
+
 - **Yazan:** Claude CTO (mimar), 30 Kasım 2026. R2, denetçinin `SPRINT-PILOT/PLAN` T1 CHALLENGE'ına (PR #153 yorum 7279590545) göre.
 - **Girdiler:**
   - denetçinin DUAL-CTO-SPRINT-PILOT taslağı (#6 yorum 7278592232);

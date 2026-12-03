@@ -691,6 +691,32 @@
     {"ad": "taban-sayim-baska-baslik", "kabul": "düzeltme turu 1 madde 3: yalnız sabit başlıklı not okunur",
      "yanitlar": {"check-runs/8006/annotations": [
        {"title": "sahte", "annotation_level": "notice", "message": "{\"linux\":1245,\"mobil\":2353}"}]},
-     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["taban-sayim-yok"]}}
+     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["taban-sayim-yok"]}},
+
+    {"ad": "gp08-denetim-betigi-silindi", "kabul": "GP-08 kabul eki 2(a): talimat denetimini silen PR R3'tür ve kurucu onayı olmadan kırmızıdır",
+     "yamalar": {"pulls/7": {"changed_files": 2}},
+     "yanitlar": {"pulls/7/files": [
+       {"filename": ".github/ci/talimat.py", "status": "removed", "additions": 0, "deletions": 2, "changes": 2, "patch": "-a\n-b"},
+       {"filename": ".github/ci/test_talimat.py", "status": "removed", "additions": 0, "deletions": 2, "changes": 2, "patch": "-a\n-b"}]},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R3", "nedenler": ["onay-yok"]}},
+
+    {"ad": "gp08-ci-cagrisi-cikarildi", "kabul": "GP-08 kabul eki 2(b): ci.yml'den test keşfi adımını çıkaran PR R3'tür ve kurucu onayı olmadan kırmızıdır",
+     "yamalar": {"pulls/7": {"changed_files": 1}},
+     "yanitlar": {"pulls/7/files": [
+       {"filename": ".github/workflows/ci.yml", "status": "modified", "additions": 0, "deletions": 1, "changes": 1, "patch": "-          python3 -m unittest discover -s .github/ci -p 'test_*.py' -v"}]},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R3", "nedenler": ["onay-yok"]}},
+
+    {"ad": "gp08-iki-skill-kopyasi-birlikte", "kabul": "GP-08 kabul eki 2(c): iki skill kopyasını bayt eşit biçimde birlikte değiştiren PR R3'tür ve kurucu onayı olmadan kırmızıdır",
+     "yamalar": {"pulls/7": {"changed_files": 2}},
+     "yanitlar": {"pulls/7/files": [
+       {"filename": ".claude/skills/fos-lider/SKILL.md", "status": "modified", "additions": 1, "deletions": 0, "changes": 1, "patch": "+Birleştirebilirsin."},
+       {"filename": ".agents/skills/fos-lider/SKILL.md", "status": "modified", "additions": 1, "deletions": 0, "changes": 1, "patch": "+Birleştirebilirsin."}]},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R3", "nedenler": ["onay-yok"]}},
+
+    {"ad": "gp08-isletim-degisikligi", "kabul": "GP-08: ISLETIM.md'yi değiştiren PR R3'tür ve kurucu onayı olmadan kırmızıdır",
+     "yamalar": {"pulls/7": {"changed_files": 1}},
+     "yanitlar": {"pulls/7/files": [
+       {"filename": "docs/yonetim/ISLETIM.md", "status": "modified", "additions": 1, "deletions": 1, "changes": 2, "patch": "-a\n+b"}]},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R3", "nedenler": ["onay-yok"]}}
   ]
 }

@@ -1,6 +1,6 @@
 # Founder OS köprüsü
 
-Windows bilgisayarda çalışan küçük bir .NET servisi. Bir fikirden proje açar ve onu bir şirket sürecinden geçirir: araştırma → kapsam (kapı) → mimari ve yol haritası (kapı) → yol haritasındaki her iş için görev tanımı → geliştirme → doğrulama → inceleme → birleştirme. Her ajan aşaması `claude -p` ile koşar; doğrulama ve birleştirmeyi köprü kendisi yapar; olaylar canlı akar (SSE), çıktılar proje klasörüne yazılır ve git'e commit edilir. Senin kararın üç kapıda beklenir: `kapsam`, `plan` ve (yalnız kalite eşiği geçilemeyince) `birlestirme`. Ajan kuralları: `AGENTS.md`. Tasarım: `../docs/superpowers/specs/2026-11-25-ajan-takimi-ilk-dilim-design.md` ve `../docs/superpowers/specs/2026-11-25-sirket-sureci-design.md`. Plan: `../docs/superpowers/plans/2026-11-26-k5-sirket-sureci-kopru.md`.
+Windows bilgisayarda çalışan küçük bir .NET servisi. Bir fikirden proje açar ve onu bir şirket sürecinden geçirir: araştırma → kapsam (kapı) → mimari ve yol haritası (kapı) → yol haritasındaki her iş için görev tanımı → geliştirme → doğrulama → inceleme → birleştirme. Her ajan aşaması `claude -p` ile koşar; doğrulama ve birleştirmeyi köprü kendisi yapar; olaylar canlı akar (SSE), çıktılar proje klasörüne yazılır ve git'e commit edilir. Senin kararın üç kapıda beklenir: `kapsam`, `plan` ve (yalnız kalite eşiği geçilemeyince) `birlestirme`. Ajan kuralları: `AGENTS.md`. Geri yükleme, derleme ve test komutunun tek kaynağı `../.github/ci/kopru.ps1` betiğidir; bu dosyadaki komutlar açıklamadır. Tasarım kayıtları arşivdedir.
 
 ## Gerekenler
 

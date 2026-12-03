@@ -1,5 +1,7 @@
 # İki kuyruk ve AUTONOMY-READY (K-048)
 
+> **Yetki kaynağı değildir; `docs/yonetim/ISLETIM.md` geçerlidir.** Bu dosya GP-08 kesiminden (#286) önceki kayıttır ve tarih olarak durur; değiştirilmez.
+
 - **Durum:** öneri. Yürürlük, bu belgeyi taşıyan PR'ın kurucu tarafından birleştirilmesine bağlıdır. Geçerli olup olmadığı `origin/main`'deki `KARARLAR.md` (K-048) ve `YETKILER.md` (Y-029) satırlarından okunur.
 - **Kaynak:** #6 ve PR #168'deki kayıtlar.
   - Görüşler: Claude CTO 7288485144, Codex CTO 7288581375.

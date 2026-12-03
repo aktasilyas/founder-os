@@ -1,5 +1,7 @@
 # Açık konular
 
+> **Yetki kaynağı değildir; `docs/yonetim/ISLETIM.md` geçerlidir.** Bu dosya GP-08 kesiminden (#286) önceki kayıttır ve tarih olarak durur; değiştirilmez.
+
 Bu dosyayı mimar (sohbet tarafındaki Claude) tutar. Uygulayan ajan değiştirmez; yeni bulguyu kendi raporuna yazar, mimar buraya taşır.
 
 Son güncelleme: 29 Kasım 2026 (A54–A58 eklendi: sır envanteri, F0-5 ve F0-3'ten kalanlar). 26 Kasım 2026'dan itibaren yeni konular GitHub issue'larına yazılır; birden çok işi kesen kalıcı bulgular yine buraya girer; buradaki eski kayıtlar yerinde kalır. Güvenlik bulguları (SEC-001…008, N1-N5) `reports/2026-11-26-mevcut-durum-ve-guvenlik-dogrulamasi.md` içindedir; N1 açıktır.

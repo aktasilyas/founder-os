@@ -1,6 +1,6 @@
 # Founder OS köprü — ajan kuralları
 
-`bridge/` altında çalışan her ajan bu kurallara uyar; kök `AGENTS.md` içindeki çalışma protokolü (rapor, takılınca dur, bağlam kuralı) de geçerlidir. Tasarım: `docs/superpowers/specs/2026-11-25-ajan-takimi-ilk-dilim-design.md` ve onun üstüne kurulan `docs/superpowers/specs/2026-11-25-sirket-sureci-design.md` (K5'ten itibaren).
+`bridge/` altında çalışan her ajan bu kurallara uyar; kök `AGENTS.md` ve `docs/yonetim/ISLETIM.md` de geçerlidir. Geri yükleme, derleme ve test komutunun tek kaynağı `.github/ci/kopru.ps1` betiğidir; aşağıdaki komut tablosu açıklamadır, betikle çelişirse betik geçerlidir. Tasarım kayıtları (ajan takımı ilk dilim, şirket süreci) arşivdedir ve yetki kaynağı değildir.
 
 ## Komutlar (`bridge/` içinde)
 
