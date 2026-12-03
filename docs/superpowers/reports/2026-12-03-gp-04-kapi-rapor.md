@@ -4,11 +4,11 @@ Issue #265. Plan issue gövdesindedir (Y-033 (1); denetçi sınırları 73573934
 
 ## Durum
 
-Sürüyor: düzeltme turu 1 (mimar yorumu 7372375561; denetçi CHALLENGE 7372225434) uygulandı, kanıt bekleniyor. Kanıt yalnız PR #275'in güncel uçtaki `ci` koşusudur. Bu turda yerel test ve yerel API koşusu yapılmadı (Y-033 (2)); yalnız dosyaların Python ve JSON sözdizimi ayrıştırıldı. "Daldan kuru koşu" kabulü değişti: kanıt koşucudaki fixture testleri ve birleşmeden sonra `main`'den ilk kuru koşudur (mimar yanıtı 1).
+Sürüyor: düzeltme turu 1 (mimar yorumu 7372375561 ve eki 7372495755; denetçi CHALLENGE 7372225434 ve görüşü 7372425661) uygulandı, kanıt bekleniyor. Kanıt yalnız PR #275'in güncel uçtaki `ci` koşusudur. Bu turda yerel test ve yerel API koşusu yapılmadı (Y-033 (2)); yalnız dosyaların Python ve JSON sözdizimi ayrıştırıldı. "Daldan kuru koşu" kabulü değişti: kanıt koşucudaki fixture testleri ve birleşmeden sonra `main`'den ilk kuru koşudur (mimar yanıtı 1).
 
 ## Kaldığı yer
 
-- Son biten: düzeltme turu 1'in üç maddesi ve beş yanıtın gereği; dal güncel `main` ile birleştirildi; commit ve push.
+- Son biten: düzeltme turu 1'in üç maddesi, beş yanıtın gereği (commit `795260e`) ve ekin madde 1'i (koşunun checkout SHA'sı; ayrı commit); dal güncel `main` (`70e6969`) ucunu içeriyor, birleştirme gerekmedi; push.
 - Sıradaki: PR #275'in yeni uçtaki `ci` koşusu; sonuç (HEAD, taban, koşu bağlantısı, eklenen fixture adları) issue #265'e. Kırmızıysa aynı turda düzeltilir.
 - Yarım iş: yok.
 
@@ -19,7 +19,7 @@ Sürüyor: düzeltme turu 1 (mimar yorumu 7372375561; denetçi CHALLENGE 7372225
 | `.github/kapi/yollar.yml` | Ek A desen listesi (R0–R3, `testler`, `altin`, `uretilmis`). Uygulayıcı değiştirmedi; bulgular aşağıda |
 | `.github/kapi/ayar.json` | Kapı ayarı. GP-01 ve GP-05 çıktıları (`makine_kullanicisi`, `kontrol_issue`, `kapi_uygulama_kimligi`) `null`; null girdi kapalı-hatadır |
 | `.github/kapi/kapi.py` | Bağımlılıksız karar betiği. Komutlar: `hukum`, `nobet`, `yollar-denetimi`, `denetim-yaz`. API'den yalnız GET (`denetim-yaz` hariç); PR kodunu çekmez, çalıştırmaz; PR başlığı, dal adı ve gövde yalnız veridir ve çıktıya `guvenli()` ile yazılır |
-| `.github/kapi/fixtures/{temel,senaryolar,nobet}.json`, `.github/kapi/test_kapi.py` | 75 hüküm senaryosu, nöbet senaryoları, harita ve girdi testleri, CODEOWNERS testi |
+| `.github/kapi/fixtures/{temel,senaryolar,nobet}.json`, `.github/kapi/test_kapi.py` | 78 hüküm senaryosu, nöbet senaryoları, harita ve girdi testleri, CODEOWNERS testi |
 | `.github/workflows/kapi.yml` | Tetik yalnız `workflow_run` (`ci`, `completed`) ve `workflow_dispatch`. `ref-denetimi` (ref `main` değilse ya da SHA `main`'in ucu değilse kırmızı), `kapi-kuru` (anahtarsız hüküm, özete yazar), `kapi-hukum` (anahtarlı; bu dilimde `if: ${{ false }}`) |
 | `.github/workflows/nobet.yml` | Yalnız `workflow_dispatch` (düzeltme turu 1, yanıt 5), `contents: read`, yalnız bilgi yazar; etiket koymaz. `durt.yml` bu PR'dan çıkarıldı (Karar 3) |
 | `.github/CODEOWNERS` | Her R3 deseni tek satır, sahibi yalnız kurucu. Desenler `yollar.yml` ile birebir (test) |
@@ -35,7 +35,7 @@ Sürüyor: düzeltme turu 1 (mimar yorumu 7372375561; denetçi CHALLENGE 7372225
 - **Karar 4:** yeşil hüküm HEAD, `main`, birleşim SHA'sı ve ebeveynleri, iş akışı kimliği ve yolu, koşu kimliği ve denemesi, altı işin sonucu ve koşuyu yazan uygulamayı taşır (test). `main-hareket-etti`, `eski-yesilin-yeniden-oynatilmasi`, `r3-onay-geri-cekildi`, `issue-govdesi-ve-etiket-goruntusu-veri`, `taslak-pr`: kırmızı. Olayın taban alanı kaynak alınmaz; her koşu PR, HEAD, `main`, aktör ve DUR'u yeniden sorgular.
 - **Ek kabuller:** `sinif-cakismasinda-yuksek`, `bilinmeyen-yol` (R2); test tabanı `main`'deki `taban.json`'dan okunur.
 - **Denetçi negatifleri** (`bekci-kapi-mutasyonlari.json`, her biri `bekci.py`'yi kırmızı yapar): PR ref'i ya da PR deposunu çeken `checkout` (KP4); `persist-credentials: true` ve `ref: main` (KP4); PR'dan yerel eylem, artifact indirme, önbellek (KP5); dal adı, başlık, gövde (commit mesajı) ve dispatch girdisinin `run:` satırına ya da gövdesine gömülmesi (KP7); yanlış ve eksik `environment`, ortamsız işte sır (KP6); başka sır ve işler dışında (üst düzey `env:`) sır (K6); `main` dışı ref ve `ref-denetimi`'ne bağlı olmayan iş (KP8); `pull_request_target` (K1), `pull_request` tetiği ve başka iş akışını dinleme (KP1); yazma izni ve iş düzeyi izin (K7). Test her değişikliğin yorum değil kod satırını değiştirdiğini de denetler.
-- **K1–K7 `ci.yml`'de aynen:** gerçek `ci.yml` yeşil; `workflow_run`, sır ve `pull-requests: read` eklenince K1, K6, K7 kırmızı. Aynı `kapi.yml` başka adla (`ci.yml`, `kapi2.yml`, `durt.yml`) K1, K6 ve K7'ye takılır: istisna yalnız bu dosya adına bağlıdır.
+- **K1–K7 `ci.yml`'de aynen:** gerçek `ci.yml` yeşil; `workflow_run`, sır ve `pull-requests: read` eklenince K1, K6, K7 kırmızı. Aynı `kapi.yml` başka adla (`ci.yml`, `kapi2.yml`, `nobet.yml`) K1, K6 ve K7'ye takılır: istisna yalnız bu dosya adına bağlıdır.
 - **Uyarı (denetçi sınırı):** dosya adına bağlı istisna güvenlik sınırı değildir ve `bekci.py` tek başına güvenlik kanıtı sayılmaz. Sözdizimsel, satır temelli bir denetimdir. Asıl sınır anahtarın yalnız `main`'e açık `kapi` ortamında durması ve `main` kural kümesidir (GP-01, GP-05).
 
 ### Fark 5: izinler
@@ -60,6 +60,22 @@ Sürüyor: düzeltme turu 1 (mimar yorumu 7372375561; denetçi CHALLENGE 7372225
    - **Sıra (#230 ile):** not, bu PR birleştikten sonraki ilk `main` push koşusunda yazılır. O ana dek her hüküm `taban-sayim-yok` ile kırmızıdır (kapı zaten canlı değil). #230 birleşirse mobil sayım (rapora göre yaklaşık 2.455) taban 2.353'ü aşar ve bütün PR'lar `taban-geride` ile kırmızı olur; ilk iş taban yükseltme PR'ıdır (bugün R3, kurucu onayı). #230 bu PR'dan önce birleşirse aynı durum bu PR birleşince ortaya çıkar.
 
 **Beş yanıtın gereği:** (1) kuru koşu tablosu "kanıt değil" başlığına alındı, tekrarlanmadı; (2) #268'den taşınan iki iş bu PR'a girmedi (GP-10); (3) harita değişmedi; (4) uygulama ayarına dokunulmadı; (5) `nobet.yml`'den `schedule` kaldırıldı, `durt.yml` PR'dan çıkarıldı.
+
+## Düzeltme turu 1 eki (mimar 7372495755)
+
+1. **Koşunun gerçek checkout SHA'sı (madde 1 sıkılaştı).** Kaynak, mimarın aday kaynağıdır ve belgeden doğrulandı (deney yapılmadı):
+   - İş akışı söz dizimi: `run-name` ifadeleri `github` ve `inputs` bağlamlarına başvurabilir; `run-name` yoksa ad olaya özgüdür (`pull_request` için PR başlığı).
+   - Olaylar sayfası, `pull_request`: `GITHUB_SHA` "Last merge commit on the `GITHUB_REF` branch", `GITHUB_REF` `refs/pull/N/merge`.
+   - Yeniden koşma: koşu özgün olayın aynı `GITHUB_SHA` ve `GITHUB_REF` değerini kullanır.
+   - REST açıklaması (`github/rest-api-description`, `workflow-run` şeması): `display_title` için "The event-specific title associated with the run or the run-name if set, or the value of `run-name` if it is set in the workflow." Alan zorunludur.
+   
+   Uygulama: `ci.yml`'e `run-name: ci ${{ github.sha }}` eklendi. `kapi.py` seçilen `pull_request` koşusunun `display_title` alanını `ci <40 hane>` biçimine **tam eşleşmeyle** okur ve güncel `merge_commit_sha` ile birebir karşılaştırır. Alan yok ya da biçim tutmuyor → `ci-checkout-yok` (kapalı-hata); başka SHA → `ci-checkout-farkli`. Zaman kullanılmaz. Ata (`head-main-gerisinde`) ve ağaç (`birlesim-agaci-farkli`) denetimleri gerekli koşul olarak sürer. `kosu_checkout_sha`, `denetim-yaz`'ın yeniden doğruladığı alanlara eklendi.
+   - Fixture'lar: `ci-checkout-alani-yok`, `ci-checkout-bicim-bozuk` (PR başlığı), `ci-checkout-ek-metin`, `ci-checkout-baska-sha`. `eski-yesilin-yeniden-oynatilmasi` ve `dogru-head-yeni-zaman-baska-birlesim` artık eski birleşim SHA'sını taşır ve ayrıca `ci-checkout-farkli` bekler. Temel fixture'daki koşular `display_title` taşır.
+   - **Varsayım (PR verisiyle etkilenme):** `pull_request` koşusu birleşim commit'i bağlamında çalışır; iş akışı dosyasının da birleşim commit'inden okunduğu belgede açık cümleyle yazmıyor, `pull_request_target` karşıtlığından çıkarımdır. Bu doğruysa `run-name` ifadesini PR değiştirebilir; ama `ci.yml` R3'tür ve kurucunun güncel HEAD onayını ister. `github.sha` değerini PR seçemez; PR başlığı alana yalnız `run-name` kaldırılırsa girer ve o zaman tam eşleşme tutmaz. Mimara sorular 6.
+   - **Bedel:** bu ekten önceki bütün koşuların (bu PR'ın önceki koşuları dahil) `display_title`'ı PR başlığıdır; yeniden koşturmak alanı değiştirmez. Açık PR'lar kapıdan yeşil almak için yeni bir olay (itme ya da dal güncellemesi) ister. `main` push koşuları da birleşmeden sonra `ci <sha>` adını taşır.
+   - Hedef değişimi ve eski birleşimin yeniden oynatılması GP-06'nın canlı testidir.
+2. **Madde 3:** yön (c) kayda alındı; bu turda yalnız saptama kuralı ve fixture'ı var (yukarıda), genişletilmedi.
+3. **Kayıt (GP-06 negatifi, bu turun dışında):** `sayim.py`'de yinelenen `testDone` sayacı iki kez artırabilir; yinelenen test kimliği, eksik ve sahte rapor negatifleri GP-06'ya.
 
 ## Plandan sapmalar
 
@@ -97,11 +113,11 @@ Dağılım: R0 259, R1 406, R2 235, R3 286; 72 dosya listelenmemiş (R2). Harita
 
 ## Açık riskler
 
-- **`nobet` izinleri:** `contents: read` ile özel depoda `commits/{sha}/pulls`, check-run'lar ve issue zaman çizelgesi okunamayabilir. Bugün `kapi_uygulama_kimligi` null olduğundan nöbet her saat "DUR-1 istenir (kapalı-hata)" yazar. Yalnız bilgi yazar, etiket koymaz; K7 genişletilmedi.
+- **`nobet` izinleri:** `contents: read` ile özel depoda `commits/{sha}/pulls`, check-run'lar ve issue zaman çizelgesi okunamayabilir. Bugün `kapi_uygulama_kimligi` null olduğundan nöbet her koşuda "DUR-1 istenir (kapalı-hata)" yazar. Yalnız bilgi yazar, etiket koymaz; K7 genişletilmedi.
 - **Actions dakikası:** `nobet` artık yalnız elle koşar (zamanlı koşu ayda ~720 dakika harcardı). `kapi` her `ci` tamamlanmasında `ref-denetimi` ve `kapi-kuru` için iki kısa iş ekler (özel depoda iş başına en az 1 dakika faturalanır); birleşmeden önce koşmaz. `durt` yok.
 - **`nobet` dispatch ref'i:** elle dispatch başka dal seçebilir; iş `contents: read` ile yalnız bilgi yazdığı için etkisi yoktur. Zamanlı koşu açılırken `main` denetimi eklenmeli.
 - `CODEOWNERS`: GitHub ayrıştırıcısı dalda hata bildirmiyor (`codeowners/errors` boş). Yalnız kural kümesinde "kod sahibi incelemesi" açılınca etkilidir (GP-05).
-- `kapi.yml` ve `nobet.yml` birleşmeden koşamaz. İlk gerçek koşuları birleşmeden sonra (`nobet` için ilk `:17`, `kapi` için ilk `ci` tamamlanması) görülecek.
+- `kapi.yml` ve `nobet.yml` birleşmeden koşamaz. İlk gerçek koşuları birleşmeden sonra (`nobet` için ilk elle dispatch, `kapi` için ilk `ci` tamamlanması) görülecek.
 
 ## Ertelenen bulgular
 
@@ -118,3 +134,7 @@ Dağılım: R0 259, R1 406, R2 235, R3 286; 72 dosya listelenmemiş (R2). Harita
 3. **Harita bulguları:** erişilemeyen üç R1 deseni düzeltilecek mi (ayrı R3 PR'ı)?
 4. **Kapı Uygulaması izinleri:** okuma `GITHUB_TOKEN` ile yapıldığı için uygulamaya yalnız Checks: write yeterli. #267 C'deki izin listesi buna göre daraltılsın mı?
 5. **`nobet` sıklığı:** saatlik koşu dakika bütçesinin yaklaşık üçte birini harcıyor ve bugün her koşu kapalı-hata yazıyor. GP-01 ayarları gelene dek `schedule` kapalı tutulup yalnız `workflow_dispatch` mı kalsın?
+
+Yanıtlandı (mimar 7372375561): 1–5. Açık:
+
+6. **`run-name` kaynağının PR'dan etkilenmesi.** `pull_request` koşusunda `run-name` ifadesi birleşim commit'indeki `ci.yml`'den gelir (belgede çıkarım; bkz. Düzeltme turu 1 eki). `ci.yml` R3 olduğu için bu yolu yalnız kurucu onaylı bir PR değiştirebilir. Bu, "alan PR verisiyle etkilenebiliyorsa kullanılmaz" şartını karşılıyor mu? Karşılamıyorsa bir ek: birleşim commit'indeki `ci.yml` blob'u `main`'dekiyle aynı değilse `ci-checkout-yok` (R3 PR'ları ilk koşuda kırmızı, birleşmeden sonra düzelir).

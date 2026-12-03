@@ -4,6 +4,11 @@
 # Komutların tek kaynağı .github/ci/ altındadır; bu dosya yalnız sırayı kurar.
 # Güven tabanı kurallarını .github/ci/bekci.py denetler (K1–K7).
 name: ci
+# Koşunun gerçek checkout SHA'sı kayıtta okunabilsin diye (GP-04, issue #265,
+# düzeltme turu 1 eki): pull_request olayında github.sha birleşim ref'inin son
+# commit'idir; REST kaydında display_title bu değeri taşır. kapi.py biçimi tam
+# eşleşmeyle okur; değiştirmek R3'tür.
+run-name: ci ${{ github.sha }}
 
 on:
   pull_request:

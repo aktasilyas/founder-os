@@ -26,7 +26,9 @@ Kurallar (rapor E ve G bölümleri; issue #265 Karar 1–6 ve denetçi sınırla
     25'ten çok dosya "böl" (kırmızı). Yalnız taşıma sayılmaz.
   - ci: koşu API'den doğrulanır (iş akışı kimliği ve yolu, olay, head_sha,
     depo, deneme, altı işin tümü, koşuyu yazan uygulama). Koşunun sınadığı
-    içerik zamana değil içeriğe bağlanır (aşağıda Birleşim). main'in güncel
+    içerik zamana değil içeriğe bağlanır: koşunun gerçek checkout SHA'sı
+    (ci.yml `run-name`, kayıtta `display_title`) güncel birleşim SHA'sına
+    birebir eşit olmalı (aşağıda Birleşim de gerekli). main'in güncel
     ucundaki push koşusu yeşil olmalı; olayın taşıdığı taban alanı kaynak
     alınmaz (Karar 4).
   - Birleşim: PR'ın birleşim commit'inin ebeveynleri (güncel main, HEAD)
@@ -600,6 +602,23 @@ def ci_dogrula(api: Api, depo: str, head: str, ana: str, ayar: dict, s: Sonuc) -
     if kosu.get("conclusion") != "success":
         s.kirmizi("ci-basarisiz", f"ci sonucu: {guvenli(kosu.get('conclusion'))}")
 
+    # Düzeltme turu 1 eki, madde 1: koşunun gerçek checkout SHA'sı. ci.yml
+    # `run-name: ci ${{ github.sha }}` yazar; pull_request olayında github.sha
+    # birleşim ref'inin son commit'idir ve yeniden koşmada aynı kalır. REST
+    # workflow-run şeması `display_title`'ı "run-name ayarlıysa onun değeri"
+    # diye tanımlar. Alan yoksa ya da biçimi tam tutmuyorsa (run-name yoksa
+    # alan PR başlığıdır) kapalı-hata; başka SHA taşıyorsa kırmızı. Ağaç ve
+    # ata denetimleri (birlesim_bagi) gerekli koşul olarak sürer.
+    baslik = kosu.get("display_title")
+    m = KOSU_BASLIGI.fullmatch(baslik) if isinstance(baslik, str) else None
+    birlesim = s.baglam.get("birlesim_sha")
+    if not m:
+        s.kirmizi("ci-checkout-yok", "kapalı-hata: koşunun checkout SHA'sı okunamadı (display_title 'ci <sha>' değil)")
+    else:
+        s.baglam["kosu_checkout_sha"] = m.group(1)
+        if not isinstance(birlesim, str) or m.group(1) != birlesim:
+            s.kirmizi("ci-checkout-farkli", "koşunun checkout SHA'sı güncel birleşim SHA'sı değil: koşu yenilenmeli")
+
     # Koşunun sınadığı içerik zamandan değil içerikten bağlanır (birlesim_bagi):
     # HEAD güncel main'i içeriyor ve birleşim ağacı HEAD ağacına eşitse, HEAD'e
     # ait her pull_request koşusu aynı ağacı sınamıştır. Burada yalnız main'in
@@ -665,6 +684,7 @@ def birlesim_bagi(api: Api, ana: str, head: str, birlesim_commit: object, s: Son
 
 
 SAYIM_BASLIGI = "sayim-ozet"
+KOSU_BASLIGI = re.compile(r"ci ([0-9a-f]{40})")
 
 
 def taban_kaliciligi(api: Api, ana: str, itme: dict, s: Sonuc) -> None:
@@ -848,6 +868,7 @@ YENIDEN_DOGRULANAN = (
     "birlesim_agaci",
     "kosu_kimligi",
     "kosu_denemesi",
+    "kosu_checkout_sha",
 )
 
 
