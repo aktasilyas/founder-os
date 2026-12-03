@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import json
 import pathlib
 import sys
 import unittest
@@ -25,19 +26,24 @@ ANA = tk.TEMEL["yanitlar"]["git/ref/heads/main"]["object"]["sha"]
 HEAD = tk.TEMEL["yanitlar"][f"pulls/{PR}"]["head"]["sha"]
 BUYUK = {"filename": "mobile/lib/buyuk.dart", "status": "added", "additions": 500, "deletions": 0, "changes": 500, "patch": "+a"}
 SENARYO = {s["ad"]: s for s in tk.SENARYOLAR}
+TUR = {"040000": "tree", "100644": "blob", "100755": "blob", "120000": "blob", "160000": "commit"}
 
 
 def beklenen_ozet(yanitlar: dict) -> str:
+    """kapi.fark_ozeti'nden bağımsız kurulur: metin elle birleştirilir."""
     def oku(sha: str) -> dict:
-        return {g["path"]: (g["mode"], g["sha"]) for g in yanitlar[f"git/trees/{sha}"]["tree"] if g["mode"] != "040000"}
+        return {g["path"]: (g["mode"], g["sha"]) for g in yanitlar[f"git/trees/{sha}"]["tree"] if g["type"] != "tree"}
+
+    def alan(deger: str | None) -> str:
+        return "null" if deger is None else json.dumps(deger)
 
     eski, yeni = oku(ANA), oku(HEAD)
-    satirlar = []
+    kayitlar = []
     for yol in sorted(set(eski) | set(yeni)):
         if eski.get(yol) != yeni.get(yol):
-            e, y = eski.get(yol, ("-", "-")), yeni.get(yol, ("-", "-"))
-            satirlar.append(yol + "\0" + e[0] + "\0" + e[1] + "\0" + y[0] + "\0" + y[1])
-    return hashlib.sha256("\n".join(satirlar).encode("utf-8")).hexdigest()
+            e, y = eski.get(yol, (None, None)), yeni.get(yol, (None, None))
+            kayitlar.append("[" + ",".join(alan(x) for x in (yol, e[0], e[1], y[0], y[1])) + "]")
+    return hashlib.sha256(("[" + ",".join(kayitlar) + "]").encode("ascii")).hexdigest()
 
 
 def kur(taban: str = "r1-temel", **kayit) -> tuple[tk.SahteApi, dict]:
@@ -46,6 +52,9 @@ def kur(taban: str = "r1-temel", **kayit) -> tuple[tk.SahteApi, dict]:
     api, ayar = tk.kur(copy.deepcopy(SENARYO[taban]))
     api.yanitlar[f"pulls/{PR}/files"].append(copy.deepcopy(BUYUK))
     api.yanitlar[f"pulls/{PR}"]["changed_files"] += 1
+    for sha in (ANA, HEAD):  # temel fixture tür alanı taşımaz; gerçek API taşır
+        for g in agac(api, sha):
+            g.setdefault("type", TUR[g["mode"]])
     ayar["boyut_istisnasi"] = {"pr": PR, "fark_ozeti": beklenen_ozet(api.yanitlar), "satir": 600, "dosya": 25, **kayit}
     return api, ayar
 
@@ -96,13 +105,13 @@ class Istisna(unittest.TestCase):
         for sha, ad in ((HEAD, "eklenen"), (ANA, "silinen")):
             with self.subTest(ad):
                 api, ayar = kur()
-                agac(api, sha).append({"path": "mobile/lib/yeni.dart", "mode": "100644", "sha": "9" * 40})
+                agac(api, sha).append({"path": "mobile/lib/yeni.dart", "mode": "100644", "type": "blob", "sha": "9" * 40})
                 self.kirmizi(hukum(api, ayar), "boyut-istisnasi-ozet")
 
     def test_yeniden_adlandirma_silme_ve_ekleme_gorunur(self) -> None:
         api, ayar = kur()
-        agac(api, ANA).append({"path": "mobile/lib/a.dart", "mode": "100644", "sha": "9" * 40})
-        agac(api, HEAD).append({"path": "mobile/lib/b.dart", "mode": "100644", "sha": "9" * 40})
+        agac(api, ANA).append({"path": "mobile/lib/a.dart", "mode": "100644", "type": "blob", "sha": "9" * 40})
+        agac(api, HEAD).append({"path": "mobile/lib/b.dart", "mode": "100644", "type": "blob", "sha": "9" * 40})
         self.kirmizi(hukum(api, ayar), "boyut-istisnasi-ozet")
         self.assertEqual(kapi.fark_ozeti(api, ANA, HEAD), (beklenen_ozet(api.yanitlar), 3))
 
@@ -119,7 +128,7 @@ class Istisna(unittest.TestCase):
 
     def test_bicimsiz_kayit(self) -> None:
         bozuk = [{"pr": True}, {"pr": str(PR)}, {"satir": 0}, {"dosya": None}, {"fark_ozeti": "a" * 63},
-                 {"fark_ozeti": "A" * 64}, {"fark_ozeti": None}]
+                 {"fark_ozeti": "A" * 64}, {"fark_ozeti": None}, {"fark_ozeti": "a" * 64 + "\n"}]
         for b in bozuk:
             with self.subTest(b):
                 self.kirmizi(hukum(*kur(**b)), "boyut-istisnasi-gecersiz")
@@ -132,9 +141,22 @@ class Istisna(unittest.TestCase):
         def alansiz(a): del a["truncated"]
         def kipsiz(a): del a["tree"][0]["mode"]
         def bozuk_sha(a): a["tree"][0]["sha"] = "f6"
+        def sha_satir_sonu(a): a["tree"][0]["sha"] += "\n"
+        def sha_buyuk_harf(a): a["tree"][0]["sha"] = "F" * 40
         def yinelenen(a): a["tree"].append(copy.deepcopy(a["tree"][0]))
+        def dizin(a, yol="mobile/lib"): a["tree"].append({"path": yol, "mode": "040000", "type": "tree", "sha": "8" * 40})
+        def yinelenen_dizin(a): dizin(a); dizin(a)
+        def dizin_ve_dosya_ayni_yol(a): dizin(a, a["tree"][0]["path"])
+        def tursuz(a): del a["tree"][0]["type"]
+        def blob_kipli_dizin(a): a["tree"][0]["type"] = "tree"
+        def dizin_kipli_blob(a): a["tree"][0]["mode"] = "040000"
+        def bilinmeyen_kip(a): a["tree"][0]["mode"] = "100664"
+        def bilinmeyen_tur(a): a["tree"][0]["type"] = "tag"
+        def giris_sozluk_degil(a): a["tree"].append("mobile/lib/x.dart")
         for sha in (ANA, HEAD):
-            for boz in (kesik, alansiz, kipsiz, bozuk_sha, yinelenen):
+            for boz in (kesik, alansiz, kipsiz, bozuk_sha, sha_satir_sonu, sha_buyuk_harf, yinelenen, yinelenen_dizin,
+                        dizin_ve_dosya_ayni_yol, tursuz, blob_kipli_dizin, dizin_kipli_blob, bilinmeyen_kip,
+                        bilinmeyen_tur, giris_sozluk_degil):
                 with self.subTest(sha=sha, boz=boz.__name__):
                     api, ayar = kur()
                     boz(api.yanitlar[f"git/trees/{sha}"])
@@ -166,10 +188,31 @@ class Istisna(unittest.TestCase):
         api, _ = kur()
         once = kapi.fark_ozeti(api, ANA, HEAD)
         for sha in (ANA, HEAD):
-            agac(api, sha).insert(0, {"path": ".github/kapi/yeni_test.py", "mode": "100644", "sha": "7" * 40})
-            agac(api, sha).insert(0, {"path": ".github/kapi", "mode": "040000", "sha": ("8" if sha == ANA else "9") * 40})
+            agac(api, sha).insert(0, {"path": ".github/kapi/yeni_test.py", "mode": "100644", "type": "blob", "sha": "7" * 40})
+            agac(api, sha).insert(0, {"path": ".github/kapi", "mode": "040000", "type": "tree", "sha": ("8" if sha == ANA else "9") * 40})
         self.assertEqual(kapi.fark_ozeti(api, ANA, HEAD), once)
         self.assertEqual(once, (beklenen_ozet(api.yanitlar), 1))
+
+    def test_serilestirme_alan_sinirlari_belirsiz_degil(self) -> None:
+        """Ayraç, tırnak, satır sonu ve ASCII dışı karakter taşıyan yollar özeti
+        bağımsız hesapla aynı verir; alanları kaydıran iki ağaç aynı özeti vermez."""
+        api, _ = kur()
+        for yol in ('a","100644', "satir\nsonu", "sıfır\x00bayt", "ğüşiöç/İ.dart", "a\\b"):
+            agac(api, HEAD).append({"path": yol, "mode": "100644", "type": "blob", "sha": "9" * 40})
+        self.assertEqual(kapi.fark_ozeti(api, ANA, HEAD), (beklenen_ozet(api.yanitlar), 6))
+        ozetler = set()
+        for yollar in (("a", "b"), ("a\nb",), ("a,b",), ('a"],["b',)):
+            api, _ = kur()
+            for yol in yollar:
+                agac(api, HEAD).append({"path": yol, "mode": "100644", "type": "blob", "sha": "9" * 40})
+            ozetler.add(kapi.fark_ozeti(api, ANA, HEAD)[0])
+        self.assertEqual(len(ozetler), 4)
+
+    def test_izinli_kip_ve_tur_ciftleri(self) -> None:
+        api, _ = kur()
+        for i, (kip, tur) in enumerate(sorted(TUR.items())):
+            agac(api, HEAD).append({"path": f"x/{i}", "mode": kip, "type": tur, "sha": "9" * 40})
+        self.assertEqual(kapi.fark_ozeti(api, ANA, HEAD), (beklenen_ozet(api.yanitlar), 5))
 
     def test_esik_altinda_agac_okunmaz(self) -> None:
         api, ayar = tk.kur(copy.deepcopy(SENARYO["r1-temel"]))

@@ -583,41 +583,60 @@ def boyut_denetle(dosyalar: list, harita: Harita, ayar: dict, s: Sonuc) -> None:
         s.kirmizi("boyut-bol", f"böl: {satir} ürün satırı, {sayi} dosya (eşik {ayar['boyut']['satir']} / {ayar['boyut']['dosya']})")
 
 
-OZET = re.compile(r"^[0-9a-f]{64}$")
+OZET = re.compile(r"[0-9a-f]{64}")
+NESNE = re.compile(r"[0-9a-f]{40}")
+# Bir ağaç girişinin izinli (kip, tür) çiftleri; başkası kapalı-hatadır.
+KIP_TUR = {
+    ("040000", "tree"),
+    ("100644", "blob"),
+    ("100755", "blob"),
+    ("120000", "blob"),
+    ("160000", "commit"),
+}
 
 
 def agac_girisleri(api: Api, sha: str) -> dict:
-    """Bir commit'in tam ağacı: yol -> (kip, nesne SHA). Dizin girişleri atlanır
-    (içerikleri zaten listededir). Kesik ya da biçimsiz ağaç kapalı-hatadır."""
+    """Bir commit'in tam ağacı: yol -> (kip, nesne SHA). Dizin girişleri özete
+    girmez (içerikleri zaten listededir) ama yinelenme denetimine girer. Kesik
+    ağaç, eksik alan, izinsiz kip ve tür çifti, biçimsiz SHA ve yinelenen yol
+    (dizin dahil) kapalı-hatadır."""
     agac = api.al(f"git/trees/{sha}", recursive=1)
     if not isinstance(agac, dict) or agac.get("truncated") is not False or not isinstance(agac.get("tree"), list):
         raise KapiHatasi("ağaç eksik ya da kesik")
     girisler: dict = {}
+    gorulen: set = set()
     for g in agac["tree"]:
-        yol, kip, nesne = (g.get(k) for k in ("path", "mode", "sha")) if isinstance(g, dict) else (None, None, None)
-        if not (isinstance(yol, str) and yol and isinstance(kip, str) and re.fullmatch(r"[0-7]{6}", kip)):
+        if not isinstance(g, dict):
             raise KapiHatasi("ağaç girişi biçimsiz")
-        if not (isinstance(nesne, str) and SHA.match(nesne)) or yol in girisler:
+        yol, kip, tur, nesne = (g.get(k) for k in ("path", "mode", "type", "sha"))
+        if not (isinstance(yol, str) and yol) or not all(isinstance(x, str) for x in (kip, tur, nesne)):
             raise KapiHatasi("ağaç girişi biçimsiz")
-        if kip != "040000":
+        if (kip, tur) not in KIP_TUR or not NESNE.fullmatch(nesne):
+            raise KapiHatasi("ağaç girişi biçimsiz: kip, tür ya da SHA")
+        if yol in gorulen:
+            raise KapiHatasi("ağaçta yinelenen yol")
+        gorulen.add(yol)
+        if tur != "tree":
             girisler[yol] = (kip, nesne)
     return girisler
 
 
 def fark_ozeti(api: Api, ana: str, head: str) -> tuple[str, int]:
-    """Güncel main ağacından HEAD ağacına kanonik fark: farklı her yol için
-    `yol, önceki kip, önceki SHA, yeni kip, yeni SHA` (yoksa `-`), yola göre
-    sıralı; SHA-256. Silme, ekleme, kip değişikliği ve içerik değişikliği
-    görünür; yeniden adlandırma silme ve ekleme olarak görünür. HEAD main'i
-    içerdiği sürece main'i dala almak özeti değiştirmez; dalın içeriğine
-    dokunan her itme değiştirir."""
+    """Güncel main ağacından HEAD ağacına kanonik fark. Farklı her yol için bir
+    kayıt: `[yol, önceki kip, önceki SHA, yeni kip, yeni SHA]` (yoksa `null`),
+    yola göre sıralı. Kayıt listesi boşluksuz, ASCII kaçışlı JSON dizisi olarak
+    serileştirilir (alan sınırları belirsiz kalmaz) ve SHA-256'sı alınır.
+    Silme, ekleme, kip ve içerik değişikliği görünür; yeniden adlandırma silme
+    ve ekleme olarak görünür. HEAD main'i içerdiği sürece main'i dala almak
+    özeti değiştirmez; dalın içeriğine dokunan her itme değiştirir."""
     eski, yeni = agac_girisleri(api, ana), agac_girisleri(api, head)
-    satirlar = [
-        "\0".join((yol, *eski.get(yol, ("-", "-")), *yeni.get(yol, ("-", "-"))))
+    kayitlar = [
+        [yol, *eski.get(yol, (None, None)), *yeni.get(yol, (None, None))]
         for yol in sorted(set(eski) | set(yeni))
         if eski.get(yol) != yeni.get(yol)
     ]
-    return hashlib.sha256("\n".join(satirlar).encode("utf-8")).hexdigest(), len(satirlar)
+    metin = json.dumps(kayitlar, ensure_ascii=True, separators=(",", ":"))
+    return hashlib.sha256(metin.encode("ascii")).hexdigest(), len(kayitlar)
 
 
 def boyut_istisnasi(api: Api, n: int, ana: str, head: str, ayar: dict, s: Sonuc) -> None:
@@ -636,7 +655,7 @@ def boyut_istisnasi(api: Api, n: int, ana: str, head: str, ayar: dict, s: Sonuc)
         isinstance(ist, dict)
         and all(tam(ist.get(k)) for k in ("pr", "satir", "dosya"))
         and isinstance(ist.get("fark_ozeti"), str)
-        and OZET.match(ist["fark_ozeti"])
+        and OZET.fullmatch(ist["fark_ozeti"])
     ):
         s.bilgi("boyut-istisnasi-gecersiz", "ayar.json boyut_istisnasi biçimsiz: uygulanmadı")
         return
