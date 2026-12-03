@@ -16,7 +16,9 @@ Mobil: klasörde tam bir .json dosyası (package:test JSON raporu, satır başı
 bir olay) olmalıdır. Sayım testDone olaylarından yapılır; gizli (hidden)
 yükleme girdileri geçen sayılmaz, ama başarısız sonuçları başarısız sayılır.
 Rapor tek bir `done` olayıyla (success: true) bitmeli ve her testStart'ın
-testDone'ı olmalıdır.
+testDone'ı olmalıdır. Her test kimliği bir kez sayılır: yinelenen ya da
+kimliksiz testStart/testDone kırmızıdır ve sayacı artırmaz (GP-04b, issue
+#276). Okunamayan TRX ya da sayaç da kırmızıdır.
 
 Kırmızı koşullar:
 
@@ -46,7 +48,10 @@ def say(klasor: pathlib.Path) -> tuple[dict[str, int], list[str]]:
     trx = sorted(klasor.rglob("*.trx")) if klasor.is_dir() else []
     if len(trx) != 1:
         return {}, [f"{klasor}: tek .trx beklenirdi, bulunan {len(trx)}"]
-    kok = ET.parse(trx[0]).getroot()
+    try:
+        kok = ET.parse(trx[0]).getroot()
+    except ET.ParseError:
+        return {}, [f"{trx[0].name}: TRX okunamadı (XML değil)"]
     sonuc = {"gecen": 0, "atlanan": 0, "basarisiz": 0, "diger": 0}
     for s in kok.iter(f"{NS}UnitTestResult"):
         o = s.get("outcome", "")
@@ -64,8 +69,11 @@ def say(klasor: pathlib.Path) -> tuple[dict[str, int], list[str]]:
     if sayaclar is None:
         hatalar.append(f"{trx[0].name}: ResultSummary/Counters yok")
     else:
-        beyan_gecen = int(sayaclar.get("passed", "-1"))
-        beyan_toplam = int(sayaclar.get("total", "-1"))
+        try:
+            beyan_gecen = int(sayaclar.get("passed", "-1"))
+            beyan_toplam = int(sayaclar.get("total", "-1"))
+        except ValueError:
+            beyan_gecen = beyan_toplam = -1
         if beyan_gecen != sonuc["gecen"]:
             hatalar.append(
                 f"{trx[0].name}: Counters.passed={beyan_gecen}, öğe sayımı={sonuc['gecen']}"
@@ -75,6 +83,13 @@ def say(klasor: pathlib.Path) -> tuple[dict[str, int], list[str]]:
                 f"{trx[0].name}: Counters.total={beyan_toplam}, öğe sayımı={sonuc['toplam']}"
             )
     return sonuc, hatalar
+
+
+def test_kimligi(deger: object) -> int | None:
+    """package:test kimliği: bool olmayan, negatif olmayan tamsayı."""
+    if isinstance(deger, bool) or not isinstance(deger, int) or deger < 0:
+        return None
+    return deger
 
 
 def say_json(klasor: pathlib.Path) -> tuple[dict[str, int], list[str]]:
@@ -102,9 +117,24 @@ def say_json(klasor: pathlib.Path) -> tuple[dict[str, int], list[str]]:
             continue
         tur = olay.get("type")
         if tur == "testStart":
-            baslayan.add(int(olay["test"]["id"]))
+            kimlik = test_kimligi(olay.get("test", {}).get("id") if isinstance(olay.get("test"), dict) else None)
+            if kimlik is None:
+                hatalar.append(f"{rapor.name}:{no}: testStart'ın kimliği yok ya da tamsayı değil")
+            elif kimlik in baslayan:
+                hatalar.append(f"{rapor.name}:{no}: yinelenen testStart kimliği {kimlik}")
+            else:
+                baslayan.add(kimlik)
         elif tur == "testDone":
-            biten.add(int(olay["testID"]))
+            # GP-04b (issue #276): her test kimliği bir kez sayılır; yinelenen
+            # testDone sayacı artırmaz ve raporu kırmızı yapar.
+            kimlik = test_kimligi(olay.get("testID"))
+            if kimlik is None:
+                hatalar.append(f"{rapor.name}:{no}: testDone'ın kimliği yok ya da tamsayı değil")
+                continue
+            if kimlik in biten:
+                hatalar.append(f"{rapor.name}:{no}: yinelenen testDone kimliği {kimlik}")
+                continue
+            biten.add(kimlik)
             sonuc_adi = olay.get("result")
             if sonuc_adi in ("failure", "error"):
                 sonuc["basarisiz"] += 1

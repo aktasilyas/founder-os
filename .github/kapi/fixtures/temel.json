@@ -40,7 +40,10 @@
     "compare/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2...a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": {
       "status": "ahead", "ahead_by": 1, "behind_by": 0
     },
-    "actions/runs/800/attempts/1/jobs": {"total_count": 1, "jobs": [
+    "actions/runs/800/attempts/1/jobs": {"total_count": 6, "jobs": [
+      {"name": "ci-kopru", "conclusion": "success"}, {"name": "ci-kopru-windows", "conclusion": "success"},
+      {"name": "ci-mobil", "conclusion": "success"}, {"name": "ci-mobil-altin", "conclusion": "success"},
+      {"name": "ci-mobil-apk", "conclusion": "success"},
       {"id": 8006, "name": "sayim", "conclusion": "success", "check_run_url": "https://api.github.com/repos/ornek/depo/check-runs/8006"}
     ]},
     "check-runs/8006/annotations": [
@@ -81,9 +84,13 @@
       {"name": "ci-mobil", "conclusion": "success"},
       {"name": "ci-mobil-altin", "conclusion": "success"},
       {"name": "ci-mobil-apk", "conclusion": "success"},
-      {"name": "sayim", "conclusion": "success"}
+      {"id": 9006, "name": "sayim", "conclusion": "success", "check_run_url": "https://api.github.com/repos/ornek/depo/check-runs/9006"}
     ]},
     "check-suites/77": {"id": 77, "app": {"id": 15368, "slug": "github-actions"}},
+    "check-suites/66": {"id": 66, "app": {"id": 15368, "slug": "github-actions"}},
+    "check-runs/9006/annotations": [
+      {"title": "sayim-ozet", "annotation_level": "notice", "message": "{\"linux\":1245,\"mobil\":2353}"}
+    ],
     "commits/a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1/check-runs": {"total_count": 2, "check_runs": [
       {"name": "kapi", "head_sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "conclusion": "success", "app": {"id": 1, "slug": "sahte"}},
       {"name": "ci", "head_sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "conclusion": "success", "app": {"id": 1, "slug": "sahte"}}

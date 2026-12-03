@@ -34,8 +34,13 @@ Kurallar (rapor E ve G bölümleri; issue #265 Karar 1–6 ve denetçi sınırla
   - Birleşim: PR'ın birleşim commit'inin ebeveynleri (güncel main, HEAD)
     olmalıdır; mergeable kesin true olmalıdır; HEAD güncel main ucunu içermeli
     (compare: geride 0) ve birleşim ağacı HEAD ağacına eşit olmalıdır.
-  - Test tabanı: main'in push koşusundaki `sayim-ozet` notu taban.json'u
-    aşıyorsa kırmızı (taban gerçek sayının gerisinde kalamaz).
+  - Test tabanı (dinamik; GP-04b, issue #276): etkin taban her ortam için
+    max(main'deki taban.json, main ucunun doğrulanmış yeşil push koşusunun
+    `sayim-ozet` notu). PR'ın sayımı yalnız doğrulanmış PR koşusunun `sayim`
+    işindeki tek `sayim-ozet` notundan okunur; etkin tabanın altındaysa
+    kırmızı (`sayim-dustu`). main koşusu yok, kırmızı, belirsiz ya da sayımı
+    okunamıyorsa kapalı-hata. taban.json'un main sayımının gerisinde kalması
+    bilgidir (`taban-geride`), kırmızı değildir.
   - denetim-yaz: yazmadan hemen önce hüküm yeniden hesaplanır; dosyadaki
     hükümle bağlam alanları tutmuyorsa yeşil yazılmaz.
   - Onay: R2 ve R3'te kurucunun güncel HEAD'e son incelemesi APPROVED.
@@ -621,22 +626,9 @@ def ci_dogrula(api: Api, depo: str, head: str, ana: str, ayar: dict, s: Sonuc) -
 
     # Koşunun sınadığı içerik zamandan değil içerikten bağlanır (birlesim_bagi):
     # HEAD güncel main'i içeriyor ve birleşim ağacı HEAD ağacına eşitse, HEAD'e
-    # ait her pull_request koşusu aynı ağacı sınamıştır. Burada yalnız main'in
-    # güncel ucundaki push koşusunun yeşil olduğu ve test tabanının o koşunun
-    # sayımının gerisinde kalmadığı denetlenir.
-    itmeler = [
-        r
-        for r in api.sayfali(f"actions/workflows/{wid}/runs", anahtar="workflow_runs", event="push", branch=ayar["ana_dal"], head_sha=ana)
-        if isinstance(r, dict) and r.get("head_sha") == ana and r.get("event") == "push" and r.get("head_branch") == ayar["ana_dal"]
-    ]
-    if not itmeler:
-        s.kirmizi("main-ci-yok", "kapalı-hata: main'in güncel ucu için push ci koşusu yok")
-    else:
-        son_itme = max(itmeler, key=lambda r: (zaman(r.get("created_at")), r.get("id") or 0))
-        if son_itme.get("status") != "completed" or son_itme.get("conclusion") != "success":
-            s.kirmizi("main-kirmizi", "main'in güncel ucundaki ci yeşil değil (ya da bitmedi)")
-        else:
-            taban_kaliciligi(api, ana, son_itme, s)
+    # ait her pull_request koşusu aynı ağacı sınamıştır. Burada main'in güncel
+    # ucundaki push koşusu doğrulanır ve sayımı okunur (dinamik taban).
+    main_sayim = main_kosusu(api, depo, wid, yol, ana, ayar, s)
 
     if not isinstance(deneme, int) or deneme < 1:
         s.kirmizi("ci-is-eksik", "koşu denemesi belirsiz")
@@ -661,6 +653,19 @@ def ci_dogrula(api: Api, depo: str, head: str, ana: str, ayar: dict, s: Sonuc) -
     s.baglam["kosu_uygulamasi"] = uygulama
     if uygulama != ayar["ci_uygulamasi"].casefold():
         s.kirmizi("ci-uygulama", f"koşuyu yazan uygulama beklenen değil: {guvenli(uygulama)}")
+
+    # GP-04b (issue #276) madde 6: PR'ın sayımı yalnız yukarıda doğrulanan
+    # koşunun (iş akışı, olay, HEAD, birleşim SHA'sı, deneme, uygulama) `sayim`
+    # işinin tek `sayim-ozet` notundan okunur; PR gövdesi, başlığı ya da başka
+    # işin notu kaynak değildir.
+    try:
+        pr_sayim = sayim_notu(api, isler)
+    except KapiHatasi as h:
+        s.kirmizi("pr-sayim-yok", f"kapalı-hata: PR koşusunun sayımı okunamadı: {h}")
+        return
+    s.baglam["pr_sayimi"] = {guvenli(k): v for k, v in pr_sayim.items()}
+    if main_sayim is not None:
+        dinamik_taban(api, ana, main_sayim, pr_sayim, s)
 
 
 def birlesim_bagi(api: Api, ana: str, head: str, birlesim_commit: object, s: Sonuc) -> None:
@@ -687,48 +692,150 @@ SAYIM_BASLIGI = "sayim-ozet"
 KOSU_BASLIGI = re.compile(r"ci ([0-9a-f]{40})")
 
 
-def taban_kaliciligi(api: Api, ana: str, itme: dict, s: Sonuc) -> None:
-    """Düzeltme turu 1, madde 3. main ucundaki güvenilir push koşusunun `sayim`
-    işi geçen test sayılarını `sayim-ozet` notu olarak yazar (sayim.py). main'deki
-    taban.json bu sayımın gerisindeyse aradaki testler sessizce eksilebilir:
-    kırmızı. Sayım okunamazsa kapalı-hata. PR'ın kendi sayımı kaynak değildir."""
-    deneme = itme.get("run_attempt")
-    if not isinstance(itme.get("id"), int) or not isinstance(deneme, int) or deneme < 1:
-        raise KapiHatasi("main push koşusu belirsiz")
-    isler = [
-        i
-        for i in api.sayfali(f"actions/runs/{itme['id']}/attempts/{deneme}/jobs", anahtar="jobs")
-        if isinstance(i, dict) and i.get("name") == "sayim"
+def main_kosusu(api: Api, depo: str, wid: int, yol: str, ana: str, ayar: dict, s: Sonuc) -> dict | None:
+    """main'in güncel ucundaki güvenilir push koşusunu doğrular ve `sayim`
+    notunu döner. PR koşusuyla aynı kimlik denetimleri: iş akışı kimliği ve
+    yolu, olay, dal, depo, checkout SHA'sı (`display_title` = `ci <ana>`),
+    koşuyu yazan uygulama. Koşu yoksa, kırmızıysa, belirsizse ya da sayımı
+    okunamıyorsa kırmızı (kapalı-hata) ve None; eski koşuya düşülmez."""
+    itmeler = [
+        r
+        for r in api.sayfali(f"actions/workflows/{wid}/runs", anahtar="workflow_runs", event="push", branch=ayar["ana_dal"], head_sha=ana)
+        if isinstance(r, dict)
+        and r.get("head_sha") == ana
+        and r.get("event") == "push"
+        and r.get("head_branch") == ayar["ana_dal"]
+        and r.get("workflow_id") == wid
+        and r.get("path") == yol
+        and giris(r, "head_repository", "full_name") == depo.casefold()
     ]
-    sayim: dict | None = None
-    if len(isler) == 1:
-        m = re.search(r"/check-runs/([0-9]+)$", str(isler[0].get("check_run_url") or ""))
-        if m:
-            for n in api.sayfali(f"check-runs/{m.group(1)}/annotations"):
-                if isinstance(n, dict) and n.get("title") == SAYIM_BASLIGI and n.get("annotation_level") == "notice":
-                    try:
-                        sayim = json.loads(str(n.get("message")))
-                    except json.JSONDecodeError:
-                        sayim = None
-                    break
-    if not isinstance(sayim, dict):
-        s.kirmizi("taban-sayim-yok", "kapalı-hata: main'in push koşusunda sayim-ozet notu okunamadı; taban sınanamıyor")
-        return
+    if not itmeler:
+        s.kirmizi("main-ci-yok", "kapalı-hata: main'in güncel ucu için push ci koşusu yok")
+        return None
+    son = max(itmeler, key=lambda r: (zaman(r.get("created_at")), r.get("id") or 0))
+    if son.get("status") != "completed" or son.get("conclusion") != "success":
+        s.kirmizi("main-kirmizi", "main'in güncel ucundaki ci yeşil değil (ya da bitmedi)")
+        return None
+    deneme = son.get("run_attempt")
+    if not isinstance(son.get("id"), int) or not isinstance(deneme, int) or isinstance(deneme, bool) or deneme < 1:
+        s.kirmizi("main-ci-belirsiz", "kapalı-hata: main push koşusunun kimliği ya da denemesi belirsiz")
+        return None
+    s.baglam["main_kosu_kimligi"] = son["id"]
+    s.baglam["main_kosu_denemesi"] = deneme
+    if son.get("display_title") != f"ci {ana}":
+        s.kirmizi("main-ci-belirsiz", "kapalı-hata: main push koşusunun checkout SHA'sı main'in ucu değil")
+        return None
+    if giris(api.al(f"check-suites/{son.get('check_suite_id')}"), "app", "slug") != ayar["ci_uygulamasi"].casefold():
+        s.kirmizi("main-ci-belirsiz", "kapalı-hata: main push koşusunu yazan uygulama beklenen değil")
+        return None
+    isler = api.sayfali(f"actions/runs/{son['id']}/attempts/{deneme}/jobs", anahtar="jobs")
+    # GP-04b düzeltme turu 1, madde 8 (a): main koşusunda beklenen her iş
+    # (PR koşusuyla aynı liste) tekil ve yeşil olmalı; eksik, yinelenen ya da
+    # atlanmış (skipped) iş kapalı-hatadır ve sayım okunmaz.
+    durum: dict[str, list] = {}
+    for i in isler:
+        if isinstance(i, dict) and isinstance(i.get("name"), str):
+            durum.setdefault(i["name"], []).append(i.get("conclusion"))
+    is_hatasi = False
+    for ad in ayar["beklenen_isler"]:
+        sonuclar = durum.get(ad, [])
+        if len(sonuclar) != 1:
+            s.kirmizi("main-ci-is-eksik", f"kapalı-hata: main push koşusunda {guvenli(ad)} işi tek değil ({len(sonuclar)})")
+            is_hatasi = True
+        elif sonuclar[0] != "success":
+            s.kirmizi("main-ci-is-basarisiz", f"kapalı-hata: main push koşusunda {guvenli(ad)} yeşil değil: {guvenli(sonuclar[0])}")
+            is_hatasi = True
+    if is_hatasi:
+        return None
+    try:
+        sayim = sayim_notu(api, isler)
+    except KapiHatasi as h:
+        s.kirmizi("taban-sayim-yok", f"kapalı-hata: main'in push koşusunun sayımı okunamadı: {h}")
+        return None
     s.baglam["main_sayimi"] = {guvenli(k): v for k, v in sayim.items()}
+    return sayim
+
+
+def tekil_anahtarli(ciftler: list) -> dict:
+    """GP-04b düzeltme turu 1, madde 8 (b): yinelenen JSON anahtarı (ör. iki
+    `mobil`) sessizce sonuncuyla örtülmez; reddedilir."""
+    sonuc: dict = {}
+    for k, v in ciftler:
+        if k in sonuc:
+            raise ValueError(f"yinelenen anahtar: {k}")
+        sonuc[k] = v
+    return sonuc
+
+
+def sayim_notu(api: Api, isler: list) -> dict:
+    """Doğrulanmış bir ci koşusunun (denemesinin) `sayim` işinin tek
+    `sayim-ozet` notu: {ortam: geçen}. İş tek ve yeşil olmalı, not tam bir
+    tane olmalı (ikinci not, örneğin başka çıktıdan sızan, kapalı-hata), ileti
+    yalnız negatif olmayan tamsayı değerli bir JSON nesnesi olmalı."""
+    sayim_isleri = [i for i in isler if isinstance(i, dict) and i.get("name") == "sayim"]
+    if len(sayim_isleri) != 1:
+        raise KapiHatasi(f"sayim işi tek değil ({len(sayim_isleri)})")
+    if sayim_isleri[0].get("conclusion") != "success":
+        raise KapiHatasi("sayim işi yeşil değil")
+    m = re.search(r"/check-runs/([0-9]+)$", str(sayim_isleri[0].get("check_run_url") or ""))
+    if not m:
+        raise KapiHatasi("sayim işinin denetim kaydı yok")
+    notlar = [
+        n
+        for n in api.sayfali(f"check-runs/{m.group(1)}/annotations")
+        if isinstance(n, dict) and n.get("title") == SAYIM_BASLIGI
+    ]
+    if len(notlar) != 1:
+        raise KapiHatasi(f"sayim-ozet notu tek değil ({len(notlar)})")
+    if notlar[0].get("annotation_level") != "notice":
+        raise KapiHatasi("sayim-ozet notu notice değil")
+    try:
+        sayim = json.loads(str(notlar[0].get("message")), object_pairs_hook=tekil_anahtarli)
+    except ValueError as h:  # JSONDecodeError da ValueError'dır
+        raise KapiHatasi(f"sayim-ozet iletisi tekil anahtarlı JSON değil: {guvenli(h)}") from None
+    if not isinstance(sayim, dict) or not all(
+        isinstance(k, str) and isinstance(v, int) and not isinstance(v, bool) and v >= 0 for k, v in sayim.items()
+    ):
+        raise KapiHatasi("sayim-ozet iletisi {ortam: geçen} biçiminde değil")
+    return sayim
+
+
+def dinamik_taban(api: Api, ana: str, main_sayim: dict, pr_sayim: dict, s: Sonuc) -> None:
+    """GP-04b (issue #276) madde 6, denetçi 7372425661 yön (c). Her ortam için
+    etkin taban = max(main'deki taban.json, main ucunun doğrulanmış yeşil push
+    koşusundaki sayım). PR'ın aynı ortam sayımı bunun altındaysa yeşil yok
+    (`sayim-dustu`). taban.json'un main sayımının gerisinde kalması artık
+    kırmızı değil, bilgidir (`taban-geride`): etkin taban zaten sayımı izler;
+    #230 gibi test ekleyen bir birleşme öteki PR'ları kırmızı yapmaz.
+    Sayımı düşen PR için otomatik istisna yoktur."""
     taban = taban_oku(api, ana)
     if taban is None:
         raise KapiHatasi("main'deki taban.json okunamadı")
-    for ortam, deger in taban.items():
-        if not isinstance(deger, dict) or "gecen_en_az" not in deger:
-            continue
-        sayi = sayim.get(ortam)
-        if not isinstance(sayi, int) or isinstance(sayi, bool):
+    ortamlar = {o: d for o, d in taban.items() if isinstance(d, dict) and "gecen_en_az" in d}
+    if not ortamlar:
+        raise KapiHatasi("main'deki taban.json'da ortam yok")
+    etkin: dict[str, int] = {}
+    for ortam, deger in ortamlar.items():
+        alt = deger["gecen_en_az"]
+        if not isinstance(alt, int) or isinstance(alt, bool):
+            raise KapiHatasi(f"taban.json {guvenli(ortam)} tamsayı değil")
+        ana_sayi, pr_sayi = main_sayim.get(ortam), pr_sayim.get(ortam)
+        if ana_sayi is None:
             s.kirmizi("taban-sayim-yok", f"kapalı-hata: main sayımında {guvenli(ortam)} yok")
-        elif sayi > deger["gecen_en_az"]:
+            continue
+        if pr_sayi is None:
+            s.kirmizi("pr-sayim-yok", f"kapalı-hata: PR sayımında {guvenli(ortam)} yok")
+            continue
+        etkin[guvenli(ortam)] = max(alt, ana_sayi)
+        if ana_sayi > alt:
+            s.bilgi("taban-geride", f"taban.json {guvenli(ortam)} {alt}, main'in güvenilir sayımı {ana_sayi}: etkin taban {ana_sayi}")
+        if pr_sayi < max(alt, ana_sayi):
             s.kirmizi(
-                "taban-geride",
-                f"taban.json {guvenli(ortam)} {deger['gecen_en_az']}, main'in güvenilir sayımı {sayi}: taban yükseltilmeli",
+                "sayim-dustu",
+                f"{guvenli(ortam)}: PR'ın geçen test sayısı {pr_sayi} < etkin taban {max(alt, ana_sayi)} "
+                f"(taban.json {alt}, main {ana_sayi})",
             )
+    s.baglam["etkin_taban"] = etkin
 
 
 def kurucu_onayi(incelemeler: list, kurucu: str, head: str) -> bool:
