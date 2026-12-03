@@ -48,7 +48,7 @@ Kesimden (GP-08, #286) önceki her korunan karar, yürürlükteki her yasak ve g
 | Y-020 | Tetikli Parti; dört iş sınırı kalır | KR-025; ISLETIM §6 |
 | Y-006 | Denetçi yalnız rapor yazar | KR-022; ISLETIM §11 |
 | K-053 | Denetçi inceleme etiketi | KR-021; ISLETIM §3; ISLETIM §11; skill fos-lider |
-| K-052 | Kapılı Hat, kabul farkları | KR-001; KR-026 |
+| K-052 | Kapılı Hat, kabul farkları | KR-999; KR-026 |
 | `fos-cto` | Lider skill'i | skill fos-lider |
 | iki `fos-is` | Yürütücü skill'i | skill fos-yurut |
 | #239 | İki sprintlik stok, işe tek PR, mekanik düzeltme, önce yerleşik kural kümesi ve CI | KR-030; ISLETIM §3.1 |
