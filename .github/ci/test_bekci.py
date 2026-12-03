@@ -56,8 +56,7 @@ def esit_girinti(metin: str) -> str:
     az ilk dolu satıra dektir; bölgedeki her dolu satır 2 boşluk sola kayar."""
     cikti: list[str] = []
     bolge = False
-    for s in metin.split("
-"):
+    for s in metin.split("\n"):
         dolu = bool(s.strip())
         if bolge and dolu and len(s) - len(s.lstrip(" ")) < 6:
             bolge = False
@@ -66,8 +65,7 @@ def esit_girinti(metin: str) -> str:
         cikti.append(s)
         if s == "    steps:":
             bolge = True
-    return "
-".join(cikti)
+    return "\n".join(cikti)
 
 
 def kod(metin: str) -> list[str]:
@@ -93,9 +91,7 @@ class KapiIstisnasi(unittest.TestCase):
         """B1: aynı girintili adım dizisi geçerli YAML'dır ve okunur (KP9 değil)."""
         metin = esit_girinti(self.kapi)
         self.assertNotEqual(metin, self.kapi)
-        self.assertIn("    steps:
-    - name: main'in doğrulanmış SHA'sını çek
-", metin)
+        self.assertIn("    steps:\n    - name: main'in doğrulanmış SHA'sını çek\n", metin)
         self.assertEqual(denetle_metin(metin, bekci.KAPI_AKISI), [])
 
     def test_kapi_mutasyonlari_esit_girintide(self) -> None:
@@ -146,9 +142,7 @@ class SayimRaporlari(unittest.TestCase):
             with self.subTest(rapor=r["ad"]), tempfile.TemporaryDirectory() as d:
                 klasor = pathlib.Path(d)
                 if r["tur"] == "json":
-                    (klasor / "rapor.json").write_text("
-".join(r["satirlar"]) + "
-", encoding="utf-8")
+                    (klasor / "rapor.json").write_text("\n".join(r["satirlar"]) + "\n", encoding="utf-8")
                     sonuc, hatalar = sayim.say_json(klasor)
                 else:
                     (klasor / "rapor.trx").write_text(r["metin"], encoding="utf-8")
