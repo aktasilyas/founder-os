@@ -190,11 +190,13 @@ class HukumSenaryolari(unittest.TestCase):
         """Fark 3 (f): başka kimliğin yazdığı kapi/ci denetimi okunmaz."""
         api, ayar = kur({})
         kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)
-        # Tek izinli check-run okuması: main push koşusunun sayim işinin notları
-        # (düzeltme turu 1 madde 3). Commit'e yazılmış denetimler hiç okunmaz.
+        # İzinli check-run okumaları yalnız doğrulanmış koşuların sayim işinin
+        # notlarıdır: main push koşusu (8006) ve PR'ın ci koşusu (9006;
+        # GP-04b madde 6, PR sayımı korunan yoldan). Commit'e yazılmış
+        # denetimler hiç okunmaz.
         okunan = [i for i in api.istekler if "check-runs" in i]
         self.assertTrue(okunan)
-        self.assertEqual(set(okunan), {"check-runs/8006/annotations"})
+        self.assertEqual(set(okunan), {"check-runs/8006/annotations", "check-runs/9006/annotations"})
 
     def test_olay_taban_alani_kaynak_alinmaz(self) -> None:
         """Karar 4: PR nesnesindeki base.sha (olayın taşıdığı) değil güncel main."""
