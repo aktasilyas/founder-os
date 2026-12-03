@@ -1,0 +1,120 @@
+# Yol haritası: hangi dosya hangi sınıf (GP-04, issue #265).
+#
+# Kaynak: nihai işletim modeli raporu, Ek A (main@9b73bf9 ağacından
+# çıkarıldı). Uygulayıcı haritayı değiştirmez; bu dosyanın her değişikliği
+# R3'tür (.github/** altında).
+#
+# Kurallar (kapi.py uygular):
+#   - Bir yol birden çok sınıfa düşerse yüksek olan geçerlidir (R3 > R2 > R1 > R0).
+#   - Hiçbir desene uymayan yol R2'dir.
+#   - Yeniden adlandırmada eski ve yeni ad ayrı ayrı sınıflanır; yüksek olan geçerlidir.
+#   - `testler` desenlerindeki dosya yeni ya da yalnız ekleme ise desenin
+#     sınıfında kalır; silinen satır, silinen ya da yeniden adlandırılan dosya,
+#     eklenen Skip, düşen test sayısı, ModuleInitializer ya da derleme düzeyi
+#     öznitelik R2'dir. `altin` desenlerinde değişen ya da silinen dosya R2'dir.
+#   - `uretilmis`, `testler` ve R0 dosyaları boyut eşiğine ("böl") sayılmaz.
+#
+# Biçim bilerek dardır (kapi.py bağımlılıksız okur): üst düzey anahtar ve
+# altında `  - "desen"` satırları. Tanınmayan her satır kapalı-hatadır.
+# Desen dili: `**/` sıfır ya da daha çok klasör, sondaki `/**` altındaki her
+# şey, `*` ve `?` tek klasör içinde, `{a,b}` seçenek. Desen kökten eşleşir.
+
+surum: 1
+
+R3:
+  - ".github/**"
+  - "**/AGENTS*.md"
+  - "**/CLAUDE*.md"
+  - "**/SKILL.md"
+  - "**/.claude/**"
+  - "**/.agents/**"
+  - "**/.codex/**"
+  - "**/.mcp.json"
+  - "**/.claude.json"
+  - "**/.gitattributes"
+  - ".gitmodules"
+  - ".husky/**"
+  - ".ripgreprc"
+  - "docs/yonetim/**"
+  - "docs/advisory/**"
+  - "bridge/roles/**"
+  - "bridge/global.json"
+  - "bridge/nuget.config"
+  - "**/Directory.Build.*"
+  - "**/Directory.Packages.props"
+  - "bridge/tests/restore-preflight.sh"
+  - "bridge/tests/**/WindowsFactAttribute.cs"
+  - "bridge/tests/**/*.csproj"
+  - "mobile/test/flutter_test_config.dart"
+  - "**/dart_test.yaml"
+  - "mobile/analysis_options.yaml"
+  - "mobile/tool/audit.sh"
+  - "bridge/src/**/Api/BearerTokenMiddleware.cs"
+  - "bridge/src/**/Api/PairEndpoints.cs"
+  - "bridge/src/**/Api/LocalRequest.cs"
+  - "bridge/src/**/Application/PairingService.cs"
+  - "bridge/src/**/Domain/ProtectedPaths.cs"
+  - "bridge/src/**/Infrastructure/ChildEnvironment.cs"
+  - "bridge/src/**/Infrastructure/ChildProcessJob.cs"
+  - "bridge/src/**/Infrastructure/GitCliClient.cs"
+  # GP-08'e kadar: iki kayıt, iki spec, program planı (hangi iki spec ve
+  # program planı olduğu raporda adla yazılı değil; seçim raporda sorudur).
+  - "docs/superpowers/KARARLAR.md"
+  - "docs/superpowers/YETKILER.md"
+  - "docs/superpowers/specs/2026-11-30-iki-kuyruk-ve-autonomy-ready-design.md"
+  - "docs/superpowers/specs/2026-11-26-ai-ekip-is-akisi-design.md"
+  - "docs/superpowers/plans/2026-11-30-sprint-programi-alpha-beta.md"
+
+R2:
+  - "bridge/src/**"
+  - "bridge/src/**/Domain/CompanyMemory.cs"
+  - "bridge/src/**/Domain/LessonCategories.cs"
+  - "bridge/src/**/Domain/QualityGate.cs"
+  - "bridge/src/**/Docs/TestCount.cs"
+  # Sözleşme fixture'ları. Mobil karşılıkları raporda adla yazılı değil.
+  - "bridge/tests/**/Fixtures/**"
+  - "mobile/lib/data/**"
+  - "mobile/lib/app/{bootstrap,platform_agent_bridge}.dart"
+  - "mobile/lib/domain/ideas/{gate,idea_rules}.dart"
+  - "mobile/lib/domain/experiments/decision.dart"
+  - "mobile/lib/domain/team/{merge_gate,team_gateway,team_decoding}.dart"
+  - "mobile/drift_schemas/**"
+  - "mobile/test/drift/**"
+  - "mobile/android/**"
+  - "**/pubspec.*"
+  - "**/build.yaml"
+  - "**/l10n.yaml"
+  - "**/packages.lock.json"
+  - "**/*.csproj"
+  - "**/*.sln"
+  - "bridge/spike/**"
+  - "bridge/templates/**"
+
+R1:
+  - "bridge/src/**/Domain/**"
+  - "bridge/src/**/Api/{Digest,Goal,Job,Project}Endpoints.cs"
+  - "bridge/src/**/Api/ServerSentEvents.cs"
+  - "bridge/tests/**"
+  - "mobile/test/**"
+  - "mobile/lib/**"
+  - "mobile/assets/**"
+
+R0:
+  - "docs/**"
+  - "README.md"
+  - "bridge/README.md"
+  - "mobile/README.md"
+
+testler:
+  - "bridge/tests/**"
+  - "mobile/test/**"
+
+altin:
+  - "mobile/test/goldens/**"
+
+uretilmis:
+  - "**/*.g.dart"
+  - "**/*.freezed.dart"
+  - "**/*.lock"
+  - "**/packages.lock.json"
+  - "mobile/drift_schemas/**"

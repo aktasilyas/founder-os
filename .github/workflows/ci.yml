@@ -4,6 +4,11 @@
 # Komutların tek kaynağı .github/ci/ altındadır; bu dosya yalnız sırayı kurar.
 # Güven tabanı kurallarını .github/ci/bekci.py denetler (K1–K7).
 name: ci
+# Koşunun gerçek checkout SHA'sı kayıtta okunabilsin diye (GP-04, issue #265,
+# düzeltme turu 1 eki): pull_request olayında github.sha birleşim ref'inin son
+# commit'idir; REST kaydında display_title bu değeri taşır. kapi.py biçimi tam
+# eşleşmeyle okur; değiştirmek R3'tür.
+run-name: ci ${{ github.sha }}
 
 on:
   pull_request:
@@ -30,6 +35,15 @@ jobs:
 
       - name: Güven tabanı denetimi
         run: python3 .github/ci/bekci.py
+
+      # Kapı fixture testleri ve bekci negatifleri (GP-04, issue #265). Ağ ve
+      # belirteç kullanmaz; yollar-denetimi haritayı ağaçla karşılaştırıp
+      # yalnız raporlar (özetine yazar, kırmızı yapmaz).
+      - name: Kapı fixture testleri
+        run: |
+          python3 -m unittest discover -s .github/ci -p 'test_*.py' -v
+          python3 -m unittest discover -s .github/kapi -p 'test_*.py' -v
+          python3 .github/kapi/kapi.py yollar-denetimi
 
       - name: Sayım girdisini yükle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

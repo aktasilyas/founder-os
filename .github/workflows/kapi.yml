@@ -1,0 +1,157 @@
+# Kapı (GP-04, issue #265; K-052, Y-033). Karar betiği .github/kapi/kapi.py.
+#
+# Tetik yalnız workflow_run (ci tamamlanınca) ve workflow_dispatch; ikisi de
+# varsayılan daldaki (main) bu dosyayı koşturur. pull_request_target yoktur.
+# Depo yalnız main'in doğrulanmış SHA'sında çekilir; PR ref'i, PR kodu, PR'daki
+# yerel eylem, artifact ve önbellek kullanılmaz. PR hakkında yalnız API'den
+# veri okunur; PR verisi (başlık, dal adı, gövde) hiçbir run: satırına girmez.
+#
+# İşler:
+#   ref-denetimi  Koşulan ref main değilse kırmızı. Sonraki işler buna bağlıdır.
+#   kapi-kuru     Anahtarsız hüküm: GITHUB_TOKEN (aşağıdaki salt okunur izinler)
+#                 ile hesaplar ve özete yazar; denetim yazmaz.
+#   kapi-hukum    Hükmü Kapı Uygulaması belirteciyle `kapi` denetimi olarak
+#                 yazar. Bu dilimde KAPALI (`if: false`): anahtar GP-01 C4–C5'te,
+#                 ortam GP-01 C3'te kurulur; açılması bu dosyayı değiştiren bir R3
+#                 PR'ıdır. Böylece ortam henüz yokken iş koşup ortamı yaratamaz.
+#
+# Güven tabanı istisnaları (.github/ci/bekci.py) yalnız bu dosya adına
+# bağlıdır: K1 (workflow_run), K6 (tek ortam sırrı, yalnız `kapi` ortamlı işte),
+# K7 (aşağıdaki beş salt okunur izin). Dosya adı istisnası güvenlik sınırı
+# değildir; asıl sınır ortamın yalnız main'e açık olması ve kural kümesidir
+# (GP-05).
+name: kapi
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'PR numarası (yalnız rakam)'
+        required: true
+        type: string
+
+# GITHUB_TOKEN izinleri, her biri salt okunur ve gerekçeli:
+#   actions: read        ci iş akışını, koşusunu ve işlerini okumak
+#   checks: read         koşuyu yazan uygulamayı (check suite) okumak
+#   contents: read       main ref'i, ağaç, birleşim commit'i, taban.json, depoyu çekmek
+#   issues: read         zaman çizelgesi (etiket olayları, DUR, tuzak teli), dondurma
+#   pull-requests: read  PR, değişen dosyalar, incelemeler
+permissions:
+  actions: read
+  checks: read
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  ref-denetimi:
+    name: ref-denetimi
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ana_sha: ${{ steps.ref.outputs.ana_sha }}
+    steps:
+      - name: Koşulan ref main mi, SHA main'in ucu mu
+        id: ref
+        env:
+          KOSU_REF: ${{ github.ref }}
+          KOSU_SHA: ${{ github.sha }}
+          DEPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$KOSU_REF" != "refs/heads/main" ]; then
+            echo "::error::kapi yalnız main'de koşar (koşulan ref başka)."
+            echo "Kırmızı: koşulan ref main değil." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          ana="$(gh api "repos/$DEPO/git/ref/heads/main" --jq .object.sha)"
+          if ! printf '%s' "$ana" | grep -Eq '^[0-9a-f]{40}$' || [ "$ana" != "$KOSU_SHA" ]; then
+            echo "::error::main'in ucu koşulan SHA değil (main hareket etti); sonraki koşu yeniden bakar."
+            echo "Kırmızı: main'in ucu koşulan SHA değil." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "ana_sha=$ana" >> "$GITHUB_OUTPUT"
+
+  kapi-kuru:
+    name: kapi-kuru
+    needs: [ref-denetimi]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: main'in doğrulanmış SHA'sını çek
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.ref-denetimi.outputs.ana_sha }}
+          persist-credentials: false
+          sparse-checkout: .github/kapi
+
+      - name: Hüküm (anahtarsız)
+        env:
+          PR_LISTESI: ${{ toJSON(github.event.workflow_run.pull_requests.*.number) }}
+          PR_GIRDI: ${{ inputs.pr }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/kapi/kapi.py hukum --cikti "$RUNNER_TEMP/hukum.json"
+
+      - name: Anahtarlı adımın durumu
+        run: |
+          {
+            echo ""
+            echo "Anahtarlı adım (kapi-hukum) bu dilimde kapalıdır: Kapı Uygulaması anahtarı yok"
+            echo "(GP-01 C4–C5). Hüküm denetim olarak yazılmadı; kapalı-hata ile atlandı."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  kapi-hukum:
+    name: kapi-hukum
+    needs: [ref-denetimi, kapi-kuru]
+    # GP-01 C3–C5 ve GP-05 bitince bu satırı değiştiren R3 PR'ıyla açılır.
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: kapi
+    steps:
+      - name: Koşulan ref main mi (yeniden)
+        env:
+          KOSU_REF: ${{ github.ref }}
+        run: |
+          if [ "$KOSU_REF" != "refs/heads/main" ]; then
+            echo "::error::anahtarlı adım yalnız main'de koşar."
+            exit 1
+          fi
+
+      - name: Anahtar var mı (yoksa kapalı-hata)
+        env:
+          ANAHTAR: ${{ secrets.KAPI_UYGULAMA_ANAHTARI }}
+        run: |
+          if [ -z "$ANAHTAR" ]; then
+            echo "Kapalı-hata: Kapı Uygulaması anahtarı yok; denetim yazılmadı." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      # Belirteç yalnız Checks yazma iznine indirilir; okuma GITHUB_TOKEN iledir.
+      - name: Kapı Uygulaması belirteci
+        id: belirtec
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.KAPI_UYGULAMA_KIMLIGI }}
+          private-key: ${{ secrets.KAPI_UYGULAMA_ANAHTARI }}
+          permission-checks: write
+
+      - name: main'in doğrulanmış SHA'sını çek
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.ref-denetimi.outputs.ana_sha }}
+          persist-credentials: false
+          sparse-checkout: .github/kapi
+
+      - name: Hükmü yeniden hesapla ve denetim olarak yaz
+        env:
+          PR_LISTESI: ${{ toJSON(github.event.workflow_run.pull_requests.*.number) }}
+          PR_GIRDI: ${{ inputs.pr }}
+          GH_TOKEN: ${{ github.token }}
+          KAPI_BELIRTECI: ${{ steps.belirtec.outputs.token }}
+        run: |
+          python3 .github/kapi/kapi.py hukum --cikti "$RUNNER_TEMP/hukum.json"
+          python3 .github/kapi/kapi.py denetim-yaz --sonuc "$RUNNER_TEMP/hukum.json"

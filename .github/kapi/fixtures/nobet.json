@@ -1,0 +1,58 @@
+{
+  "aciklama": "kapi.py nobet senaryoları. main ucu b2…, birleşen PR'ın HEAD'i a1…. Gerçek ayar.json'un üzerine 'ayar' yazılır.",
+  "senaryolar": [
+    {"ad": "kapi-onayli-birlesme",
+     "ayar": {"kapi_uygulama_kimligi": 4242, "kontrol_issue": 1},
+     "yanitlar": {
+       "git/ref/heads/main": {"object": {"sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"}},
+       "commits/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2/pulls": [
+         {"number": 3, "merged_at": "2026-12-03T09:00:00Z", "merge_commit_sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "head": {"sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"}}],
+       "commits/a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1/check-runs": {"check_runs": [
+         {"name": "kapi", "head_sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "conclusion": "success", "app": {"id": 4242}}]},
+       "issues/1/timeline": []},
+     "beklenen": {"dur1_istenir": false, "dur1_yururlukte": false}},
+
+    {"ad": "dogrudan-itme",
+     "ayar": {"kapi_uygulama_kimligi": 4242, "kontrol_issue": 1},
+     "yanitlar": {
+       "git/ref/heads/main": {"object": {"sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"}},
+       "commits/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2/pulls": [],
+       "issues/1/timeline": []},
+     "beklenen": {"dur1_istenir": true, "nedenler": ["kapisiz-birlesme"]}},
+
+    {"ad": "sahte-kapi-denetimi",
+     "ayar": {"kapi_uygulama_kimligi": 4242, "kontrol_issue": 1},
+     "yanitlar": {
+       "git/ref/heads/main": {"object": {"sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"}},
+       "commits/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2/pulls": [
+         {"number": 3, "merged_at": "2026-12-03T09:00:00Z", "merge_commit_sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "head": {"sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"}}],
+       "commits/a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1/check-runs": {"check_runs": [
+         {"name": "kapi", "head_sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "conclusion": "success", "app": {"id": 1}}]},
+       "issues/1/timeline": []},
+     "beklenen": {"dur1_istenir": true, "nedenler": ["kapisiz-birlesme"]}},
+
+    {"ad": "uygulama-kimligi-tanimsiz",
+     "yanitlar": {
+       "git/ref/heads/main": {"object": {"sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"}},
+       "commits/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2/pulls": [
+         {"number": 3, "merged_at": "2026-12-03T09:00:00Z", "merge_commit_sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "head": {"sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"}}]},
+     "beklenen": {"dur1_istenir": true, "nedenler": ["uygulama-tanimsiz"]}},
+
+    {"ad": "dur-yururlukte",
+     "ayar": {"kapi_uygulama_kimligi": 4242, "kontrol_issue": 1},
+     "yanitlar": {
+       "git/ref/heads/main": {"object": {"sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"}},
+       "commits/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2/pulls": [
+         {"number": 3, "merged_at": "2026-12-03T09:00:00Z", "merge_commit_sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "head": {"sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"}}],
+       "commits/a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1/check-runs": {"check_runs": [
+         {"name": "kapi", "head_sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "conclusion": "success", "app": {"id": 4242}}]},
+       "issues/1/timeline": [
+         {"event": "labeled", "label": {"name": "DUR"}, "actor": {"login": "makine"}, "performed_via_github_app": null}]},
+     "beklenen": {"dur1_istenir": false, "dur1_yururlukte": true}},
+
+    {"ad": "api-hatasi",
+     "ayar": {"kapi_uygulama_kimligi": 4242, "kontrol_issue": 1},
+     "yanitlar": {"issues/1/timeline": []},
+     "beklenen": {"dur1_istenir": true, "nedenler": ["kapali-hata"]}}
+  ]
+}

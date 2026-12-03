@@ -205,6 +205,12 @@ def main(argv: list[str]) -> int:
     if yol:
         with open(yol, "a", encoding="utf-8") as f:
             f.write(metin + "\n")
+    # Kapı (GP-04, issue #265, düzeltme turu 1 madde 3): main push koşusunun
+    # sayımı bu notla okunur; taban.json bunun gerisinde kalamaz. Biçim sabittir:
+    # başlık `sayim-ozet`, ileti {ortam: geçen} JSON'u. Yalnız sayılabilen
+    # ortamlar yazılır; eksik ortamı kapi.py kapalı-hata sayar.
+    gecenler = {o: s["gecen"] for o, s in sonuclar.items() if s}
+    print("::notice title=sayim-ozet::" + json.dumps(gecenler, ensure_ascii=True, separators=(",", ":"), sort_keys=True))
     for h in hatalar:
         print(f"::error::{h}")
     return 1 if hatalar else 0

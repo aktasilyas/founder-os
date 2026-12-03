@@ -1,0 +1,1009 @@
+#!/usr/bin/env python3
+"""Kapı karar betiği (GP-04, issue #265). Bağımlılıksızdır (yalnız stdlib).
+
+Alt komutlar:
+
+  hukum --pr <no> | (PR_LISTESI / PR_GIRDI ortam değişkeni)
+        PR'ın sınıfını ve hükmünü hesaplar. GitHub API'den yalnız veri okur;
+        PR kodunu çekmez ve çalıştırmaz. PR başlığı, dal adı ve gövde yalnız
+        veridir ve kabuğa hiç girmez.
+  nobet Nöbetçi (bu dilimde elle dispatch): main ucu kapı onaylı bir birleşme mi, DUR durumu.
+        Yalnız bilgi yazar; DUR-1'i bu dilimde kendisi başlatmaz.
+  yollar-denetimi
+        yollar.yml'yi `git ls-files` ağacıyla karşılaştırır: hiçbir dosyaya
+        uymayan ve başka sınıftan bir desenle aynı dosyaya düşen desenleri
+        listeler. Haritayı değiştirmez.
+  denetim-yaz --sonuc <hukum.json>
+        `kapi` denetimini Kapı Uygulaması belirteciyle (KAPI_BELIRTECI) yazar.
+        Bu dilimde çağrılmaz (anahtar GP-01 C4–C5'te kurulur).
+
+Kurallar (rapor E ve G bölümleri; issue #265 Karar 1–6 ve denetçi sınırları):
+
+  - Sınıf: değişen yollar yollar.yml ile; çakışmada yüksek sınıf, bilinmeyen
+    yol R2. R2 koşulları (test zayıflatma) ve R3 koşulları (taban.json
+    düşürme, sembolik bağ ve alt modül girişi, risk:r3 etiketi) ayrıca.
+  - Boyut: üretilmiş, test ve R0 dosyaları hariç 400'den çok satır ya da
+    25'ten çok dosya "böl" (kırmızı). Yalnız taşıma sayılmaz.
+  - ci: koşu API'den doğrulanır (iş akışı kimliği ve yolu, olay, head_sha,
+    depo, deneme, altı işin tümü, koşuyu yazan uygulama). Koşunun sınadığı
+    içerik zamana değil içeriğe bağlanır: koşunun gerçek checkout SHA'sı
+    (ci.yml `run-name`, kayıtta `display_title`) güncel birleşim SHA'sına
+    birebir eşit olmalı (aşağıda Birleşim de gerekli). main'in güncel
+    ucundaki push koşusu yeşil olmalı; olayın taşıdığı taban alanı kaynak
+    alınmaz (Karar 4).
+  - Birleşim: PR'ın birleşim commit'inin ebeveynleri (güncel main, HEAD)
+    olmalıdır; mergeable kesin true olmalıdır; HEAD güncel main ucunu içermeli
+    (compare: geride 0) ve birleşim ağacı HEAD ağacına eşit olmalıdır.
+  - Test tabanı: main'in push koşusundaki `sayim-ozet` notu taban.json'u
+    aşıyorsa kırmızı (taban gerçek sayının gerisinde kalamaz).
+  - denetim-yaz: yazmadan hemen önce hüküm yeniden hesaplanır; dosyadaki
+    hükümle bağlam alanları tutmuyorsa yeşil yazılmaz.
+  - Onay: R2 ve R3'te kurucunun güncel HEAD'e son incelemesi APPROVED.
+  - Etiketler (DUR, risk:r3, guvenlik:kritik) zaman çizelgesinden okunur:
+    ilk `labeled` olayından kurucunun uygulama izi taşımayan `unlabeled`
+    olayına kadar yürürlüktedir.
+  - Başka kimliğin yazdığı `kapi` ya da `ci` adlı denetim hiç okunmaz; kanıt
+    yalnız iş akışı koşusu ve işleridir (fark 3 f).
+  - Her koşu güncel durumu yeniden sorgular; önceki hüküm girdi değildir
+    (Karar 3).
+  - Eksik ya da belirsiz veri kapalı-hatadır: hüküm kırmızı.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import datetime as dt
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+KAPI = pathlib.Path(__file__).resolve().parent
+SINIFLAR = ("R0", "R1", "R2", "R3")
+SHA = re.compile(r"^[0-9a-f]{40}$")
+
+
+class KapiHatasi(Exception):
+    """Eksik ya da belirsiz veri: kapalı-hata."""
+
+
+# --------------------------------------------------------------------------
+# Desen dili ve yol haritası
+# --------------------------------------------------------------------------
+
+
+def _cevir(desen: str) -> str:
+    cikti: list[str] = []
+    i = 0
+    while i < len(desen):
+        if desen.startswith("**/", i):
+            cikti.append("(?:[^/]+/)*")
+            i += 3
+        elif desen.startswith("/**", i) and i + 3 == len(desen):
+            cikti.append("/.+")
+            i += 3
+        elif desen.startswith("**", i):
+            raise KapiHatasi(f"desen: '**' yalnız '**/' ya da sonda '/**' olabilir: {desen}")
+        elif desen[i] == "*":
+            cikti.append("[^/]*")
+            i += 1
+        elif desen[i] == "?":
+            cikti.append("[^/]")
+            i += 1
+        elif desen[i] == "{":
+            son = desen.find("}", i)
+            if son < 0:
+                raise KapiHatasi(f"desen: kapanmayan '{{': {desen}")
+            secenekler = desen[i + 1 : son].split(",")
+            if any(not s or "{" in s for s in secenekler):
+                raise KapiHatasi(f"desen: geçersiz seçenek: {desen}")
+            cikti.append("(?:" + "|".join(_cevir(s) for s in secenekler) + ")")
+            i = son + 1
+        elif desen[i] in "[]}\\":
+            raise KapiHatasi(f"desen: desteklenmeyen karakter '{desen[i]}': {desen}")
+        else:
+            cikti.append(re.escape(desen[i]))
+            i += 1
+    return "".join(cikti)
+
+
+def desen_derle(desen: str) -> re.Pattern[str]:
+    if not desen or desen.startswith("/") or desen.endswith("/"):
+        raise KapiHatasi(f"desen: geçersiz: {desen!r}")
+    return re.compile(_cevir(desen))
+
+
+YOLLAR_ANAHTARLARI = ("surum", *SINIFLAR, "testler", "altin", "uretilmis")
+
+
+def yollar_oku(metin: str) -> dict[str, list[str]]:
+    """yollar.yml'nin dar alt kümesini okur; tanınmayan satır kapalı-hatadır."""
+    veri: dict[str, list[str] | str] = {}
+    anahtar: str | None = None
+    for no, ham in enumerate(metin.splitlines(), start=1):
+        satir = ham.rstrip()
+        if not satir.strip() or satir.lstrip().startswith("#"):
+            continue
+        m = re.fullmatch(r"([A-Za-z0-9_]+):(?: (\S.*))?", satir)
+        if m:
+            k = m.group(1)
+            if k not in YOLLAR_ANAHTARLARI or k in veri:
+                raise KapiHatasi(f"yollar.yml:{no}: beklenmeyen ya da yinelenen anahtar: {k}")
+            if m.group(2) is not None:
+                if k != "surum":
+                    raise KapiHatasi(f"yollar.yml:{no}: liste beklenirdi: {k}")
+                veri[k] = m.group(2)
+                anahtar = None
+            else:
+                veri[k] = []
+                anahtar = k
+            continue
+        m = re.fullmatch(r'  - "([^"\\]+)"', satir)
+        if m and anahtar is not None:
+            desen_derle(m.group(1))
+            liste = veri[anahtar]
+            assert isinstance(liste, list)
+            liste.append(m.group(1))
+            continue
+        raise KapiHatasi(f"yollar.yml:{no}: tanınmayan satır")
+    if veri.get("surum") != "1":
+        raise KapiHatasi("yollar.yml: surum 1 değil")
+    for k in YOLLAR_ANAHTARLARI[1:]:
+        if not veri.get(k):
+            raise KapiHatasi(f"yollar.yml: boş ya da eksik liste: {k}")
+    return {k: v for k, v in veri.items() if isinstance(v, list)}
+
+
+class Harita:
+    def __init__(self, listeler: dict[str, list[str]]):
+        self.listeler = listeler
+        self.derli = {k: [(d, desen_derle(d)) for d in v] for k, v in listeler.items()}
+
+    @classmethod
+    def dosyadan(cls, yol: pathlib.Path | None = None) -> "Harita":
+        yol = yol or KAPI / "yollar.yml"
+        return cls(yollar_oku(yol.read_text(encoding="utf-8")))
+
+    def eslesen(self, grup: str, yol: str) -> list[str]:
+        return [d for d, r in self.derli[grup] if r.fullmatch(yol)]
+
+    def uyar(self, grup: str, yol: str) -> bool:
+        return bool(self.eslesen(grup, yol))
+
+    def sinif(self, yol: str) -> str:
+        for s in reversed(SINIFLAR):
+            if self.uyar(s, yol):
+                return s
+        return "R2"  # listelenmeyen yol
+
+
+def yuksek(*siniflar: str) -> str:
+    return max(siniflar, key=SINIFLAR.index)
+
+
+# --------------------------------------------------------------------------
+# GitHub API
+# --------------------------------------------------------------------------
+
+
+class Api:
+    """Yalnız GET. Alt sınıf `_get`'i sağlar; sayfalama burada yapılır."""
+
+    sayfa_boyu = 100
+    en_cok_sayfa = 30
+
+    def _get(self, yol: str, params: dict) -> object:
+        raise NotImplementedError
+
+    def al(self, yol: str, **params) -> object:
+        return self._get(yol, params)
+
+    def sayfali(self, yol: str, anahtar: str | None = None, **params) -> list:
+        sonuc: list = []
+        for sayfa in range(1, self.en_cok_sayfa + 1):
+            yanit = self._get(yol, {**params, "per_page": self.sayfa_boyu, "page": sayfa})
+            ogeler = yanit.get(anahtar) if (anahtar and isinstance(yanit, dict)) else yanit
+            if not isinstance(ogeler, list):
+                raise KapiHatasi(f"{yol}: liste beklenirdi")
+            sonuc.extend(ogeler)
+            if len(ogeler) < self.sayfa_boyu:
+                return sonuc
+        raise KapiHatasi(f"{yol}: sayfa sınırı aşıldı")
+
+
+class GitHubApi(Api):
+    def __init__(self, depo: str, belirtec: str, kok: str = "https://api.github.com"):
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", depo or ""):
+            raise KapiHatasi("depo adı geçersiz")
+        if not belirtec:
+            raise KapiHatasi("belirteç yok")
+        self.depo, self._belirtec, self.kok = depo, belirtec, kok
+
+    def _istek(self, yontem: str, yol: str, params: dict, govde: dict | None = None) -> object:
+        url = f"{self.kok}/repos/{self.depo}/{yol}"
+        if params:
+            url += "?" + "&".join(f"{k}={urllib.parse.quote(str(v), safe='')}" for k, v in params.items())
+        veri = json.dumps(govde).encode() if govde is not None else None
+        istek = urllib.request.Request(url, data=veri, method=yontem)
+        istek.add_header("Authorization", f"Bearer {self._belirtec}")
+        istek.add_header("Accept", "application/vnd.github+json")
+        istek.add_header("X-GitHub-Api-Version", "2022-11-28")
+        if veri is not None:
+            istek.add_header("Content-Type", "application/json")
+        try:
+            with urllib.request.urlopen(istek, timeout=30) as yanit:
+                return json.loads(yanit.read().decode("utf-8"))
+        except urllib.error.HTTPError as h:
+            raise KapiHatasi(f"API {yontem} {yol}: HTTP {h.code}") from None
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as h:
+            raise KapiHatasi(f"API {yontem} {yol}: {type(h).__name__}") from None
+
+    def _get(self, yol: str, params: dict) -> object:
+        return self._istek("GET", yol, params)
+
+    def post(self, yol: str, govde: dict) -> object:
+        return self._istek("POST", yol, {}, govde)
+
+
+# --------------------------------------------------------------------------
+# Yardımcılar
+# --------------------------------------------------------------------------
+
+GUVENLI = re.compile(r"[^A-Za-z0-9 ._/@+=,:()\-#À-ɏ]")
+
+
+def guvenli(metin: object, uzunluk: int = 200) -> str:
+    """PR'dan gelen veriyi çıktıya yazılabilir kılar: denetim karakteri, ters
+    tırnak, dikey çizgi, $ ve iş akışı komutu (`::`) kalmaz."""
+    s = GUVENLI.sub("?", str(metin))[:uzunluk]
+    return s.replace("::", ": :")
+
+
+def zaman(metin: object) -> dt.datetime:
+    if not isinstance(metin, str):
+        raise KapiHatasi("zaman alanı yok")
+    try:
+        return dt.datetime.fromisoformat(metin.replace("Z", "+00:00"))
+    except ValueError:
+        raise KapiHatasi("zaman alanı okunamadı") from None
+
+
+def sha_al(nesne: object, *yol: str) -> str:
+    for k in yol:
+        if not isinstance(nesne, dict):
+            raise KapiHatasi(f"alan yok: {'.'.join(yol)}")
+        nesne = nesne.get(k)
+    if not isinstance(nesne, str) or not SHA.match(nesne):
+        raise KapiHatasi(f"SHA geçersiz: {'.'.join(yol)}")
+    return nesne
+
+
+def giris(nesne: object, *yol: str) -> str:
+    for k in yol:
+        nesne = nesne.get(k) if isinstance(nesne, dict) else None
+    return nesne.casefold() if isinstance(nesne, str) else ""
+
+
+def etiket_etkin(zaman_cizelgesi: list, ad: str, kurucu: str) -> bool:
+    """İlk `labeled` olayından kurucunun uygulama izi taşımayan `unlabeled`
+    olayına kadar yürürlükte. Başkasının kaldırması etiketi düşürmez."""
+    etkin = False
+    for olay in zaman_cizelgesi:
+        if not isinstance(olay, dict) or giris(olay, "label", "name") != ad.casefold():
+            continue
+        if olay.get("event") == "labeled":
+            etkin = True
+        elif olay.get("event") == "unlabeled":
+            if giris(olay, "actor", "login") == kurucu and not olay.get("performed_via_github_app"):
+                etkin = False
+    return etkin
+
+
+# Test zayıflatma işaretleri (yalnız patch satırları; içerik çalıştırılmaz).
+TEST_BILDIRIMI = re.compile(
+    r"^\s*(?:\[(?:[A-Za-z]*Fact|[A-Za-z]*Theory)\b|(?:test|testWidgets|testGoldens)\s*\()"
+)
+SKIP = re.compile(r"\bSkip\s*=|\bskip\s*:\s*(?!null\b|false\b)\S|@Skip\b|\.skip\(")
+DERLEME_OZNITELIGI = re.compile(r"ModuleInitializer|\[\s*assembly\s*:")
+
+
+def patch_satirlari(patch: str) -> tuple[list[str], list[str]]:
+    eklenen, silinen = [], []
+    for s in patch.splitlines():
+        if s.startswith("+++") or s.startswith("---"):
+            continue
+        if s.startswith("+"):
+            eklenen.append(s[1:])
+        elif s.startswith("-"):
+            silinen.append(s[1:])
+    return eklenen, silinen
+
+
+# --------------------------------------------------------------------------
+# Hüküm
+# --------------------------------------------------------------------------
+
+
+class Sonuc:
+    def __init__(self, pr: int):
+        self.pr = pr
+        self.sinif = "R2"
+        self.sinif_nedenleri: list[dict] = []
+        self.nedenler: list[dict] = []
+        self.bilgiler: list[dict] = []
+        self.baglam: dict = {}
+        self.dur1_istenir = False
+
+    def kirmizi(self, kod: str, metin: str) -> None:
+        self.nedenler.append({"kod": kod, "metin": metin})
+
+    def bilgi(self, kod: str, metin: str) -> None:
+        self.bilgiler.append({"kod": kod, "metin": metin})
+
+    def yukselt(self, sinif: str, kod: str, metin: str) -> None:
+        self.sinif_nedenleri.append({"kod": kod, "sinif": sinif, "metin": metin})
+
+    def sozluk(self) -> dict:
+        return {
+            "pr": self.pr,
+            "hukum": "kirmizi" if self.nedenler else "yesil",
+            "sinif": self.sinif,
+            "nedenler": self.nedenler,
+            "sinif_nedenleri": self.sinif_nedenleri,
+            "bilgiler": self.bilgiler,
+            "baglam": self.baglam,
+            "dur1_istenir": self.dur1_istenir,
+        }
+
+
+def ayar_oku(yol: pathlib.Path | None = None) -> dict:
+    ayar = json.loads((yol or KAPI / "ayar.json").read_text(encoding="utf-8"))
+    for k in ("ana_dal", "kurucu", "ci_is_akisi", "ci_uygulamasi", "beklenen_isler", "boyut", "etiketler"):
+        if k not in ayar:
+            raise KapiHatasi(f"ayar.json: {k} yok")
+    return ayar
+
+
+def karar(api: Api, depo: str, pr_no: int, harita: Harita, ayar: dict) -> dict:
+    s = Sonuc(pr_no)
+    try:
+        _karar(api, depo, pr_no, harita, ayar, s)
+    except KapiHatasi as h:
+        s.kirmizi("kapali-hata", f"kapalı-hata: {h}")
+    except Exception as h:  # noqa: BLE001 — her beklenmeyen durum kırmızıdır
+        s.kirmizi("kapali-hata", f"kapalı-hata (beklenmeyen): {type(h).__name__}")
+    return s.sozluk()
+
+
+def _karar(api: Api, depo: str, n: int, harita: Harita, ayar: dict, s: Sonuc) -> None:
+    kurucu = ayar["kurucu"].casefold()
+    etiket = ayar["etiketler"]
+
+    # 1. PR, HEAD ve main (her koşuda yeniden sorgulanır; olay alanı kaynak değil).
+    pr = api.al(f"pulls/{n}")
+    if not isinstance(pr, dict) or pr.get("number") != n:
+        raise KapiHatasi("PR okunamadı")
+    head = sha_al(pr, "head", "sha")
+    ana = sha_al(api.al(f"git/ref/heads/{ayar['ana_dal']}"), "object", "sha")
+    s.baglam.update({"head_sha": head, "ana_sha": ana})
+    if pr.get("state") != "open":
+        s.kirmizi("pr-kapali", "PR açık değil")
+    if giris(pr, "base", "ref") != ayar["ana_dal"].casefold():
+        s.kirmizi("pr-taban-dali", f"PR'ın hedefi {ayar['ana_dal']} değil")
+    if giris(pr, "head", "repo", "full_name") != depo.casefold():
+        s.kirmizi("pr-catal", "PR başka depodan (çatal)")
+    if pr.get("draft") is not False:
+        s.kirmizi("pr-taslak", "PR taslak (ya da taslak alanı belirsiz)")
+
+    # 2. Birleşim bağlamı: birleşim ref'i güncel main ve HEAD'den kurulmuş olmalı.
+    if pr.get("mergeable") is not True:
+        s.kirmizi("birlesim-belirsiz", "birleşebilirlik kesin değil (mergeable true değil)")
+    birlesim = pr.get("merge_commit_sha")
+    if isinstance(birlesim, str) and SHA.match(birlesim):
+        birlesim_commit = api.al(f"commits/{birlesim}") or {}
+        ebeveynler = [sha_al(p, "sha") for p in birlesim_commit.get("parents", [])]
+        s.baglam.update({"birlesim_sha": birlesim, "birlesim_ebeveynleri": ebeveynler})
+        if ebeveynler != [ana, head]:
+            s.kirmizi("birlesim-eski", "birleşim ref'inin ebeveynleri (güncel main, HEAD) değil; main hareket etti")
+        birlesim_bagi(api, ana, head, birlesim_commit, s)
+    else:
+        s.kirmizi("birlesim-yok", "birleşim ref'i yok")
+
+    # 3. Dosyalar (sayfalı) ve sınıf.
+    dosyalar = api.sayfali(f"pulls/{n}/files")
+    if pr.get("changed_files") != len(dosyalar):
+        s.kirmizi("dosya-listesi-eksik", f"dosya listesi eksik: {len(dosyalar)} / {pr.get('changed_files')}")
+    sinif_hesapla(api, dosyalar, harita, ana, head, s)
+
+    zc = api.sayfali(f"issues/{n}/timeline")
+    pr_etiketleri = {giris(e, "name") for e in pr.get("labels") or []}
+    if etiket_etkin(zc, etiket["r3"], kurucu) or etiket["r3"].casefold() in pr_etiketleri:
+        s.yukselt("R3", "etiket-r3", f"{etiket['r3']} etiketi yürürlükte")
+    s.sinif = yuksek("R0", *(n_["sinif"] for n_ in s.sinif_nedenleri))
+
+    boyut_denetle(dosyalar, harita, ayar, s)
+
+    # 4. ci koşusu (R0 dahil her sınıfta: main yeşil ve koşu bu bağlamda).
+    ci_dogrula(api, depo, head, ana, ayar, s)
+
+    # 5. Kurucu onayı (R2 ve R3).
+    if s.sinif in ("R2", "R3"):
+        if giris(pr, "user", "login") == kurucu:
+            s.kirmizi("onay-kurucu-yazar", "kurucunun açtığı R2/R3 PR'ı onaylanamaz: makine hesabından yeniden aç")
+        incelemeler = api.sayfali(f"pulls/{n}/reviews")
+        if not kurucu_onayi(incelemeler, kurucu, head):
+            s.kirmizi("onay-yok", f"{s.sinif}: kurucunun güncel HEAD'e onaylayan incelemesi yok")
+
+    # 6. Tuzak teli: kurucu adına ajan uygulaması izi.
+    if ayar.get("tuzak_teli"):
+        konu = api.al(f"issues/{n}")
+        izli = giris(pr, "user", "login") == kurucu and bool((konu or {}).get("performed_via_github_app"))
+        izli = izli or any(
+            giris(o, "actor", "login") == kurucu and o.get("performed_via_github_app")
+            for o in zc
+            if isinstance(o, dict)
+        )
+        if izli:
+            s.kirmizi("tuzak-teli", "kurucu adına ajan uygulaması izi: DUR-1 istenir")
+            s.dur1_istenir = True
+
+    # 7. DUR-1 (Kontrol issue'su) ve dondurma.
+    kontrol = ayar.get("kontrol_issue")
+    if not isinstance(kontrol, int):
+        s.kirmizi("dur-okunamadi", "kapalı-hata: Kontrol issue'su tanımsız, DUR okunamadı")
+    elif etiket_etkin(api.sayfali(f"issues/{kontrol}/timeline"), etiket["dur"], kurucu):
+        s.kirmizi("dur-etkin", "DUR-1 yürürlükte (asenkron istek; zorlayıcı durdurma DUR-2 dal kilididir)")
+
+    if s.sinif != "R3":
+        acik = api.sayfali("issues", state="open", labels=etiket["dondurma"])
+        if any(etiket["dondurma"].casefold() in {giris(e, "name") for e in (k.get("labels") or [])} for k in acik):
+            s.kirmizi("dondurma", f"açık {etiket['dondurma']} issue'su var: dondurma")
+
+
+def sinif_hesapla(api: Api, dosyalar: list, harita: Harita, ana: str, head: str, s: Sonuc) -> None:
+    eklenen_test = silinen_test = 0
+    r3_dosyalar, oteki = [], []
+    for d in dosyalar:
+        ad = d.get("filename") if isinstance(d, dict) else None
+        if not isinstance(ad, str) or not ad:
+            raise KapiHatasi("dosya adı yok")
+        adlar = [ad]
+        if isinstance(d.get("previous_filename"), str):
+            adlar.append(d["previous_filename"])
+        durum = d.get("status")
+        dosya_sinifi = yuksek(*(harita.sinif(a) for a in adlar))
+        for a in adlar:
+            if not any(harita.uyar(k, a) for k in SINIFLAR):
+                s.yukselt("R2", "bilinmeyen-yol", f"listelenmeyen yol: {guvenli(a)}")
+        s.yukselt(dosya_sinifi, "yol", guvenli(ad))
+        (r3_dosyalar if dosya_sinifi == "R3" else oteki).append(guvenli(ad))
+
+        test_mi = any(harita.uyar("testler", a) for a in adlar)
+        patch = d.get("patch")
+        eklenen, silinen = patch_satirlari(patch) if isinstance(patch, str) else ([], [])
+        if test_mi:
+            if durum == "removed":
+                s.yukselt("R2", "test-silindi", f"test dosyası silindi: {guvenli(ad)}")
+            elif durum == "renamed":
+                s.yukselt("R2", "test-adlandirma", f"test dosyası yeniden adlandırıldı: {guvenli(ad)}")
+            elif durum != "added" and (d.get("deletions") or 0) > 0:
+                s.yukselt("R2", "test-silinen-satir", f"var olan testte silinen satır: {guvenli(ad)}")
+            if not isinstance(patch, str) and durum != "removed" and (d.get("changes") or 0) > 0:
+                s.yukselt("R2", "patch-yok", f"test farkı okunamadı: {guvenli(ad)}")
+            if any(SKIP.search(x) for x in eklenen):
+                s.yukselt("R2", "test-skip", f"eklenen Skip: {guvenli(ad)}")
+            if any(DERLEME_OZNITELIGI.search(x) for x in eklenen):
+                s.yukselt("R2", "test-derleme-ozniteligi", f"ModuleInitializer ya da derleme düzeyi öznitelik: {guvenli(ad)}")
+            eklenen_test += sum(1 for x in eklenen if TEST_BILDIRIMI.search(x))
+            silinen_test += sum(1 for x in silinen if TEST_BILDIRIMI.search(x))
+        if any(harita.uyar("altin", a) for a in adlar) and durum != "added":
+            s.yukselt("R2", "altin-degisti", f"altın görsel değişti ya da silindi: {guvenli(ad)}")
+        if ".github/kapi/taban.json" in adlar:
+            taban_denetle(api, ana, head, s)
+
+    if silinen_test > eklenen_test:
+        s.yukselt("R2", "test-sayisi", f"düşen test sayısı: -{silinen_test} +{eklenen_test}")
+    ozel_giris_denetle(api, ana, head, s)
+    if r3_dosyalar and oteki:
+        s.bilgi("ayir", "R3 dosyaları: " + ", ".join(r3_dosyalar) + " | R3 dışı: " + ", ".join(oteki))
+
+
+def taban_oku(api: Api, sha: str) -> dict | None:
+    try:
+        yanit = api.al("contents/.github/kapi/taban.json", ref=sha)
+    except KapiHatasi:
+        return None
+    try:
+        return json.loads(base64.b64decode(yanit["content"]).decode("utf-8"))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def taban_denetle(api: Api, ana: str, head: str, s: Sonuc) -> None:
+    eski, yeni = taban_oku(api, ana), taban_oku(api, head)
+    if eski is None:
+        raise KapiHatasi("main'deki taban.json okunamadı")
+    for ortam, deger in eski.items():
+        if not isinstance(deger, dict) or "gecen_en_az" not in deger:
+            continue
+        yeni_deger = (yeni or {}).get(ortam)
+        if not isinstance(yeni_deger, dict) or not isinstance(yeni_deger.get("gecen_en_az"), int) or (
+            yeni_deger["gecen_en_az"] < deger["gecen_en_az"]
+        ):
+            s.yukselt("R3", "taban-dusurme", f"taban.json düşürme: {guvenli(ortam)}")
+
+
+def ozel_girisler(api: Api, sha: str) -> dict:
+    agac = api.al(f"git/trees/{sha}", recursive=1)
+    if not isinstance(agac, dict) or agac.get("truncated") is not False or not isinstance(agac.get("tree"), list):
+        raise KapiHatasi("ağaç eksik ya da kesik")
+    return {
+        g.get("path"): (g.get("mode"), g.get("sha"))
+        for g in agac["tree"]
+        if isinstance(g, dict) and g.get("mode") in ("120000", "160000")
+    }
+
+
+def ozel_giris_denetle(api: Api, ana: str, head: str, s: Sonuc) -> None:
+    eski, yeni = ozel_girisler(api, ana), ozel_girisler(api, head)
+    for yol, deger in yeni.items():
+        if eski.get(yol) != deger:
+            s.yukselt("R3", "ozel-giris", f"yeni ya da değişen sembolik bağ/alt modül: {guvenli(yol)}")
+
+
+def boyut_denetle(dosyalar: list, harita: Harita, ayar: dict, s: Sonuc) -> None:
+    satir = sayi = 0
+    for d in dosyalar:
+        adlar = [d["filename"]] + ([d["previous_filename"]] if isinstance(d.get("previous_filename"), str) else [])
+        if d.get("status") == "renamed" and (d.get("changes") or 0) == 0:
+            continue  # yalnız taşıma
+        if any(harita.uyar(k, a) for k in ("testler", "uretilmis") for a in adlar):
+            continue
+        if all(harita.sinif(a) == "R0" for a in adlar):
+            continue
+        sayi += 1
+        satir += (d.get("additions") or 0) + (d.get("deletions") or 0)
+    s.baglam["boyut"] = {"satir": satir, "dosya": sayi}
+    if satir > ayar["boyut"]["satir"] or sayi > ayar["boyut"]["dosya"]:
+        s.kirmizi("boyut-bol", f"böl: {satir} ürün satırı, {sayi} dosya (eşik {ayar['boyut']['satir']} / {ayar['boyut']['dosya']})")
+
+
+def ci_dogrula(api: Api, depo: str, head: str, ana: str, ayar: dict, s: Sonuc) -> None:
+    yol = ayar["ci_is_akisi"]
+    akislar = [w for w in api.sayfali("actions/workflows", anahtar="workflows") if isinstance(w, dict) and w.get("path") == yol]
+    if len(akislar) != 1 or not isinstance(akislar[0].get("id"), int):
+        s.kirmizi("ci-akis-yok", f"{yol} iş akışı tek ve belirli değil")
+        return
+    wid = akislar[0]["id"]
+    kosular = [
+        r
+        for r in api.sayfali(f"actions/workflows/{wid}/runs", anahtar="workflow_runs", head_sha=head, event="pull_request")
+        if isinstance(r, dict)
+        and r.get("head_sha") == head
+        and r.get("event") == "pull_request"
+        and r.get("workflow_id") == wid
+        and r.get("path") == yol
+        and giris(r, "head_repository", "full_name") == depo.casefold()
+    ]
+    if not kosular:
+        s.kirmizi("ci-kosu-yok", "HEAD için pull_request ci koşusu yok")
+        return
+    kosu = max(kosular, key=lambda r: (zaman(r.get("created_at")), r.get("id") or 0))
+    deneme = kosu.get("run_attempt")
+    s.baglam.update({"is_akisi_kimligi": wid, "is_akisi_yolu": yol, "kosu_kimligi": kosu.get("id"), "kosu_denemesi": deneme})
+    if kosu.get("status") != "completed":
+        s.kirmizi("ci-suruyor", "ci koşusu bitmedi")
+        return
+    if kosu.get("conclusion") != "success":
+        s.kirmizi("ci-basarisiz", f"ci sonucu: {guvenli(kosu.get('conclusion'))}")
+
+    # Düzeltme turu 1 eki, madde 1: koşunun gerçek checkout SHA'sı. ci.yml
+    # `run-name: ci ${{ github.sha }}` yazar; pull_request olayında github.sha
+    # birleşim ref'inin son commit'idir ve yeniden koşmada aynı kalır. REST
+    # workflow-run şeması `display_title`'ı "run-name ayarlıysa onun değeri"
+    # diye tanımlar. Alan yoksa ya da biçimi tam tutmuyorsa (run-name yoksa
+    # alan PR başlığıdır) kapalı-hata; başka SHA taşıyorsa kırmızı. Ağaç ve
+    # ata denetimleri (birlesim_bagi) gerekli koşul olarak sürer.
+    baslik = kosu.get("display_title")
+    m = KOSU_BASLIGI.fullmatch(baslik) if isinstance(baslik, str) else None
+    birlesim = s.baglam.get("birlesim_sha")
+    if not m:
+        s.kirmizi("ci-checkout-yok", "kapalı-hata: koşunun checkout SHA'sı okunamadı (display_title 'ci <sha>' değil)")
+    else:
+        s.baglam["kosu_checkout_sha"] = m.group(1)
+        if not isinstance(birlesim, str) or m.group(1) != birlesim:
+            s.kirmizi("ci-checkout-farkli", "koşunun checkout SHA'sı güncel birleşim SHA'sı değil: koşu yenilenmeli")
+
+    # Koşunun sınadığı içerik zamandan değil içerikten bağlanır (birlesim_bagi):
+    # HEAD güncel main'i içeriyor ve birleşim ağacı HEAD ağacına eşitse, HEAD'e
+    # ait her pull_request koşusu aynı ağacı sınamıştır. Burada yalnız main'in
+    # güncel ucundaki push koşusunun yeşil olduğu ve test tabanının o koşunun
+    # sayımının gerisinde kalmadığı denetlenir.
+    itmeler = [
+        r
+        for r in api.sayfali(f"actions/workflows/{wid}/runs", anahtar="workflow_runs", event="push", branch=ayar["ana_dal"], head_sha=ana)
+        if isinstance(r, dict) and r.get("head_sha") == ana and r.get("event") == "push" and r.get("head_branch") == ayar["ana_dal"]
+    ]
+    if not itmeler:
+        s.kirmizi("main-ci-yok", "kapalı-hata: main'in güncel ucu için push ci koşusu yok")
+    else:
+        son_itme = max(itmeler, key=lambda r: (zaman(r.get("created_at")), r.get("id") or 0))
+        if son_itme.get("status") != "completed" or son_itme.get("conclusion") != "success":
+            s.kirmizi("main-kirmizi", "main'in güncel ucundaki ci yeşil değil (ya da bitmedi)")
+        else:
+            taban_kaliciligi(api, ana, son_itme, s)
+
+    if not isinstance(deneme, int) or deneme < 1:
+        s.kirmizi("ci-is-eksik", "koşu denemesi belirsiz")
+        return
+    isler = api.sayfali(f"actions/runs/{kosu['id']}/attempts/{deneme}/jobs", anahtar="jobs")
+    durum = {}
+    for i in isler:
+        if isinstance(i, dict) and isinstance(i.get("name"), str):
+            durum.setdefault(i["name"], []).append(i.get("conclusion"))
+    s.baglam["isler"] = {k: v for k, v in durum.items()}
+    for ad in ayar["beklenen_isler"]:
+        if ad not in durum:
+            s.kirmizi("ci-is-eksik", f"beklenen iş yok: {ad}")
+        elif any(c != "success" for c in durum[ad]):
+            s.kirmizi("ci-is-basarisiz", f"iş yeşil değil: {ad}")
+    for ad, sonuclar in durum.items():
+        if ad not in ayar["beklenen_isler"] and any(c not in ("success", "skipped") for c in sonuclar):
+            s.kirmizi("ci-is-basarisiz", f"iş yeşil değil: {guvenli(ad)}")
+
+    suit = api.al(f"check-suites/{kosu.get('check_suite_id')}")
+    uygulama = giris(suit, "app", "slug")
+    s.baglam["kosu_uygulamasi"] = uygulama
+    if uygulama != ayar["ci_uygulamasi"].casefold():
+        s.kirmizi("ci-uygulama", f"koşuyu yazan uygulama beklenen değil: {guvenli(uygulama)}")
+
+
+def birlesim_bagi(api: Api, ana: str, head: str, birlesim_commit: object, s: Sonuc) -> None:
+    """Düzeltme turu 1, madde 1 (fark 2). Koşu kaydı sınadığı birleşim SHA'sını
+    taşımaz; bu yüzden bağ içerikten kurulur: HEAD güncel main ucunu içerir
+    (compare: geride 0) ve güncel birleşim commit'inin ağacı HEAD'in ağacına
+    eşittir. Varsayımlar: main yalnız ileri gider; PR'ın hedef dalı değişmez.
+    O zaman HEAD'e ait her pull_request koşusu bu ağacı sınamıştır."""
+    kar = api.al(f"compare/{ana}...{head}")
+    geride = kar.get("behind_by") if isinstance(kar, dict) else None
+    if not isinstance(geride, int) or isinstance(geride, bool):
+        raise KapiHatasi("compare: behind_by okunamadı")
+    s.baglam["main_gerisinde"] = geride
+    if geride != 0:
+        s.kirmizi("head-main-gerisinde", f"HEAD güncel main'in {geride} commit gerisinde: dal main ile güncellenmeli")
+    birlesim_agaci = sha_al(birlesim_commit, "commit", "tree", "sha")
+    head_agaci = sha_al(api.al(f"commits/{head}"), "commit", "tree", "sha")
+    s.baglam.update({"birlesim_agaci": birlesim_agaci, "head_agaci": head_agaci})
+    if birlesim_agaci != head_agaci:
+        s.kirmizi("birlesim-agaci-farkli", "birleşim ağacı HEAD ağacından farklı: koşunun sınadığı içerik HEAD'e bağlanamıyor")
+
+
+SAYIM_BASLIGI = "sayim-ozet"
+KOSU_BASLIGI = re.compile(r"ci ([0-9a-f]{40})")
+
+
+def taban_kaliciligi(api: Api, ana: str, itme: dict, s: Sonuc) -> None:
+    """Düzeltme turu 1, madde 3. main ucundaki güvenilir push koşusunun `sayim`
+    işi geçen test sayılarını `sayim-ozet` notu olarak yazar (sayim.py). main'deki
+    taban.json bu sayımın gerisindeyse aradaki testler sessizce eksilebilir:
+    kırmızı. Sayım okunamazsa kapalı-hata. PR'ın kendi sayımı kaynak değildir."""
+    deneme = itme.get("run_attempt")
+    if not isinstance(itme.get("id"), int) or not isinstance(deneme, int) or deneme < 1:
+        raise KapiHatasi("main push koşusu belirsiz")
+    isler = [
+        i
+        for i in api.sayfali(f"actions/runs/{itme['id']}/attempts/{deneme}/jobs", anahtar="jobs")
+        if isinstance(i, dict) and i.get("name") == "sayim"
+    ]
+    sayim: dict | None = None
+    if len(isler) == 1:
+        m = re.search(r"/check-runs/([0-9]+)$", str(isler[0].get("check_run_url") or ""))
+        if m:
+            for n in api.sayfali(f"check-runs/{m.group(1)}/annotations"):
+                if isinstance(n, dict) and n.get("title") == SAYIM_BASLIGI and n.get("annotation_level") == "notice":
+                    try:
+                        sayim = json.loads(str(n.get("message")))
+                    except json.JSONDecodeError:
+                        sayim = None
+                    break
+    if not isinstance(sayim, dict):
+        s.kirmizi("taban-sayim-yok", "kapalı-hata: main'in push koşusunda sayim-ozet notu okunamadı; taban sınanamıyor")
+        return
+    s.baglam["main_sayimi"] = {guvenli(k): v for k, v in sayim.items()}
+    taban = taban_oku(api, ana)
+    if taban is None:
+        raise KapiHatasi("main'deki taban.json okunamadı")
+    for ortam, deger in taban.items():
+        if not isinstance(deger, dict) or "gecen_en_az" not in deger:
+            continue
+        sayi = sayim.get(ortam)
+        if not isinstance(sayi, int) or isinstance(sayi, bool):
+            s.kirmizi("taban-sayim-yok", f"kapalı-hata: main sayımında {guvenli(ortam)} yok")
+        elif sayi > deger["gecen_en_az"]:
+            s.kirmizi(
+                "taban-geride",
+                f"taban.json {guvenli(ortam)} {deger['gecen_en_az']}, main'in güvenilir sayımı {sayi}: taban yükseltilmeli",
+            )
+
+
+def kurucu_onayi(incelemeler: list, kurucu: str, head: str) -> bool:
+    son = None
+    for i in incelemeler:
+        if isinstance(i, dict) and giris(i, "user", "login") == kurucu and i.get("state") in (
+            "APPROVED",
+            "CHANGES_REQUESTED",
+            "DISMISSED",
+        ):
+            son = i
+    return bool(son) and son.get("state") == "APPROVED" and son.get("commit_id") == head
+
+
+# --------------------------------------------------------------------------
+# Nöbet
+# --------------------------------------------------------------------------
+
+
+def nobet(api: Api, ayar: dict) -> dict:
+    sonuc = {"dur1_istenir": False, "nedenler": [], "bilgiler": []}
+
+    def dur(kod: str, metin: str) -> None:
+        sonuc["dur1_istenir"] = True
+        sonuc["nedenler"].append({"kod": kod, "metin": metin})
+
+    kurucu = ayar["kurucu"].casefold()
+    try:
+        ana = sha_al(api.al(f"git/ref/heads/{ayar['ana_dal']}"), "object", "sha")
+        sonuc["ana_sha"] = ana
+        prler = [
+            p
+            for p in (api.al(f"commits/{ana}/pulls") or [])
+            if isinstance(p, dict) and p.get("merged_at") and p.get("merge_commit_sha") == ana
+        ]
+        if len(prler) != 1:
+            dur("kapisiz-birlesme", "main ucu bir PR birleşmesi değil (doğrudan itme?)")
+        else:
+            uygulama = ayar.get("kapi_uygulama_kimligi")
+            if not isinstance(uygulama, int):
+                dur("uygulama-tanimsiz", "kapalı-hata: Kapı Uygulaması kimliği tanımsız; birleşmenin kapı onayı doğrulanamaz")
+            else:
+                phead = sha_al(prler[0], "head", "sha")
+                denetimler = api.sayfali(f"commits/{phead}/check-runs", anahtar="check_runs", check_name="kapi")
+                if not any(
+                    isinstance(c, dict)
+                    and c.get("name") == "kapi"
+                    and c.get("head_sha") == phead
+                    and c.get("conclusion") == "success"
+                    and (c.get("app") or {}).get("id") == uygulama
+                    for c in denetimler
+                ):
+                    dur("kapisiz-birlesme", f"PR #{prler[0].get('number')} Kapı Uygulaması'nın yeşil kapi denetimi olmadan birleşti")
+    except KapiHatasi as h:
+        dur("kapali-hata", f"kapalı-hata: {h}")
+
+    kontrol = ayar.get("kontrol_issue")
+    if not isinstance(kontrol, int):
+        sonuc["bilgiler"].append({"kod": "kontrol-tanimsiz", "metin": "Kontrol issue'su tanımsız; DUR okunmadı"})
+    else:
+        try:
+            etkin = etiket_etkin(api.sayfali(f"issues/{kontrol}/timeline"), ayar["etiketler"]["dur"], kurucu)
+            sonuc["dur1_yururlukte"] = etkin
+        except KapiHatasi as h:
+            sonuc["bilgiler"].append({"kod": "dur-okunamadi", "metin": f"DUR okunamadı: {h}"})
+    return sonuc
+
+
+# --------------------------------------------------------------------------
+# Yol haritası denetimi (ağaçla karşılaştırma)
+# --------------------------------------------------------------------------
+
+
+def yollar_denetimi(harita: Harita, dosyalar: list[str]) -> dict:
+    eslesme = {(k, d): [f for f in dosyalar if r.fullmatch(f)] for k in SINIFLAR for d, r in harita.derli[k]}
+    bos = [f"{k} {d}" for (k, d), f in eslesme.items() if not f]
+    cakisan = []
+    for (k, d), f in eslesme.items():
+        diger = sorted(
+            {f"{k2} {d2}" for (k2, d2), f2 in eslesme.items() if k2 != k and set(f) & set(f2)}
+        )
+        if diger:
+            cakisan.append({"desen": f"{k} {d}", "oteki_sinif": diger})
+    erisilemez = []
+    for (k, d), f in eslesme.items():
+        if f and all(harita.sinif(x) != k for x in f):
+            erisilemez.append(f"{k} {d}")
+    siniflar = {s: 0 for s in (*SINIFLAR,)}
+    listelenmeyen = 0
+    for f in dosyalar:
+        siniflar[harita.sinif(f)] += 1
+        if not any(harita.uyar(k, f) for k in SINIFLAR):
+            listelenmeyen += 1
+    return {
+        "dosya": len(dosyalar),
+        "sinif_dagilimi": siniflar,
+        "listelenmeyen_dosya": listelenmeyen,
+        "hicbir_dosyaya_uymayan": bos,
+        "iki_sinifa_dusen": cakisan,
+        "erisilemeyen": erisilemez,
+    }
+
+
+# --------------------------------------------------------------------------
+# Komut satırı
+# --------------------------------------------------------------------------
+
+
+def ozet_yaz(satirlar: list[str]) -> None:
+    hedef = os.environ.get("GITHUB_STEP_SUMMARY")
+    if hedef:
+        with open(hedef, "a", encoding="utf-8") as f:
+            f.write("\n".join(satirlar) + "\n")
+
+
+def hukum_ozeti(h: dict) -> list[str]:
+    s = [f"## kapi: PR #{h['pr']}", "", "| Alan | Değer |", "|---|---|"]
+    s.append(f"| Hüküm | **{h['hukum']}** |")
+    s.append(f"| Sınıf | {h['sinif']} |")
+    for k, v in h["baglam"].items():
+        s.append(f"| {guvenli(k)} | {guvenli(json.dumps(v, ensure_ascii=False), 400)} |")
+    s += ["", "### Kırmızı nedenleri", ""]
+    s += [f"- {n['kod']}: {guvenli(n['metin'], 400)}" for n in h["nedenler"]] or ["- yok"]
+    s += ["", "### Sınıfı belirleyenler", ""]
+    s += [f"- {n['sinif']} {n['kod']}: {guvenli(n['metin'], 400)}" for n in h["sinif_nedenleri"]][:200]
+    s += ["", "### Bilgi", ""]
+    s += [f"- {n['kod']}: {guvenli(n['metin'], 2000)}" for n in h["bilgiler"]] or ["- yok"]
+    return s
+
+
+# Yeşil yazmadan önce yeniden okunan hükmün dosyadakiyle aynı olması gereken alanlar.
+YENIDEN_DOGRULANAN = (
+    "head_sha",
+    "ana_sha",
+    "birlesim_sha",
+    "birlesim_ebeveynleri",
+    "birlesim_agaci",
+    "kosu_kimligi",
+    "kosu_denemesi",
+    "kosu_checkout_sha",
+)
+
+
+def denetim_govdesi(api: Api, depo: str, hk: object, harita: Harita, ayar: dict) -> dict | None:
+    """Düzeltme turu 1, madde 2. Yazmadan hemen önce hüküm yeniden hesaplanır
+    (HEAD, main, birleşim, onay, DUR, PR durumu). Dosyadaki hüküm yeşil değilse,
+    yeniden hesaplanan yeşil değilse ya da bağlam alanlarından biri eksik ya da
+    farklıysa yeşil yazılmaz. Denetim dosyadaki HEAD'e yazılır."""
+    if not isinstance(hk, dict) or not isinstance(hk.get("baglam"), dict):
+        return None
+    head = hk["baglam"].get("head_sha")
+    pr_no = hk.get("pr")
+    if not isinstance(head, str) or not SHA.match(head) or not isinstance(pr_no, int):
+        return None
+    taze = karar(api, depo, pr_no, harita, ayar)
+    farklar = []
+    if hk.get("hukum") != "yesil":
+        farklar.append("dosyadaki hüküm yeşil değil")
+    if taze["hukum"] != "yesil":
+        farklar.append("yeniden hesaplanan hüküm yeşil değil")
+    for alan in YENIDEN_DOGRULANAN:
+        if hk["baglam"].get(alan) is None or hk["baglam"].get(alan) != taze["baglam"].get(alan):
+            farklar.append(f"{alan} eksik ya da hükümden sonra değişti")
+    sonuc = dict(taze)
+    if farklar:
+        sonuc["hukum"] = "kirmizi"
+        sonuc["nedenler"] = list(taze["nedenler"]) + [{"kod": "yeniden-dogrulama", "metin": f} for f in farklar]
+    metin = "\n".join(hukum_ozeti(sonuc))[:60000]
+    return {
+        "name": "kapi",
+        "head_sha": head,
+        "status": "completed",
+        "conclusion": "failure" if farklar else "success",
+        "output": {"title": f"{sonuc['hukum']} ({sonuc['sinif']})", "summary": metin},
+    }
+
+
+def pr_listesi(arg: str | None) -> list[int]:
+    if arg is not None:
+        ham = [arg]
+    else:
+        ham = []
+        liste = os.environ.get("PR_LISTESI", "").strip()
+        if liste and liste != "null":
+            try:
+                ham = [str(x) for x in json.loads(liste)]
+            except json.JSONDecodeError:
+                raise KapiHatasi("PR_LISTESI okunamadı") from None
+        girdi = os.environ.get("PR_GIRDI", "").strip()
+        if girdi:
+            ham.append(girdi)
+    sonuc = []
+    for x in ham:
+        if not re.fullmatch(r"[1-9][0-9]{0,6}", x):
+            raise KapiHatasi("PR numarası geçersiz")
+        sonuc.append(int(x))
+    return sorted(set(sonuc))
+
+
+def api_olustur(belirtec_degiskeni: str = "GH_TOKEN") -> tuple[GitHubApi, str]:
+    depo = os.environ.get("GITHUB_REPOSITORY", "")
+    return GitHubApi(depo, os.environ.get(belirtec_degiskeni, "")), depo
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="kapi.py")
+    alt = ap.add_subparsers(dest="komut", required=True)
+    h = alt.add_parser("hukum")
+    h.add_argument("--pr")
+    h.add_argument("--cikti")
+    alt.add_parser("nobet")
+    alt.add_parser("yollar-denetimi")
+    d = alt.add_parser("denetim-yaz")
+    d.add_argument("--sonuc", required=True)
+    a = ap.parse_args(argv)
+
+    if a.komut == "yollar-denetimi":
+        harita = Harita.dosyadan()
+        cikti = subprocess.run(["git", "ls-files", "-z"], check=True, capture_output=True).stdout
+        dosyalar = [x for x in cikti.decode("utf-8").split("\0") if x]
+        rapor = yollar_denetimi(harita, dosyalar)
+        print(json.dumps(rapor, ensure_ascii=True, indent=2).replace("::", ": :"))
+        ozet_yaz(["## Yol haritası denetimi", "", "```json", json.dumps(rapor, ensure_ascii=False, indent=2), "```"])
+        return 0
+
+    ayar = ayar_oku()
+    if a.komut == "nobet":
+        api, _ = api_olustur()
+        sonuc = nobet(api, ayar)
+        print(f"DUR-1 istenir: {'evet' if sonuc['dur1_istenir'] else 'hayır'}")
+        for n in sonuc["nedenler"] + sonuc["bilgiler"]:
+            print(f"- {n['kod']}: {guvenli(n['metin'])}")
+        ozet_yaz(
+            ["## nobet", "", f"DUR-1 istenir: **{'evet' if sonuc['dur1_istenir'] else 'hayır'}** (bu dilimde yalnız yazılır, etiket konmaz)", ""]
+            + [f"- {n['kod']}: {guvenli(n['metin'])}" for n in sonuc["nedenler"] + sonuc["bilgiler"]]
+        )
+        return 0
+
+    if a.komut == "hukum":
+        harita = Harita.dosyadan()
+        api, depo = api_olustur()
+        try:
+            prler = pr_listesi(a.pr)
+        except KapiHatasi as hata:
+            print(f"kapalı-hata: {hata}")
+            ozet_yaz(["## kapi", "", f"kapalı-hata: {guvenli(hata)}"])
+            return 1
+        if not prler:
+            print("Hüküm verilecek PR yok (çatal PR'ı ya da PR'sız koşu).")
+            ozet_yaz(["## kapi", "", "Hüküm verilecek PR yok."])
+            return 0
+        hukumler = [karar(api, depo, n, harita, ayar) for n in prler]
+        for hk in hukumler:
+            print(f"PR #{hk['pr']}: {hk['hukum']} ({hk['sinif']})")
+            for n in hk["nedenler"]:
+                print(f"  - {n['kod']}: {guvenli(n['metin'])}")
+            ozet_yaz(hukum_ozeti(hk))
+        if a.cikti:
+            pathlib.Path(a.cikti).write_text(json.dumps(hukumler, ensure_ascii=False, indent=2), encoding="utf-8")
+        return 0
+
+    if a.komut == "denetim-yaz":
+        harita = Harita.dosyadan()
+        okuma, depo = api_olustur()
+        yazma, _ = api_olustur("KAPI_BELIRTECI")
+        for hk in json.loads(pathlib.Path(a.sonuc).read_text(encoding="utf-8")):
+            govde = denetim_govdesi(okuma, depo, hk, harita, ayar)
+            if govde is None:
+                print(f"PR #{guvenli(hk.get('pr'))}: HEAD yok, denetim yazılmadı")
+                continue
+            yazma.post("check-runs", govde)
+            print(f"PR #{guvenli(hk.get('pr'))}: kapi denetimi yazıldı ({govde['conclusion']})")
+        return 0
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
