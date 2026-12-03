@@ -22,11 +22,11 @@ Kesimden (GP-08, #286) önceki her korunan karar, yürürlükteki her yasak ve g
 | K-014 | Ayrı orkestrasyon projesi yok | KR-008; ISLETIM §5.9 |
 | K-022 | İşe tek yazan; sağlayıcılar arası otomatik geçiş yok | KR-009; ISLETIM §1; ISLETIM §5.12 |
 | K-024(2) | Köprü yalnız kurucu başında, sentetik | KR-010; ISLETIM §5.4 |
-| K-030(3) | Ticari koşul özeti | KR-011 |
+| K-030(3) | Ticari koşul özeti | KR-011; ISLETIM §5.7 |
 | K-046 | Codex yorumla tetiklenmez | KR-012; ISLETIM §5.12 |
 | K-047 | Sentetik sonuç ticari GO olamaz | KR-013; ISLETIM §5.7 |
 | K-048 | AUTONOMY-READY'ye kadar satış amaçlı ürün yok | KR-014; ISLETIM §5.7 |
-| Y-018 | Komut koşturma hakkı ve "yok" listesi | KR-020; ISLETIM §3.7; ISLETIM §5.11 |
+| Y-018 | Komut koşturma hakkı ve "yok" listesi (daraldı: yerelde derleme ve test, çalışma kopyası kaldırma ve oturum arşivleme hakları taşınmadı) | KR-020; ISLETIM §3.7; ISLETIM §5.11 |
 | `idea-research` | Ürünün araştırma skill'i değişmez | KR-029; skill idea-research |
 
 ## 2. Uyarlanan kararlar (Tablo I-1: ADAPT ve ADOPT)

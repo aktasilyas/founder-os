@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo Founder OS: baglam sikisti. Yeni ise baslama. Ilgili issue'ya bes satirlik DEVIR yorumu yaz, itilmemis isi it ve kurucuya yeni oturum acmasini soyle."
+            "command": "echo Founder OS: baglam sikisti. Yeni ise baslama. Ilgili issue altina bes satirlik DEVIR yorumu yaz, itilmemis isi it ve kurucuya yeni oturum acmasini soyle."
           }
         ]
       }

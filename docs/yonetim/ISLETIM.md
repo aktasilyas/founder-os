@@ -69,7 +69,7 @@ Aşağıdakiler hiçbir role verilmemiştir; kaldırılması kurucunun bu dosyay
 4. **Köprü** yalnız kurucu başındayken ve sentetik projeyle çalışır; ajan köprüyü kendisi başlatmaz.
 5. **Harcama:** yeni ücretli servis, ek abonelik, kullanım kredisi, ücretli API ve ücretli API yedeği, yeni donanım.
 6. **Gerçek sır:** Kapı Uygulaması'nın anahtarını ve ortam sırrını yalnız kurucu kurar; ajan sır değeri görmez, okumaz, yazmaz.
-7. **Production yayını ve ticari başlatma.** Sentetik ya da eşik altı sonuç ticari karar girdisi olamaz.
+7. **Production yayını ve ticari başlatma.** Sentetik ya da eşik altı sonuç ticari karar girdisi olamaz. İlk satış denemesinden önce sağlayıcıların ticari koşulları okunur ve kurucuya özetlenir.
 8. **İşveren verisi ve gerçek kişisel veri** sisteme girmez.
 9. **Özel orkestrasyon servisi, yeni veritabanı, ayrıcalıklı iş akışı** (PR kodunu sırla koşturan tetikler) yoktur.
 10. **Kapıyı zayıflatma:** kural kümesi, ortam, `kapi` ve `ci` yapılandırması yalnız kurucunun onayladığı R3 PR'ıyla ya da kurucunun kendi tarayıcısından değişir. Güvenlik etiketini ajan kaldıramaz.
@@ -90,7 +90,7 @@ Paket tanımları `docs/reference/2026-12-02-nihai-isletim-modeli-arastirma-rapo
 | GP-11 (bekleyen teslimler) | Lider sonuçlandırır; her PR `ci` ve `kapi` ile | — |
 | GP-12–GP-15 (yerel P0'lar) | Yürütücü; GP-12 ve GP-14'ün makinedeki adımlarını kurucu elle uygular | R3; Yerel Kapı'yı açmaz |
 | GP-16, GP-17, GP-18 (ölçüm, başlangıç provası, danışman hafızası) | Lider | GP-16 GP-10'dan sonra |
-| GP-19 (Tetikli Parti provası) | Kurucu tetikler | GP-06 |
+| GP-19 (Tetikli Parti provası) | Kurucu tetikler | GP-06; en çok dört iş, sonradan iş eklenmez |
 | GP-20 (sprint sonu denetimi) | Denetçi | GP-11, GP-16 |
 
 "Gözetimsiz bulut açık" kararı verilene dek Yürütücü ve Lider oturumunu yalnız kurucu başlatır. Hiçbir ajan oturumu başka bir ajan oturumu başlatmaz. Kurucunun başlattığı oturum kurucu başındayken çalışır; arka planda iş bırakmaz.
