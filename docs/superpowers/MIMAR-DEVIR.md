@@ -4,38 +4,40 @@ Yeni bir CTO oturumu (Code sekmesinde, `/fos-cto` ile) buradan başlar. En üstt
 
 ## Geçerli durum
 
-- **Anlık görüntü:** `main@f2d695b`, 2 Aralık 2026 ~20:15 (UTC+3). Yazan: Claude CTO (`/fos-cto`, kurucunun iletisiyle başlayan tur). Bu bir anlık görüntüdür. Yeni oturum canlı `main`'i, #6'yı ve issue'ları okur.
-- **Ana kopya:** `main`'de, `f2d695b`. İzlenmeyen dört klasör var: `.agents/skills/fos-cto/`, `.codex/`, `reports/`, `research_notes/` (bu oturum açmadı; dokunulmadı).
-- **Organizasyon:**
-  - Yürürlükte: K-047/Y-028, K-048/Y-029, K-049/Y-030, K-050/Y-031, K-051/Y-032 ve **K-052/Y-033 (Kapılı Hat geçişi; PR #245, `c741704`)**. Pilot ölçümü 13 Aralık. #6'da Y-030 ya da Y-031 dur kaydı görülmedi; her adımdan önce yeniden bakılır.
-  - Y-033 özeti: GP-01–GP-11 ve GP-12a için. GitHub koşucusunda `ci` koşusu bağımsız test koşusu sayılır (GP-08'e dek). `.github/**` değiştiren PR'ları ve GP paket PR'larını yalnız kurucu birleştirir. Derleme ve test yalnız GitHub koşucusunda; mimarın yerel kopyasında test koşusu aranmaz. Tam metin `YETKILER.md`; kabul farkları `plans/2026-12-02-gp-kabul-farklari.md`.
-  - MOCK-FIRST (#6 yorum 7307181029) geçerli.
-- **2 Aralık'ta birleşenler:**
-  - Rapor PR #242 (`8127f92`; öneri, karar değil). Yönetim: PR #245 GP-00 (`c741704`), PR #254 KT-1 planı ve Y-034 (`87933d2`).
-  - GP-02 #244: köprü .NET CI (PR #246, `a23c414`). KT-1 #253: kırılgan `EventHubTests` düzeltmesi (PR #255, `2dba5fe`). GP-03 #252: mobil Flutter CI (PR #258, `f2d695b`).
-  - #243, #244, #252 ve #253 kapalı. #244 ve #252 `risk:yuksek` olduğundan etiketleri `durum:uygulama` kaldı; `durum:bitti` mimarın yetkisinde değil.
-- **CI (`.github/workflows/ci.yml`):** beş iş: `ci-kopru` (Linux), `ci-kopru-windows`, `ci-mobil` (Linux, altın dışı), `ci-mobil-altin` (Windows, `test/goldens/`), `sayim`. Taban (`.github/kapi/taban.json`): köprü Linux 1.245, köprü Windows 1.248, mobil 2.349, altın 47. Koşu başına yaklaşık 10 Windows dakikası.
-- **Son test:** `main@f2d695b` üzerinde `ci` koşusu 46913045938 beş işte yeşil: köprü Linux 1.245 (3 atlanan), köprü Windows 1.248, mobil 2.349, altın 47 (mobil toplam 2.396).
-- **GP-11 (bekleyen teslimler; sürüyor).** Üç PR'ın `ci` koşusu `main@f2d695b` ile birleşim bağlamında yeşil; dal uçları değişmedi. **Denetçi 2 Aralık 16:46Z'de üçünde de kabul vermedi.** Ortak açık (kabul farkı 2): dallar `main`'in gerisinde; birleştirmeden önce taban güncellemesi ve yeni uçta `ci` koşusu gerekir. Her PR bir kez, kendi birleştirmesinden hemen önce güncellenir.
-  - C4 #222, PR #231, uç `342e761`, koşu 46913426937: denetçi statik ACCEPT'i korunuyor; açık olan yalnız taban güncellemesi (47 commit geride). Dal platform kuyruğunda; sahibi Codex CTO.
-  - MC-1b #236, PR #240, uç `4d91b2f`, koşu 46913729304 (mobil 2.353 + 47): **NEEDS_EVIDENCE.** Plan Kabul (c) mutasyonu (yineleme süzgeci kalkınca F3 kırmızı) koşulmadı; 26 commit geride.
-  - YEDEK-T1 #201, PR #230, uç `5e68f13`, koşu 46913823488 (mobil 2.451 + 47): **NEEDS_EVIDENCE.** Plan R3 Kabul'deki (a)–(k) mutasyonları koşulmadı (1 Aralık'taki M1–M6 başka mutantlar); salt okunur açılış sapmasının teyidi ve APK'nın ürün girdisi bağı isteniyor; 34 commit geride. Toplanan statik kanıt: APK `1c4f466`'da derlendi; `mobile/lib`, `pubspec.yaml`, `pubspec.lock` ve `mobile/android` ağaçları `5e68f13` ile aynı. #201'de düzeltme turu kalmadı.
-  - **Kurucu kararı bekliyor:** eksik mutasyonları kim, nerede koşar. Kabul farkı 1 yerel test koşusunu kapatıyor; tek izinli ortam GitHub koşucusu. Bu, mutasyonlu ürün kodunun birleştirilmeyen bir deneme dalına itilmesini ister; mimarın depoda ürün kodu yazması verilmeyen yetkiler listesindedir ve Y-033(2) GP-11 için yürütücü adlandırmıyor.
-  - Denetçiyle en çok iki tur; yanıt, kanıt tamamlanınca PR başına tek kayıtla verilir. PR'lardaki 2 Aralık düzeltme yorumları yanıt turu değildir.
-  - İki mobil PR birleşince mobil sayı yaklaşık 2.455 olur; `taban.json` 2.349'da kalır. Yükseltme `.github/**` değişikliğidir.
-- **Açık CI riskleri:**
-  - Altın işinde geçici saat dilimi köprüsü (`Turkey Standard Time`); kaldırma işi KT-2 #263 (`durum:taslak`). Köprüyü kaldırmak `.github/**` değiştirir; Y-033 bunu yalnız GP paketlerinde verir, plan yazılırken kurucuya tek karar.
-  - Köprü test yarışı `JobWorkerFeatureLoopTests.cs:717` (Linux'ta bir kez; #6'da platform kuyruğuna bulgu). Bu yüzden kırmızı dönen ana koşu yeşil sayılmaz.
-  - `sayim` özetindeki "Taban SHA" alanı yeniden açılan eski PR'da bayat değer gösterebiliyor (#6'da bulgu); taban birleşim commit'inin ebeveynlerinden doğrulanır.
-  - CI kendi `.github/` dosyalarını henüz korumuyor (GP-04, GP-05).
-- **Bu oturumda doğrulanmayan, 2 Aralık ~06:50 kaydından taşınan:** F0-4a #221 (PR #228, `79b23e1`; bağımsız .NET koşusu eksikti); F0-6a #223 (PR #234, `49fa304`; denetçi CHALLENGE, Cloud tetiği bekliyordu); CTO-BOOT #239; karar kartı #219 (önerim A, kurucuda); `allowBackup` notu (#6); F0-2b/A54 (#16) ve #99 BLOCKED.
-- **Geçerli yetkiler:** Y-005, Y-006, Y-008, Y-011, Y-017, Y-018, Y-019, Y-020, Y-027, Y-028, Y-029, Y-030, Y-031, Y-032, Y-033. Y-034 bitti (KT-1 birleşti). Y-025 yürürlükte değil. Kaynak her zaman `main`'deki `YETKILER.md`.
-- **Y-020:** açık gözetim penceresi yok; uygulayıcı başlatma ve birleştirme yalnız kurucunun iletisiyle başlayan turda.
-- **Köprü kuralı (K-024 şart 2):** köprü yalnız kurucu başındayken ve sentetik projeyle çalışır. Gözetimsiz çalışma kapısı (F0-1…F0-6) kapalı; gözetimsiz bulut da kapalı (Y-033(5)).
-- **Kapasite:** aktif yazan ve çalışan süreç yok. Üç uygulayıcı oturumu (GP-02, KT-1, GP-03) işini bitirdi; arşivlenmedi.
-- **Gerçek entegrasyon bağımlılıkları (açık):** Drift v5 APK cihazda denenmedi; GO kapısı yalnız sentetik veriyle sınandı; telefon ile köprü arasında canlı akış ölçülmedi; yedek ve geri yükleme cihazda koşulmadı.
-- **Worktree'ler (2 Aralık ~18:45, `git worktree list`):** 32 worktree var. Dokunulmayanlar: `sprint1` (birleşmemiş commit) ve `pensive-bhabha-b9cbb9`. Açık işe ait: `fervent-mahavira-68e640` (#236), `friendly-robinson-455ac8` (#201), bu PR'ın worktree'si `devir-gp03-gp11`. Kalanlar birleşmiş ya da kapanmış işlere aittir; yerel değişiklik denetimiyle kaldırılabilir (GP-10 kapsamı).
-- **Sıradaki:** (1) GP-11: kurucunun mutasyon yürütücüsü kararı; sonra eksik mutasyonlar, denetçiye PR başına tek yanıt, taban güncellemesi ve birleştirme sırası. Yakalanmayan bir mutant çıkarsa #201'de düzeltme turu yok, kurucuya tek kart. (2) Paket sırası (kabul farkları): GP-01 (kurucu), GP-04, GP-05. (3) KT-2 #263 planı ve yetki sorusu. (4) Y-031 ilk dört teslim ölçümü ve 13 Aralık değerlendirmesi.
+- **Anlık görüntü:** `main@e5eca18`, 3 Aralık 2026 ~18:30 (UTC+3). Yazan: Claude CTO (`/fos-cto`, kurucunun iletisiyle başlayan tur). Bu bir anlık görüntüdür. Yeni oturum canlı `main`'i, #6'yı ve issue'ları okur.
+- **Ana kopya:** `main`'de, `e5eca18`. İzlenmeyen dört klasör var: `.agents/skills/fos-cto/`, `.codex/`, `reports/`, `research_notes/` (CTO oturumları açmadı; dokunulmadı).
+- **Kimlik değişti (GP-05 aşama 2, #278):**
+  - Yerel `gh` ve `git push` artık makine hesabıyla (`aktasilyas-ajan`) çalışır: klasik belirteç, kapsamlar `repo`, `read:org`, `gist`; **`workflow` yok**; depo yetkisi yazma, yönetici değil. Döndürme tarihi 3 Mart 2027.
+  - Yerel oturum `.github/workflows/**` itemez; iş akışı dosyasını bulut oturumu iter (ölçüldü: itebiliyor).
+  - CTO, denetçi ve uygulayıcı yorumları aynı hesaptan görünür; rol satırı kimlik kanıtı değildir. Kurucunun yorumu yalnız `aktasilyas` hesabından gelendir.
+  - Makine belirteci kural kümesinin atlama listesini, ortam ayarını ve özel uygulamayı okuyamaz; bunlar kurucu beyanıyla kaydedilir.
+  - B7: yerel ajan oturumu açıkken bu makinede kurucu GitHub web oturumu kapalıdır; onay ve birleştirme telefondan.
+- **`main` koruması (kural kümesi `main-baslangic`, etkin; atlama listesi boş):** PR zorunlu; 1 onay, kod sahibi incelemesi, yeni itmede bayat onay düşer, son itmeyi iten onaylayamaz; altı `ci` denetimi zorunlu (kaynak GitHub Actions) ve "dal güncel olmalı" açık; silme ve zorla itme kapalı. `is-dallari` etkin (zorla itme kapalı). `dur-kilit` kapalı bekler (DUR-2; ölçülmedi). Otomatik birleştirme kapalı.
+  - **Sonucu:** GP-06'ya dek her birleşme kurucunun onayını ister; Y-031 ve Y-032 yollarında CTO ve denetçi tek başına birleştiremez. Kurucunun yazdığı PR'ı kurucu onaylayamaz; makine hesabından yeniden açılır.
+- **Organizasyon:** yürürlükte K-047/Y-028, K-048/Y-029, K-049/Y-030, K-050/Y-031, K-051/Y-032, K-052/Y-033 (Kapılı Hat geçişi). Pilot ölçümü 13 Aralık. #6'da dur kaydı görülmedi; her adımdan önce yeniden bakılır. MOCK-FIRST (#6 yorum 7307181029) geçerli.
+- **GP paketleri:**
+  - Bitti ve `main`'de: GP-00, GP-02, GP-03, GP-04 (#265, PR #275), GP-04a (#266, PR #268), GP-04b (#276, PR #277), GP-05b (#280, PR #282, `e5eca18`).
+  - GP-01 #267: B6 ve C4–C5, #278 aşama 2–3 kayıtlarıyla yapıldı; issue açık.
+  - **GP-05 #278 (kurucu yönergesi; açık):** aşama 1–3 kayıtlı. 2.5 yazma yolu sınamasının yerel ayağı tuttu; **negatif 1'in bulut tekrarı bekliyor** (kurucunun başlattığı bulut oturumundan `main`'e boş commit itmesi reddedilmeli). 5.2 koruması öne alındı (yukarıdaki kural kümesi). **Aşama 5 (zorunlu `kapi`) yapılmadı.**
+  - **GP-05b #280 (`durum:inceleme`, açık):** `kapi-hukum` açık. Gözlem 0, 1, 2, 4, 5 tuttu (yorum 7382921474); **gözlem 3 (yeşil `kapi` denetimi) henüz görülmedi.**
+- **Kapı (`kapi`):** `main`'deki `kapi.yml`, her `ci` tamamlanışında ve elle (`pr=<no>`) koşar; hükmü `fos-kapi` (App ID 6031604) `kapi` adlı denetim olarak PR'ın HEAD'ine yazar. Anahtar yalnız `kapi` ortam sırrındadır (ortam dalı yalnız `main`); 3 Aralık'ta kurucu bir kez yeniledi. Kontrol issue'su #281: `DUR` etiketini kim koyarsa DUR-1 başlar, yalnız kurucu kaldırır. `kapi` henüz zorunlu denetim değildir; kırmızısı birleşmeyi kesmez.
+- **CI (`ci.yml`):** altı iş: `ci-kopru`, `ci-kopru-windows`, `ci-mobil`, `ci-mobil-altin`, `ci-mobil-apk`, `sayim`. Taban (`.github/kapi/taban.json`): köprü Linux 1.245, köprü Windows 1.248, mobil 2.353, altın 47. Actions: yalnız GitHub'ın eylemleri, SHA sabitleme zorunlu, iş akışı izni salt okunur.
+- **Son test:** `main@e5eca18` üzerinde `ci` koşusu 47130092660 altı işte yeşil. `kapi` 47132040467 (PR'sız, ikinci deneme) yeşil; 47136662835 (`pr=230`) #230'a `failure` yazdı (denetim 144361158444).
+- **Açık PR'lar (yazarı kurucu; hepsi yeniden açılmayı ve taban güncellemesini bekler, GP-11):** #228 (F0-4a #221), #230 (YEDEK-T1 #201), #231 (C4 #222; platform kuyruğu), #234 (F0-6a #223), #99. Bu oturumda içerikleri incelenmedi; durumları 2 Aralık kaydından taşınır. MC-1b PR #240 birleşmiş.
+- **Açık riskler:**
+  - Aynı HEAD'e önce yeşil, sonra kırmızı yazılan `kapi` denetiminde GitHub'ın hangisini saydığı ölçülmedi (GP-06).
+  - Makine hesabının kendi R3 PR'ını birleştirememesi canlı negatifle sınanmadı (GP-06).
+  - `actions/create-github-app-token` `app-id` girdisini kullanımdan kalkmış sayıyor (`client-id`); değişimi R3 işidir (`bekci` KP11).
+  - `fos-kapi`'de kullanılmayan bir client secret var (kurucu beyanı: değeri saklanmadı).
+  - Altın işindeki geçici saat dilimi köprüsü (KT-2 #263); köprü test yarışı `JobWorkerFeatureLoopTests.cs:717` (kırmızı dönen koşu yeniden koşturulur, yeşil sayılmaz).
+  - Yerel commit'lerin yazarı hâlâ kurucunun `user.name` değeridir; hiçbir kapı okumaz (GP-08'de yeniden bakılır).
+- **Geçerli yetkiler:** kaynak her zaman `main`'deki `YETKILER.md`. Bu oturumda kullanılan: Y-033. Öteki kayıtlar oradan okunur; bu blok liste tutmaz.
+- **Y-020:** açık gözetim penceresi yok; uygulayıcı başlatma, elle `kapi` tetiği ve `main`'e itme sınaması yalnız kurucunun iletisiyle başlayan turda.
+- **Köprü kuralı (K-024 şart 2):** köprü yalnız kurucu başındayken ve sentetik projeyle çalışır. Gözetimsiz çalışma (yerel ve bulut) kapalı (Y-033 (5)).
+- **Kapasite:** aktif yazan yok. GP-05b bulut oturumu (`claude/nifty-dirac-gheihx`) işini bitirdi; dalı birleşti. Çalışan süreç yok.
+- **Worktree'ler:** ana kopya dahil 37 kayıt; birleşmiş işlere ait olanların temizliği GP-10 kapsamı. Bu PR'ın worktree'si `devir-gp05`.
+- **`fos-cto` becerisi bayat:** 1. bölüm 4. adım "yerel `gh` kurucunun girişini kullanır" diyor; artık makine hesabıdır. Beceri R3 yoludur; düzeltmesi ayrı PR ve kurucu birleştirmesi ister.
+- **Sıradaki:** (1) #280 gözlem 3: makine hesabının açtığı, güncel ve `ci`'ı yeşil bir PR'da `kapi` `success` görülür. (2) Negatif 1'in bulut tekrarı. (3) #278 aşama 5: kurucu `kapi`'yi zorunlu yapar (kaynak `fos-kapi`), altı `ci` denetimini kaldırır; CTO geri okur. (4) GP-06 canlı negatifleri. (5) GP-11: açık PR'ların makine hesabından yeniden açılması. (6) GP-08.
 - **Yeni oturumun ilk görevi:** `/fos-cto`, ardından "Sıradaki".
 
 ## Rol
@@ -54,9 +56,8 @@ Protokol: `docs/superpowers/specs/2026-11-26-ai-ekip-is-akisi-design.md`.
 
 ## Repo ve git
 
-- `aktasilyas/founder-os`. `main`'e doğrudan push yok; her iş bir dal ve PR. Commit: `git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit`; push: `git -c push.negotiate=true push -u origin <dal>`. Commit mesajının sonunda oturumun verdiği atıf satırları.
-- Oturumda GitHub GraphQL kapalı; issue, etiket ve PR işlemleri `gh api repos/aktasilyas/founder-os/...` (REST) ile yapılır.
-- Depo erişimi her oturumda denenir (`add_repo`); yazma erişimi kurucunun o oturumdaki sözüne bağlıdır. Depo, masaüstü uygulamasında klasör bağlanınca kurucunun bilgisayarından da okunabilir; o yoldan commit atılmaz.
+- `aktasilyas/founder-os`. `main`'e doğrudan push yok (kural kümesi reddeder); her iş bir dal ve PR. Yazan her oturum kendi worktree'sinde çalışır. Commit mesajının sonunda oturumun verdiği atıf satırları.
+- Yerel `gh` makine hesabıyla (`aktasilyas-ajan`) girişlidir ve `git push` kimliği `gh` üzerinden alır. PR'ı makine hesabı açar; kurucu onaylar ve birleştirir.
 - Web uygulaması (Next.js, `src/`) donduruldu (24 Kasım); kuralları Dart taşımasının referansı. Flutter: `docs/flutter/KAPSAM.md`, `KURALLAR.md`, `TASARIM.md`; kod `mobile/`. Köprü: `bridge/`, kuralları `bridge/AGENTS.md`.
 
 ## Figma
