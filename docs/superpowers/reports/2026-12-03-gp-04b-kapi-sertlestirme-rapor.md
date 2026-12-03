@@ -4,13 +4,13 @@ Issue #276 (plan: issue gövdesi; yetki Y-033 (1)–(2), kurucu kararı "GP-04 y
 
 ## Durum
 
-Sürüyor — kod, fixture'lar ve rapor itildi; PR'ın güncel `main` birleşimindeki `ci` koşusu bekleniyor. Koşu sonucu ve bağlantısı issue #276'daki son `[Uygulayan]` yorumundadır. Ardından denetçinin aynı HEAD ACCEPT'i ve kurucu birleştirmesi (Y-033 (4)); birleşmeden sonra `main`'den anahtarsız kuru koşu (dispatch) kurucu/CTO işidir.
+Bitti — denetçinin aynı HEAD ACCEPT'ini ve İlyas'ın kabulünü bekliyor. PR #277 taslak. Teslim kanıtı, bu rapor commit'inden sonra PR HEAD'i için güncel `main` birleşiminde koşan tam `ci` koşusudur (altı iş, `display_title` = birleşim SHA'sı); bağlantısı ve SHA'ları issue #276'daki son `[Uygulayan]` yorumundadır. Önceki HEAD `55fc255`'in koşusunda (47083137976) `ci-kopru` yeşildi: `.github/ci` 9 test, `.github/kapi` 28 test, bütün alt testler dahil. Ardından denetçinin aynı HEAD ACCEPT'i ve kurucu birleştirmesi (Y-033 (4)); birleşmeden sonra `main`'den anahtarsız kuru koşu (dispatch) kurucu/CTO işidir.
 
 ## Kaldığı yer
 
 - Oturum iki kez bağlam devri eşiğinde durdu (mimar kaydı 7374466745). Bağlam temizlenen yeni turda commit'lenmemiş fark incelendi, kapılar yeniden denetlendi (`origin/main` hâlâ `4ddd344`), fark iki commit'e bölünerek itildi, eksik negatifler yazıldı.
-- Commit'ler: `ba82561` (kapi.py, sayim.py, kapi fixture'ları), `b88edeb` (bekci.py), `06289f8` (bekci ve sayim negatifleri, test_bekci.py), ardından bu rapor.
-- Sıradaki: `ci` koşusunun sonucu; kırmızıysa düzeltme. Yarım iş: yok.
+- Commit'ler: `ba82561` (kapi.py, sayim.py, kapi fixture'ları), `b88edeb` (bekci.py), `06289f8` (bekci ve sayim negatifleri, test_bekci.py), `690d527` (rapor), `55fc255` (test_bekci.py sözdizimi düzeltmesi), ardından bu rapor güncellemesi.
+- Sıradaki: denetçi incelemesi; kurucu birleştirmesi; birleşmeden sonra `main`'den anahtarsız kuru koşu. Yarım iş: yok.
 
 ## Yapılan (madde madde)
 
@@ -38,7 +38,8 @@ Sürüyor — kod, fixture'lar ve rapor itildi; PR'ın güncel `main` birleşimi
 ## Sorunlar
 
 - Çözülen: önceki oturumun iki bağlam devri durması (araç engeli; plan engeli değil). Commit'lenmemiş fark kaybolmadan incelendi ve itildi.
-- Açık: yok (CI sonucu bekleniyor).
+- Çözülen: `06289f8`'in koşusunda (47082777666) `ci-kopru` kırmızı: `ImportError: Failed to import test module: test_bekci` / `SyntaxError: unterminated string literal (detected at line 59)`. Yazım sırasında `test_bekci.py`'deki `"\n"` kaçışları gerçek satır sonuna dönmüştü; `55fc255` ile düzeltildi, sonraki koşuda yeşil.
+- Açık: yok.
 
 ## Ertelenen bulgular
 
