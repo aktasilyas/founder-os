@@ -1086,6 +1086,10 @@ def main(argv: list[str] | None = None) -> int:
         if not prler:
             print("Hüküm verilecek PR yok (çatal PR'ı ya da PR'sız koşu).")
             ozet_yaz(["## kapi", "", "Hüküm verilecek PR yok."])
+            # GP-05b (issue #280): PR'sız koşuda denetim-yaz boş listeyi okur
+            # ve hiçbir şey yazmaz; dosyanın yokluğu kapalı-hata kalır.
+            if a.cikti:
+                pathlib.Path(a.cikti).write_text("[]", encoding="utf-8")
             return 0
         hukumler = [karar(api, depo, n, harita, ayar) for n in prler]
         for hk in hukumler:
@@ -1098,10 +1102,26 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if a.komut == "denetim-yaz":
+        # GP-05b (issue #280): dosya yok, okunamıyor ya da biçimi bozuksa
+        # kapalı-hata (0 değil); boş liste "yazılacak denetim yok"tur.
+        try:
+            hukumler = json.loads(pathlib.Path(a.sonuc).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as hata:
+            print(f"kapalı-hata: hüküm dosyası okunamadı: {guvenli(hata)}")
+            ozet_yaz(["## kapi", "", "kapalı-hata: hüküm dosyası okunamadı; denetim yazılmadı."])
+            return 1
+        if not isinstance(hukumler, list) or not all(isinstance(hk, dict) for hk in hukumler):
+            print("kapalı-hata: hüküm dosyasının biçimi bozuk (nesne listesi değil)")
+            ozet_yaz(["## kapi", "", "kapalı-hata: hüküm dosyasının biçimi bozuk; denetim yazılmadı."])
+            return 1
+        if not hukumler:
+            print("Yazılacak denetim yok (hüküm verilecek PR yoktu).")
+            ozet_yaz(["## kapi", "", "Yazılacak denetim yok."])
+            return 0
         harita = Harita.dosyadan()
         okuma, depo = api_olustur()
         yazma, _ = api_olustur("KAPI_BELIRTECI")
-        for hk in json.loads(pathlib.Path(a.sonuc).read_text(encoding="utf-8")):
+        for hk in hukumler:
             govde = denetim_govdesi(okuma, depo, hk, harita, ayar)
             if govde is None:
                 print(f"PR #{guvenli(hk.get('pr'))}: HEAD yok, denetim yazılmadı")

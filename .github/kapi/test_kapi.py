@@ -15,6 +15,7 @@ import os
 import pathlib
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -367,7 +368,11 @@ class Nobet(unittest.TestCase):
     def test_nobet_senaryolari(self) -> None:
         for sen in NOBET:
             with self.subTest(senaryo=sen["ad"]):
-                ayar = birlestir(copy.deepcopy(GERCEK_AYAR), sen.get("ayar", {}))
+                # GP-05b (issue #280): gerçek ayar artık dolu. nobet.json
+                # senaryoları kimliği ve Kontrol issue'sunu tanımsız tabanın
+                # üzerine yazar (ör. uygulama-kimligi-tanimsiz); taban o hâlde kalır.
+                taban = {**copy.deepcopy(GERCEK_AYAR), "kapi_uygulama_kimligi": None, "kontrol_issue": None}
+                ayar = birlestir(taban, sen.get("ayar", {}))
                 sonuc = kapi.nobet(SahteApi(copy.deepcopy(sen["yanitlar"])), ayar)
                 self.assertEqual(sonuc["dur1_istenir"], sen["beklenen"]["dur1_istenir"], sonuc)
                 self.assertLessEqual(set(sen["beklenen"].get("nedenler", [])), kodlar(sonuc["nedenler"]), sonuc)
@@ -388,13 +393,69 @@ class Girdiler(unittest.TestCase):
     def test_gercek_ayar(self) -> None:
         self.assertEqual(GERCEK_AYAR["beklenen_isler"],
                          ["ci-kopru", "ci-kopru-windows", "ci-mobil", "ci-mobil-altin", "ci-mobil-apk", "sayim"])
-        self.assertIsNone(GERCEK_AYAR["kontrol_issue"])
+        # GP-05b (issue #280): kapının üç ayarı dolu.
+        self.assertIs(type(GERCEK_AYAR["kontrol_issue"]), int)
+        self.assertEqual(GERCEK_AYAR["kontrol_issue"], 281)
+        self.assertIs(type(GERCEK_AYAR["kapi_uygulama_kimligi"]), int)
+        self.assertEqual(GERCEK_AYAR["kapi_uygulama_kimligi"], 6031604)
+        self.assertIsInstance(GERCEK_AYAR["makine_kullanicisi"], str)
+        self.assertEqual(GERCEK_AYAR["makine_kullanicisi"], "aktasilyas-ajan")
+        self.assertIs(GERCEK_AYAR["tuzak_teli"], False)
 
     def test_belirtecsiz_api_kapali_hata(self) -> None:
         with self.assertRaises(kapi.KapiHatasi):
             kapi.GitHubApi("ornek/depo", "")
         with self.assertRaises(kapi.KapiHatasi):
             kapi.GitHubApi("ornek/depo;id", "x")
+
+
+class PrsizKosu(unittest.TestCase):
+    """GP-05b madde 9 (issue #280): main itmesinde ve zamanlanmış ci
+    koşusunda PR yoktur; hukum boş liste yazar, denetim-yaz hiçbir şey
+    yazmadan 0 döner. Dosya yoksa ya da biçimi bozuksa kapalı-hata (1)."""
+
+    ORTAM = {"GITHUB_REPOSITORY": "ornek/depo", "GH_TOKEN": "x", "KAPI_BELIRTECI": "y",
+             "PR_LISTESI": "[]", "PR_GIRDI": "", "GITHUB_STEP_SUMMARY": ""}
+
+    def setUp(self) -> None:
+        self.klasor = tempfile.TemporaryDirectory()
+        self.addCleanup(self.klasor.cleanup)
+        self.dosya = pathlib.Path(self.klasor.name) / "hukum.json"
+        ortam = mock.patch.dict(os.environ, self.ORTAM)
+        ortam.start()
+        self.addCleanup(ortam.stop)
+        # Ağa çıkan her istek testi kırar.
+        istek = mock.patch.object(kapi.GitHubApi, "_istek", side_effect=AssertionError("ağ isteği"))
+        istek.start()
+        self.addCleanup(istek.stop)
+
+    def yaz(self) -> int:
+        return kapi.main(["denetim-yaz", "--sonuc", str(self.dosya)])
+
+    def test_hukum_prsiz_bos_liste_yazar(self) -> None:
+        self.assertEqual(kapi.main(["hukum", "--cikti", str(self.dosya)]), 0)
+        self.assertEqual(json.loads(self.dosya.read_text(encoding="utf-8")), [])
+
+    def test_prsiz_zincir_yesil_ve_denetimsiz(self) -> None:
+        self.assertEqual(kapi.main(["hukum", "--cikti", str(self.dosya)]), 0)
+        self.assertEqual(self.yaz(), 0)
+
+    def test_bos_liste_denetim_yazmaz(self) -> None:
+        self.dosya.write_text("[]", encoding="utf-8")
+        self.assertEqual(self.yaz(), 0)
+
+    def test_dosya_yok_kapali_hata(self) -> None:
+        self.assertEqual(self.yaz(), 1)
+
+    def test_bozuk_bicim_kapali_hata(self) -> None:
+        for icerik in ("", "{", "{}", "null", '{"pr": 7}', "[1]", '["7"]', "[null]"):
+            with self.subTest(icerik=icerik):
+                self.dosya.write_text(icerik, encoding="utf-8")
+                self.assertEqual(self.yaz(), 1)
+
+    def test_okunamayan_dosya_kapali_hata(self) -> None:
+        self.dosya.mkdir()
+        self.assertEqual(self.yaz(), 1)
 
 
 if __name__ == "__main__":
