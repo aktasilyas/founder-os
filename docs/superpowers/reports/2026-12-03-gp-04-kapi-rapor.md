@@ -25,7 +25,7 @@ Sürüyor: teslim kanıtı bekleniyor. Dosyalar yazıldı ve ilk commit atıldı
 | `.github/workflows/nobet.yml` | Saatlik (`:17`), `contents: read`, yalnız bilgi yazar; etiket koymaz |
 | `.github/CODEOWNERS` | Her R3 deseni tek satır, sahibi yalnız kurucu. Desenler `yollar.yml` ile birebir (test) |
 | `.github/ci/bekci.py` | Yalnız `.github/workflows/kapi.yml` adına bağlı K1, K6, K7 daralması ve KP1–KP8. `--ad <ad> <dosya>` fixture kipi |
-| `.github/ci/fixtures/bekci-kapi-mutasyonlari.json`, `.github/ci/test_bekci.py` | Negatifler: gerçek `kapi.yml`'e tek tek uygulanan 22 değişiklik ve `ci.yml`'e 3 değişiklik |
+| `.github/ci/fixtures/bekci-kapi-mutasyonlari.json`, `.github/ci/test_bekci.py` | Negatifler: gerçek `kapi.yml`'e tek tek uygulanan 23 değişiklik ve `ci.yml`'e 3 değişiklik |
 | `.github/workflows/ci.yml` | Yalnız `ci-kopru`'ya "Kapı fixture testleri" adımı: iki `unittest discover` ve `kapi.py yollar-denetimi` (bilgi) |
 
 ### Kabul (B) maddelerinin karşılığı
@@ -35,7 +35,7 @@ Sürüyor: teslim kanıtı bekleniyor. Dosyalar yazıldı ve ilk commit atıldı
 - **Karar 3:** `test_karar_3_eski_hukme_dayanmaz`: aynı HEAD'de onay geri çekilince ve DUR konunca yeniden sorgu kırmızı verir.
 - **Karar 4:** yeşil hüküm HEAD, `main`, birleşim SHA'sı ve ebeveynleri, iş akışı kimliği ve yolu, koşu kimliği ve denemesi, altı işin sonucu ve koşuyu yazan uygulamayı taşır (test). `main-hareket-etti`, `eski-yesilin-yeniden-oynatilmasi`, `r3-onay-geri-cekildi`, `issue-govdesi-ve-etiket-goruntusu-veri`, `taslak-pr`: kırmızı. Olayın taban alanı kaynak alınmaz; her koşu PR, HEAD, `main`, aktör ve DUR'u yeniden sorgular.
 - **Ek kabuller:** `sinif-cakismasinda-yuksek`, `bilinmeyen-yol` (R2); test tabanı `main`'deki `taban.json`'dan okunur.
-- **Denetçi negatifleri** (`bekci-kapi-mutasyonlari.json`, her biri `bekci.py`'yi kırmızı yapar): PR ref'i ya da PR deposunu çeken `checkout` (KP4); `persist-credentials: true` ve `ref: main` (KP4); PR'dan yerel eylem, artifact indirme, önbellek (KP5); dal adı, başlık ve dispatch girdisinin `run:` satırına ya da gövdesine gömülmesi (KP7); yanlış ve eksik `environment`, ortamsız işte sır (KP6); başka sır ve işler dışında (üst düzey `env:`) sır (K6); `main` dışı ref ve `ref-denetimi`'ne bağlı olmayan iş (KP8); `pull_request_target` (K1), `pull_request` tetiği ve başka iş akışını dinleme (KP1); yazma izni ve iş düzeyi izin (K7). Test her değişikliğin yorum değil kod satırını değiştirdiğini de denetler.
+- **Denetçi negatifleri** (`bekci-kapi-mutasyonlari.json`, her biri `bekci.py`'yi kırmızı yapar): PR ref'i ya da PR deposunu çeken `checkout` (KP4); `persist-credentials: true` ve `ref: main` (KP4); PR'dan yerel eylem, artifact indirme, önbellek (KP5); dal adı, başlık, gövde (commit mesajı) ve dispatch girdisinin `run:` satırına ya da gövdesine gömülmesi (KP7); yanlış ve eksik `environment`, ortamsız işte sır (KP6); başka sır ve işler dışında (üst düzey `env:`) sır (K6); `main` dışı ref ve `ref-denetimi`'ne bağlı olmayan iş (KP8); `pull_request_target` (K1), `pull_request` tetiği ve başka iş akışını dinleme (KP1); yazma izni ve iş düzeyi izin (K7). Test her değişikliğin yorum değil kod satırını değiştirdiğini de denetler.
 - **K1–K7 `ci.yml`'de aynen:** gerçek `ci.yml` yeşil; `workflow_run`, sır ve `pull-requests: read` eklenince K1, K6, K7 kırmızı. Aynı `kapi.yml` başka adla (`ci.yml`, `kapi2.yml`, `durt.yml`) K1, K6 ve K7'ye takılır: istisna yalnız bu dosya adına bağlıdır.
 - **Uyarı (denetçi sınırı):** dosya adına bağlı istisna güvenlik sınırı değildir ve `bekci.py` tek başına güvenlik kanıtı sayılmaz. Sözdizimsel, satır temelli bir denetimdir. Asıl sınır anahtarın yalnız `main`'e açık `kapi` ortamında durması ve `main` kural kümesidir (GP-01, GP-05).
 
@@ -63,7 +63,7 @@ Sürüyor: teslim kanıtı bekleniyor. Dosyalar yazıldı ve ilk commit atıldı
 
 | PR | Hüküm | Nedenler |
 |---|---|---|
-| #230 | kırmızı (R2) | `boyut-bol` 631 satır, `onay-kurucu-yazar`, `onay-yok`, `dur-okunamadi` (Kontrol issue'su tanımsız) |
+| #230 | kırmızı (R2) | `boyut-bol` 631 satır, `onay-kurucu-yazar`, `onay-yok`, `dur-okunamadi` (Kontrol issue'su tanımsız). `ci` doğrulaması geçti: koşu 47061683139 (07:53Z) `70e6969`'un `main`'e girişinden (07:48Z) sonra; altı işin altısı yeşil |
 | #234 | kırmızı (R0) | `pr-taslak`, `birlesim-eski`, `ci-kosu-yok`, `dur-okunamadi` |
 | #268 (birleşmiş) | kırmızı (R3) | `pr-kapali`, `birlesim-*`, `ci-eski`, `onay-*`, `dur-okunamadi` |
 | #99 | kırmızı (R3) | `birlesim-yok`, `ci-kosu-yok`, `onay-*`, `dur-okunamadi` |
@@ -89,7 +89,7 @@ Dağılım: R0 259, R1 406, R2 235, R3 286; 72 dosya listelenmemiş (R2). Harita
 
 - **`nobet` izinleri:** `contents: read` ile özel depoda `commits/{sha}/pulls`, check-run'lar ve issue zaman çizelgesi okunamayabilir. Bugün `kapi_uygulama_kimligi` null olduğundan nöbet her saat "DUR-1 istenir (kapalı-hata)" yazar. Yalnız bilgi yazar, etiket koymaz; K7 genişletilmedi.
 - **Actions dakikası:** `nobet` saatte bir koşar. Özel depoda her koşu en az 1 dakika faturalanır: ayda yaklaşık 720 dakika, Free planın 2.000 dakikasının yaklaşık %36'sı. `kapi` her `ci` tamamlanmasında bir kısa koşu ekler (ayrıca `durt` her incelemede). Gerçek ölçüm ilk koşulardan sonra yazılacak.
-- `CODEOWNERS` yalnız kural kümesinde "kod sahibi incelemesi" açılınca etkilidir (GP-05).
+- `CODEOWNERS`: GitHub ayrıştırıcısı dalda hata bildirmiyor (`codeowners/errors` boş). Yalnız kural kümesinde "kod sahibi incelemesi" açılınca etkilidir (GP-05).
 - `kapi.yml` ve `nobet.yml` birleşmeden koşamaz. İlk gerçek koşuları birleşmeden sonra (`nobet` için ilk `:17`, `kapi` için ilk `ci` tamamlanması) görülecek.
 
 ## Ertelenen bulgular
