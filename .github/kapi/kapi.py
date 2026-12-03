@@ -24,6 +24,9 @@ Kurallar (rapor E ve G bölümleri; issue #265 Karar 1–6 ve denetçi sınırla
     düşürme, sembolik bağ ve alt modül girişi, risk:r3 etiketi) ayrıca.
   - Boyut: üretilmiş, test ve R0 dosyaları hariç 400'den çok satır ya da
     25'ten çok dosya "böl" (kırmızı). Yalnız taşıma sayılmaz.
+    Tek PR'lık istisna (GP-08, issue #286): ayar.json `boyut_istisnasi`
+    kaydı PR numarası, kanonik fark özeti ve kesin üst sınır üçü de tutarsa
+    yalnız bu nedeni kaldırır; öteki bütün kurallar aynen sürer.
   - ci: koşu API'den doğrulanır (iş akışı kimliği ve yolu, olay, head_sha,
     depo, deneme, altı işin tümü, koşuyu yazan uygulama). Koşunun sınadığı
     içerik zamana değil içeriğe bağlanır: koşunun gerçek checkout SHA'sı
@@ -58,6 +61,7 @@ from __future__ import annotations
 import argparse
 import base64
 import datetime as dt
+import hashlib
 import json
 import os
 import pathlib
@@ -432,6 +436,7 @@ def _karar(api: Api, depo: str, n: int, harita: Harita, ayar: dict, s: Sonuc) ->
     s.sinif = yuksek("R0", *(n_["sinif"] for n_ in s.sinif_nedenleri))
 
     boyut_denetle(dosyalar, harita, ayar, s)
+    boyut_istisnasi(api, n, ana, head, ayar, s)
 
     # 4. ci koşusu (R0 dahil her sınıfta: main yeşil ve koşu bu bağlamda).
     ci_dogrula(api, depo, head, ana, ayar, s)
@@ -576,6 +581,97 @@ def boyut_denetle(dosyalar: list, harita: Harita, ayar: dict, s: Sonuc) -> None:
     s.baglam["boyut"] = {"satir": satir, "dosya": sayi}
     if satir > ayar["boyut"]["satir"] or sayi > ayar["boyut"]["dosya"]:
         s.kirmizi("boyut-bol", f"böl: {satir} ürün satırı, {sayi} dosya (eşik {ayar['boyut']['satir']} / {ayar['boyut']['dosya']})")
+
+
+OZET = re.compile(r"[0-9a-f]{64}")
+NESNE = re.compile(r"[0-9a-f]{40}")
+# Bir ağaç girişinin izinli (kip, tür) çiftleri; başkası kapalı-hatadır.
+KIP_TUR = {
+    ("040000", "tree"),
+    ("100644", "blob"),
+    ("100755", "blob"),
+    ("120000", "blob"),
+    ("160000", "commit"),
+}
+
+
+def agac_girisleri(api: Api, sha: str) -> dict:
+    """Bir commit'in tam ağacı: yol -> (kip, nesne SHA). Dizin girişleri özete
+    girmez (içerikleri zaten listededir) ama yinelenme denetimine girer. Kesik
+    ağaç, eksik alan, izinsiz kip ve tür çifti, biçimsiz SHA ve yinelenen yol
+    (dizin dahil) kapalı-hatadır."""
+    agac = api.al(f"git/trees/{sha}", recursive=1)
+    if not isinstance(agac, dict) or agac.get("truncated") is not False or not isinstance(agac.get("tree"), list):
+        raise KapiHatasi("ağaç eksik ya da kesik")
+    girisler: dict = {}
+    gorulen: set = set()
+    for g in agac["tree"]:
+        if not isinstance(g, dict):
+            raise KapiHatasi("ağaç girişi biçimsiz")
+        yol, kip, tur, nesne = (g.get(k) for k in ("path", "mode", "type", "sha"))
+        if not (isinstance(yol, str) and yol) or not all(isinstance(x, str) for x in (kip, tur, nesne)):
+            raise KapiHatasi("ağaç girişi biçimsiz")
+        if (kip, tur) not in KIP_TUR or not NESNE.fullmatch(nesne):
+            raise KapiHatasi("ağaç girişi biçimsiz: kip, tür ya da SHA")
+        if yol in gorulen:
+            raise KapiHatasi("ağaçta yinelenen yol")
+        gorulen.add(yol)
+        if tur != "tree":
+            girisler[yol] = (kip, nesne)
+    return girisler
+
+
+def fark_ozeti(api: Api, ana: str, head: str) -> tuple[str, int]:
+    """Güncel main ağacından HEAD ağacına kanonik fark. Farklı her yol için bir
+    kayıt: `[yol, önceki kip, önceki SHA, yeni kip, yeni SHA]` (yoksa `null`),
+    yola göre sıralı. Kayıt listesi boşluksuz, ASCII kaçışlı JSON dizisi olarak
+    serileştirilir (alan sınırları belirsiz kalmaz) ve SHA-256'sı alınır.
+    Silme, ekleme, kip ve içerik değişikliği görünür; yeniden adlandırma silme
+    ve ekleme olarak görünür. HEAD main'i içerdiği sürece main'i dala almak
+    özeti değiştirmez; dalın içeriğine dokunan her itme değiştirir."""
+    eski, yeni = agac_girisleri(api, ana), agac_girisleri(api, head)
+    kayitlar = [
+        [yol, *eski.get(yol, (None, None)), *yeni.get(yol, (None, None))]
+        for yol in sorted(set(eski) | set(yeni))
+        if eski.get(yol) != yeni.get(yol)
+    ]
+    metin = json.dumps(kayitlar, ensure_ascii=True, separators=(",", ":"))
+    return hashlib.sha256(metin.encode("ascii")).hexdigest(), len(kayitlar)
+
+
+def boyut_istisnasi(api: Api, n: int, ana: str, head: str, ayar: dict, s: Sonuc) -> None:
+    """Tek PR'lık boyut istisnası (GP-08, issue #286; kurucu kararı 3 Aralık 2026).
+    Yalnız `boyut-bol` nedenini kaldırır; onay, birleşim, ci, DUR, dondurma ve
+    sınıf denetimleri bu işlevden etkilenmez. Kayıt yoksa, biçimsizse ya da PR
+    numarası, üst sınır ve fark özetinden biri tutmuyorsa neden kalır."""
+    ist = ayar.get("boyut_istisnasi")
+    if ist is None or not any(x["kod"] == "boyut-bol" for x in s.nedenler):
+        return
+
+    def tam(deger: object) -> bool:
+        return isinstance(deger, int) and not isinstance(deger, bool) and deger > 0
+
+    if not (
+        isinstance(ist, dict)
+        and all(tam(ist.get(k)) for k in ("pr", "satir", "dosya"))
+        and isinstance(ist.get("fark_ozeti"), str)
+        and OZET.fullmatch(ist["fark_ozeti"])
+    ):
+        s.bilgi("boyut-istisnasi-gecersiz", "ayar.json boyut_istisnasi biçimsiz: uygulanmadı")
+        return
+    if ist["pr"] != n:
+        return
+    boyut = s.baglam["boyut"]
+    if boyut["satir"] > ist["satir"] or boyut["dosya"] > ist["dosya"]:
+        s.bilgi("boyut-istisnasi-sinir", f"boyut istisnanın üst sınırını aşıyor ({ist['satir']} / {ist['dosya']}): uygulanmadı")
+        return
+    ozet, sayi = fark_ozeti(api, ana, head)
+    s.baglam["fark_ozeti"] = {"ozet": ozet, "yol": sayi}
+    if ozet != ist["fark_ozeti"]:
+        s.bilgi("boyut-istisnasi-ozet", "fark özeti istisna kaydıyla aynı değil: uygulanmadı")
+        return
+    s.nedenler[:] = [x for x in s.nedenler if x["kod"] != "boyut-bol"]
+    s.bilgi("boyut-istisnasi", f"boyut eşiği bu PR için kaldırıldı: {boyut['satir']} satır, {boyut['dosya']} dosya; fark özeti kayıtla aynı")
 
 
 def ci_dogrula(api: Api, depo: str, head: str, ana: str, ayar: dict, s: Sonuc) -> None:

@@ -20,6 +20,13 @@
     "satir": 400,
     "dosya": 25
   },
+  "boyut_istisnasi": {
+    "aciklama": "GP-08 kesimi (issue #286; kurucu kararı 3 Aralık 2026). Yalnız PR #288, yalnız boyut-bol nedeni; fark özeti güncel main ağacından HEAD ağacına kanonik farktır (kapi.py fark_ozeti). Kesim birleşince bu kayıt silinir.",
+    "pr": 288,
+    "fark_ozeti": "7e6d909a397ccb29ad509c4177bd1579501c5b4dbf2bd4c8a64371534ae84d87",
+    "satir": 1698,
+    "dosya": 27
+  },
   "etiketler": {
     "dur": "DUR",
     "r3": "risk:r3",
