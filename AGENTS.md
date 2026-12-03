@@ -74,3 +74,4 @@ Hareket için sıra: CSS geçişi, sonra platformun yerleşik geçişi; yeni ani
 ## Kapsam dışı
 
 Ekip ve hesaplar, ödeme, bulut barındırma, serbest sohbet, görev yönetimi, şablon editörü, MCP sunucusu. AUTONOMY-READY kabulüne ve ayrı ticari başlatma kararına dek satış amaçlı ürün geliştirilmez.
+Eski giris: fos-cto
