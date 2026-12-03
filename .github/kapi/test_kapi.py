@@ -289,7 +289,7 @@ class HaritaTestleri(unittest.TestCase):
 
     def test_talimat_dosyalari_her_derinlikte_r3(self) -> None:
         for yol in ("AGENTS.md", "bridge/AGENTS.md", "a/b/c/d/AGENTS.override.md", "CLAUDE.md", "x/y/CLAUDE.local.md",
-                    ".claude/skills/fos-is/SKILL.md", "mobile/.claude/settings.json", ".agents/skills/a/SKILL.md",
+                    ".claude/skills/fos-yurut/SKILL.md", "mobile/.claude/settings.json", ".agents/skills/a/SKILL.md",
                     "derin/.codex/config.toml", "a/.mcp.json", "b/.claude.json", "mobile/.gitattributes"):
             with self.subTest(yol=yol):
                 self.assertEqual(HARITA.sinif(yol), "R3")
