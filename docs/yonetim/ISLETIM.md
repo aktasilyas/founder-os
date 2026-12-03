@@ -11,7 +11,7 @@ Kalıcı kararlar `docs/yonetim/KARARLAR.md` (KR-nnn), güvenlik kabul ölçütl
 | Kurucu | İlyas (depo sahibi) | Yön, harcama, güvenlik ve yetki kararı; R2 ve R3 onayı; kural kümesi, ortam ve sır yönetimi; DUR'u kaldırma | R3 PR'ı açmak (yazar kendi PR'ını onaylayamaz) |
 | Lider | `/fos-lider` ile başlayan oturum | Kuyruğu hazır tutar, engelli işi ayıklar, inceleme bulgusunu issue yapar, karar kartı açar, denetçiyle GitHub'da yazışır | Ürün kodu yazmak, kabul vermek, birleştirmek |
 | Yürütücü | `/fos-yurut` ile başlayan oturum | Bir işi sahiplenir, uygular, PR açar, düzeltir | İzinli kapsam dışına yazmak, birleştirmek, iş kapatmak |
-| Denetçi | ChatGPT | İnceleme yanıtı ve sprint sonu denetimi yazar | Etiket, issue ya da ayar değiştirmek; görev vermek |
+| Denetçi | ChatGPT | İnceleme yanıtı ve sprint sonu denetimi yazar; DUR-1 başlatabilir | Başka etiket, issue ya da ayar değiştirmek; görev vermek |
 | Kapı | Ajan değil: kural kümeleri, `ci`, `kapi` | Sınıfı hesaplar, hükmü yazar | — |
 
 Bir işe ve bir yazma kapsamına aynı anda tek yazan olur. Sağlayıcılar arası otomatik geçiş yoktur. Aynı anda tek aktif yürütücü çalışır; paralelliği artırmak ayrı kurucu kararıdır.
@@ -37,7 +37,7 @@ Kural kümesi ayrıca her birleşmede bir onay ister (bkz. 9. bölüm); bu şart
 4. **Durum** issue ve PR etiketindedir: taslak, hazır, çalışıyor, incelemede, engelli, kurucuda. Etiketlerin GitHub'daki güncel adları geçiş matrisindedir.
 5. **Devir** dosya değildir: issue'ya yazılan beş satırlık DEVİR yorumudur (ne bitti ve SHA'sı, sıradaki adım, yarım kalan, engel, kurucudan beklenen). Kod işin dalındadır.
 6. **Takılınca** (aynı hatada iki deneme, gövde ile kodun çelişmesi, eksik izin) tahminle ilerlenmez: iş engelli yapılır, neden yazılır, durulur.
-7. **Komutlar.** Geri yükleme, derleme ve test komutu yalnız `.github/ci/` altındaki betiklerden çalıştırılır. README'deki komut farklıysa çalıştırılmaz; iş engelli yapılır.
+7. **Komutlar.** Ajan kurucuya komut kopyalatmaz: yönetici gerektirmeyen salt okunur komutları ve kendi çalışma kopyasındaki dal, commit ve itmeyi kendisi yapar. Geri yükleme, derleme ve test komutu yalnız `.github/ci/` altındaki betiklerde tanımlıdır ve kanıt olarak yalnız `ci` koşusu sayılır. README'deki komut farklıysa çalıştırılmaz; iş engelli yapılır.
 8. **Kurucu mesaj taşımaz.** Ajanlar arası her teknik mesaj GitHub'dadır. Bir yorum kimseyi uyandırmaz; okuyan sonraki koşudur.
 
 ### Denetçi incelemesi
@@ -66,15 +66,15 @@ Aşağıdakiler hiçbir role verilmemiştir; kaldırılması kurucunun bu dosyay
 1. **Gözetimsiz çalışma** (yerel ve bulut): rutinlerin iş alması, otomatik tetik, oturumun kendini uyandırması, yerel zamanlanmış görev. Bulut için koşul 6. bölümdedir.
 2. **Otomatik birleştirme.**
 3. **Yerel Kapı kapalıdır.** Gözetimsiz üretilen kod kurucunun Windows hesabında derlenmez ve çalıştırılmaz. Bulut Kapısı'nın geçmesi Yerel Kapı'yı açmaz. Açık yerel P0'lar (`P0.md`): N1, yerel F0-2b, A54.
-4. **Köprü** yalnız kurucu başındayken ve sentetik projeyle çalışır.
-5. **Harcama:** yeni ücretli servis, ek abonelik, kullanım kredisi, ücretli API, yeni donanım.
+4. **Köprü** yalnız kurucu başındayken ve sentetik projeyle çalışır; ajan köprüyü kendisi başlatmaz.
+5. **Harcama:** yeni ücretli servis, ek abonelik, kullanım kredisi, ücretli API ve ücretli API yedeği, yeni donanım.
 6. **Gerçek sır:** Kapı Uygulaması'nın anahtarını ve ortam sırrını yalnız kurucu kurar; ajan sır değeri görmez, okumaz, yazmaz.
 7. **Production yayını ve ticari başlatma.** Sentetik ya da eşik altı sonuç ticari karar girdisi olamaz.
 8. **İşveren verisi ve gerçek kişisel veri** sisteme girmez.
 9. **Özel orkestrasyon servisi, yeni veritabanı, ayrıcalıklı iş akışı** (PR kodunu sırla koşturan tetikler) yoktur.
 10. **Kapıyı zayıflatma:** kural kümesi, ortam, `kapi` ve `ci` yapılandırması yalnız kurucunun onayladığı R3 PR'ıyla ya da kurucunun kendi tarayıcısından değişir. Güvenlik etiketini ajan kaldıramaz.
 11. **Makinede yetki yükseltme:** yönetici onayı, kurulum, hesap girişi, işletim sistemi ve ağ ayarı, izin kipini gevşetme.
-12. **Codex** yorumla ya da köprüden tetiklenmez.
+12. **Codex** yorumla ya da köprüden tetiklenmez; ajan yorumunda Codex anılmaz. Sağlayıcılar arası otomatik geçiş yoktur.
 13. **Yeni geniş planlama ya da yetki revizyonu döngüsü** açılmaz (8. bölüm).
 
 ## 6. Geçiş paketleri
@@ -87,17 +87,19 @@ Paket tanımları `docs/reference/2026-12-02-nihai-isletim-modeli-arastirma-rapo
 | GP-06 (Bulut Kapısı) | Lider koşturur, Denetçi yeniden okur | GP-09a; o günkü yapılandırmada |
 | GP-09b (rutinler gerçek iş alır) | Kurucu | GP-06'nın bütün grupları geçmiş ve kurucu "gözetimsiz bulut açık" demiş olmalı; yalnız zamanlamayla açılır |
 | GP-10 (kuyruk ve etiket dönüşümü), GP-07 (arşiv) | Lider | Kritik yolda değil |
-| GP-11 (bekleyen teslimler) | Lider; her PR `ci` ve `kapi` ile | — |
-| GP-12–GP-15 (yerel P0'lar) | Yürütücü; makinedeki adımları kurucu elle uygular | R3; Yerel Kapı'yı açmaz |
-| GP-16–GP-20 (ölçüm, provalar, denetim) | Lider; GP-20 Denetçi | — |
+| GP-11 (bekleyen teslimler) | Lider sonuçlandırır; her PR `ci` ve `kapi` ile | — |
+| GP-12–GP-15 (yerel P0'lar) | Yürütücü; GP-12 ve GP-14'ün makinedeki adımlarını kurucu elle uygular | R3; Yerel Kapı'yı açmaz |
+| GP-16, GP-17, GP-18 (ölçüm, başlangıç provası, danışman hafızası) | Lider | GP-16 GP-10'dan sonra |
+| GP-19 (Tetikli Parti provası) | Kurucu tetikler | GP-06 |
+| GP-20 (sprint sonu denetimi) | Denetçi | GP-11, GP-16 |
 
-"Gözetimsiz bulut açık" kararı verilene dek uygulayıcı oturumunu kurucu başlatır ya da Lider yalnız kurucunun o an yazdığı iletiyle başlayan turda başlatır.
+"Gözetimsiz bulut açık" kararı verilene dek Yürütücü ve Lider oturumunu yalnız kurucu başlatır. Hiçbir ajan oturumu başka bir ajan oturumu başlatmaz. Kurucunun başlattığı oturum kurucu başındayken çalışır; arka planda iş bırakmaz.
 
 **Geçici kural (otomatik tetik gelene dek):** R2 ya da R3 PR'ında kurucunun güncel HEAD'e onayı varken `kapi` hükmü kırmızı kalmışsa Lider, yalnız kurucunun iletisiyle başlayan turda, `kapi`'yi o PR için elle tetikler. Rutin ya da zamanlanmış koşu tetiklemez.
 
 ## 7. Durdurma
 
-- **DUR-1** asenkron durdurma isteğidir: Kontrol issue'suna `DUR` etiketi. Kurucu ve her ajan rolü koyabilir; yalnız kurucu kaldırır. `kapi` açık PR'ları kırmızı yapar; Yürütücü her itmeden önce DUR'u okur.
+- **DUR-1** asenkron durdurma isteğidir: Kontrol issue'suna `DUR` etiketi. Kurucu, her ajan rolü (Denetçi dahil) ve nöbet iş akışı koyabilir; yalnız kurucu kaldırır. `kapi` açık PR'ları kırmızı yapar; Yürütücü her itmeden önce DUR'u okur.
 - **DUR-kilit** zorlayıcı durdurmadır: kapalı bekleyen kural kümesini kurucu etkinleştirir.
 - **DUR-2** yalnız depo sahibinindir: DUR-kilit, makine hesabının ortak çalışanlıktan çıkarılması, rutinlerin ve oturumların durdurulması.
 
@@ -128,4 +130,4 @@ Stratejik ürün ve şirket kararı; harcama; güvenlik ve yetki kararı; R2 ve 
 
 ## 11. Denetçi istemi
 
-Denetçi her turda şunu yapar: `review:chatgpt` etiketli açık kayıtları ve etiketsiz açık inceleme taleplerini bulur; talepteki SHA'yı ve kanıt bağlantılarını kendisi okur; yanıtını talebin altına, talep kimliğiyle ve altı sözcükten biriyle yazar; bağımsız okuyamadığı her şeyi "CTO ya da kurucu beyanı" diye adlandırır. Etiket, issue, ayar ve dosya değiştirmez.
+Denetçi her turda şunu yapar: `review:chatgpt` etiketli açık kayıtları ve etiketsiz açık inceleme taleplerini bulur; talepteki SHA'yı ve kanıt bağlantılarını kendisi okur; yanıtını talebin altına, talep kimliğiyle ve altı sözcükten biriyle yazar; bağımsız okuyamadığı her şeyi "CTO ya da kurucu beyanı" diye adlandırır. DUR-1 dışında etiket, issue, ayar ve dosya değiştirmez.
