@@ -729,6 +729,24 @@ def main_kosusu(api: Api, depo: str, wid: int, yol: str, ana: str, ayar: dict, s
         s.kirmizi("main-ci-belirsiz", "kapalı-hata: main push koşusunu yazan uygulama beklenen değil")
         return None
     isler = api.sayfali(f"actions/runs/{son['id']}/attempts/{deneme}/jobs", anahtar="jobs")
+    # GP-04b düzeltme turu 1, madde 8 (a): main koşusunda beklenen her iş
+    # (PR koşusuyla aynı liste) tekil ve yeşil olmalı; eksik, yinelenen ya da
+    # atlanmış (skipped) iş kapalı-hatadır ve sayım okunmaz.
+    durum: dict[str, list] = {}
+    for i in isler:
+        if isinstance(i, dict) and isinstance(i.get("name"), str):
+            durum.setdefault(i["name"], []).append(i.get("conclusion"))
+    is_hatasi = False
+    for ad in ayar["beklenen_isler"]:
+        sonuclar = durum.get(ad, [])
+        if len(sonuclar) != 1:
+            s.kirmizi("main-ci-is-eksik", f"kapalı-hata: main push koşusunda {guvenli(ad)} işi tek değil ({len(sonuclar)})")
+            is_hatasi = True
+        elif sonuclar[0] != "success":
+            s.kirmizi("main-ci-is-basarisiz", f"kapalı-hata: main push koşusunda {guvenli(ad)} yeşil değil: {guvenli(sonuclar[0])}")
+            is_hatasi = True
+    if is_hatasi:
+        return None
     try:
         sayim = sayim_notu(api, isler)
     except KapiHatasi as h:
@@ -736,6 +754,17 @@ def main_kosusu(api: Api, depo: str, wid: int, yol: str, ana: str, ayar: dict, s
         return None
     s.baglam["main_sayimi"] = {guvenli(k): v for k, v in sayim.items()}
     return sayim
+
+
+def tekil_anahtarli(ciftler: list) -> dict:
+    """GP-04b düzeltme turu 1, madde 8 (b): yinelenen JSON anahtarı (ör. iki
+    `mobil`) sessizce sonuncuyla örtülmez; reddedilir."""
+    sonuc: dict = {}
+    for k, v in ciftler:
+        if k in sonuc:
+            raise ValueError(f"yinelenen anahtar: {k}")
+        sonuc[k] = v
+    return sonuc
 
 
 def sayim_notu(api: Api, isler: list) -> dict:
@@ -761,9 +790,9 @@ def sayim_notu(api: Api, isler: list) -> dict:
     if notlar[0].get("annotation_level") != "notice":
         raise KapiHatasi("sayim-ozet notu notice değil")
     try:
-        sayim = json.loads(str(notlar[0].get("message")))
-    except json.JSONDecodeError:
-        raise KapiHatasi("sayim-ozet iletisi JSON değil") from None
+        sayim = json.loads(str(notlar[0].get("message")), object_pairs_hook=tekil_anahtarli)
+    except ValueError as h:  # JSONDecodeError da ValueError'dır
+        raise KapiHatasi(f"sayim-ozet iletisi tekil anahtarlı JSON değil: {guvenli(h)}") from None
     if not isinstance(sayim, dict) or not all(
         isinstance(k, str) and isinstance(v, int) and not isinstance(v, bool) and v >= 0 for k, v in sayim.items()
     ):

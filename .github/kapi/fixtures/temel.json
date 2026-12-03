@@ -40,7 +40,10 @@
     "compare/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2...a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": {
       "status": "ahead", "ahead_by": 1, "behind_by": 0
     },
-    "actions/runs/800/attempts/1/jobs": {"total_count": 1, "jobs": [
+    "actions/runs/800/attempts/1/jobs": {"total_count": 6, "jobs": [
+      {"name": "ci-kopru", "conclusion": "success"}, {"name": "ci-kopru-windows", "conclusion": "success"},
+      {"name": "ci-mobil", "conclusion": "success"}, {"name": "ci-mobil-altin", "conclusion": "success"},
+      {"name": "ci-mobil-apk", "conclusion": "success"},
       {"id": 8006, "name": "sayim", "conclusion": "success", "check_run_url": "https://api.github.com/repos/ornek/depo/check-runs/8006"}
     ]},
     "check-runs/8006/annotations": [

@@ -597,9 +597,51 @@
        {"title": "sayim-ozet", "annotation_level": "notice", "message": "{\"linux\":1,\"mobil\":1}"}]},
      "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["taban-sayim-yok"]}},
 
-    {"ad": "main-sayim-isi-kirmizi", "kabul": "GP-04b madde 6: main koşusunun sayim işi yeşil değilse kapalı-hata",
-     "yanitlar": {"actions/runs/800/attempts/1/jobs": {"total_count": 1, "jobs": [
+    {"ad": "main-sayim-isi-kirmizi", "kabul": "GP-04b madde 6 ve düzeltme turu 1 madde 8 (a): main koşusunun sayim işi yeşil değilse kapalı-hata",
+     "yanitlar": {"actions/runs/800/attempts/1/jobs": {"total_count": 6, "jobs": [
+       {"name": "ci-kopru", "conclusion": "success"}, {"name": "ci-kopru-windows", "conclusion": "success"},
+       {"name": "ci-mobil", "conclusion": "success"}, {"name": "ci-mobil-altin", "conclusion": "success"},
+       {"name": "ci-mobil-apk", "conclusion": "success"},
        {"id": 8006, "name": "sayim", "conclusion": "failure", "check_run_url": "https://api.github.com/repos/ornek/depo/check-runs/8006"}]}},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["main-ci-is-basarisiz"], "nedenler_yok": ["taban-geride"]}},
+
+    {"ad": "main-ci-is-eksik", "kabul": "düzeltme turu 1 madde 8 (a): main koşusunda beklenen iş (ci-mobil-apk) yoksa kapalı-hata; sayım okunmaz",
+     "yanitlar": {"actions/runs/800/attempts/1/jobs": {"total_count": 5, "jobs": [
+       {"name": "ci-kopru", "conclusion": "success"}, {"name": "ci-kopru-windows", "conclusion": "success"},
+       {"name": "ci-mobil", "conclusion": "success"}, {"name": "ci-mobil-altin", "conclusion": "success"},
+       {"id": 8006, "name": "sayim", "conclusion": "success", "check_run_url": "https://api.github.com/repos/ornek/depo/check-runs/8006"}]}},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["main-ci-is-eksik"]}},
+
+    {"ad": "main-ci-is-atlandi", "kabul": "düzeltme turu 1 madde 8 (a): main koşusunda beklenen iş skipped ise kapalı-hata",
+     "yanitlar": {"actions/runs/800/attempts/1/jobs": {"total_count": 6, "jobs": [
+       {"name": "ci-kopru", "conclusion": "success"}, {"name": "ci-kopru-windows", "conclusion": "skipped"},
+       {"name": "ci-mobil", "conclusion": "success"}, {"name": "ci-mobil-altin", "conclusion": "success"},
+       {"name": "ci-mobil-apk", "conclusion": "success"},
+       {"id": 8006, "name": "sayim", "conclusion": "success", "check_run_url": "https://api.github.com/repos/ornek/depo/check-runs/8006"}]}},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["main-ci-is-basarisiz"]}},
+
+    {"ad": "main-ci-is-yinelenen", "kabul": "düzeltme turu 1 madde 8 (a): main koşusunda aynı adlı iki iş kapalı-hata",
+     "yanitlar": {"actions/runs/800/attempts/1/jobs": {"total_count": 7, "jobs": [
+       {"name": "ci-kopru", "conclusion": "success"}, {"name": "ci-kopru", "conclusion": "success"},
+       {"name": "ci-kopru-windows", "conclusion": "success"},
+       {"name": "ci-mobil", "conclusion": "success"}, {"name": "ci-mobil-altin", "conclusion": "success"},
+       {"name": "ci-mobil-apk", "conclusion": "success"},
+       {"id": 8006, "name": "sayim", "conclusion": "success", "check_run_url": "https://api.github.com/repos/ornek/depo/check-runs/8006"}]}},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["main-ci-is-eksik"]}},
+
+    {"ad": "pr-sayim-yinelenen-anahtar", "kabul": "düzeltme turu 1 madde 8 (b): PR sayım iletisinde yinelenen ortam anahtarı kapalı-hata (sonuncuyla örtülmez)",
+     "yanitlar": {"check-runs/9006/annotations": [
+       {"title": "sayim-ozet", "annotation_level": "notice", "message": "{\"linux\":1245,\"mobil\":1,\"mobil\":2353}"}]},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["pr-sayim-yok"]}},
+
+    {"ad": "main-sayim-yinelenen-anahtar", "kabul": "düzeltme turu 1 madde 8 (b): main sayım iletisinde yinelenen ortam anahtarı kapalı-hata",
+     "yanitlar": {"check-runs/8006/annotations": [
+       {"title": "sayim-ozet", "annotation_level": "notice", "message": "{\"linux\":1245,\"mobil\":9999,\"mobil\":2353}"}]},
+     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["taban-sayim-yok"]}},
+
+    {"ad": "main-sayim-ortam-eksik", "kabul": "düzeltme turu 1 madde 8 (c): main sayımında taban.json'daki bir ortam yoksa kapalı-hata",
+     "yanitlar": {"check-runs/8006/annotations": [
+       {"title": "sayim-ozet", "annotation_level": "notice", "message": "{\"linux\":1245}"}]},
      "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["taban-sayim-yok"]}},
 
     {"ad": "main-ci-baska-checkout", "kabul": "GP-04b madde 6: main koşusunun checkout SHA'sı main'in ucu değilse kapalı-hata",
