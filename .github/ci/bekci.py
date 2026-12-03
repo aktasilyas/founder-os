@@ -38,7 +38,9 @@ aşağıdaki ek kurallar (KP1–KP11) uygulanır:
   KP8 `ref-denetimi` işi var, koşulsuz koşar ve tek adımdır; ref adımı `if:`
       ve `shell:` taşımaz, env'i tam olarak dört sabit anahtardır, gövdesi
       `REF_GOVDESI`'ne satır satır eşittir. Öteki her iş ona bağlıdır ve `if:`
-      taşımaz; `kapi-hukum` ise tam `${{ false }}` taşımak zorundadır.
+      taşımaz; `kapi-hukum` dahil (GP-05b, issue #280: `if: ${{ false }}` de
+      ihlaldir). `kapi-hukum` ayrıca `kapi-kuru`'ya bağlıdır ve
+      `environment: kapi` taşır.
   KP9 Tanınmayan yapı (GP-04b, issue #276): kapi.yml aşağıdaki dar YAML alt
       kümesiyle okunur; dışındaki her biçim (akış stili eşleme, tırnaklı ya da
       boşluklu anahtar, anchor, alias, etiket, birleştirme anahtarı, kaçışlı
@@ -438,7 +440,8 @@ KAPI_ADIM_ANAHTARLARI = {"name", "id", "uses", "with", "env", "run", "if", "shel
 KAPI_IZINLI_EYLEMLER = {"actions/checkout", "actions/create-github-app-token"}
 KAPI_CHECKOUT_GIRDILERI = {"ref", "persist-credentials", "sparse-checkout"}
 KAPI_SIRLI_IS = "kapi-hukum"
-KAPI_KAPALI_KOSUL = {"${{ false }}"}
+# GP-05b (issue #280): anahtarlı iş anahtarsız hükme de bağlıdır.
+KAPI_SIRLI_IS_BAGIMLILIKLARI = ("ref-denetimi", "kapi-kuru")
 # GP-04b düzeltme turu 1, madde 1: ref adımının `run` gövdesi bu metne satır
 # satır eşit olmalıdır (bulunma değil). Değiştirmek bu sabiti de değiştiren
 # bir R3 PR'ıdır.
@@ -549,13 +552,18 @@ def kapi_denetle(satirlar: list[str], ihlal) -> None:
         if ad != "ref-denetimi":
             if "ref-denetimi" not in (liste(is_.get("needs")) or []):
                 ihlal(no, "KP8", f"{ad} işi ref-denetimi'ne bağlı değil")
+            # GP-05b (issue #280): istisna yok; `if: ${{ false }}` dahil her
+            # `if:` ihlaldir.
             kosul = is_.get("if")
-            if kosul is not None and not (ad == KAPI_SIRLI_IS and skaler(kosul) in KAPI_KAPALI_KOSUL):
-                ihlal(is_.anahtarlar["if"][1], "KP8", f"{ad} işinin koşulu ref-denetimi kırmızıyken koşturabilir: {skaler(kosul)}")
-            # Düzeltme turu 1, madde 3: anahtarlı iş bu dilimde kapalıdır;
-            # koşulun silinmesi de kırmızıdır (açan R3 PR'ı bu kuralı da değiştirir).
-            if ad == KAPI_SIRLI_IS and kosul is None:
-                ihlal(no, "KP8", f"{KAPI_SIRLI_IS} işi `if: ${{{{ false }}}}` taşımıyor")
+            if kosul is not None:
+                ihlal(is_.anahtarlar["if"][1], "KP8", f"{ad} işi `if:` taşıyamaz (ref-denetimi kırmızıyken koşturabilir): {skaler(kosul)}")
+            if ad == KAPI_SIRLI_IS:
+                bagli = liste(is_.get("needs")) or []
+                for gerekli in KAPI_SIRLI_IS_BAGIMLILIKLARI:
+                    if gerekli not in bagli:
+                        ihlal(no, "KP8", f"{KAPI_SIRLI_IS} işi {gerekli} işine bağlı değil")
+                if skaler(is_.get("environment")) != "kapi":
+                    ihlal(no, "KP8", f"{KAPI_SIRLI_IS} işi `environment: kapi` taşımıyor")
 
         # KP10 (düzeltme turu 1, madde 5): koşucu sabit.
         kosucu = is_.get("runs-on")

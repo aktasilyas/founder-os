@@ -11,9 +11,10 @@
 #   kapi-kuru     Anahtarsız hüküm: GITHUB_TOKEN (aşağıdaki salt okunur izinler)
 #                 ile hesaplar ve özete yazar; denetim yazmaz.
 #   kapi-hukum    Hükmü Kapı Uygulaması belirteciyle `kapi` denetimi olarak
-#                 yazar. Bu dilimde KAPALI (`if: false`): anahtar GP-01 C4–C5'te,
-#                 ortam GP-01 C3'te kurulur; açılması bu dosyayı değiştiren bir R3
-#                 PR'ıdır. Böylece ortam henüz yokken iş koşup ortamı yaratamaz.
+#                 yazar. AÇIK (GP-05b, issue #280): anahtar ve `kapi` ortamı
+#                 kuruldu; iş `if:` taşımaz, yalnız `kapi` ortamında koşar.
+#                 PR'sız koşuda (main itmesi, zamanlanmış ci) belirteç üretilir
+#                 ama denetim yazılmaz.
 #
 # Güven tabanı istisnaları (.github/ci/bekci.py) yalnız bu dosya adına
 # bağlıdır: K1 (workflow_run), K6 (tek ortam sırrı, yalnız `kapi` ortamlı işte),
@@ -95,19 +96,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/kapi/kapi.py hukum --cikti "$RUNNER_TEMP/hukum.json"
 
-      - name: Anahtarlı adımın durumu
-        run: |
-          {
-            echo ""
-            echo "Anahtarlı adım (kapi-hukum) bu dilimde kapalıdır: Kapı Uygulaması anahtarı yok"
-            echo "(GP-01 C4–C5). Hüküm denetim olarak yazılmadı; kapalı-hata ile atlandı."
-          } >> "$GITHUB_STEP_SUMMARY"
-
   kapi-hukum:
     name: kapi-hukum
     needs: [ref-denetimi, kapi-kuru]
-    # GP-01 C3–C5 ve GP-05 bitince bu satırı değiştiren R3 PR'ıyla açılır.
-    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: kapi
