@@ -1,0 +1,40 @@
+{
+  "aciklama": "sayim.py fixture'ları (GP-04b, issue #276, madde 7). `tur` json ise `satirlar` package:test JSON raporunun satırlarıdır (say_json), trx ise `metin` TRX dosyasıdır (say). `hata` verilmişse hatalardan biri bu metni içermeli; verilmemişse hata olmamalı. `gecen` geçen sayısıdır (yinelenen kimlik iki kez sayılmaz).",
+  "raporlar": [
+    {"ad": "json-temiz", "tur": "json", "gecen": 2, "satirlar": [
+      "{\"type\":\"testStart\",\"test\":{\"id\":1}}", "{\"type\":\"testDone\",\"testID\":1,\"result\":\"success\",\"hidden\":false,\"skipped\":false}",
+      "{\"type\":\"testStart\",\"test\":{\"id\":2}}", "{\"type\":\"testDone\",\"testID\":2,\"result\":\"success\",\"hidden\":false,\"skipped\":false}",
+      "{\"type\":\"done\",\"success\":true}"]},
+    {"ad": "json-yinelenen-testdone", "tur": "json", "gecen": 1, "hata": "yinelenen testDone kimliği 1", "satirlar": [
+      "{\"type\":\"testStart\",\"test\":{\"id\":1}}", "{\"type\":\"testDone\",\"testID\":1,\"result\":\"success\",\"hidden\":false,\"skipped\":false}",
+      "{\"type\":\"testDone\",\"testID\":1,\"result\":\"success\",\"hidden\":false,\"skipped\":false}",
+      "{\"type\":\"done\",\"success\":true}"]},
+    {"ad": "json-yinelenen-teststart", "tur": "json", "gecen": 1, "hata": "yinelenen testStart kimliği 1", "satirlar": [
+      "{\"type\":\"testStart\",\"test\":{\"id\":1}}", "{\"type\":\"testStart\",\"test\":{\"id\":1}}",
+      "{\"type\":\"testDone\",\"testID\":1,\"result\":\"success\",\"hidden\":false,\"skipped\":false}",
+      "{\"type\":\"done\",\"success\":true}"]},
+    {"ad": "json-kimliksiz-testdone", "tur": "json", "gecen": 1, "hata": "testDone'ın kimliği yok", "satirlar": [
+      "{\"type\":\"testStart\",\"test\":{\"id\":1}}", "{\"type\":\"testDone\",\"testID\":1,\"result\":\"success\",\"hidden\":false,\"skipped\":false}",
+      "{\"type\":\"testDone\",\"result\":\"success\",\"hidden\":false,\"skipped\":false}",
+      "{\"type\":\"done\",\"success\":true}"]},
+    {"ad": "json-bool-kimlik", "tur": "json", "gecen": 1, "hata": "testDone'ın kimliği yok", "satirlar": [
+      "{\"type\":\"testStart\",\"test\":{\"id\":1}}", "{\"type\":\"testDone\",\"testID\":1,\"result\":\"success\",\"hidden\":false,\"skipped\":false}",
+      "{\"type\":\"testDone\",\"testID\":true,\"result\":\"success\",\"hidden\":false,\"skipped\":false}",
+      "{\"type\":\"done\",\"success\":true}"]},
+    {"ad": "json-metin-kimlik", "tur": "json", "gecen": 0, "hata": "testStart'ın kimliği yok", "satirlar": [
+      "{\"type\":\"testStart\",\"test\":{\"id\":\"1\"}}", "{\"type\":\"testDone\",\"testID\":\"1\",\"result\":\"success\",\"hidden\":false,\"skipped\":false}",
+      "{\"type\":\"done\",\"success\":true}"]},
+    {"ad": "json-sahte-done-yok", "tur": "json", "gecen": 1, "hata": "tek 'done' olayı beklenirdi", "satirlar": [
+      "{\"type\":\"testStart\",\"test\":{\"id\":1}}", "{\"type\":\"testDone\",\"testID\":1,\"result\":\"success\",\"hidden\":false,\"skipped\":false}"]},
+    {"ad": "json-sahte-baslangicsiz", "tur": "json", "gecen": 1, "hata": "testStart'ı yok", "satirlar": [
+      "{\"type\":\"testDone\",\"testID\":7,\"result\":\"success\",\"hidden\":false,\"skipped\":false}",
+      "{\"type\":\"done\",\"success\":true}"]},
+    {"ad": "trx-temiz", "tur": "trx", "gecen": 1,
+     "metin": "<?xml version=\"1.0\"?><TestRun xmlns=\"http://microsoft.com/schemas/VisualStudio/TeamTest/2010\"><Results><UnitTestResult outcome=\"Passed\"/></Results><ResultSummary><Counters total=\"1\" passed=\"1\"/></ResultSummary></TestRun>"},
+    {"ad": "trx-xml-degil", "tur": "trx", "hata": "TRX okunamadı", "metin": "geçen: 9999"},
+    {"ad": "trx-sayac-bozuk", "tur": "trx", "gecen": 1, "hata": "Counters.passed=-1",
+     "metin": "<?xml version=\"1.0\"?><TestRun xmlns=\"http://microsoft.com/schemas/VisualStudio/TeamTest/2010\"><Results><UnitTestResult outcome=\"Passed\"/></Results><ResultSummary><Counters total=\"1\" passed=\"çok\"/></ResultSummary></TestRun>"},
+    {"ad": "trx-sayac-sahte", "tur": "trx", "gecen": 1, "hata": "Counters.passed=9999",
+     "metin": "<?xml version=\"1.0\"?><TestRun xmlns=\"http://microsoft.com/schemas/VisualStudio/TeamTest/2010\"><Results><UnitTestResult outcome=\"Passed\"/></Results><ResultSummary><Counters total=\"9999\" passed=\"9999\"/></ResultSummary></TestRun>"}
+  ]
+}

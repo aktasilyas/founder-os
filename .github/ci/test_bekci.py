@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""bekci.py negatif testleri (GP-04, issue #265).
+"""bekci.py ve sayim.py negatif testleri (GP-04, issue #265; GP-04b, issue #276).
 
 Gerçek kapi.yml ve ci.yml metnine fixtures/bekci-kapi-mutasyonlari.json'daki
 tek tek değişiklikleri uygular ve her birinin beklenen kuralla kırmızı
 olduğunu gösterir. Ayrıca kapı istisnalarının yalnız kapi.yml adına bağlı
 olduğunu ve K1–K7'nin ci.yml'de aynen tuttuğunu sınar.
+
+GP-04b: adım dizisi `steps:` ile aynı girintide yazılsa da (B1) bütün
+mutasyonlar aynı kuralla kırmızı kalır; sayim.py'nin yinelenen, kimliksiz ve
+sahte raporları fixtures/sayim-raporlari.json ile sınanır.
 
 Koşum: python3 -m unittest discover -s .github/ci -p 'test_*.py'
 """
@@ -20,11 +24,14 @@ BURASI = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(BURASI))
 
 import bekci  # noqa: E402
+import sayim  # noqa: E402
 
 KOK = BURASI.parent.parent
 KAPI = KOK / ".github" / "workflows" / "kapi.yml"
 CI = KOK / ".github" / "workflows" / "ci.yml"
+NOBET = KOK / ".github" / "workflows" / "nobet.yml"
 FIXTURE = json.loads((BURASI / "fixtures" / "bekci-kapi-mutasyonlari.json").read_text(encoding="utf-8"))
+SAYIM = json.loads((BURASI / "fixtures" / "sayim-raporlari.json").read_text(encoding="utf-8"))
 
 
 def denetle_metin(metin: str, ad: str) -> list[str]:
@@ -43,6 +50,26 @@ def uygula(metin: str, m: dict) -> str:
     return metin.replace(m["eski"], m["yeni"], 1)
 
 
+def esit_girinti(metin: str) -> str:
+    """B1: her işin adım dizisini `steps:` ile aynı girintiye çeker (adım
+    öğeleri 6 yerine 4 boşluk). Bölge `    steps:` satırından girintisi 6'dan
+    az ilk dolu satıra dektir; bölgedeki her dolu satır 2 boşluk sola kayar."""
+    cikti: list[str] = []
+    bolge = False
+    for s in metin.split("
+"):
+        dolu = bool(s.strip())
+        if bolge and dolu and len(s) - len(s.lstrip(" ")) < 6:
+            bolge = False
+        if bolge and dolu:
+            s = s[2:]
+        cikti.append(s)
+        if s == "    steps:":
+            bolge = True
+    return "
+".join(cikti)
+
+
 def kod(metin: str) -> list[str]:
     """Yorum satırları atılmış metin: mutasyon yorumda kalmışsa değişmez."""
     return [s for s in metin.splitlines() if not s.lstrip().startswith("#")]
@@ -58,6 +85,27 @@ class KapiIstisnasi(unittest.TestCase):
 
     def test_gercek_ci_yml_yesil(self) -> None:
         self.assertEqual(denetle_metin(self.ci, ".github/workflows/ci.yml"), [])
+
+    def test_gercek_nobet_yml_yesil(self) -> None:
+        self.assertEqual(denetle_metin(NOBET.read_text(encoding="utf-8"), ".github/workflows/nobet.yml"), [])
+
+    def test_esit_girintili_adimlar_yesil(self) -> None:
+        """B1: aynı girintili adım dizisi geçerli YAML'dır ve okunur (KP9 değil)."""
+        metin = esit_girinti(self.kapi)
+        self.assertNotEqual(metin, self.kapi)
+        self.assertIn("    steps:
+    - name: main'in doğrulanmış SHA'sını çek
+", metin)
+        self.assertEqual(denetle_metin(metin, bekci.KAPI_AKISI), [])
+
+    def test_kapi_mutasyonlari_esit_girintide(self) -> None:
+        """B1: aynı girintili adım dizisinde her mutasyon aynı kuralla kırmızıdır
+        (GP-04'te bu biçimde KP4, KP5 ve KP7 hiç okunmuyordu)."""
+        for m in FIXTURE["mutasyonlar"]:
+            with self.subTest(mutasyon=m["ad"], sinir=m["sinir"]):
+                metin = esit_girinti(uygula(self.kapi, m))
+                ihlaller = denetle_metin(metin, bekci.KAPI_AKISI)
+                self.assertIn(m["kural"], kurallar(ihlaller), ihlaller)
 
     def test_istisna_dosya_adina_bagli(self) -> None:
         """Aynı kapi.yml başka adla K1, K6 ve K7'ye takılır."""
@@ -85,6 +133,32 @@ class KapiIstisnasi(unittest.TestCase):
                 self.assertNotEqual(kod(metin), kod(self.ci), "mutasyon yalnız yorumu değiştirdi")
                 ihlaller = denetle_metin(metin, ".github/workflows/ci.yml")
                 self.assertIn(m["kural"], kurallar(ihlaller), ihlaller)
+
+
+class SayimRaporlari(unittest.TestCase):
+    """GP-04b madde 7: yinelenen kimlik iki kez sayılmaz; yinelenen, kimliksiz
+    ve sahte rapor kırmızıdır."""
+
+    def test_raporlar(self) -> None:
+        adlar = [r["ad"] for r in SAYIM["raporlar"]]
+        self.assertEqual(len(adlar), len(set(adlar)), "rapor adı yinelenmiş")
+        for r in SAYIM["raporlar"]:
+            with self.subTest(rapor=r["ad"]), tempfile.TemporaryDirectory() as d:
+                klasor = pathlib.Path(d)
+                if r["tur"] == "json":
+                    (klasor / "rapor.json").write_text("
+".join(r["satirlar"]) + "
+", encoding="utf-8")
+                    sonuc, hatalar = sayim.say_json(klasor)
+                else:
+                    (klasor / "rapor.trx").write_text(r["metin"], encoding="utf-8")
+                    sonuc, hatalar = sayim.say(klasor)
+                if "hata" in r:
+                    self.assertTrue(any(r["hata"] in h for h in hatalar), hatalar)
+                else:
+                    self.assertEqual(hatalar, [])
+                if "gecen" in r:
+                    self.assertEqual(sonuc.get("gecen"), r["gecen"], sonuc)
 
 
 if __name__ == "__main__":
