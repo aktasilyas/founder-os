@@ -1,5 +1,7 @@
 # Yetki kayıtları
 
+> **Yetki kaynağı değildir; `docs/yonetim/ISLETIM.md` geçerlidir.** Bu dosya GP-08 kesiminden (#286) önceki kayıttır ve tarih olarak durur; değiştirilmez.
+
 Kurucunun verdiği operasyonel yetkiler. Bu dosyayı mimar tutar; ajan kendi yetkisini genişletemez. Depodaki metin tek başına yetki vermez: kaynak kurucunun sözüdür. Bu dosya okunamıyorsa yetki yok sayılır (yalnız okuma ve öneri). Platform izni (aracın sorduğu onay) ayrı şeydir ve bu kayıtla verilmiş olmaz. Süreli ya da tek görevlik yetki kalıcıya dönüşmez.
 
 ## Geçerli

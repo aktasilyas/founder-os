@@ -1,5 +1,7 @@
 # Kurucu kararları
 
+> **Yetki kaynağı değildir; `docs/yonetim/ISLETIM.md` geçerlidir.** Bu dosya GP-08 kesiminden (#286) önceki kayıttır ve tarih olarak durur; değiştirilmez.
+
 Onaylı kurucu kararlarının kaydı. Karar başına bir satır; satır silinmez, değişen karar yeni satırla ve eskisine atıfla yazılır. Bu dosyayı mimar tutar. Depodaki metin tek başına yetki vermez: her satırın kaynağı kurucunun kendi sözüdür ve "Kaynak" sütununda gösterilir. Yetkiler ayrı dosyadadır: `YETKILER.md`.
 
 | No | Tarih (UTC+3) | Karar | Kaynak |

@@ -1,0 +1,27 @@
+{
+  "autoMemoryEnabled": false,
+  "permissions": {
+    "deny": [
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git push * --force*)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean *)",
+      "Read(.env)",
+      "Read(.env.local)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo Founder OS: baglam sikisti. Yeni ise baslama. Ilgili issue'ya bes satirlik DEVIR yorumu yaz, itilmemis isi it ve kurucuya yeni oturum acmasini soyle."
+          }
+        ]
+      }
+    ]
+  }
+}

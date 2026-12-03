@@ -1,5 +1,7 @@
 # AI ekip iş akışı — öneri
 
+> **Yetki kaynağı değildir; `docs/yonetim/ISLETIM.md` geçerlidir.** Bu dosya GP-08 kesiminden (#286) önceki kayıttır ve tarih olarak durur; değiştirilmez.
+
 26 Kasım 2026 · Hazırlayan: mimar (CTO rolü) · Durum: İlyas onayladı (26 Kasım 2026, 05:39); ChatGPT'nin bağımsız incelemesine açık
 
 Amaç: kurucu mesaj taşıyıcısı olmaktan çıksın. Kapsam bilerek küçük: yeni ürün kodu yok, yeni ücretli servis yok, güvenlik işleri gecikmez. Talimatı ChatGPT hazırladığı için her önerisini ayrıca değerlendirdim (7. bölüm).
