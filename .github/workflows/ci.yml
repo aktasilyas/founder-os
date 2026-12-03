@@ -15,15 +15,20 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
-  schedule:
-    - cron: '23 3 * * *'
 
 permissions:
   contents: read
 
+# Aynı PR'a yeni itme eski koşuyu iptal eder; main push koşusu kendi grubundadır
+# ve iptal edilmez.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   ci-kopru:
     name: ci-kopru
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -75,6 +80,7 @@ jobs:
 
   ci-kopru-windows:
     name: ci-kopru-windows
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
@@ -105,6 +111,7 @@ jobs:
   # Flutter'ı resmî arşivden sabit sürüm ve sağlama toplamıyla .github/ci/mobil.sh kurar.
   ci-mobil:
     name: ci-mobil
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -132,6 +139,7 @@ jobs:
   # doğrular (geçici köprü; ayrıntı ve kaldırma koşulu mobil.sh'de).
   ci-mobil-altin:
     name: ci-mobil-altin
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
@@ -169,6 +177,7 @@ jobs:
   # Koşucunun hazır Android SDK'sı ve JDK 17'si kullanılır; kurulum adımı yok.
   ci-mobil-apk:
     name: ci-mobil-apk
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -191,7 +200,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: [ci-kopru, ci-kopru-windows, ci-mobil, ci-mobil-altin]
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     steps:
       - name: Aynı koşunun artifact'larını indir
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
