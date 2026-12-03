@@ -294,6 +294,17 @@ class HaritaTestleri(unittest.TestCase):
             with self.subTest(yol=yol):
                 self.assertEqual(HARITA.sinif(yol), "R3")
 
+    def test_gp08_talimat_zinciri_r3(self) -> None:
+        # GP-08 kabul eki 2: yeni yolların sınıfı (issue #286).
+        for yol in ("AGENTS.md", "CLAUDE.md", ".claude/settings.json", ".github/ci/talimat.py",
+                    ".github/ci/test_talimat.py", ".github/workflows/ci.yml",
+                    ".claude/skills/fos-lider/SKILL.md", ".agents/skills/fos-lider/SKILL.md",
+                    ".claude/skills/fos-yurut/SKILL.md", ".agents/skills/fos-yurut/SKILL.md",
+                    "docs/yonetim/ISLETIM.md", "docs/yonetim/KARARLAR.md", "docs/yonetim/P0.md",
+                    "docs/yonetim/GECIS-MATRISI.md"):
+            with self.subTest(yol=yol):
+                self.assertEqual(HARITA.sinif(yol), "R3")
+
     def test_siniflar(self) -> None:
         beklenen = {
             ".github/kapi/yollar.yml": "R3",
