@@ -12,9 +12,10 @@ Kalıcı kararlar `docs/yonetim/KARARLAR.md` (KR-nnn), güvenlik kabul ölçütl
 | Lider | `/fos-lider` ile başlayan oturum | Kuyruğu hazır tutar, engelli işi ayıklar, inceleme bulgusunu issue yapar, karar kartı açar, denetçiyle GitHub'da yazışır | Ürün kodu yazmak, kabul vermek, birleştirmek |
 | Yürütücü | `/fos-yurut` ile başlayan oturum | Bir işi sahiplenir, uygular, PR açar, düzeltir | İzinli kapsam dışına yazmak, birleştirmek, iş kapatmak |
 | Denetçi | ChatGPT | İnceleme yanıtı ve sprint sonu denetimi yazar; DUR-1 başlatabilir | Başka etiket, issue ya da ayar değiştirmek; görev vermek |
+| Çapraz İnceleyici | Codex PR incelemesi (bu depoda henüz koşmadı) | PR'ı okur, tavsiye yazar | Onay, birleştirme, veto; hiçbir sınıfta kabul kanıtı ve `kapi` girdisi değildir |
 | Kapı | Ajan değil: kural kümeleri, `ci`, `kapi` | Sınıfı hesaplar, hükmü yazar | — |
 
-Bir işe ve bir yazma kapsamına aynı anda tek yazan olur. Sağlayıcılar arası otomatik geçiş yoktur. Aynı anda tek aktif yürütücü çalışır; paralelliği artırmak ayrı kurucu kararıdır.
+Bir işe ve bir yazma kapsamına aynı anda tek yazan olur. Sağlayıcılar arası otomatik geçiş yoktur. Aynı anda tek aktif yürütücü çalışır; paralelliği artırmak ayrı kurucu kararıdır. Codex ayağında Yürütücü rolü yalnız köprü alanındaki R0 ve R1 işlerinde, kurucunun iş başına başlattığı Codex Cloud göreviyle yürür (KR-012); provası GP-19'dadır.
 
 ## 2. Sınıflar
 
@@ -93,14 +94,16 @@ Paket tanımları `docs/reference/2026-12-02-nihai-isletim-modeli-arastirma-rapo
 | GP-19 (Tetikli Parti provası) | Kurucu tetikler | GP-06; en çok dört iş, sonradan iş eklenmez |
 | GP-20 (sprint sonu denetimi) | Denetçi | GP-11, GP-16 |
 
+Kira devri ve sahiplik negatifleri GP-06'da, nabız ve olay tetiği eşikleri GP-09b'de, başarı ölçüleri GP-16'da kabul edilir (rapor G, H ve J); bu dosya o mekanizmaları tanımlamaz.
+
 "Gözetimsiz bulut açık" kararı verilene dek Yürütücü ve Lider oturumunu yalnız kurucu başlatır. Hiçbir ajan oturumu başka bir ajan oturumu başlatmaz. Kurucunun başlattığı oturum kurucu başındayken çalışır; arka planda iş bırakmaz.
 
 **Geçici kural (otomatik tetik gelene dek):** R2 ya da R3 PR'ında kurucunun güncel HEAD'e onayı varken `kapi` hükmü kırmızı kalmışsa Lider, yalnız kurucunun iletisiyle başlayan turda, `kapi`'yi o PR için elle tetikler. Rutin ya da zamanlanmış koşu tetiklemez.
 
 ## 7. Durdurma
 
-- **DUR-1** asenkron durdurma isteğidir: Kontrol issue'suna `DUR` etiketi. Kurucu, her ajan rolü (Denetçi dahil) ve nöbet iş akışı koyabilir; yalnız kurucu kaldırır. `kapi` açık PR'ları kırmızı yapar; Yürütücü her itmeden önce DUR'u okur.
-- **DUR-kilit** zorlayıcı durdurmadır: kapalı bekleyen kural kümesini kurucu etkinleştirir.
+- **DUR-1** asenkron durdurma isteğidir: Kontrol issue'suna `DUR` etiketi. Kurucu, her ajan rolü (Denetçi dahil) ve nöbet iş akışı koyabilir; yalnız kurucu kaldırır. `kapi` koşunca açık PR'ları kırmızı yapar; o ana dek yazılmış yeşil hükmü iptal etmez ve başlamış birleştirmeyi durdurmaz. Yürütücü her itmeden önce DUR'u okur.
+- **DUR-kilit** zorlayıcı durdurmadır: kapalı bekleyen kural kümesini kurucu etkinleştirir. DUR-kilit ve yetki iptali GP-06'daki üç tekrarlı yarış ölçümüne dek kesin güvence değildir.
 - **DUR-2** yalnız depo sahibinindir: DUR-kilit, makine hesabının ortak çalışanlıktan çıkarılması, rutinlerin ve oturumların durdurulması.
 
 Ölçülmemiş durdurma süresi güvence olarak yazılmaz.
