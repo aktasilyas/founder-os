@@ -1,16 +1,23 @@
 #!/usr/bin/env bash
 # Mobil (mobile/) için CI komutlarının tek kaynağı (GP-03, issue #252).
 #
-# Kullanım: mobil.sh <kip> <sonuç-klasörü>
+# Kullanım: mobil.sh <genel|altin> <sonuç-klasörü>
+#          mobil.sh apk
 #   genel  Linux koşucusu (ci-mobil): Flutter kurulumu, kilitli bağımlılık,
 #          biçim, analiz ve test/goldens/ DIŞINDAKİ bütün testler.
 #   altin  Windows koşucusu, Git Bash (ci-mobil-altin): Flutter kurulumu,
 #          kilitli bağımlılık ve yalnız test/goldens/ altındaki testler.
 #   Seçim yolla yapılır ve iki kip birbirinin tümleyenidir: test/ altındaki
 #   her *_test.dart dosyası tam olarak bir kipe düşer.
+#   apk    Linux koşucusu (ci-mobil-apk; GP-04a, issue #266): Flutter kurulumu,
+#          kilitli bağımlılık ve `flutter build apk --debug`. Biçim, analiz ve
+#          test bu kipte koşmaz; test sayılmaz, sonuç klasörü yoktur. APK
+#          yüklenmez; yalnız SHA-256'sı, boyutu ve araç sürümleri iş özetine
+#          yazılır. Koşucunun hazır Android SDK'sı ve JDK 17'si kullanılır;
+#          betik SDK, NDK ya da JDK kurmaz.
 #
-# Sonuç klasörü koşudan önce yoktur ya da boştur; içine yalnız bu koşunun
-# JSON raporu yazılır (package:test JSON biçimi).
+# genel ve altin kiplerinde sonuç klasörü koşudan önce yoktur ya da boştur;
+# içine yalnız bu koşunun JSON raporu yazılır (package:test JSON biçimi).
 #
 # Biçim, analiz ve test bir öncekisi düşse de koşar; betik sonda, herhangi
 # biri düştüyse kırmızı çıkar.
@@ -19,15 +26,17 @@
 # RUNNER_TEMP altına sıfırdan iner.
 set -euo pipefail
 
-if [ "$#" -ne 2 ]; then
-  echo "kullanım: mobil.sh <genel|altin> <sonuç-klasörü>" >&2
+kullanim() {
+  echo "kullanım: mobil.sh <genel|altin> <sonuç-klasörü> | mobil.sh apk" >&2
   exit 2
-fi
+}
+[ "$#" -ge 1 ] || kullanim
 kip="$1"
-sonuc_klasoru="$2"
+sonuc_klasoru="${2:-}"
 case "$kip" in
-  genel) rapor_adi='mobil-test.json' ;;
-  altin) rapor_adi='mobil-altin-test.json' ;;
+  genel) [ "$#" -eq 2 ] || kullanim; rapor_adi='mobil-test.json' ;;
+  altin) [ "$#" -eq 2 ] || kullanim; rapor_adi='mobil-altin-test.json' ;;
+  apk) [ "$#" -eq 1 ] || kullanim; rapor_adi='' ;;
   *) echo "::error::Bilinmeyen kip: $kip"; exit 2 ;;
 esac
 
@@ -67,16 +76,18 @@ grup() { echo "::group::$*"; }
 grup_son() { echo "::endgroup::"; }
 
 # Sonuç klasörü koşudan önce yoktur ya da boştur; yalnız bu koşunun raporu sayılır.
-if $windows; then sonuc_klasoru="$(cygpath -u "$sonuc_klasoru")"; fi
-if [ -e "$sonuc_klasoru" ]; then
-  if [ -n "$(ls -A "$sonuc_klasoru")" ]; then
-    hata "Sonuç klasörü boş değil: $sonuc_klasoru"
-    exit 1
+if [ "$kip" != 'apk' ]; then
+  if $windows; then sonuc_klasoru="$(cygpath -u "$sonuc_klasoru")"; fi
+  if [ -e "$sonuc_klasoru" ]; then
+    if [ -n "$(ls -A "$sonuc_klasoru")" ]; then
+      hata "Sonuç klasörü boş değil: $sonuc_klasoru"
+      exit 1
+    fi
+  else
+    mkdir -p "$sonuc_klasoru"
   fi
-else
-  mkdir -p "$sonuc_klasoru"
+  sonuc_klasoru="$(cd "$sonuc_klasoru" && pwd)"
 fi
-sonuc_klasoru="$(cd "$sonuc_klasoru" && pwd)"
 
 export CI=true
 export FLUTTER_SUPPRESS_ANALYTICS=true
@@ -132,6 +143,105 @@ fi
 grup_son
 
 cd "$depo_koku/mobile"
+
+# --- apk kipi: debug APK derlemesi (GP-04a) ----------------------------------
+if [ "$kip" = 'apk' ]; then
+  if $windows; then
+    hata "apk kipi yalnız Linux koşucusunda koşar."
+    exit 1
+  fi
+
+  # JDK: depodaki Android ayarı Java 17 ister (app/build.gradle.kts). Koşucunun
+  # varsayılan JDK'sı farklı olabilir (ubuntu-26.04'te 25); imajda hazır
+  # bulunan 17 seçilir. Kurulum yapılmaz: yoksa kırmızı.
+  grup 'JDK seçimi (koşucudaki hazır JDK 17)'
+  jdk17="${JAVA_HOME_17_X64:-}"
+  if [ -z "$jdk17" ] || [ ! -x "$jdk17/bin/java" ]; then
+    hata "Koşucuda hazır JDK 17 yok (JAVA_HOME_17_X64='$jdk17'). Betik JDK kurmaz."
+    exit 1
+  fi
+  export JAVA_HOME="$jdk17"
+  export PATH="$JAVA_HOME/bin:$PATH"
+  java -version 2>&1
+  grup_son
+
+  # Teşhis: koşucudaki hazır Android parçaları. Betik bunları kurmaz.
+  grup 'Koşucudaki Android SDK envanteri (teşhis)'
+  android_kok="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+  if [ -z "$android_kok" ] || [ ! -d "$android_kok" ]; then
+    hata "Koşucuda Android SDK yok (ANDROID_HOME boş). Betik SDK kurmaz."
+    exit 1
+  fi
+  echo "ANDROID_HOME: $android_kok"
+  for parca in platforms build-tools ndk cmdline-tools; do
+    echo "$parca: $(ls -1 "$android_kok/$parca" 2>/dev/null | tr '\n' ' ')"
+  done
+  grup_son
+
+  grup 'flutter doctor -v (teşhis)'
+  flutter doctor -v || true
+  grup_son
+
+  grup 'Kilitli bağımlılık (pub get --enforce-lockfile)'
+  flutter pub get --enforce-lockfile
+  grup_son
+
+  grup 'Debug APK derlemesi (flutter build apk --debug)'
+  if ! flutter build apk --debug; then
+    grup_son
+    hata "Düşen adım: apk derlemesi"
+    exit 1
+  fi
+  grup_son
+
+  apk_yolu='build/app/outputs/flutter-apk/app-debug.apk'
+  if [ ! -f "$apk_yolu" ]; then
+    hata "Derleme yeşil ama APK yok: mobile/$apk_yolu"
+    exit 1
+  fi
+  apk_sha256="$(sha256sum "$apk_yolu" | cut -d' ' -f1)"
+  apk_boyut="$(stat -c %s "$apk_yolu")"
+
+  # Sürümler: Gradle ve derlemeyi koşturan JVM, Flutter'ın derlemede ürettiği
+  # sarmalayıcıdan okunur (gradlew depoda izlenmez). AGP ve Kotlin eklentisi
+  # settings.gradle.kts'teki kesin beyandır.
+  grup 'Araç sürümleri'
+  gradle_cikti="$(cd android && ./gradlew --version 2>&1)" || {
+    printf '%s\n' "$gradle_cikti"
+    hata "gradlew --version düştü."
+    exit 1
+  }
+  printf '%s\n' "$gradle_cikti"
+  gradle_surum="$(printf '%s\n' "$gradle_cikti" | sed -n 's/^Gradle \([^ ]*\).*/\1/p' | head -n1)"
+  gradle_jvm="$(printf '%s\n' "$gradle_cikti" | sed -n -E 's/^(Daemon JVM|Launcher JVM|JVM): *//p' | head -n1)"
+  agp_beyan="$(sed -n 's/.*id("com\.android\.application") version "\([^"]*\)".*/\1/p' android/settings.gradle.kts)"
+  kotlin_beyan="$(sed -n 's/.*id("org\.jetbrains\.kotlin\.android") version "\([^"]*\)".*/\1/p' android/settings.gradle.kts)"
+  jdk_surum="$(java -version 2>&1 | head -n1)"
+  grup_son
+
+  # Özet hem iş özetine hem günlüğe yazılır (günlükten de okunabilsin).
+  ozet="${GITHUB_STEP_SUMMARY:-/dev/null}"
+  {
+    echo "## ci-mobil-apk"
+    echo ""
+    echo "| Alan | Değer |"
+    echo "|---|---|"
+    echo "| HEAD SHA | \`${HEAD_SHA:--}\` |"
+    echo "| Taban SHA | \`${TABAN_SHA:--}\` |"
+    echo "| Koşulan commit (birleşim ref'i) | \`${BIRLESIM_SHA:--}\` |"
+    echo "| APK | \`mobile/$apk_yolu\` (yüklenmez) |"
+    echo "| APK SHA-256 | \`$apk_sha256\` |"
+    echo "| APK boyutu (bayt) | $apk_boyut |"
+    echo "| Flutter | $FLUTTER_SURUM (\`$FLUTTER_COMMIT\`), Dart $DART_SURUM |"
+    echo "| Gradle | ${gradle_surum:-okunamadı} (JVM: ${gradle_jvm:-okunamadı}) |"
+    echo "| AGP (beyan) | ${agp_beyan:-okunamadı} |"
+    echo "| Kotlin Android eklentisi (beyan) | ${kotlin_beyan:-okunamadı} |"
+    echo "| JDK (JAVA_HOME) | $jdk_surum |"
+  } | tee -a "$ozet"
+  echo "APK: mobile/$apk_yolu, SHA-256 $apk_sha256, $apk_boyut bayt"
+  echo "Kip 'apk' yeşil."
+  exit 0
+fi
 
 # --- Test seçimi (yolla; iki kip birbirinin tümleyeni) -----------------------
 ALTIN_KLASORU='test/goldens'

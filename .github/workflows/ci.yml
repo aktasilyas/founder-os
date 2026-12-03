@@ -1,5 +1,6 @@
 # Köprü (bridge/) için bağımsız .NET CI (GP-02, issue #244; K-052, Y-033)
-# ve mobil (mobile/) için bağımsız Flutter CI (GP-03, issue #252).
+# ve mobil (mobile/) için bağımsız Flutter CI (GP-03, issue #252; debug APK
+# derlemesi GP-04a, issue #266).
 # Komutların tek kaynağı .github/ci/ altındadır; bu dosya yalnız sırayı kurar.
 # Güven tabanı kurallarını .github/ci/bekci.py denetler (K1–K7).
 name: ci
@@ -147,6 +148,28 @@ jobs:
           path: mobile/test/goldens/failures/
           if-no-files-found: ignore
           retention-days: 7
+
+  # Debug APK derlemesi (GP-04a, issue #266). Ayrı iştir: kırmızının APK
+  # derlemesinden geldiği ayırt edilsin. Test saymaz, sayim'a girmez; APK
+  # artifact olarak yüklenmez, özetine SHA-256, boyut ve sürümler yazılır.
+  # Koşucunun hazır Android SDK'sı ve JDK 17'si kullanılır; kurulum adımı yok.
+  ci-mobil-apk:
+    name: ci-mobil-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Depoyu çek
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Flutter kur, bağımlılık, debug APK derle
+        shell: bash
+        env:
+          BIRLESIM_SHA: ${{ github.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          TABAN_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+        run: bash ./.github/ci/mobil.sh apk
 
   # Depoyu çekmez: aynı koşunun artifact'larını veri olarak sayar.
   sayim:
