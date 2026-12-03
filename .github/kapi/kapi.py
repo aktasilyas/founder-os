@@ -24,6 +24,9 @@ Kurallar (rapor E ve G bölümleri; issue #265 Karar 1–6 ve denetçi sınırla
     düşürme, sembolik bağ ve alt modül girişi, risk:r3 etiketi) ayrıca.
   - Boyut: üretilmiş, test ve R0 dosyaları hariç 400'den çok satır ya da
     25'ten çok dosya "böl" (kırmızı). Yalnız taşıma sayılmaz.
+    Tek PR'lık istisna (GP-08, issue #286): ayar.json `boyut_istisnasi`
+    kaydı PR numarası, kanonik fark özeti ve kesin üst sınır üçü de tutarsa
+    yalnız bu nedeni kaldırır; öteki bütün kurallar aynen sürer.
   - ci: koşu API'den doğrulanır (iş akışı kimliği ve yolu, olay, head_sha,
     depo, deneme, altı işin tümü, koşuyu yazan uygulama). Koşunun sınadığı
     içerik zamana değil içeriğe bağlanır: koşunun gerçek checkout SHA'sı
@@ -58,6 +61,7 @@ from __future__ import annotations
 import argparse
 import base64
 import datetime as dt
+import hashlib
 import json
 import os
 import pathlib
@@ -432,6 +436,7 @@ def _karar(api: Api, depo: str, n: int, harita: Harita, ayar: dict, s: Sonuc) ->
     s.sinif = yuksek("R0", *(n_["sinif"] for n_ in s.sinif_nedenleri))
 
     boyut_denetle(dosyalar, harita, ayar, s)
+    boyut_istisnasi(api, n, ana, head, ayar, s)
 
     # 4. ci koşusu (R0 dahil her sınıfta: main yeşil ve koşu bu bağlamda).
     ci_dogrula(api, depo, head, ana, ayar, s)
@@ -576,6 +581,78 @@ def boyut_denetle(dosyalar: list, harita: Harita, ayar: dict, s: Sonuc) -> None:
     s.baglam["boyut"] = {"satir": satir, "dosya": sayi}
     if satir > ayar["boyut"]["satir"] or sayi > ayar["boyut"]["dosya"]:
         s.kirmizi("boyut-bol", f"böl: {satir} ürün satırı, {sayi} dosya (eşik {ayar['boyut']['satir']} / {ayar['boyut']['dosya']})")
+
+
+OZET = re.compile(r"^[0-9a-f]{64}$")
+
+
+def agac_girisleri(api: Api, sha: str) -> dict:
+    """Bir commit'in tam ağacı: yol -> (kip, nesne SHA). Dizin girişleri atlanır
+    (içerikleri zaten listededir). Kesik ya da biçimsiz ağaç kapalı-hatadır."""
+    agac = api.al(f"git/trees/{sha}", recursive=1)
+    if not isinstance(agac, dict) or agac.get("truncated") is not False or not isinstance(agac.get("tree"), list):
+        raise KapiHatasi("ağaç eksik ya da kesik")
+    girisler: dict = {}
+    for g in agac["tree"]:
+        yol, kip, nesne = (g.get(k) for k in ("path", "mode", "sha")) if isinstance(g, dict) else (None, None, None)
+        if not (isinstance(yol, str) and yol and isinstance(kip, str) and re.fullmatch(r"[0-7]{6}", kip)):
+            raise KapiHatasi("ağaç girişi biçimsiz")
+        if not (isinstance(nesne, str) and SHA.match(nesne)) or yol in girisler:
+            raise KapiHatasi("ağaç girişi biçimsiz")
+        if kip != "040000":
+            girisler[yol] = (kip, nesne)
+    return girisler
+
+
+def fark_ozeti(api: Api, ana: str, head: str) -> tuple[str, int]:
+    """Güncel main ağacından HEAD ağacına kanonik fark: farklı her yol için
+    `yol, önceki kip, önceki SHA, yeni kip, yeni SHA` (yoksa `-`), yola göre
+    sıralı; SHA-256. Silme, ekleme, kip değişikliği ve içerik değişikliği
+    görünür; yeniden adlandırma silme ve ekleme olarak görünür. HEAD main'i
+    içerdiği sürece main'i dala almak özeti değiştirmez; dalın içeriğine
+    dokunan her itme değiştirir."""
+    eski, yeni = agac_girisleri(api, ana), agac_girisleri(api, head)
+    satirlar = [
+        "\0".join((yol, *eski.get(yol, ("-", "-")), *yeni.get(yol, ("-", "-"))))
+        for yol in sorted(set(eski) | set(yeni))
+        if eski.get(yol) != yeni.get(yol)
+    ]
+    return hashlib.sha256("\n".join(satirlar).encode("utf-8")).hexdigest(), len(satirlar)
+
+
+def boyut_istisnasi(api: Api, n: int, ana: str, head: str, ayar: dict, s: Sonuc) -> None:
+    """Tek PR'lık boyut istisnası (GP-08, issue #286; kurucu kararı 3 Aralık 2026).
+    Yalnız `boyut-bol` nedenini kaldırır; onay, birleşim, ci, DUR, dondurma ve
+    sınıf denetimleri bu işlevden etkilenmez. Kayıt yoksa, biçimsizse ya da PR
+    numarası, üst sınır ve fark özetinden biri tutmuyorsa neden kalır."""
+    ist = ayar.get("boyut_istisnasi")
+    if ist is None or not any(x["kod"] == "boyut-bol" for x in s.nedenler):
+        return
+
+    def tam(deger: object) -> bool:
+        return isinstance(deger, int) and not isinstance(deger, bool) and deger > 0
+
+    if not (
+        isinstance(ist, dict)
+        and all(tam(ist.get(k)) for k in ("pr", "satir", "dosya"))
+        and isinstance(ist.get("fark_ozeti"), str)
+        and OZET.match(ist["fark_ozeti"])
+    ):
+        s.bilgi("boyut-istisnasi-gecersiz", "ayar.json boyut_istisnasi biçimsiz: uygulanmadı")
+        return
+    if ist["pr"] != n:
+        return
+    boyut = s.baglam["boyut"]
+    if boyut["satir"] > ist["satir"] or boyut["dosya"] > ist["dosya"]:
+        s.bilgi("boyut-istisnasi-sinir", f"boyut istisnanın üst sınırını aşıyor ({ist['satir']} / {ist['dosya']}): uygulanmadı")
+        return
+    ozet, sayi = fark_ozeti(api, ana, head)
+    s.baglam["fark_ozeti"] = {"ozet": ozet, "yol": sayi}
+    if ozet != ist["fark_ozeti"]:
+        s.bilgi("boyut-istisnasi-ozet", "fark özeti istisna kaydıyla aynı değil: uygulanmadı")
+        return
+    s.nedenler[:] = [x for x in s.nedenler if x["kod"] != "boyut-bol"]
+    s.bilgi("boyut-istisnasi", f"boyut eşiği bu PR için kaldırıldı: {boyut['satir']} satır, {boyut['dosya']} dosya; fark özeti kayıtla aynı")
 
 
 def ci_dogrula(api: Api, depo: str, head: str, ana: str, ayar: dict, s: Sonuc) -> None:
