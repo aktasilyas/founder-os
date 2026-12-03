@@ -18,7 +18,7 @@ kapalı-hata sertleştirmesi GP-04b, issue #276).
 
 Kapı istisnası (GP-04, issue #265, Karar 1 ve denetçi sınırları). Yalnız adı
 `.github/workflows/kapi.yml` olan dosyada K1, K6 ve K7 şöyle daralır ve
-aşağıdaki ek kurallar (KP1–KP9) uygulanır:
+aşağıdaki ek kurallar (KP1–KP11) uygulanır:
 
   KP1 (K1) Tetik yalnız `workflow_run` (`workflows: [ci]`, `types: [completed]`)
       ve `workflow_dispatch`. pull_request_target yine K1 ihlalidir.
@@ -28,15 +28,17 @@ aşağıdaki ek kurallar (KP1–KP9) uygulanır:
       contents, issues, pull-requests (hepsi `read`). İş düzeyinde izin yok.
   KP4 Her `actions/checkout` adımı `ref: ${{ needs.ref-denetimi.outputs.ana_sha }}`
       ve `persist-credentials: false` taşır (yalnız `with:` bloğundan okunur);
-      `repository:`, `token:`, `ssh-key:` ve listede olmayan başka girdi yok.
+      `repository:`, `token:`, `ssh-key:` ve listede olmayan başka girdi yok;
+      checkout adımı `env:` taşımaz.
   KP5 Yerel eylem (`./`), artifact indirme ve önbellek eylemi yok; eylem yalnız
       actions/checkout ve actions/create-github-app-token.
   KP6 `environment:` yalnız `kapi-hukum` işinde ve yalnız `kapi`; sır kullanan
       iş `environment: kapi` taşır.
   KP7 `run:` gövdelerinde hiç `${{ }}` ifadesi yok (PR verisi kabuğa girmez).
-  KP8 `ref-denetimi` işi var, koşulsuz koşar ve `refs/heads/main` denetimini
-      sabit satırlarla yapar; öteki her iş ona bağlıdır ve `if:` taşımaz
-      (yalnız `kapi-hukum`'da tam `${{ false }}` olabilir).
+  KP8 `ref-denetimi` işi var, koşulsuz koşar ve tek adımdır; ref adımı `if:`
+      ve `shell:` taşımaz, env'i tam olarak dört sabit anahtardır, gövdesi
+      `REF_GOVDESI`'ne satır satır eşittir. Öteki her iş ona bağlıdır ve `if:`
+      taşımaz; `kapi-hukum` ise tam `${{ false }}` taşımak zorundadır.
   KP9 Tanınmayan yapı (GP-04b, issue #276): kapi.yml aşağıdaki dar YAML alt
       kümesiyle okunur; dışındaki her biçim (akış stili eşleme, tırnaklı ya da
       boşluklu anahtar, anchor, alias, etiket, birleştirme anahtarı, kaçışlı
@@ -44,8 +46,13 @@ aşağıdaki ek kurallar (KP1–KP9) uygulanır:
       anahtar, beklenmeyen girinti) ve izin listesinde olmayan üst düzey, iş
       ya da adım anahtarı ihlaldir. Amaç ayrıştırıcı yazmak değil, tanınmayan
       her biçimi reddetmektir.
+  KP10 Her işin `runs-on` değeri tam olarak `ubuntu-latest`.
+  KP11 `create-github-app-token` adımının `with:` girdileri tam olarak `app-id`,
+      `private-key`, `permission-checks` ve gerçek değerleri; adım `env:`
+      taşımaz.
+Sır araması (K6, KP6) kapi.yml'de büyük/küçük harfe duyarsızdır.
 
-kapi.yml için KP1–KP9 bu ağaç üzerinde denetlenir (GP-04b): adım dizisi
+kapi.yml için KP1–KP11 bu ağaç üzerinde denetlenir (GP-04b): adım dizisi
 `steps:` ile aynı girintide de olsa okunur (B1); checkout girdileri yalnız
 adımın `with:` bloğundan, `uses:` ve `run:` yalnız adım anahtarı düzeyinden
 okunur (B2).
@@ -432,17 +439,43 @@ KAPI_IZINLI_EYLEMLER = {"actions/checkout", "actions/create-github-app-token"}
 KAPI_CHECKOUT_GIRDILERI = {"ref", "persist-credentials", "sparse-checkout"}
 KAPI_SIRLI_IS = "kapi-hukum"
 KAPI_KAPALI_KOSUL = {"${{ false }}"}
-# ref-denetimi'nin gövdesinde birebir bulunması gereken satırlar.
-REF_SATIRLARI = (
+# GP-04b düzeltme turu 1, madde 1: ref adımının `run` gövdesi bu metne satır
+# satır eşit olmalıdır (bulunma değil). Değiştirmek bu sabiti de değiştiren
+# bir R3 PR'ıdır.
+REF_GOVDESI = (
     'if [ "$KOSU_REF" != "refs/heads/main" ]; then',
-    "exit 1",
+    '  echo "::error::kapi yalnız main\'de koşar (koşulan ref başka)."',
+    '  echo "Kırmızı: koşulan ref main değil." >> "$GITHUB_STEP_SUMMARY"',
+    "  exit 1",
+    "fi",
+    'ana="$(gh api "repos/$DEPO/git/ref/heads/main" --jq .object.sha)"',
     'if ! printf \'%s\' "$ana" | grep -Eq \'^[0-9a-f]{40}$\' || [ "$ana" != "$KOSU_SHA" ]; then',
+    '  echo "::error::main\'in ucu koşulan SHA değil (main hareket etti); sonraki koşu yeniden bakar."',
+    '  echo "Kırmızı: main\'in ucu koşulan SHA değil." >> "$GITHUB_STEP_SUMMARY"',
+    "  exit 1",
+    "fi",
     'echo "ana_sha=$ana" >> "$GITHUB_OUTPUT"',
 )
+# Ref adımının env'i tam olarak bu dört anahtar ve değerdir.
+REF_ORTAMI = {
+    "KOSU_REF": "${{ github.ref }}",
+    "KOSU_SHA": "${{ github.sha }}",
+    "DEPO": "${{ github.repository }}",
+    "GH_TOKEN": "${{ github.token }}",
+}
+# KP10: her işin koşucusu.
+KAPI_KOSUCU = "ubuntu-latest"
+# KP11: create-github-app-token adımının girdileri tam olarak bunlardır.
+KAPI_BELIRTEC_GIRDILERI = {
+    "app-id": "${{ vars.KAPI_UYGULAMA_KIMLIGI }}",
+    "private-key": "${{ secrets.KAPI_UYGULAMA_ANAHTARI }}",
+    "permission-checks": "write",
+}
+SIR = re.compile(r"\bsecrets\b", re.IGNORECASE)
 
 
 def kapi_denetle(satirlar: list[str], ihlal) -> None:
-    """KP1–KP9: yalnız kapi.yml. Önce dar YAML alt kümesiyle ağaç kurulur;
+    """KP1–KP11: yalnız kapi.yml. Önce dar YAML alt kümesiyle ağaç kurulur;
     kurulamazsa KP9 ve ağaç denetimi yapılmaz (kapalı-hata)."""
     # İşler dışındaki (üst düzey env, on, defaults) her sır kullanımı K6'dır.
     ust = None
@@ -452,7 +485,7 @@ def kapi_denetle(satirlar: list[str], ihlal) -> None:
             continue
         if girinti(ham) == 0:
             ust = yalin.split(":", 1)[0]
-        if ust != "jobs" and re.search(r"\bsecrets\b", ham):
+        if ust != "jobs" and SIR.search(ham):
             ihlal(no, "K6", "kapi.yml'de sır yalnız environment: kapi taşıyan işte kullanılabilir")
 
     try:
@@ -519,6 +552,15 @@ def kapi_denetle(satirlar: list[str], ihlal) -> None:
             kosul = is_.get("if")
             if kosul is not None and not (ad == KAPI_SIRLI_IS and skaler(kosul) in KAPI_KAPALI_KOSUL):
                 ihlal(is_.anahtarlar["if"][1], "KP8", f"{ad} işinin koşulu ref-denetimi kırmızıyken koşturabilir: {skaler(kosul)}")
+            # Düzeltme turu 1, madde 3: anahtarlı iş bu dilimde kapalıdır;
+            # koşulun silinmesi de kırmızıdır (açan R3 PR'ı bu kuralı da değiştirir).
+            if ad == KAPI_SIRLI_IS and kosul is None:
+                ihlal(no, "KP8", f"{KAPI_SIRLI_IS} işi `if: ${{{{ false }}}}` taşımıyor")
+
+        # KP10 (düzeltme turu 1, madde 5): koşucu sabit.
+        kosucu = is_.get("runs-on")
+        if not isinstance(kosucu, Skaler) or kosucu.deger != KAPI_KOSUCU:
+            ihlal(is_.anahtarlar["runs-on"][1] if "runs-on" in is_.anahtarlar else no, "KP10", f"{ad} işinin koşucusu yalnız {KAPI_KOSUCU} olabilir")
 
         # KP6: ortam yalnız kapi-hukum'da ve yalnız `kapi`.
         ortam = is_.get("environment")
@@ -532,11 +574,12 @@ def kapi_denetle(satirlar: list[str], ihlal) -> None:
             else:
                 ortamli = True
 
-        # KP2 ve KP6: sır.
+        # KP2 ve KP6: sır. Arama büyük/küçük harfe duyarsızdır (düzeltme turu 1,
+        # madde 7); izinli tek biçim tam `${{ secrets.KAPI_UYGULAMA_ANAHTARI }}`.
         for sno, metin in metinler(is_):
-            if not re.search(r"\bsecrets\b", metin):
+            if not SIR.search(metin):
                 continue
-            if re.search(r"\bsecrets\b", KAPI_SIRRI.sub("", metin)):
+            if SIR.search(KAPI_SIRRI.sub("", metin)):
                 ihlal(sno, "K6", "kapi.yml'de yalnız secrets.KAPI_UYGULAMA_ANAHTARI kullanılabilir")
             if not ortamli:
                 ihlal(sno, "KP6", f"sır kullanan {ad} işi environment: kapi taşımıyor")
@@ -559,24 +602,25 @@ def ref_denetle(ref_isi: Esleme, ihlal) -> None:
         ihlal(no, "KP8", "ref-denetimi ana_sha çıktısını ref adımından vermiyor")
     adimlar = ref_isi.get("steps")
     adimlar = adimlar.ogeler if isinstance(adimlar, Dizi) else []
+    # Düzeltme turu 1, madde 1: ref-denetimi tek adımdır; ref adımı koşul ve
+    # kabuk adı taşımaz, env'i tam olarak REF_ORTAMI'dır, gövdesi REF_GOVDESI'ne
+    # satır satır eşittir.
+    if len(adimlar) != 1:
+        ihlal(no, "KP8", f"ref-denetimi tek adım olmalı (bulunan {len(adimlar)})")
     ref_adimi = [a for a in adimlar if isinstance(a, Esleme) and skaler(a.get("id")) == "ref"]
     if len(ref_adimi) != 1:
         ihlal(no, "KP8", "ref-denetimi'nde tek `id: ref` adımı yok")
         return
     a = ref_adimi[0]
-    if "if" in a.anahtarlar:
-        ihlal(a.anahtarlar["if"][1], "KP8", "ref adımı koşul taşıyamaz")
+    for k in ("if", "shell"):
+        if k in a.anahtarlar:
+            ihlal(a.anahtarlar[k][1], "KP8", f"ref adımı {k} taşıyamaz")
     ortam = a.get("env")
-    if not isinstance(ortam, Esleme) or skaler(ortam.get("KOSU_REF")) != "${{ github.ref }}" or skaler(
-        ortam.get("KOSU_SHA")
-    ) != "${{ github.sha }}":
-        ihlal(a.no, "KP8", "ref adımı KOSU_REF ve KOSU_SHA'yı github.ref ve github.sha'dan almıyor")
-    govde = [s.strip() for s in (skaler(a.get("run")) or "").splitlines()]
-    for gerekli in REF_SATIRLARI:
-        if gerekli not in govde:
-            ihlal(a.no, "KP8", f"ref-denetimi refs/heads/main denetiminin satırı yok: {gerekli}")
-    if govde.count("exit 1") < 2:
-        ihlal(a.no, "KP8", "ref-denetimi'nin iki kırmızı çıkışı (exit 1) yok")
+    if not isinstance(ortam, Esleme) or {k: skaler(d) for k, (d, _) in ortam.anahtarlar.items()} != REF_ORTAMI:
+        ihlal(a.no, "KP8", f"ref adımının env'i tam olarak {sorted(REF_ORTAMI)} ve gerçek değerleri değil")
+    govde = [s.rstrip() for s in (skaler(a.get("run")) or "").split("\n")]
+    if govde != list(REF_GOVDESI):
+        ihlal(a.no, "KP8", "ref-denetimi gövdesi refs/heads/main denetiminin sabit metnine satır satır eşit değil")
 
 
 def adim_denetle(is_adi: str, adim, ihlal) -> None:
@@ -618,8 +662,19 @@ def adim_denetle(is_adi: str, adim, ihlal) -> None:
         ihlal(adim.no, "KP5", f"artifact ya da önbellek eylemi: {uses}")
     if eylem not in KAPI_IZINLI_EYLEMLER:
         ihlal(adim.no, "KP5", f"izin listesinde olmayan eylem: {uses}")
-    # KP4: checkout girdileri yalnız `with:` bloğundan.
+    # KP11 (düzeltme turu 1, madde 6): belirteç adımının girdileri sabit; env yok.
+    if eylem == "actions/create-github-app-token":
+        girdi = adim.get("with")
+        degerler = {k: skaler(d) for k, (d, _) in girdi.anahtarlar.items()} if isinstance(girdi, Esleme) else None
+        if degerler != KAPI_BELIRTEC_GIRDILERI:
+            ihlal(adim.no, "KP11", f"create-github-app-token girdileri tam olarak {sorted(KAPI_BELIRTEC_GIRDILERI)} ve gerçek değerleri değil")
+        if "env" in adim.anahtarlar:
+            ihlal(adim.anahtarlar["env"][1], "KP11", "create-github-app-token adımı env taşıyamaz")
+    # KP4: checkout girdileri yalnız `with:` bloğundan; adım env taşımaz
+    # (düzeltme turu 1, madde 2: INPUT_* ortam değişkeniyle girdi örtülmez).
     if eylem == "actions/checkout":
+        if "env" in adim.anahtarlar:
+            ihlal(adim.anahtarlar["env"][1], "KP4", "checkout adımı env taşıyamaz")
         girdi = adim.get("with")
         girdi = girdi if isinstance(girdi, Esleme) else Esleme(adim.no)
         if skaler(girdi.get("ref")) != KAPI_REF:
@@ -653,7 +708,7 @@ def main(argv: list[str]) -> int:
             print(f"::error::{i}")
         print(f"Güven tabanı ihlali: {len(tum)}")
         return 1
-    print("Güven tabanı kuralları tutuyor (K1–K7; kapi.yml için KP1–KP9).")
+    print("Güven tabanı kuralları tutuyor (K1–K7; kapi.yml için KP1–KP11).")
     return 0
 
 
