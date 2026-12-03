@@ -161,12 +161,11 @@ Yasak paketler: Firebase ve Google Play Services istemcileri, analitik, hata rap
 
 ## 13. Çalışma protokolü
 
-Kök `AGENTS.md` içindeki protokol geçerlidir:
+Protokol `docs/yonetim/ISLETIM.md` içindedir ve kök `AGENTS.md` geçerlidir. Mobil işe özgü olanlar:
 
-1. Her plan için `docs/superpowers/reports/<plan-dosya-adı>-rapor.md` tutulur: Durum, Plandan sapmalar, Sorunlar, Ertelenen bulgular, İlyas'tan beklenen, Mimara sorular.
-2. Her görevin sonunda rapor güncellenir, commit atılır, push edilir.
-3. Takılınca dur: aynı hatada iki deneme, plan ile kodun çelişmesi, Figma'da olmayan bir ekran, eksik izin ya da onaysız paket. Raporu "takıldı" yap, push et, tahminle ilerleme.
-4. `docs/superpowers/ACIK-KONULAR.md` değiştirilmez; yeni bulgu rapora yazılır.
+1. İş issue'dur; plan ve rapor dosyası tutulmaz. Durum issue'da, kod işin dalındadır.
+2. Geri yükleme, biçim, analiz ve test komutunun tek kaynağı `.github/ci/mobil.sh` betiğidir; kanıt `ci` koşusudur.
+3. Takılınca dur: aynı hatada iki deneme, gövde ile kodun çelişmesi, Figma'da olmayan bir ekran, eksik izin ya da onaysız paket. İşi engelli yap, nedeni issue'ya yaz, tahminle ilerleme.
 
 ## 14. Yapılmayacaklar
 

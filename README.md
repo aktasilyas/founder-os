@@ -1,6 +1,8 @@
 # Founder OS
 
-Fikirden sıradaki işe: tek kullanıcılı, yerel çalışan odak aracı. Ayrıntılar için `AGENTS.md` ve `docs/`.
+Tek kurucunun fikirlerini bir ajan takımıyla ürüne çeviren sistem: köprü (`bridge/`) ve mobil uygulama (`mobile/`). Harita: `AGENTS.md`. Yetki ve protokol: `docs/yonetim/ISLETIM.md`. Köprü ve mobil için geri yükleme, derleme ve test komutunun tek kaynağı `.github/ci/` altındaki betiklerdir.
+
+Aşağıdaki kurulum kökteki dondurulmuş web uygulaması içindir (yalnız okunur).
 
 ## Kurulum
 
