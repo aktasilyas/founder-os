@@ -12,6 +12,9 @@ public sealed class FakeGitClient : IGitClient
 {
     private readonly object _lock = new();
     private readonly List<string> _calls = [];
+    private readonly HashSet<string> _branches = ["main"];
+    private readonly List<(string Branch, string Message)> _commits = [];
+    private readonly List<(string Branch, string Message)> _merges = [];
     private readonly Dictionary<string, Dictionary<string, string>> _snapshots = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Dictionary<string, string>> _branchBases = new(StringComparer.Ordinal);
 
@@ -20,11 +23,41 @@ public sealed class FakeGitClient : IGitClient
 
     public string Branch { get; private set; } = "main";
 
-    public HashSet<string> Branches { get; } = ["main"];
+    /// <summary>Kilit altında alınmış kopya: işçi iş parçacığı yazarken test güvenle dolaşır.</summary>
+    public IReadOnlySet<string> Branches
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return new HashSet<string>(_branches);
+            }
+        }
+    }
 
-    public List<(string Branch, string Message)> Commits { get; } = [];
+    /// <summary>Kilit altında alınmış kopya: işçi iş parçacığı yazarken test güvenle dolaşır.</summary>
+    public IReadOnlyList<(string Branch, string Message)> Commits
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return [.. _commits];
+            }
+        }
+    }
 
-    public List<(string Branch, string Message)> Merges { get; } = [];
+    /// <summary>Kilit altında alınmış kopya: işçi iş parçacığı yazarken test güvenle dolaşır.</summary>
+    public IReadOnlyList<(string Branch, string Message)> Merges
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return [.. _merges];
+            }
+        }
+    }
 
     /// <summary>Yöntem adı (ör. <c>CommitAllAsync</c>) ve klasör verilir; true dönerse <see cref="GitException"/> atılır.</summary>
     public Func<string, bool>? FailWhen { get; set; }
@@ -73,16 +106,22 @@ public sealed class FakeGitClient : IGitClient
             return Task.FromResult(false);
         }
         _snapshots[dir] = now;
-        Commits.Add((Branch, message));
+        lock (_lock)
+        {
+            _commits.Add((Branch, message));
+        }
         return Task.FromResult(true);
     }
 
     public Task CreateBranchAsync(string dir, string name, CancellationToken ct)
     {
         Record($"branch {name}", nameof(CreateBranchAsync));
-        if (!Branches.Add(name))
+        lock (_lock)
         {
-            throw new GitException($"dal zaten var: {name}");
+            if (!_branches.Add(name))
+            {
+                throw new GitException($"dal zaten var: {name}");
+            }
         }
         Branch = name;
         _branchBases[name] = Scan(dir);
@@ -92,9 +131,12 @@ public sealed class FakeGitClient : IGitClient
     public Task CheckoutAsync(string dir, string name, CancellationToken ct)
     {
         Record($"checkout {name}", nameof(CheckoutAsync));
-        if (!Branches.Contains(name))
+        lock (_lock)
         {
-            throw new GitException($"dal yok: {name}");
+            if (!_branches.Contains(name))
+            {
+                throw new GitException($"dal yok: {name}");
+            }
         }
         Branch = name;
         return Task.CompletedTask;
@@ -181,7 +223,10 @@ public sealed class FakeGitClient : IGitClient
     public Task MergeNoFfAsync(string dir, string branch, string message, CancellationToken ct)
     {
         Record($"merge {branch}", nameof(MergeNoFfAsync));
-        Merges.Add((branch, message));
+        lock (_lock)
+        {
+            _merges.Add((branch, message));
+        }
         return Task.CompletedTask;
     }
 
@@ -201,7 +246,10 @@ public sealed class FakeGitClient : IGitClient
     /// <summary>Elle dal açar ve ona geçer (açılış kurtarması senaryoları için).</summary>
     public void SetBranch(string name)
     {
-        Branches.Add(name);
+        lock (_lock)
+        {
+            _branches.Add(name);
+        }
         Branch = name;
     }
 
