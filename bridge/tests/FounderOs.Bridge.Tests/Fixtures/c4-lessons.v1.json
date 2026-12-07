@@ -1,0 +1,234 @@
+{
+  "version": "v1",
+  "maxLessons": 5,
+  "maxLessonLength": 200,
+  "minOccurrences": 2,
+  "cases": [
+    {
+      "id": "empty-list",
+      "input": [],
+      "expected": {
+        "version": "v1",
+        "lessons": []
+      }
+    },
+    {
+      "id": "distinct-sources-merge-package-prefixes",
+      "input": [
+        {
+          "projectId": "synthetic-b",
+          "featureSeq": 1,
+          "issues": ["Yeni paket İlyas'ın onayını bekliyor: synthetic-package."],
+          "at": "2020-01-02T00:00:00Z"
+        },
+        {
+          "projectId": "synthetic-a",
+          "featureSeq": 1,
+          "issues": ["Onaylı olmayan paket: synthetic-package."],
+          "at": "2020-01-01T00:00:00Z"
+        }
+      ],
+      "expected": {
+        "version": "v1",
+        "lessons": [
+          {
+            "categoryKey": "unapproved-package",
+            "text": "Onaylı paket listesi dışında paket ekleme.",
+            "sourceCount": 2,
+            "sources": [
+              { "projectId": "synthetic-a", "featureSeq": 1 },
+              { "projectId": "synthetic-b", "featureSeq": 1 }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "repeated-source-stays-below-threshold",
+      "input": [
+        {
+          "projectId": "synthetic-a",
+          "featureSeq": 1,
+          "issues": ["Doğrulama koşulmadı."],
+          "at": "2020-01-01T00:00:00Z"
+        },
+        {
+          "projectId": "synthetic-a",
+          "featureSeq": 1,
+          "issues": ["Doğrulama koşulmadı."],
+          "at": "2020-01-02T00:00:00Z"
+        }
+      ],
+      "expected": {
+        "version": "v1",
+        "lessons": []
+      }
+    },
+    {
+      "id": "raw-findings-stay-out-of-response",
+      "input": [
+        {
+          "projectId": "synthetic-a",
+          "featureSeq": 1,
+          "issues": [
+            "Görev tanımı dışında değişen dosya: synthetic/path-a.txt (synthetic-user-a, synthetic-project-a).",
+            "C4_SYNTHETIC_UNRECOGNIZED_FINDING"
+          ],
+          "at": "2020-01-01T00:00:00Z"
+        },
+        {
+          "projectId": "synthetic-a",
+          "featureSeq": 2,
+          "issues": [
+            "Görev tanımı dışında değişen dosya: synthetic/path-b.txt (synthetic-user-b, synthetic-project-b).",
+            "C4_SYNTHETIC_UNRECOGNIZED_FINDING"
+          ],
+          "at": "2020-01-02T00:00:00Z"
+        }
+      ],
+      "expected": {
+        "version": "v1",
+        "lessons": [
+          {
+            "categoryKey": "out-of-scope-files",
+            "text": "Yalnız görev tanımındaki dosyaları değiştir.",
+            "sourceCount": 2,
+            "sources": [
+              { "projectId": "synthetic-a", "featureSeq": 1 },
+              { "projectId": "synthetic-a", "featureSeq": 2 }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ordered-lessons-respect-limit",
+      "input": [
+        {
+          "projectId": "synthetic-b",
+          "featureSeq": 1,
+          "issues": ["Onaylı olmayan paket: synthetic-package."],
+          "at": "2020-01-01T00:00:00Z"
+        },
+        {
+          "projectId": "synthetic-a",
+          "featureSeq": 10,
+          "issues": [
+            "Kritik ya da önemli bulgu var: synthetic-finding.",
+            "Test sayısı ölçülemedi: synthetic-suite.",
+            "İnceleyicinin hükmü: düzeltme gerekli.",
+            "Doğrulama koşulmadı.",
+            "Görev tanımı dışında değişen dosya: synthetic/file.txt.",
+            "Test azaldı: synthetic-suite.",
+            "Onaylı olmayan paket: synthetic-package."
+          ],
+          "at": "2020-01-01T00:00:00Z"
+        },
+        {
+          "projectId": "synthetic-a",
+          "featureSeq": 2,
+          "issues": [
+            "Kritik ya da önemli bulgu var: synthetic-finding.",
+            "Test sayısı ölçülemedi: synthetic-suite.",
+            "İnceleyicinin hükmü: düzeltme gerekli.",
+            "Doğrulama koşulmadı.",
+            "Görev tanımı dışında değişen dosya: synthetic/file.txt.",
+            "Test azaldı: synthetic-suite.",
+            "Onaylı olmayan paket: synthetic-package."
+          ],
+          "at": "2020-01-02T00:00:00Z"
+        },
+        {
+          "projectId": "synthetic-a",
+          "featureSeq": 10,
+          "issues": [
+            "Görev tanımı dışında değişen dosya: synthetic/file.txt.",
+            "Test azaldı: synthetic-suite."
+          ],
+          "at": "2020-01-03T00:00:00Z"
+        }
+      ],
+      "expected": {
+        "version": "v1",
+        "lessons": [
+          {
+            "categoryKey": "unapproved-package",
+            "text": "Onaylı paket listesi dışında paket ekleme.",
+            "sourceCount": 3,
+            "sources": [
+              { "projectId": "synthetic-a", "featureSeq": 2 },
+              { "projectId": "synthetic-a", "featureSeq": 10 },
+              { "projectId": "synthetic-b", "featureSeq": 1 }
+            ]
+          },
+          {
+            "categoryKey": "test-count-reduced",
+            "text": "Mevcut testleri silme ya da boşaltma.",
+            "sourceCount": 2,
+            "sources": [
+              { "projectId": "synthetic-a", "featureSeq": 2 },
+              { "projectId": "synthetic-a", "featureSeq": 10 }
+            ]
+          },
+          {
+            "categoryKey": "out-of-scope-files",
+            "text": "Yalnız görev tanımındaki dosyaları değiştir.",
+            "sourceCount": 2,
+            "sources": [
+              { "projectId": "synthetic-a", "featureSeq": 2 },
+              { "projectId": "synthetic-a", "featureSeq": 10 }
+            ]
+          },
+          {
+            "categoryKey": "verification-not-run",
+            "text": "Teslimden önce doğrulama komutlarının koşabildiğinden emin ol.",
+            "sourceCount": 2,
+            "sources": [
+              { "projectId": "synthetic-a", "featureSeq": 2 },
+              { "projectId": "synthetic-a", "featureSeq": 10 }
+            ]
+          },
+          {
+            "categoryKey": "review-changes-required",
+            "text": "Teslimden önce görev tanımındaki kabul ölçütlerini tek tek denetle.",
+            "sourceCount": 2,
+            "sources": [
+              { "projectId": "synthetic-a", "featureSeq": 2 },
+              { "projectId": "synthetic-a", "featureSeq": 10 }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "consumer-rejects-missing-version",
+      "consumerInput": {
+        "lessons": []
+      }
+    },
+    {
+      "id": "consumer-rejects-unsupported-version",
+      "consumerInput": {
+        "version": "v2",
+        "lessons": []
+      }
+    },
+    {
+      "id": "consumer-falls-back-without-showing-unknown-lesson-text",
+      "consumerInput": {
+        "version": "v1",
+        "lessons": [
+          {
+            "categoryKey": "synthetic-unknown-category",
+            "text": "C4_SYNTHETIC_UNTRUSTED_LESSON_TEXT",
+            "sourceCount": 2,
+            "sources": [
+              { "projectId": "synthetic-a", "featureSeq": 1 },
+              { "projectId": "synthetic-b", "featureSeq": 1 }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
