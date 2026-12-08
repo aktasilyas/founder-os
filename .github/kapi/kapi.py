@@ -44,7 +44,8 @@ Kurallar (rapor E ve G bölümleri; issue #265 Karar 1–6 ve denetçi sınırla
   - Aynı ağaç kanıtı (issue #312): main ucunun push koşusunda ağır işler
     atlanmışsa yapısal denetimler (deneme, ön iş, iki ebeveyn ve ağaç, fark
     yalnız `esdeger` listesinde, birleşmiş PR, ata, kaynak koşu ve işleri)
-    ayrı neden kodlarıyla yazılır; kabul henüz yoktur (`ayni-agac-eksik`).
+    ayrı neden kodlarıyla yazılır. Issue #314: kaynak koşunun M'si, T^2'deki
+    kapi denetimi ve kurucu onayı, kaynak sayımı; hepsi tutarsa yol kabul eder.
   - denetim-yaz: yazmadan hemen önce hüküm yeniden hesaplanır; dosyadaki
     hükümle bağlam alanları tutmuyorsa yeşil yazılmaz.
   - Onay: R2 ve R3'te kurucunun güncel HEAD'e son incelemesi APPROVED.
@@ -52,7 +53,8 @@ Kurallar (rapor E ve G bölümleri; issue #265 Karar 1–6 ve denetçi sınırla
     ilk `labeled` olayından kurucunun uygulama izi taşımayan `unlabeled`
     olayına kadar yürürlüktedir.
   - Başka kimliğin yazdığı `kapi` ya da `ci` adlı denetim hiç okunmaz; kanıt
-    yalnız iş akışı koşusu ve işleridir (fark 3 f).
+    yalnız iş akışı koşusu ve işleridir (fark 3 f). Tek istisna aynı ağaç
+    yolunda T^2'nin `kapi` denetimidir: yalnız Kapı Uygulaması kimliğiyle (#314).
   - Her koşu güncel durumu yeniden sorgular; önceki hüküm girdi değildir
     (Karar 3).
   - Eksik ya da belirsiz veri kapalı-hatadır: hüküm kırmızı.
@@ -127,6 +129,12 @@ def desen_derle(desen: str) -> re.Pattern[str]:
     return re.compile(_cevir(desen))
 
 
+def ornek_yol(desen: str) -> str:
+    """Desene uyan bir örnek yol: '{a,b}' ilk seçenek, '**/' boş, joker 'x'."""
+    yol = re.sub(r"\{([^,}]*)[^}]*\}", r"\1", desen).replace("**/", "")
+    return yol.replace("/**", "/x").replace("*", "x").replace("?", "x")
+
+
 YOLLAR_ANAHTARLARI = ("surum", *SINIFLAR, "testler", "altin", "uretilmis", "esdeger")
 
 
@@ -165,8 +173,13 @@ def yollar_oku(metin: str) -> dict[str, list[str]]:
     for k in YOLLAR_ANAHTARLARI[1:]:
         if not veri.get(k):
             raise KapiHatasi(f"yollar.yml: boş ya da eksik liste: {k}")
-    if any(d.startswith((".github", "*", "{")) for d in veri["esdeger"]):
-        raise KapiHatasi("yollar.yml: esdeger .github/** ya da kök joker deseni taşıyamaz")
+    # Issue #314: esdeger yalnız docs/ altındadır ve R3 ile çakışmaz (örnek yol
+    # karşılaştırması: biri ötekinin örnek yoluna uyarsa çakışma).
+    r3 = [(desen_derle(d), ornek_yol(d)) for d in veri["R3"]]
+    for d in veri["esdeger"]:
+        e = desen_derle(d)
+        if not d.startswith("docs/") or any(e.fullmatch(o) or r.fullmatch(ornek_yol(d)) for r, o in r3):
+            raise KapiHatasi(f"yollar.yml: esdeger yalnız docs/ altında, R3 ile çakışmayan desen taşır: {d}")
     return {k: v for k, v in veri.items() if isinstance(v, list)}
 
 
@@ -746,8 +759,7 @@ def main_kosusu(api: Api, depo: str, wid: int, yol: str, ana: str, harita: Harit
             durum.setdefault(i["name"], []).append(i.get("conclusion"))
     agir = [durum.get(ad) for ad in ayar["beklenen_isler"]]
     if all(d == ["skipped"] for d in agir):
-        ayni_agac(api, depo, wid, yol, ana, son, durum, harita, ayar, s)
-        return None
+        return ayni_agac(api, depo, wid, yol, ana, son, durum, harita, ayar, s)
     if ["skipped"] in agir and ["success"] in agir:
         s.kirmizi("ayni-agac-karma", "kapalı-hata: main push koşusunda ağır işlerin bir kısmı atlanmış, bir kısmı koşmuş")
     is_hatasi = False
@@ -766,7 +778,7 @@ def main_kosusu(api: Api, depo: str, wid: int, yol: str, ana: str, harita: Harit
     except KapiHatasi as h:
         s.kirmizi("taban-sayim-yok", f"kapalı-hata: main'in push koşusunun sayımı okunamadı: {h}")
         return None
-    s.baglam["main_sayimi"] = {guvenli(k): v for k, v in sayim.items()}
+    s.baglam.update({"main_yolu": "tam", "main_sayimi": {guvenli(k): v for k, v in sayim.items()}})
     return sayim
 
 
@@ -774,20 +786,25 @@ FARK_SINIRI = 300
 
 
 def ayni_agac(api: Api, depo: str, wid: int, yol: str, ana: str, kosu: dict, durum: dict, harita: Harita,
-              ayar: dict, s: Sonuc) -> None:
-    """Issue #312, madde 1–8. main ucu T'nin push koşusunda ağır işlerin tümü
-    atlanmışsa kanıt, aynı ağacı sınamış PR koşusudur. Bu işte yalnız yapısal
-    denetimler vardır; hepsi tutsa da yol kırmızıdır (`ayni-agac-eksik`):
-    kapı ve kurucu kararının birleşme anındaki bağı ile sayım #314'tedir."""
+              ayar: dict, s: Sonuc) -> dict | None:
+    """Issue #312 ve #314, madde 1–10. main ucu T'nin push koşusunda ağır
+    işlerin tümü atlanmışsa kanıt, aynı ağacı sınamış PR koşusudur. Yol yalnız
+    hiçbir denetim kırmızı yazmadıysa kabul eder ve kaynak koşunun sayımını
+    main sayımı olarak döner; aksi hâlde None (kapalı-hata)."""
+    once = len(s.nedenler)
     try:
-        _ayni_agac(api, depo, wid, yol, ana, kosu, durum, harita, ayar, s)
+        sayim = _ayni_agac(api, depo, wid, yol, ana, kosu, durum, harita, ayar, s)
     except KapiHatasi as h:
         s.kirmizi("ayni-agac-api", f"kapalı-hata: aynı ağaç kanıtı okunamadı: {guvenli(h)}")
-    s.kirmizi("ayni-agac-eksik", "kapalı-hata: ağır işleri atlanmış main koşusu bu sürümde kabul edilmez (#314)")
+        return None
+    if sayim is None or len(s.nedenler) != once:
+        return None
+    s.baglam.update({"main_yolu": "ayni-agac", "main_sayimi": {guvenli(k): v for k, v in sayim.items()}})
+    return sayim
 
 
 def _ayni_agac(api: Api, depo: str, wid: int, yol: str, ana: str, kosu: dict, durum: dict, harita: Harita,
-               ayar: dict, s: Sonuc) -> None:
+               ayar: dict, s: Sonuc) -> dict | None:
     beklenen = ayar["beklenen_isler"]
     # 1. Yalnız ilk deneme: yeniden koşturma altı işi gerçekten koşturmalıdır.
     if kosu.get("run_attempt") != 1:
@@ -809,7 +826,8 @@ def _ayni_agac(api: Api, depo: str, wid: int, yol: str, ana: str, kosu: dict, du
         return
     p1, p2 = sha_al(ebeveyn[0], "sha"), sha_al(ebeveyn[1], "sha")
     s.baglam["ayni_agac"] = {"t1": p1, "t2": p2}
-    if sha_al(t, "commit", "tree", "sha") != sha_al(api.al(f"commits/{p2}"), "commit", "tree", "sha"):
+    t_agaci = sha_al(t, "commit", "tree", "sha")
+    if t_agaci != sha_al(api.al(f"commits/{p2}"), "commit", "tree", "sha"):
         s.kirmizi("ayni-agac-agac", "tree(T) != tree(T^2)")
     # 4. compare/T^1...T eksiksiz; her ad (eski ad dahil) esdeger listesinde.
     fark = api.al(f"compare/{p1}...{ana}")
@@ -830,19 +848,23 @@ def _ayni_agac(api: Api, depo: str, wid: int, yol: str, ana: str, kosu: dict, du
                 s.kirmizi("ayni-agac-liste-disi", f"farkta eşdeğerlik listesi dışı yol: {guvenli(a)}")
     # 5. commits/T/pulls tek birleşmiş PR: hedef main, birleşim T, HEAD T^2, çatal değil.
     prler = api.sayfali(f"commits/{ana}/pulls")
+    pr_no = None
     if len(prler) != 1 or not isinstance(prler[0], dict):
         s.kirmizi("ayni-agac-pr-yok", f"main ucu tek bir PR birleşmesine bağlanamıyor ({len(prler)})")
     else:
         pr = prler[0]
-        if not pr.get("merged_at") or giris(pr, "base", "ref") != ayar["ana_dal"].casefold() or (
-            pr.get("merge_commit_sha") != ana or giris(pr, "head", "sha") != p2
-        ):
-            s.kirmizi("ayni-agac-pr-bag", "PR birleşmiş değil ya da hedef, birleşim ya da HEAD tutmuyor")
+        if not pr.get("merged_at") or pr.get("merge_commit_sha") != ana:
+            s.kirmizi("ayni-agac-pr-bag", "PR birleşmiş değil ya da birleşim commit'i T değil")
+        if giris(pr, "base", "ref") != ayar["ana_dal"].casefold():
+            s.kirmizi("ayni-agac-pr-hedef", "birleşen PR'ın hedef dalı main değil")
+        if giris(pr, "head", "sha") != p2:
+            s.kirmizi("ayni-agac-pr-head", "birleşen PR'ın head.sha değeri T^2 değil")
         if giris(pr, "head", "repo", "full_name") != depo.casefold():
             s.kirmizi("ayni-agac-pr-catal", "birleşen PR başka depodan (çatal)")
         if not isinstance(pr.get("number"), int) or isinstance(pr.get("number"), bool):
             raise KapiHatasi("birleşen PR numarası yok")
-        tam = api.al(f"pulls/{pr['number']}")
+        pr_no = s.baglam["ayni_agac"]["kaynak_pr"] = pr["number"]
+        tam = api.al(f"pulls/{pr_no}")
         if dosyalar is not None and (not isinstance(tam, dict) or tam.get("changed_files") != len(dosyalar)):
             s.kirmizi("ayni-agac-fark-eksik", "kapalı-hata: T^1...T dosya sayısı PR'ın dosya sayısını tutmuyor")
     # 6. İçerik: T^2 T^1'i içerir (compare: geride 0).
@@ -852,17 +874,33 @@ def _ayni_agac(api: Api, depo: str, wid: int, yol: str, ana: str, kosu: dict, du
         raise KapiHatasi("compare T^1...T^2: behind_by okunamadı")
     if geride != 0:
         s.kirmizi("ayni-agac-geride", f"T^2, T^1'i içermiyor ({geride} geride)")
-    # 7. Kaynak koşu: T^2'nin en yeni pull_request koşusu; daha eski yeşile düşülmez.
-    kaynaklar = [
-        r
-        for r in api.sayfali(f"actions/workflows/{wid}/runs", anahtar="workflow_runs", head_sha=p2, event="pull_request")
-        if isinstance(r, dict)
-        and r.get("head_sha") == p2
-        and r.get("event") == "pull_request"
-        and r.get("workflow_id") == wid
-        and r.get("path") == yol
-        and giris(r, "head_repository", "full_name") == depo.casefold()
+    # 9. Birleşme anındaki bağ: T^2'de Kapı Uygulaması'nın en yeni kapi
+    # denetimi yeşil (başka uygulamanınki sayılmaz) ve kurucunun T^2'ye onayı.
+    uygulama = ayar.get("kapi_uygulama_kimligi")
+    kapilar = [
+        c
+        for c in api.sayfali(f"commits/{p2}/check-runs", anahtar="check_runs", check_name="kapi")
+        if isinstance(c, dict) and c.get("name") == "kapi" and c.get("head_sha") == p2
+        and isinstance(uygulama, int) and isinstance(c.get("app"), dict) and c["app"].get("id") == uygulama
     ]
+    if not kapilar:
+        s.kirmizi("ayni-agac-kapi-yok", "T^2'de Kapı Uygulaması'nın kapi denetimi yok")
+    elif max(kapilar, key=lambda c: (zaman(c.get("started_at")), c.get("id") or 0)).get("conclusion") != "success":
+        s.kirmizi("ayni-agac-kapi-kirmizi", "T^2'deki en yeni kapi denetimi yeşil değil")
+    if pr_no is not None and not kurucu_onayi(api.sayfali(f"pulls/{pr_no}/reviews"), ayar["kurucu"].casefold(), p2):
+        s.kirmizi("ayni-agac-onay-yok", "kurucunun T^2'ye onaylayan incelemesi yok")
+    # 7. Kaynak koşu: T^2'nin en yeni pull_request koşusu; daha eski yeşile düşülmez.
+    # T^2'ye ait olup süzgecin bir koşuluna uymayan koşu kendi koduyla kırmızıdır.
+    kaynaklar = []
+    for r in api.sayfali(f"actions/workflows/{wid}/runs", anahtar="workflow_runs", head_sha=p2, event="pull_request"):
+        if not isinstance(r, dict) or r.get("head_sha") != p2:
+            continue
+        uyum = {"olay": r.get("event") == "pull_request", "akis": r.get("workflow_id") == wid,
+                "yol": r.get("path") == yol, "depo": giris(r, "head_repository", "full_name") == depo.casefold()}
+        for kod in [k for k, v in uyum.items() if not v]:
+            s.kirmizi(f"ayni-agac-kaynak-{kod}", f"T^2 koşusu süzgece uymuyor ({kod}): {guvenli(r.get('id'))}")
+        if all(uyum.values()):
+            kaynaklar.append(r)
     if not kaynaklar:
         s.kirmizi("ayni-agac-kaynak-yok", "T^2 için pull_request ci koşusu yok")
         return
@@ -877,6 +915,22 @@ def _ayni_agac(api: Api, depo: str, wid: int, yol: str, ana: str, kosu: dict, du
     if not isinstance(k.get("id"), int) or not isinstance(deneme, int) or isinstance(deneme, bool) or deneme < 1:
         raise KapiHatasi("kaynak koşunun kimliği ya da denemesi belirsiz")
     s.baglam["ayni_agac"].update({"kaynak_kosu": k["id"], "kaynak_deneme": deneme})
+    # 6 (ek). Koşunun checkout SHA'sı M: ebeveynleri tam (T^1, T^2), ağacı tree(T).
+    m = KOSU_BASLIGI.fullmatch(k["display_title"]) if isinstance(k.get("display_title"), str) else None
+    if not m:
+        s.kirmizi("ayni-agac-baslik", "kapalı-hata: kaynak koşunun display_title'ı 'ci <sha>' değil")
+    else:
+        s.baglam["ayni_agac"]["kaynak_m"] = m.group(1)
+        try:
+            mc = api.al(f"commits/{m.group(1)}")
+            m_ebeveyn, m_agac = [sha_al(p, "sha") for p in mc["parents"]], sha_al(mc, "commit", "tree", "sha")
+        except (KapiHatasi, KeyError, TypeError):
+            s.kirmizi("ayni-agac-m-yok", "kapalı-hata: kaynak koşunun birleşim commit'i M okunamadı")
+        else:
+            if m_ebeveyn != [p1, p2]:
+                s.kirmizi("ayni-agac-m-ebeveyn", "M'nin ebeveynleri (T^1, T^2) değil")
+            if m_agac != t_agaci:
+                s.kirmizi("ayni-agac-m-agac", "tree(M) != tree(T)")
     if giris(api.al(f"check-suites/{k.get('check_suite_id')}"), "app", "slug") != ayar["ci_uygulamasi"].casefold():
         s.kirmizi("ayni-agac-kaynak-uygulama", "kaynak koşuyu yazan uygulama beklenen değil")
     try:
@@ -897,6 +951,18 @@ def _ayni_agac(api: Api, depo: str, wid: int, yol: str, ana: str, kosu: dict, du
             s.kirmizi("ayni-agac-kaynak-is-yinelenen", f"kaynak koşuda iş tekil değil: {guvenli(ad)}")
         elif sonuclar[0] != "success":
             s.kirmizi("ayni-agac-kaynak-is-basarisiz", f"kaynak koşuda iş yeşil değil: {guvenli(ad)}")
+    # 10. Taban: kaynak koşunun sayim-ozet notu; taban.json'daki her ortam bulunur.
+    try:
+        sayim = sayim_notu(api, isler)
+    except KapiHatasi as h:
+        s.kirmizi("ayni-agac-sayim-yok", f"kapalı-hata: kaynak koşunun sayımı okunamadı: {guvenli(h)}")
+        return None
+    taban = taban_oku(api, ana)
+    eksik = [o for o, d in (taban or {}).items() if isinstance(d, dict) and "gecen_en_az" in d and o not in sayim]
+    if taban is None or eksik:
+        s.kirmizi("ayni-agac-sayim-eksik", f"kapalı-hata: kaynak sayımında ortam eksik: {guvenli(', '.join(eksik))}")
+        return None
+    return sayim
 
 
 def tekil_anahtarli(ciftler: list) -> dict:

@@ -177,6 +177,18 @@ class HukumSenaryolari(unittest.TestCase):
         h = kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)
         self.assertIn("ayni-agac-fark-eksik", kodlar(h["nedenler"]))
 
+    def test_ayni_agac_kabul_baglami(self) -> None:
+        """Issue #314: yeşil hüküm yolu ve kaynağı (PR, koşu, deneme, M, sayım) taşır."""
+        api, ayar = kur({"kanit": True})
+        h = kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)
+        self.assertEqual(h["hukum"], "yesil", h["nedenler"])
+        self.assertEqual(h["baglam"]["main_yolu"], "ayni-agac")
+        kaynak = {k: h["baglam"]["ayni_agac"].get(k) for k in ("kaynak_pr", "kaynak_kosu", "kaynak_deneme", "kaynak_m")}
+        self.assertEqual(kaynak, {"kaynak_pr": 6, "kaynak_kosu": 700, "kaynak_deneme": 1, "kaynak_m": "c5" * 20})
+        self.assertEqual(h["baglam"]["main_sayimi"], {"linux": 1245, "mobil": 2353})
+        api, ayar = kur({})
+        self.assertEqual(kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)["baglam"]["main_yolu"], "tam")
+
     def test_sayfalama_ucuncu_sayfayi_okur(self) -> None:
         sen = next(s for s in SENARYOLAR if s["ad"] == "sayfalama")
         api, ayar = kur(sen)
@@ -380,6 +392,14 @@ class HaritaTestleri(unittest.TestCase):
                       metin.replace('  - "docs/teknik/**"', '  - ".github/**"')):
             with self.subTest(), self.assertRaises(kapi.KapiHatasi):
                 kapi.yollar_oku(bozuk)
+
+    def test_esdeger_okuyucu_denetimi(self) -> None:
+        # Issue #314 (PR #315 incelemesi): esdeger yalnız docs/ altında ve R3 ile çakışmaz.
+        metin = (BURASI / "yollar.yml").read_text(encoding="utf-8")
+        for desen in ("docs/**", "docs/yonetim/**", "README.md", ".claude/**", "*.md", "{docs,a}/b.md"):
+            with self.subTest(desen=desen), self.assertRaisesRegex(kapi.KapiHatasi, "esdeger yalnız docs/"):
+                kapi.yollar_oku(metin.replace('  - "docs/teknik/**"', f'  - "{desen}"'))
+        self.assertEqual(kapi.ornek_yol("bridge/src/**/Api/{A,B}.cs"), "bridge/src/Api/A.cs")
 
     def test_yollar_denetimi(self) -> None:
         r = kapi.yollar_denetimi(HARITA, ["README.md", "docs/a.md", "bridge/src/P/Domain/A.cs", "x/y.txt"])
