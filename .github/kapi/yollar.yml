@@ -118,3 +118,13 @@ uretilmis:
   - "**/*.lock"
   - "**/packages.lock.json"
   - "mobile/drift_schemas/**"
+
+# Eşdeğerlik listesi (issue #312): yalnız bu desenlere uyan dosyaları değiştiren
+# birleşmede main koşusu ağır işleri atlayabilir. Kapalı listedir; her yolun ci
+# adımlarınca okunmadığı kaynak taramasıyla gösterildi. .github/** girmez.
+esdeger:
+  - "docs/flutter/**"
+  - "docs/teknik/**"
+  - "docs/reference/**"
+  - "docs/fikir-adaylari/**"
+  - "docs/rakip-ve-ayrisma.md"

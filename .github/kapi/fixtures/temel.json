@@ -9,6 +9,30 @@
     "kapi_uygulama_kimligi": 4242,
     "tuzak_teli": true
   },
+  "kanit": {
+    "aciklama": "Issue #312: main ucu T=b2… ağır işleri atlanmış birleşme; T^1 f0…, T^2 a2…, birleşen PR #6, kaynak koşu 700. 1–8 tutar.",
+    "yanitlar": {
+      "actions/runs/800/attempts/1/jobs": {"jobs": [{"name": "on-kontrol", "conclusion": "success"},
+        {"name": "ci-kopru", "conclusion": "skipped"}, {"name": "ci-kopru-windows", "conclusion": "skipped"},
+        {"name": "ci-mobil", "conclusion": "skipped"}, {"name": "ci-mobil-altin", "conclusion": "skipped"},
+        {"name": "ci-mobil-apk", "conclusion": "skipped"}, {"name": "sayim", "conclusion": "skipped"}]},
+      "commits/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2": {"sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "parents": [{"sha": "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0"}, {"sha": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"}], "commit": {"tree": {"sha": "e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8"}}},
+      "commits/a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2": {"sha": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2", "commit": {"tree": {"sha": "e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8"}}},
+      "compare/f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0...b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2": {"files": [{"filename": "docs/flutter/a.md", "status": "modified"}]},
+      "commits/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2/pulls": [{"number": 6, "merged_at": "2026-12-03T08:30:00Z", "merge_commit_sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "base": {"ref": "main"},
+        "head": {"sha": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2", "repo": {"full_name": "ornek/depo"}}}],
+      "pulls/6": {"number": 6, "changed_files": 1},
+      "compare/f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0...a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2": {"status": "ahead", "ahead_by": 1, "behind_by": 0},
+      "check-suites/88": {"id": 88, "app": {"id": 15368, "slug": "github-actions"}},
+      "actions/runs/700/attempts/1/jobs": {"jobs": [{"name": "ci-kopru", "conclusion": "success"},
+        {"name": "ci-kopru-windows", "conclusion": "success"}, {"name": "ci-mobil", "conclusion": "success"},
+        {"name": "ci-mobil-altin", "conclusion": "success"}, {"name": "ci-mobil-apk", "conclusion": "success"},
+        {"name": "sayim", "conclusion": "success"}]}
+    },
+    "ayarla": {"actions/workflows/55/runs|workflow_runs|+": {"id": 700, "workflow_id": 55, "path": ".github/workflows/ci.yml",
+      "event": "pull_request", "head_sha": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2", "head_repository": {"full_name": "ornek/depo"}, "status": "completed",
+      "conclusion": "success", "run_attempt": 1, "created_at": "2026-12-03T08:00:00Z", "check_suite_id": 88}}
+  },
   "yanitlar": {
     "pulls/7": {
       "number": 7,

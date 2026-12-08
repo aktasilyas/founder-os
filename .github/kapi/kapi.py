@@ -41,6 +41,10 @@ Kurallar (rapor E ve G bölümleri; issue #265 Karar 1–6 ve denetçi sınırla
     kırmızı (`sayim-dustu`). main koşusu yok, kırmızı, belirsiz ya da sayımı
     okunamıyorsa kapalı-hata. taban.json'un main sayımının gerisinde kalması
     bilgidir (`taban-geride`), kırmızı değildir.
+  - Aynı ağaç kanıtı (issue #312): main ucunun push koşusunda ağır işler
+    atlanmışsa yapısal denetimler (deneme, ön iş, iki ebeveyn ve ağaç, fark
+    yalnız `esdeger` listesinde, birleşmiş PR, ata, kaynak koşu ve işleri)
+    ayrı neden kodlarıyla yazılır; kabul henüz yoktur (`ayni-agac-eksik`).
   - denetim-yaz: yazmadan hemen önce hüküm yeniden hesaplanır; dosyadaki
     hükümle bağlam alanları tutmuyorsa yeşil yazılmaz.
   - Onay: R2 ve R3'te kurucunun güncel HEAD'e son incelemesi APPROVED.
@@ -123,7 +127,7 @@ def desen_derle(desen: str) -> re.Pattern[str]:
     return re.compile(_cevir(desen))
 
 
-YOLLAR_ANAHTARLARI = ("surum", *SINIFLAR, "testler", "altin", "uretilmis")
+YOLLAR_ANAHTARLARI = ("surum", *SINIFLAR, "testler", "altin", "uretilmis", "esdeger")
 
 
 def yollar_oku(metin: str) -> dict[str, list[str]]:
@@ -161,6 +165,8 @@ def yollar_oku(metin: str) -> dict[str, list[str]]:
     for k in YOLLAR_ANAHTARLARI[1:]:
         if not veri.get(k):
             raise KapiHatasi(f"yollar.yml: boş ya da eksik liste: {k}")
+    if any(d.startswith((".github", "*", "{")) for d in veri["esdeger"]):
+        raise KapiHatasi("yollar.yml: esdeger .github/** ya da kök joker deseni taşıyamaz")
     return {k: v for k, v in veri.items() if isinstance(v, list)}
 
 
@@ -434,7 +440,7 @@ def _karar(api: Api, depo: str, n: int, harita: Harita, ayar: dict, s: Sonuc) ->
     boyut_denetle(dosyalar, harita, ayar, s)
 
     # 4. ci koşusu (R0 dahil her sınıfta: main yeşil ve koşu bu bağlamda).
-    ci_dogrula(api, depo, head, ana, ayar, s)
+    ci_dogrula(api, depo, head, ana, harita, ayar, s)
 
     # 5. Kurucu onayı (R2 ve R3).
     if s.sinif in ("R2", "R3"):
@@ -578,7 +584,7 @@ def boyut_denetle(dosyalar: list, harita: Harita, ayar: dict, s: Sonuc) -> None:
         s.kirmizi("boyut-bol", f"böl: {satir} ürün satırı, {sayi} dosya (eşik {ayar['boyut']['satir']} / {ayar['boyut']['dosya']})")
 
 
-def ci_dogrula(api: Api, depo: str, head: str, ana: str, ayar: dict, s: Sonuc) -> None:
+def ci_dogrula(api: Api, depo: str, head: str, ana: str, harita: Harita, ayar: dict, s: Sonuc) -> None:
     yol = ayar["ci_is_akisi"]
     akislar = [w for w in api.sayfali("actions/workflows", anahtar="workflows") if isinstance(w, dict) and w.get("path") == yol]
     if len(akislar) != 1 or not isinstance(akislar[0].get("id"), int):
@@ -628,7 +634,7 @@ def ci_dogrula(api: Api, depo: str, head: str, ana: str, ayar: dict, s: Sonuc) -
     # HEAD güncel main'i içeriyor ve birleşim ağacı HEAD ağacına eşitse, HEAD'e
     # ait her pull_request koşusu aynı ağacı sınamıştır. Burada main'in güncel
     # ucundaki push koşusu doğrulanır ve sayımı okunur (dinamik taban).
-    main_sayim = main_kosusu(api, depo, wid, yol, ana, ayar, s)
+    main_sayim = main_kosusu(api, depo, wid, yol, ana, harita, ayar, s)
 
     if not isinstance(deneme, int) or deneme < 1:
         s.kirmizi("ci-is-eksik", "koşu denemesi belirsiz")
@@ -642,6 +648,8 @@ def ci_dogrula(api: Api, depo: str, head: str, ana: str, ayar: dict, s: Sonuc) -
     for ad in ayar["beklenen_isler"]:
         if ad not in durum:
             s.kirmizi("ci-is-eksik", f"beklenen iş yok: {ad}")
+        elif len(durum[ad]) != 1:
+            s.kirmizi("ci-is-yinelenen", f"iş tekil değil: {ad} ({len(durum[ad])})")
         elif any(c != "success" for c in durum[ad]):
             s.kirmizi("ci-is-basarisiz", f"iş yeşil değil: {ad}")
     for ad, sonuclar in durum.items():
@@ -692,7 +700,7 @@ SAYIM_BASLIGI = "sayim-ozet"
 KOSU_BASLIGI = re.compile(r"ci ([0-9a-f]{40})")
 
 
-def main_kosusu(api: Api, depo: str, wid: int, yol: str, ana: str, ayar: dict, s: Sonuc) -> dict | None:
+def main_kosusu(api: Api, depo: str, wid: int, yol: str, ana: str, harita: Harita, ayar: dict, s: Sonuc) -> dict | None:
     """main'in güncel ucundaki güvenilir push koşusunu doğrular ve `sayim`
     notunu döner. PR koşusuyla aynı kimlik denetimleri: iş akışı kimliği ve
     yolu, olay, dal, depo, checkout SHA'sı (`display_title` = `ci <ana>`),
@@ -736,6 +744,12 @@ def main_kosusu(api: Api, depo: str, wid: int, yol: str, ana: str, ayar: dict, s
     for i in isler:
         if isinstance(i, dict) and isinstance(i.get("name"), str):
             durum.setdefault(i["name"], []).append(i.get("conclusion"))
+    agir = [durum.get(ad) for ad in ayar["beklenen_isler"]]
+    if all(d == ["skipped"] for d in agir):
+        ayni_agac(api, depo, wid, yol, ana, son, durum, harita, ayar, s)
+        return None
+    if ["skipped"] in agir and ["success"] in agir:
+        s.kirmizi("ayni-agac-karma", "kapalı-hata: main push koşusunda ağır işlerin bir kısmı atlanmış, bir kısmı koşmuş")
     is_hatasi = False
     for ad in ayar["beklenen_isler"]:
         sonuclar = durum.get(ad, [])
@@ -754,6 +768,135 @@ def main_kosusu(api: Api, depo: str, wid: int, yol: str, ana: str, ayar: dict, s
         return None
     s.baglam["main_sayimi"] = {guvenli(k): v for k, v in sayim.items()}
     return sayim
+
+
+FARK_SINIRI = 300
+
+
+def ayni_agac(api: Api, depo: str, wid: int, yol: str, ana: str, kosu: dict, durum: dict, harita: Harita,
+              ayar: dict, s: Sonuc) -> None:
+    """Issue #312, madde 1–8. main ucu T'nin push koşusunda ağır işlerin tümü
+    atlanmışsa kanıt, aynı ağacı sınamış PR koşusudur. Bu işte yalnız yapısal
+    denetimler vardır; hepsi tutsa da yol kırmızıdır (`ayni-agac-eksik`):
+    kapı ve kurucu kararının birleşme anındaki bağı ile sayım #314'tedir."""
+    try:
+        _ayni_agac(api, depo, wid, yol, ana, kosu, durum, harita, ayar, s)
+    except KapiHatasi as h:
+        s.kirmizi("ayni-agac-api", f"kapalı-hata: aynı ağaç kanıtı okunamadı: {guvenli(h)}")
+    s.kirmizi("ayni-agac-eksik", "kapalı-hata: ağır işleri atlanmış main koşusu bu sürümde kabul edilmez (#314)")
+
+
+def _ayni_agac(api: Api, depo: str, wid: int, yol: str, ana: str, kosu: dict, durum: dict, harita: Harita,
+               ayar: dict, s: Sonuc) -> None:
+    beklenen = ayar["beklenen_isler"]
+    # 1. Yalnız ilk deneme: yeniden koşturma altı işi gerçekten koşturmalıdır.
+    if kosu.get("run_attempt") != 1:
+        s.kirmizi("ayni-agac-deneme", "ağır işleri atlanmış main koşusunun denemesi 1 değil")
+    # 2. Ön iş tekil ve yeşil; beklenen dışı hiçbir iş kırmızı değil.
+    on_is = ayar.get("on_is")
+    if not isinstance(on_is, str) or durum.get(on_is) != ["success"]:
+        s.kirmizi("ayni-agac-on-is", f"ön iş tekil ve yeşil değil: {guvenli(on_is)}")
+    for ad, sonuclar in durum.items():
+        if ad not in beklenen and ad != on_is and any(c not in ("success", "skipped") for c in sonuclar):
+            s.kirmizi("ayni-agac-yabanci-is", f"beklenen dışı iş yeşil değil: {guvenli(ad)}")
+    # 3. T tam iki ebeveynli ve tree(T) == tree(T^2).
+    t = api.al(f"commits/{ana}")
+    ebeveyn = t.get("parents") if isinstance(t, dict) else None
+    if not isinstance(ebeveyn, list):
+        raise KapiHatasi("main ucunun ebeveynleri okunamadı")
+    if len(ebeveyn) != 2:
+        s.kirmizi("ayni-agac-ebeveyn", f"main ucu tam iki ebeveynli bir birleşme değil ({len(ebeveyn)})")
+        return
+    p1, p2 = sha_al(ebeveyn[0], "sha"), sha_al(ebeveyn[1], "sha")
+    s.baglam["ayni_agac"] = {"t1": p1, "t2": p2}
+    if sha_al(t, "commit", "tree", "sha") != sha_al(api.al(f"commits/{p2}"), "commit", "tree", "sha"):
+        s.kirmizi("ayni-agac-agac", "tree(T) != tree(T^2)")
+    # 4. compare/T^1...T eksiksiz; her ad (eski ad dahil) esdeger listesinde.
+    fark = api.al(f"compare/{p1}...{ana}")
+    dosyalar = fark.get("files") if isinstance(fark, dict) else None
+    if not isinstance(dosyalar, list) or len(dosyalar) >= FARK_SINIRI:
+        s.kirmizi("ayni-agac-fark-eksik", "kapalı-hata: T^1...T dosya listesi yok ya da sınıra dayandı")
+        dosyalar = None
+    for d in dosyalar or []:
+        if not isinstance(d, dict):
+            raise KapiHatasi("fark: dosya kaydı nesne değil")
+        adlar = [d.get("filename")] + ([d["previous_filename"]] if "previous_filename" in d else [])
+        for a in adlar:
+            if not isinstance(a, str) or not a:
+                raise KapiHatasi("fark: dosya adı yok")
+            if a.startswith(".github/"):
+                s.kirmizi("ayni-agac-github", f"farkta .github yolu: {guvenli(a)}")
+            elif not harita.uyar("esdeger", a):
+                s.kirmizi("ayni-agac-liste-disi", f"farkta eşdeğerlik listesi dışı yol: {guvenli(a)}")
+    # 5. commits/T/pulls tek birleşmiş PR: hedef main, birleşim T, HEAD T^2, çatal değil.
+    prler = api.sayfali(f"commits/{ana}/pulls")
+    if len(prler) != 1 or not isinstance(prler[0], dict):
+        s.kirmizi("ayni-agac-pr-yok", f"main ucu tek bir PR birleşmesine bağlanamıyor ({len(prler)})")
+    else:
+        pr = prler[0]
+        if not pr.get("merged_at") or giris(pr, "base", "ref") != ayar["ana_dal"].casefold() or (
+            pr.get("merge_commit_sha") != ana or giris(pr, "head", "sha") != p2
+        ):
+            s.kirmizi("ayni-agac-pr-bag", "PR birleşmiş değil ya da hedef, birleşim ya da HEAD tutmuyor")
+        if giris(pr, "head", "repo", "full_name") != depo.casefold():
+            s.kirmizi("ayni-agac-pr-catal", "birleşen PR başka depodan (çatal)")
+        if not isinstance(pr.get("number"), int) or isinstance(pr.get("number"), bool):
+            raise KapiHatasi("birleşen PR numarası yok")
+        tam = api.al(f"pulls/{pr['number']}")
+        if dosyalar is not None and (not isinstance(tam, dict) or tam.get("changed_files") != len(dosyalar)):
+            s.kirmizi("ayni-agac-fark-eksik", "kapalı-hata: T^1...T dosya sayısı PR'ın dosya sayısını tutmuyor")
+    # 6. İçerik: T^2 T^1'i içerir (compare: geride 0).
+    kar = api.al(f"compare/{p1}...{p2}")
+    geride = kar.get("behind_by") if isinstance(kar, dict) else None
+    if not isinstance(geride, int) or isinstance(geride, bool):
+        raise KapiHatasi("compare T^1...T^2: behind_by okunamadı")
+    if geride != 0:
+        s.kirmizi("ayni-agac-geride", f"T^2, T^1'i içermiyor ({geride} geride)")
+    # 7. Kaynak koşu: T^2'nin en yeni pull_request koşusu; daha eski yeşile düşülmez.
+    kaynaklar = [
+        r
+        for r in api.sayfali(f"actions/workflows/{wid}/runs", anahtar="workflow_runs", head_sha=p2, event="pull_request")
+        if isinstance(r, dict)
+        and r.get("head_sha") == p2
+        and r.get("event") == "pull_request"
+        and r.get("workflow_id") == wid
+        and r.get("path") == yol
+        and giris(r, "head_repository", "full_name") == depo.casefold()
+    ]
+    if not kaynaklar:
+        s.kirmizi("ayni-agac-kaynak-yok", "T^2 için pull_request ci koşusu yok")
+        return
+    k = max(kaynaklar, key=lambda r: (zaman(r.get("created_at")), r.get("id") or 0))
+    if k.get("status") != "completed":
+        s.kirmizi("ayni-agac-kaynak-suruyor", "T^2'nin en yeni ci koşusu bitmedi")
+        return
+    if k.get("conclusion") != "success":
+        s.kirmizi("ayni-agac-kaynak-kirmizi", f"T^2'nin en yeni ci koşusu yeşil değil: {guvenli(k.get('conclusion'))}")
+        return
+    deneme = k.get("run_attempt")
+    if not isinstance(k.get("id"), int) or not isinstance(deneme, int) or isinstance(deneme, bool) or deneme < 1:
+        raise KapiHatasi("kaynak koşunun kimliği ya da denemesi belirsiz")
+    s.baglam["ayni_agac"].update({"kaynak_kosu": k["id"], "kaynak_deneme": deneme})
+    if giris(api.al(f"check-suites/{k.get('check_suite_id')}"), "app", "slug") != ayar["ci_uygulamasi"].casefold():
+        s.kirmizi("ayni-agac-kaynak-uygulama", "kaynak koşuyu yazan uygulama beklenen değil")
+    try:
+        isler = api.sayfali(f"actions/runs/{k['id']}/attempts/{deneme}/jobs", anahtar="jobs")
+    except KapiHatasi:
+        s.kirmizi("ayni-agac-kaynak-yok", "kaynak koşunun işleri okunamadı (süresi dolmuş olabilir)")
+        return
+    # 8. Kaynak koşuda altı beklenen iş tekil ve yeşil.
+    kdurum: dict[str, list] = {}
+    for i in isler:
+        if isinstance(i, dict) and isinstance(i.get("name"), str):
+            kdurum.setdefault(i["name"], []).append(i.get("conclusion"))
+    for ad in beklenen:
+        sonuclar = kdurum.get(ad, [])
+        if not sonuclar:
+            s.kirmizi("ayni-agac-kaynak-is-eksik", f"kaynak koşuda iş yok: {guvenli(ad)}")
+        elif len(sonuclar) > 1:
+            s.kirmizi("ayni-agac-kaynak-is-yinelenen", f"kaynak koşuda iş tekil değil: {guvenli(ad)}")
+        elif sonuclar[0] != "success":
+            s.kirmizi("ayni-agac-kaynak-is-basarisiz", f"kaynak koşuda iş yeşil değil: {guvenli(ad)}")
 
 
 def tekil_anahtarli(ciftler: list) -> dict:

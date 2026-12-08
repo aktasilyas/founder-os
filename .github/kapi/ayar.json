@@ -16,6 +16,7 @@
     "ci-mobil-apk",
     "sayim"
   ],
+  "on_is": "on-kontrol",
   "boyut": {
     "satir": 400,
     "dosya": 25
