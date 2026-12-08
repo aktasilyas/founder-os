@@ -519,5 +519,144 @@ class PrsizKosu(unittest.TestCase):
         self.assertEqual(self.yaz(), 1)
 
 
+class OnKontrol(unittest.TestCase):
+    """Issue #313: ön işin atlama kararı geçici git deposunda. Yalnız liste içi
+    belge değişikliği olan iki ebeveynli birleşme atla=true; geri kalan her
+    durum atla=false."""
+
+    def setUp(self) -> None:
+        self._gecici = tempfile.TemporaryDirectory()
+        self.kok = pathlib.Path(self._gecici.name) / "depo"
+        self.kok.mkdir()
+        self.env = {
+            **os.environ,
+            "GIT_CEILING_DIRECTORIES": self._gecici.name,
+            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@ornek.invalid",
+            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@ornek.invalid",
+        }
+        self.git("init", "-q", "-b", "main")
+        self.yaz("docs/teknik/a.md", "a")
+        self.yaz("src/x.ts", "x")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "taban")
+
+    def tearDown(self) -> None:
+        self._gecici.cleanup()
+
+    def git(self, *arg: str) -> str:
+        return subprocess.run(
+            ["git", "-c", "commit.gpgsign=false", *arg], cwd=self.kok, env=self.env,
+            check=True, capture_output=True, text=True,
+        ).stdout
+
+    def yaz(self, yol: str, icerik: str) -> None:
+        f = self.kok / yol
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(icerik, encoding="utf-8")
+
+    def dal(self, islem) -> None:
+        """is dalında islem'i commit'ler ve main'e --no-ff birleştirir."""
+        self.git("checkout", "-q", "-b", "is")
+        islem()
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "is")
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", "birlesim", "is")
+
+    def karar(self, olay: object = "push", deneme: object = "1") -> tuple[bool, str]:
+        with mock.patch.dict(os.environ, self.env, clear=True):
+            return kapi.on_kontrol(HARITA, olay, deneme, self.kok)
+
+    def yanlis(self, parca: str, **k) -> None:
+        atla, neden = self.karar(**k)
+        self.assertFalse(atla, neden)
+        self.assertIn(parca, neden)
+
+    def test_liste_ici_belge_birlesmesi_atlar(self) -> None:
+        self.dal(lambda: self.yaz("docs/teknik/a.md", "b"))
+        atla, neden = self.karar()
+        self.assertTrue(atla, neden)
+
+    def test_tek_ebeveyn(self) -> None:
+        self.yaz("docs/teknik/a.md", "b")
+        self.git("commit", "-q", "-am", "dogrudan")
+        self.yanlis("iki ebeveynli değil (1)")
+
+    def test_uc_ebeveyn(self) -> None:
+        for ad in ("b1", "b2"):
+            self.git("checkout", "-q", "-b", ad, "main")
+            self.yaz(f"docs/teknik/{ad}.md", ad)
+            self.git("add", "-A")
+            self.git("commit", "-q", "-m", ad)
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", "ahtapot", "b1", "b2")
+        self.yanlis("iki ebeveynli değil (3)")
+
+    def test_agac_farki(self) -> None:
+        self.git("checkout", "-q", "-b", "is")
+        self.yaz("docs/teknik/a.md", "b")
+        self.git("commit", "-q", "-am", "is")
+        self.git("checkout", "-q", "main")
+        self.yaz("docs/flutter/c.md", "c")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "main ilerledi")
+        self.git("merge", "-q", "--no-ff", "-m", "birlesim", "is")
+        self.yanlis("tree(HEAD) != tree(HEAD^2)")
+
+    def test_farkta_github(self) -> None:
+        self.dal(lambda: self.yaz(".github/kapi/yeni.txt", "x"))
+        self.yanlis("farkta .github yolu")
+
+    def test_liste_disi_yol(self) -> None:
+        self.dal(lambda: self.yaz("src/x.ts", "y"))
+        self.yanlis("listesi dışı yol: src/x.ts")
+
+    def test_liste_icinde_r3_yolu(self) -> None:
+        self.dal(lambda: self.yaz("docs/reference/AGENTS.md", "x"))
+        self.yanlis("R3 yolu: docs/reference/AGENTS.md")
+
+    def test_yeniden_adlandirma_iki_ad(self) -> None:
+        self.dal(lambda: self.git("mv", "docs/teknik/a.md", "src/a.md"))
+        self.yanlis("listesi dışı yol: src/a.md")
+
+    def test_yeniden_adlandirma_listeye(self) -> None:
+        self.dal(lambda: self.git("mv", "src/x.ts", "docs/teknik/x.ts"))
+        self.yanlis("listesi dışı yol: src/x.ts")
+
+    def test_silme(self) -> None:
+        self.dal(lambda: self.git("rm", "-q", "src/x.ts"))
+        self.yanlis("listesi dışı yol: src/x.ts")
+
+    def test_deneme_2(self) -> None:
+        self.dal(lambda: self.yaz("docs/teknik/a.md", "b"))
+        self.yanlis("deneme 1 değil", deneme="2")
+
+    def test_olay_pull_request(self) -> None:
+        self.dal(lambda: self.yaz("docs/teknik/a.md", "b"))
+        for olay in ("pull_request", None, ""):
+            with self.subTest(olay=olay):
+                self.yanlis("olay push değil", olay=olay)
+
+    def test_git_hatasi(self) -> None:
+        bos = pathlib.Path(self._gecici.name) / "bos"
+        bos.mkdir()
+        self.kok = bos
+        self.yanlis("git hatası")
+
+    def test_komut_tek_satir_yazar(self) -> None:
+        self.dal(lambda: self.yaz("docs/teknik/a.md", "b"))
+
+        def komut(dizin: pathlib.Path, deneme: str) -> str:
+            return subprocess.run(
+                [sys.executable, str(BURASI / "kapi.py"), "on-kontrol"], cwd=dizin,
+                env={**self.env, "OLAY": "push", "KOSU_DENEME": deneme, "GITHUB_STEP_SUMMARY": ""},
+                check=True, capture_output=True, text=True,
+            ).stdout
+
+        self.assertEqual(komut(self.kok, "1"), "atla=true\n")
+        self.assertEqual(komut(self.kok, "2"), "atla=false\n")
+        self.assertEqual(komut(pathlib.Path(self._gecici.name), "1"), "atla=false\n")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
