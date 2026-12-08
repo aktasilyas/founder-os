@@ -719,110 +719,139 @@
        {"filename": "docs/yonetim/ISLETIM.md", "status": "modified", "additions": 1, "deletions": 1, "changes": 2, "patch": "-a\n+b"}]},
      "beklenen": {"hukum": "kirmizi", "sinif": "R3", "nedenler": ["onay-yok"]}},
 
-    {"ad": "ayni-agac-tam", "kabul": "#312: 1–8 tutuyor: yine kırmızı, yalnız ayni-agac-eksik", "kanit": true,
-     "beklenen": {"hukum": "kirmizi", "sinif": "R1", "nedenler": ["ayni-agac-eksik"], "nedenler_yok": ["ayni-agac-api", "ayni-agac-karma", "ayni-agac-deneme", "ayni-agac-on-is", "ayni-agac-yabanci-is", "ayni-agac-ebeveyn", "ayni-agac-agac", "ayni-agac-fark-eksik", "ayni-agac-github", "ayni-agac-liste-disi", "ayni-agac-pr-yok", "ayni-agac-pr-bag", "ayni-agac-pr-catal", "ayni-agac-geride", "ayni-agac-kaynak-yok", "ayni-agac-kaynak-suruyor", "ayni-agac-kaynak-kirmizi", "ayni-agac-kaynak-uygulama", "ayni-agac-kaynak-is-eksik", "ayni-agac-kaynak-is-yinelenen", "ayni-agac-kaynak-is-basarisiz", "main-ci-is-eksik", "main-ci-is-basarisiz", "kapali-hata"]}},
+    {"ad": "ayni-agac-tam", "kabul": "#314: 1–10 tutuyor: ağır işleri atlanmış main koşusu yeşil", "kanit": true,
+     "beklenen": {"hukum": "yesil", "sinif": "R1"}},
 
     {"ad": "ayni-agac-baska-pr-kosusu", "kabul": "#312: başka PR'ın koşusu (head_sha T^2 değil)", "kanit": true, "ayarla": {"actions/workflows/55/runs|workflow_runs|2|head_sha": "a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3"},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-yok", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-yok"]}},
 
     {"ad": "ayni-agac-baska-taban", "kabul": "#312: başka tabanla açılmış, T^1'i içermeyen HEAD", "kanit": true, "ayarla": {"compare/f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0...a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2|behind_by": 1},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-geride", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-geride"]}},
 
     {"ad": "ayni-agac-yeni-kirmizi", "kabul": "#312: eski yeşilden sonra yeni kırmızı", "kanit": true, "ayarla": {"actions/workflows/55/runs|workflow_runs|+": {"id": 701, "workflow_id": 55, "path": ".github/workflows/ci.yml", "event": "pull_request", "head_sha": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2", "head_repository": {"full_name": "ornek/depo"}, "status": "completed", "conclusion": "failure", "run_attempt": 1, "created_at": "2026-12-03T08:10:00Z", "check_suite_id": 88}},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-kirmizi", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-kirmizi"]}},
 
     {"ad": "ayni-agac-yeni-iptal", "kabul": "#312: eski yeşilden sonra yeni iptal", "kanit": true, "ayarla": {"actions/workflows/55/runs|workflow_runs|+": {"id": 701, "workflow_id": 55, "path": ".github/workflows/ci.yml", "event": "pull_request", "head_sha": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2", "head_repository": {"full_name": "ornek/depo"}, "status": "completed", "conclusion": "cancelled", "run_attempt": 1, "created_at": "2026-12-03T08:10:00Z", "check_suite_id": 88}},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-kirmizi", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-kirmizi"]}},
 
     {"ad": "ayni-agac-yeni-suruyor", "kabul": "#312: eski yeşilden sonra yeni koşu sürüyor", "kanit": true, "ayarla": {"actions/workflows/55/runs|workflow_runs|+": {"id": 701, "workflow_id": 55, "path": ".github/workflows/ci.yml", "event": "pull_request", "head_sha": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2", "head_repository": {"full_name": "ornek/depo"}, "status": "in_progress", "conclusion": null, "run_attempt": 1, "created_at": "2026-12-03T08:10:00Z", "check_suite_id": 88}},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-suruyor", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-suruyor"]}},
 
     {"ad": "ayni-agac-kaynak-is-yinelenen", "kabul": "#312: kaynak koşuda yinelenen başarılı iş", "kanit": true, "ayarla": {"actions/runs/700/attempts/1/jobs|jobs|+": {"name": "ci-kopru", "conclusion": "success"}},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-is-yinelenen", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-is-yinelenen"]}},
 
     {"ad": "ayni-agac-kaynak-is-eksik", "kabul": "#312: kaynak koşuda eksik iş", "kanit": true, "ayarla": {"actions/runs/700/attempts/1/jobs|jobs|0": null},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-is-eksik", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-is-eksik"]}},
 
     {"ad": "ayni-agac-kaynak-is-atlandi", "kabul": "#312: kaynak koşuda atlanmış iş", "kanit": true, "ayarla": {"actions/runs/700/attempts/1/jobs|jobs|1|conclusion": "skipped"},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-is-basarisiz", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-is-basarisiz"]}},
 
     {"ad": "ayni-agac-agac-farkli", "kabul": "#312: tree(T) != tree(T^2)", "kanit": true, "ayarla": {"commits/a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2|commit|tree|sha": "e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9"},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-agac", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-agac"]}},
 
     {"ad": "ayni-agac-tek-ebeveyn", "kabul": "#312: squash ya da tek ebeveyn", "kanit": true, "ayarla": {"commits/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2|parents|1": null},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-ebeveyn", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-ebeveyn"]}},
 
     {"ad": "ayni-agac-uc-ebeveyn", "kabul": "#312: üç ebeveyn", "kanit": true, "ayarla": {"commits/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2|parents|+": {"sha": "a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4"}},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-ebeveyn", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-ebeveyn"]}},
 
     {"ad": "ayni-agac-fark-github", "kabul": "#312: farkta .github/**", "kanit": true, "ayarla": {"compare/f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0...b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2|files|0|filename": ".github/kapi/kapi.py"},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-github", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-github"]}},
 
     {"ad": "ayni-agac-fark-liste-disi", "kabul": "#312: farkta liste dışı yol", "kanit": true, "ayarla": {"compare/f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0...b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2|files|0|filename": "docs/yonetim/ISLETIM.md"},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-liste-disi", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-liste-disi"]}},
 
     {"ad": "ayni-agac-eski-ad-liste-disi", "kabul": "#312: yeniden adlandırmada eski ad liste dışı", "kanit": true, "ayarla": {"compare/f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0...b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2|files|0|status": "renamed", "compare/f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0...b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2|files|0|previous_filename": "README.md"},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-liste-disi", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-liste-disi"]}},
 
     {"ad": "ayni-agac-eski-ad-github", "kabul": "#312: yeniden adlandırmada eski ad .github altında", "kanit": true, "ayarla": {"compare/f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0...b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2|files|0|status": "renamed", "compare/f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0...b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2|files|0|previous_filename": ".github/ci/bekci.py"},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-github", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-github"]}},
 
     {"ad": "ayni-agac-silinen-liste-disi", "kabul": "#312: silinen liste dışı dosya", "kanit": true, "ayarla": {"compare/f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0...b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2|files|0": {"filename": "mobile/lib/a.dart", "status": "removed"}},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-liste-disi", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-liste-disi"]}},
 
     {"ad": "ayni-agac-dosya-listesi-eksik", "kabul": "#312: dosya listesi eksik (PR dosya sayısı tutmuyor)", "kanit": true, "ayarla": {"pulls/6|changed_files": 2},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-fark-eksik", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-fark-eksik"]}},
 
     {"ad": "ayni-agac-fark-bicim", "kabul": "#312: compare yanıtında dosya listesi yok", "kanit": true, "yanitlar": {"compare/f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0...b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2": {"status": "ahead"}},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-fark-eksik", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-fark-eksik"]}},
 
     {"ad": "ayni-agac-pr-bos", "kabul": "#312: commits/T/pulls boş", "kanit": true, "yanitlar": {"commits/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2/pulls": []},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-pr-yok", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-pr-yok"]}},
 
     {"ad": "ayni-agac-pr-iki", "kabul": "#312: commits/T/pulls iki PR", "kanit": true, "ayarla": {"commits/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2/pulls|+": {"number": 8}},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-pr-yok", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-pr-yok"]}},
 
     {"ad": "ayni-agac-pr-birlesim-farkli", "kabul": "#312: merge_commit_sha farklı", "kanit": true, "ayarla": {"commits/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2/pulls|0|merge_commit_sha": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-pr-bag", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-pr-bag"]}},
 
     {"ad": "ayni-agac-pr-birlesmemis", "kabul": "#312: PR birleşmemiş", "kanit": true, "ayarla": {"commits/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2/pulls|0|merged_at": null},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-pr-bag", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-pr-bag"]}},
 
     {"ad": "ayni-agac-pr-catal", "kabul": "#312: çatal PR", "kanit": true, "ayarla": {"commits/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2/pulls|0|head|repo|full_name": "baska/depo"},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-pr-catal", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-pr-catal"]}},
 
     {"ad": "ayni-agac-kaynak-yok", "kabul": "#312: kaynak koşu yok", "kanit": true, "ayarla": {"actions/workflows/55/runs|workflow_runs|2": null},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-yok", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-yok"]}},
 
     {"ad": "ayni-agac-kaynak-suresi-dolmus", "kabul": "#312: kaynak koşunun işleri okunamıyor (süresi dolmuş)", "kanit": true, "yanitlar": {"actions/runs/700/attempts/1/jobs": null},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-yok", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-yok"]}},
 
     {"ad": "ayni-agac-kaynak-yabanci-uygulama", "kabul": "#312: kaynak koşuyu yazan uygulama yabancı", "kanit": true, "ayarla": {"check-suites/88|app|slug": "sahte"},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-uygulama", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-uygulama"]}},
 
     {"ad": "ayni-agac-on-is-yok", "kabul": "#312: ön iş yok", "kanit": true, "ayarla": {"actions/runs/800/attempts/1/jobs|jobs|0": null},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-on-is", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-on-is"]}},
 
     {"ad": "ayni-agac-on-is-yinelenen", "kabul": "#312: ön iş yinelenen", "kanit": true, "ayarla": {"actions/runs/800/attempts/1/jobs|jobs|+": {"name": "on-kontrol", "conclusion": "success"}},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-on-is", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-on-is"]}},
 
     {"ad": "ayni-agac-on-is-kirmizi", "kabul": "#312: ön iş kırmızı", "kanit": true, "ayarla": {"actions/runs/800/attempts/1/jobs|jobs|0|conclusion": "failure"},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-on-is", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-on-is"]}},
 
     {"ad": "ayni-agac-yabanci-is-kirmizi", "kabul": "#312: beklenen dışı bir iş kırmızı", "kanit": true, "ayarla": {"actions/runs/800/attempts/1/jobs|jobs|+": {"name": "baska", "conclusion": "failure"}},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-yabanci-is", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-yabanci-is"]}},
 
     {"ad": "ayni-agac-ikinci-deneme", "kabul": "#312: run_attempt 2 ve işler atlanmış", "kanit": true, "yanitlar": {"actions/runs/800/attempts/2/jobs": {"jobs": [{"name": "on-kontrol", "conclusion": "success"}, {"name": "ci-kopru", "conclusion": "skipped"}, {"name": "ci-kopru-windows", "conclusion": "skipped"}, {"name": "ci-mobil", "conclusion": "skipped"}, {"name": "ci-mobil-altin", "conclusion": "skipped"}, {"name": "ci-mobil-apk", "conclusion": "skipped"}, {"name": "sayim", "conclusion": "skipped"}]}}, "ayarla": {"actions/workflows/55/runs|workflow_runs|1|run_attempt": 2},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-deneme", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-deneme"]}},
 
     {"ad": "ayni-agac-karma", "kabul": "#312: karma deneme: bazı ağır işler success, bazısı skipped", "kanit": true, "ayarla": {"actions/runs/800/attempts/1/jobs|jobs|1|conclusion": "success"},
      "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-karma", "main-ci-is-basarisiz"], "nedenler_yok": ["ayni-agac-eksik"]}},
 
     {"ad": "ayni-agac-api-bicim", "kabul": "#312: API yanıtı beklenen biçimde değil (ebeveyn listesi değil)", "kanit": true, "ayarla": {"commits/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2|parents": "yok"},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-api", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-api"]}},
 
     {"ad": "ayni-agac-compare-bicim", "kabul": "#312: T^1...T^2 compare yanıtında behind_by yok", "kanit": true, "yanitlar": {"compare/f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0...a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2": {"status": "ahead"}},
-     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-api", "ayni-agac-eksik"]}},
+     "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-api"]}},
+
+    {"ad": "ayni-agac-baslik-bozuk", "kabul": "#314: display_title biçimi bozuk", "kanit": true, "ayarla": {"actions/workflows/55/runs|workflow_runs|2|display_title": "Ekran düzeltmesi"}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-baslik"]}},
+    {"ad": "ayni-agac-m-baska-sha", "kabul": "#314: display_title başka SHA (ebeveynleri farklı)", "kanit": true, "ayarla": {"actions/workflows/55/runs|workflow_runs|2|display_title": "ci c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-m-ebeveyn"]}},
+    {"ad": "ayni-agac-m-ebeveyn", "kabul": "#314: M'nin ebeveynleri farklı", "kanit": true, "ayarla": {"commits/c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5|parents|0|sha": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-m-ebeveyn"]}},
+    {"ad": "ayni-agac-m-agac", "kabul": "#314: tree(M) != tree(T)", "kanit": true, "ayarla": {"commits/c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5|commit|tree|sha": "e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9"}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-m-agac"]}},
+    {"ad": "ayni-agac-m-okunamiyor", "kabul": "#314: M okunamıyor", "kanit": true, "yanitlar": {"commits/c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5": null}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-m-yok"]}},
+    {"ad": "ayni-agac-kapi-yok", "kabul": "#314: kapi denetimi yok", "kanit": true, "yanitlar": {"commits/a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2/check-runs": {"check_runs": []}}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kapi-yok"]}},
+    {"ad": "ayni-agac-kapi-yeni-kirmizi", "kabul": "#314: en yeni kapi kırmızı, eskisi yeşil", "kanit": true, "ayarla": {"commits/a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2/check-runs|check_runs|+": {"id": 32, "name": "kapi", "head_sha": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2", "conclusion": "failure", "started_at": "2026-12-03T08:25:00Z", "app": {"id": 4242}}}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kapi-kirmizi"]}},
+    {"ad": "ayni-agac-kapi-yabanci-uygulama", "kabul": "#314: yabancı uygulamanın kapi denetimi yeşil", "kanit": true, "ayarla": {"commits/a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2/check-runs|check_runs|0|app|id": 1}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kapi-yok"]}},
+    {"ad": "ayni-agac-kapi-baska-head", "kabul": "#314: kapi denetimi başka head_sha'ya ait", "kanit": true, "ayarla": {"commits/a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2/check-runs|check_runs|0|head_sha": "a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3"}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kapi-yok"]}},
+    {"ad": "ayni-agac-onay-yok", "kabul": "#314: kurucu onayı yok", "kanit": true, "yanitlar": {"pulls/6/reviews": []}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-onay-yok"]}},
+    {"ad": "ayni-agac-onay-eski-head", "kabul": "#314: onay eski HEAD'e", "kanit": true, "ayarla": {"pulls/6/reviews|0|commit_id": "a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3"}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-onay-yok"]}},
+    {"ad": "ayni-agac-onay-geri-cekildi", "kabul": "#314: onay geri çekilmiş", "kanit": true, "ayarla": {"pulls/6/reviews|+": {"user": {"login": "kurucu"}, "state": "DISMISSED", "commit_id": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"}}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-onay-yok"]}},
+    {"ad": "ayni-agac-onay-baska-hesap", "kabul": "#314: başka hesabın onayı", "kanit": true, "ayarla": {"pulls/6/reviews|0|user|login": "makine"}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-onay-yok"]}},
+    {"ad": "ayni-agac-sayim-notu-yok", "kabul": "#314: sayım notu yok", "kanit": true, "yanitlar": {"check-runs/7006/annotations": []}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-sayim-yok"]}},
+    {"ad": "ayni-agac-sayim-notu-cift", "kabul": "#314: sayım notu çift", "kanit": true, "ayarla": {"check-runs/7006/annotations|+": {"title": "sayim-ozet", "annotation_level": "notice", "message": "{\"linux\":1245,\"mobil\":2353}"}}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-sayim-yok"]}},
+    {"ad": "ayni-agac-sayim-notu-bozuk", "kabul": "#314: sayım notu bozuk (negatif sayı)", "kanit": true, "ayarla": {"check-runs/7006/annotations|0|message": "{\"linux\":-1,\"mobil\":2353}"}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-sayim-yok"]}},
+    {"ad": "ayni-agac-sayim-notu-json-degil", "kabul": "#314: sayım notu JSON değil", "kanit": true, "ayarla": {"check-runs/7006/annotations|0|message": "linux 1245"}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-sayim-yok"]}},
+    {"ad": "ayni-agac-sayim-ortam-eksik", "kabul": "#314: sayımda bir ortam eksik", "kanit": true, "ayarla": {"check-runs/7006/annotations|0|message": "{\"linux\":1245}"}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-sayim-eksik"]}},
+    {"ad": "ayni-agac-sayim-isi-tek-degil", "kabul": "#314: sayim işi tek değil", "kanit": true, "ayarla": {"actions/runs/700/attempts/1/jobs|jobs|+": {"name": "sayim", "conclusion": "success"}}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-sayim-yok", "ayni-agac-kaynak-is-yinelenen"]}},
+    {"ad": "ayni-agac-sayim-dustu", "kabul": "#314: PR sayımı kaynak sayımından gelen etkin tabanın altında", "kanit": true, "ayarla": {"check-runs/7006/annotations|0|message": "{\"linux\":1300,\"mobil\":2353}"}, "beklenen": {"hukum": "kirmizi", "nedenler": ["sayim-dustu"]}},
+    {"ad": "ayni-agac-kapi-api-bicim", "kabul": "#314: API yanıtı beklenen biçimde değil (check_runs listesi yok)", "kanit": true, "yanitlar": {"commits/a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2/check-runs": {"total_count": 1}}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-api"]}},
+    {"ad": "ayni-agac-onay-sayfa-eksik", "kabul": "#314: incelemeler sayfası eksik (liste değil)", "kanit": true, "yanitlar": {"pulls/6/reviews": {"total_count": 1}}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-api"]}},
+    {"ad": "ayni-agac-pr-hedef", "kabul": "#314: birleşen PR'ın hedef dalı main değil", "kanit": true, "ayarla": {"commits/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2/pulls|0|base|ref": "dev"}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-pr-hedef"]}},
+    {"ad": "ayni-agac-pr-head", "kabul": "#314: birleşen PR'ın head.sha değeri T^2 değil", "kanit": true, "ayarla": {"commits/b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2/pulls|0|head|sha": "a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3"}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-pr-head"]}},
+    {"ad": "ayni-agac-kaynak-olay", "kabul": "#314: kaynak koşu süzgeci: event pull_request değil", "kanit": true, "ayarla": {"actions/workflows/55/runs|workflow_runs|2|event": "push"}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-olay"]}},
+    {"ad": "ayni-agac-kaynak-akis", "kabul": "#314: kaynak koşu süzgeci: workflow_id farklı", "kanit": true, "ayarla": {"actions/workflows/55/runs|workflow_runs|2|workflow_id": 56}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-akis"]}},
+    {"ad": "ayni-agac-kaynak-yol", "kabul": "#314: kaynak koşu süzgeci: path farklı", "kanit": true, "ayarla": {"actions/workflows/55/runs|workflow_runs|2|path": ".github/workflows/baska.yml"}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-yol"]}},
+    {"ad": "ayni-agac-kaynak-depo", "kabul": "#314: kaynak koşu süzgeci: head_repository başka depo", "kanit": true, "ayarla": {"actions/workflows/55/runs|workflow_runs|2|head_repository|full_name": "baska/depo"}, "beklenen": {"hukum": "kirmizi", "nedenler": ["ayni-agac-kaynak-depo"]}},
 
     {"ad": "ayni-agac-surum-yeni-ci", "kabul": "#312: sürüm uyumu: yeni ci.yml + bu kapi.py (ön iş yeşil, altı iş yeşil) kabul", "ayarla": {"actions/runs/800/attempts/1/jobs|jobs|+": {"name": "on-kontrol", "conclusion": "success"}, "actions/runs/900/attempts/1/jobs|jobs|+": {"name": "on-kontrol", "conclusion": "success"}},
      "beklenen": {"hukum": "yesil", "sinif": "R1"}},

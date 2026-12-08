@@ -10,7 +10,7 @@
     "tuzak_teli": true
   },
   "kanit": {
-    "aciklama": "Issue #312: main ucu T=b2… ağır işleri atlanmış birleşme; T^1 f0…, T^2 a2…, birleşen PR #6, kaynak koşu 700. 1–8 tutar.",
+    "aciklama": "Issue #312: main ucu T=b2… ağır işleri atlanmış birleşme; T^1 f0…, T^2 a2…, birleşen PR #6, kaynak koşu 700, M c5…. 1–10 tutar (#314): yol yeşil.",
     "yanitlar": {
       "actions/runs/800/attempts/1/jobs": {"jobs": [{"name": "on-kontrol", "conclusion": "success"},
         {"name": "ci-kopru", "conclusion": "skipped"}, {"name": "ci-kopru-windows", "conclusion": "skipped"},
@@ -27,11 +27,15 @@
       "actions/runs/700/attempts/1/jobs": {"jobs": [{"name": "ci-kopru", "conclusion": "success"},
         {"name": "ci-kopru-windows", "conclusion": "success"}, {"name": "ci-mobil", "conclusion": "success"},
         {"name": "ci-mobil-altin", "conclusion": "success"}, {"name": "ci-mobil-apk", "conclusion": "success"},
-        {"name": "sayim", "conclusion": "success"}]}
+        {"name": "sayim", "conclusion": "success", "check_run_url": "https://api.github.com/repos/ornek/depo/check-runs/7006"}]},
+      "check-runs/7006/annotations": [{"title": "sayim-ozet", "annotation_level": "notice", "message": "{\"linux\":1245,\"mobil\":2353}"}],
+      "commits/c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5": {"sha": "c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5", "parents": [{"sha": "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0"}, {"sha": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"}], "commit": {"tree": {"sha": "e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8"}}},
+      "commits/a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2/check-runs": {"check_runs": [{"id": 31, "name": "kapi", "head_sha": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2", "conclusion": "success", "started_at": "2026-12-03T08:20:00Z", "app": {"id": 4242}}]},
+      "pulls/6/reviews": [{"user": {"login": "kurucu"}, "state": "APPROVED", "commit_id": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"}]
     },
     "ayarla": {"actions/workflows/55/runs|workflow_runs|+": {"id": 700, "workflow_id": 55, "path": ".github/workflows/ci.yml",
       "event": "pull_request", "head_sha": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2", "head_repository": {"full_name": "ornek/depo"}, "status": "completed",
-      "conclusion": "success", "run_attempt": 1, "created_at": "2026-12-03T08:00:00Z", "check_suite_id": 88}}
+      "conclusion": "success", "run_attempt": 1, "created_at": "2026-12-03T08:00:00Z", "check_suite_id": 88, "display_title": "ci c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5"}}
   },
   "yanitlar": {
     "pulls/7": {
