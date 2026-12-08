@@ -70,8 +70,28 @@ def birlestir(a: object, b: object) -> object:
     return copy.deepcopy(b)
 
 
+def ayarla(y: dict, islemler: dict) -> None:
+    """'a|b|0' yolu: değer null ise siler, son parça '+' ise listeye ekler."""
+    for yol, v in islemler.items():
+        *ust, son = yol.split("|")
+        hedef = y
+        for p in ust:
+            hedef = hedef[int(p) if isinstance(hedef, list) else p]
+        if son == "+":
+            hedef.append(copy.deepcopy(v))
+            continue
+        k = int(son) if isinstance(hedef, list) else son
+        if v is None:
+            del hedef[k]
+        else:
+            hedef[k] = copy.deepcopy(v)
+
+
 def kur(sen: dict) -> tuple[SahteApi, dict]:
     y = copy.deepcopy(TEMEL["yanitlar"])
+    if sen.get("kanit"):  # issue #312: ağır işleri atlanmış main koşusu
+        y.update(copy.deepcopy(TEMEL["kanit"]["yanitlar"]))
+        ayarla(y, TEMEL["kanit"]["ayarla"])
     uret = sen.get("uret_dosyalar")
     if uret:
         dosyalar = []
@@ -94,6 +114,7 @@ def kur(sen: dict) -> tuple[SahteApi, dict]:
             y[k] = copy.deepcopy(v)
     for k, v in sen.get("yamalar", {}).items():
         y[k] = birlestir(y[k], v)
+    ayarla(y, sen.get("ayarla", {}))
     ayar = birlestir(copy.deepcopy(GERCEK_AYAR), TEMEL["ayar"])
     ayar = birlestir(ayar, sen.get("ayar", {}))
     return SahteApi(y), ayar
@@ -148,6 +169,13 @@ class HukumSenaryolari(unittest.TestCase):
                                  "is_akisi_yolu", "kosu_kimligi", "kosu_denemesi", "isler", "kosu_uygulamasi",
                                  "main_gerisinde", "birlesim_agaci", "head_agaci", "main_sayimi"):
                         self.assertIn(alan, h["baglam"], alan)
+
+    def test_ayni_agac_fark_siniri(self) -> None:
+        api, ayar = kur({"kanit": True})
+        dosya = {"filename": "docs/flutter/a.md", "status": "modified"}
+        api.yanitlar[f"compare/{'f0' * 20}...{'b2' * 20}"]["files"] = [dosya] * kapi.FARK_SINIRI
+        h = kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)
+        self.assertIn("ayni-agac-fark-eksik", kodlar(h["nedenler"]))
 
     def test_sayfalama_ucuncu_sayfayi_okur(self) -> None:
         sen = next(s for s in SENARYOLAR if s["ad"] == "sayfalama")
@@ -348,7 +376,8 @@ class HaritaTestleri(unittest.TestCase):
     def test_yollar_okuyucu_kapali_hata(self) -> None:
         metin = (BURASI / "yollar.yml").read_text(encoding="utf-8")
         for bozuk in (metin + "\nR4:\n  - \"a\"\n", metin.replace('  - ".github/**"', "  - .github/**"),
-                      metin + "\n  bilinmeyen satır\n", metin.replace("surum: 1", "surum: 2")):
+                      metin + "\n  bilinmeyen satır\n", metin.replace("surum: 1", "surum: 2"),
+                      metin.replace('  - "docs/teknik/**"', '  - ".github/**"')):
             with self.subTest(), self.assertRaises(kapi.KapiHatasi):
                 kapi.yollar_oku(bozuk)
 
@@ -412,6 +441,7 @@ class Girdiler(unittest.TestCase):
         self.assertIsInstance(GERCEK_AYAR["makine_kullanicisi"], str)
         self.assertEqual(GERCEK_AYAR["makine_kullanicisi"], "aktasilyas-ajan")
         self.assertIs(GERCEK_AYAR["tuzak_teli"], False)
+        self.assertEqual(GERCEK_AYAR["on_is"], "on-kontrol")
 
     def test_belirtecsiz_api_kapali_hata(self) -> None:
         with self.assertRaises(kapi.KapiHatasi):
