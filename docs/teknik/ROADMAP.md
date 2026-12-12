@@ -2,7 +2,7 @@
 
 Kurucu görünümü. Bakımı Lider'dedir; her paket kabulünde bir belge PR'ıyla güncellenir. Bu dosya yetki, kapsam ya da kapı geçme onayı değildir: yetki `docs/yonetim/ISLETIM.md`'de, kararlar `docs/yonetim/KARARLAR.md`'de, açık güvenlik maddeleri `docs/yonetim/P0.md`'dedir. Güncel iş durumu dosyada değil, GitHub issue ve PR'larındadır. Yüzde ilerleme uydurulmaz.
 
-Son güncelleme: 3 Aralık 2026 (GP-08 kesimiyle yeniden yazıldı). Önceki sürüm ve ayrıntılı geçmiş arşivdedir.
+Son güncelleme: 12 Aralık 2026. Önceki sürüm ve ayrıntılı geçmiş arşivdedir.
 
 **Hedef:** güvenli, düşük maliyetli, sürdürülebilir gelir üreten yarı otonom ürün stüdyosu. Kurucu operasyonu değil önemli kararları yönetir.
 
@@ -20,9 +20,11 @@ Paket tanımları nihai işletim modeli raporundadır (`docs/reference/2026-12-0
 | 4 | GP-01 hesap hazırlığı, GP-12a sır temizliği | 🟡 | Kurucu adımları; kayıt #267 ve #270 |
 | 5 | GP-05 kural kümeleri, zorunlu tek denetim | 🟡 | Uygulandı; Denetçi'nin son teyidi bekleniyor (#278) |
 | 6 | **GP-08 kesim:** `ISLETIM.md`, iki skill, eski girişlerin kalkması | 🟡 | #286 |
-| 7 | GP-09a bulut ortamı ve iki rutin (yalnız test istemiyle) | ⚪ | Kurucu kurar |
-| 8 | GP-06 Bulut Kapısı | ⚪ | Bütün gruplar geçmeden gözetimsiz bulut açılmaz |
-| 9 | GP-09b rutinler gerçek iş alır | ⛔ | GP-06 ve kurucunun "gözetimsiz bulut açık" kararı |
+| 7 | GP-09a bulut ortamı ve iki görev (yalnız test istemiyle) | 🟡 | #319. Ortam kuruldu; iki test görevi kurucuda |
+| 8 | GP-06 Bulut Kapısı | ⚪ | Test matrisi #322. Bütün gruplar geçmeden gözetimsiz bulut açılmaz |
+| 9 | GP-09b görevler gerçek iş alır; R0 ve R1'de otomatik birleştirme | ⛔ | GP-06 ve kurucunun "gözetimsiz bulut açık" kararı. Yön, sıra ve uyandırma biçimi #320 |
+| — | CI maliyeti: aynı ağaç kanıtı (#312, #314, #313, #318) | 🟡 | `main`'de; ilk atlanan `main` koşusunun canlı kanıtı bekleniyor (#313) |
+| — | Onaydan sonra `kapi`'nin kendiliğinden koşması (#321) | 🟡 | `main`'de; canlı kanıt ilk R2 ya da R3 onayında |
 | — | GP-10 kuyruk ve etiket dönüşümü, GP-07 arşiv, GP-11 bekleyen teslimler | ⚪ | Kritik yolda değil |
 | — | Sprint B: GP-12b–GP-15 yerel P0'lar, GP-16 ölçüm, GP-17–GP-19 provalar, GP-20 denetim | ⚪ | |
 
