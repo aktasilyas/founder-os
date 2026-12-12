@@ -49,3 +49,5 @@ next-env.d.ts
 
 # claude code worktrees (oturum ve alt ajan çalışma alanları)
 /.claude/worktrees/
+
+__pycache__/

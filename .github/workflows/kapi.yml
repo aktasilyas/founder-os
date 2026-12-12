@@ -1,7 +1,9 @@
 # Kapı (GP-04, issue #265; K-052, Y-033). Karar betiği .github/kapi/kapi.py.
 #
-# Tetik yalnız workflow_run (ci tamamlanınca) ve workflow_dispatch; ikisi de
-# varsayılan daldaki (main) bu dosyayı koşturur. pull_request_target yoktur.
+# Tetik yalnız workflow_run (ci ya da onay tamamlanınca) ve workflow_dispatch;
+# ikisi de varsayılan daldaki (main) bu dosyayı koşturur. pull_request_target
+# yoktur. onay (onay.yml, KAPI-3, issue #321) ayrıcalıksız sinyaldir: PR
+# incelemesi gönderilince biter ve kapıyı elle tetik olmadan yeniden koşturur.
 # Depo yalnız main'in doğrulanmış SHA'sında çekilir; PR ref'i, PR kodu, PR'daki
 # yerel eylem, artifact ve önbellek kullanılmaz. PR hakkında yalnız API'den
 # veri okunur; PR verisi (başlık, dal adı, gövde) hiçbir run: satırına girmez.
@@ -25,7 +27,7 @@ name: kapi
 
 on:
   workflow_run:
-    workflows: [ci]
+    workflows: [ci, onay]
     types: [completed]
   workflow_dispatch:
     inputs:

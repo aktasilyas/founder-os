@@ -20,8 +20,9 @@ Kapı istisnası (GP-04, issue #265, Karar 1 ve denetçi sınırları). Yalnız 
 `.github/workflows/kapi.yml` olan dosyada K1, K6 ve K7 şöyle daralır ve
 aşağıdaki ek kurallar (KP1–KP11) uygulanır:
 
-  KP1 (K1) Tetik yalnız `workflow_run` (`workflows: [ci]`, `types: [completed]`)
-      ve `workflow_dispatch`. pull_request_target yine K1 ihlalidir.
+  KP1 (K1) Tetik yalnız `workflow_run` (`workflows: [ci, onay]`, `types: [completed]`;
+      KAPI-3, issue #321) ve `workflow_dispatch`. pull_request_target yine K1
+      ihlalidir.
   KP2 (K6) Tek sır `secrets.KAPI_UYGULAMA_ANAHTARI`, yalnız `environment: kapi`
       taşıyan işte. Başka her sır kullanımı K6 ihlalidir.
   KP3 (K7) Üst düzey izinler yalnız şu salt okunur girdiler: actions, checks,
@@ -93,6 +94,8 @@ KAPI_IZINLERI = {
 }
 KAPI_SIRRI = re.compile(r"\$\{\{\s*secrets\.KAPI_UYGULAMA_ANAHTARI\s*\}\}")
 KAPI_REF = "${{ needs.ref-denetimi.outputs.ana_sha }}"
+# KP1: kapi.yml'nin dinlediği iş akışları, sırasıyla (KAPI-3, issue #321).
+KAPI_DINLENEN = ["ci", "onay"]
 KAPI_YASAK_EYLEMLER = ("actions/download-artifact", "actions/cache", "dawidd6/action-download-artifact")
 
 
@@ -511,10 +514,10 @@ def kapi_denetle(satirlar: list[str], ihlal) -> None:
         if (
             not isinstance(wr, Esleme)
             or set(wr.anahtarlar) != {"workflows", "types"}
-            or liste(wr.get("workflows")) != ["ci"]
+            or liste(wr.get("workflows")) != KAPI_DINLENEN
             or liste(wr.get("types")) != ["completed"]
         ):
-            ihlal(getattr(wr, "no", on.no), "KP1", "workflow_run yalnız `workflows: [ci]` ve `types: [completed]` olabilir")
+            ihlal(getattr(wr, "no", on.no), "KP1", "workflow_run yalnız `workflows: [ci, onay]` ve `types: [completed]` olabilir")
         wd = on.get("workflow_dispatch")
         if isinstance(wd, Esleme) and set(wd.anahtarlar) - {"inputs"}:
             ihlal(wd.no, "KP1", "workflow_dispatch yalnız inputs taşıyabilir")
