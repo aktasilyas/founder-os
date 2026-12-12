@@ -30,6 +30,7 @@ KOK = BURASI.parent.parent
 KAPI = KOK / ".github" / "workflows" / "kapi.yml"
 CI = KOK / ".github" / "workflows" / "ci.yml"
 NOBET = KOK / ".github" / "workflows" / "nobet.yml"
+ONAY = KOK / ".github" / "workflows" / "onay.yml"
 FIXTURE = json.loads((BURASI / "fixtures" / "bekci-kapi-mutasyonlari.json").read_text(encoding="utf-8"))
 SAYIM = json.loads((BURASI / "fixtures" / "sayim-raporlari.json").read_text(encoding="utf-8"))
 
@@ -119,6 +120,21 @@ class KapiIstisnasi(unittest.TestCase):
                 metin = uygula(self.kapi, m)
                 self.assertNotEqual(kod(metin), kod(self.kapi), "mutasyon yalnız yorumu değiştirdi")
                 ihlaller = denetle_metin(metin, bekci.KAPI_AKISI)
+                self.assertIn(m["kural"], kurallar(ihlaller), ihlaller)
+
+    def test_gercek_onay_yml_yesil(self) -> None:
+        self.assertEqual(denetle_metin(ONAY.read_text(encoding="utf-8"), ".github/workflows/onay.yml"), [])
+
+    def test_onay_mutasyonlari(self) -> None:
+        """KAPI-3 (issue #321): onay.yml kapı istisnası taşımaz; K1, K5, K6 ve
+        K7 bu dosyada aynen tutar."""
+        onay = ONAY.read_text(encoding="utf-8")
+        for m in FIXTURE["onay_mutasyonlari"]:
+            with self.subTest(mutasyon=m["ad"], sinir=m["sinir"]):
+                self.assertIn(m["eski"], onay, "mutasyon onay.yml'de uygulanamadı")
+                metin = uygula(onay, m)
+                self.assertNotEqual(kod(metin), kod(onay), "mutasyon yalnız yorumu değiştirdi")
+                ihlaller = denetle_metin(metin, ".github/workflows/onay.yml")
                 self.assertIn(m["kural"], kurallar(ihlaller), ihlaller)
 
     def test_ci_mutasyonlari(self) -> None:

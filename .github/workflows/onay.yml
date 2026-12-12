@@ -1,0 +1,27 @@
+# onay (KAPI-3, issue #321). Yalnız `kapi` için tetik sinyalidir.
+#
+# Bir PR incelemesi gönderildiğinde koşar ve hiçbir şey yapmaz; bitişi
+# kapi.yml'nin workflow_run tetiğini (`workflows: [ci, onay]`) başlatır. Kapı
+# main'deki kendi sürümüyle koşar ve onayı yine `pulls/{n}/reviews`'tan okur;
+# bu koşunun sonucu hükme girmez.
+#
+# Ayrıcalıksızdır: depoyu çekmez, eylem (uses:), sır, ortam ve artifact yok;
+# izin yalnız `contents: read` (K7'nin kabul ettiği en dar biçim). Olay verisi
+# hiçbir run: satırına girmez (K5).
+name: onay
+
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
+
+jobs:
+  onay:
+    name: onay
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Kapı için sinyal
+        run: echo "İnceleme gönderildi; kapi bu koşunun bitişiyle yeniden koşar."

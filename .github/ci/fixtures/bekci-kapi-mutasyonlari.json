@@ -52,7 +52,11 @@
     {"ad": "pull-request-tetigi", "sinir": "tetik yalnız workflow_run ve workflow_dispatch",
      "eski": "  workflow_dispatch:\n", "yeni": "  pull_request:\n  workflow_dispatch:\n", "kural": "KP1"},
     {"ad": "baska-is-akisini-dinler", "sinir": "workflow_run yalnız ci",
-     "eski": "workflows: [ci]", "yeni": "workflows: [ci, mobil]", "kural": "KP1"},
+     "eski": "workflows: [ci, onay]", "yeni": "workflows: [ci, onay, mobil]", "kural": "KP1"},
+    {"ad": "kp1-ek-is-akisi-baska", "sinir": "KAPI-3: workflow_run yalnız [ci, onay]; üçüncü iş akışı", "eski": "workflows: [ci, onay]", "yeni": "workflows: [ci, onay, baska]", "kural": "KP1"},
+    {"ad": "kp1-yalniz-onay", "sinir": "KAPI-3: workflow_run'dan ci çıkmış", "eski": "workflows: [ci, onay]", "yeni": "workflows: [onay]", "kural": "KP1"},
+    {"ad": "kp1-yalniz-ci", "sinir": "KAPI-3: workflow_run'dan onay çıkmış", "eski": "workflows: [ci, onay]", "yeni": "workflows: [ci]", "kural": "KP1"},
+    {"ad": "kp1-sira-degisik", "sinir": "KAPI-3: liste tam olarak [ci, onay]", "eski": "workflows: [ci, onay]", "yeni": "workflows: [onay, ci]", "kural": "KP1"},
     {"ad": "yazma-izni", "sinir": "K7 toptan delinmez",
      "eski": "\n  pull-requests: read\n", "yeni": "\n  pull-requests: write\n", "kural": "K7"},
     {"ad": "is-duzeyinde-izin", "sinir": "K7: işte yetki yükseltilmez",
@@ -131,6 +135,14 @@
     {"ad": "hukum-if-pr-varsa", "sinir": "GP-05b: kapi-hukum'a herhangi bir if: (PR varlığı)", "eski": "    needs: [ref-denetimi, kapi-kuru]\n", "yeni": "    needs: [ref-denetimi, kapi-kuru]\n    if: ${{ github.event.workflow_run.pull_requests[0] }}\n", "kural": "KP8"},
     {"ad": "hukum-ortam-silindi", "sinir": "GP-05b: kapi-hukum'dan environment: kapi silinmesi (KP8 açık kuralı)", "eski": "    runs-on: ubuntu-latest\n    timeout-minutes: 10\n    environment: kapi\n", "yeni": "    runs-on: ubuntu-latest\n    timeout-minutes: 10\n", "kural": "KP8"},
     {"ad": "hukum-kapi-kuru-bagi-yok", "sinir": "GP-05b: kapi-hukum needs'ten kapi-kuru çıkmış", "eski": "    needs: [ref-denetimi, kapi-kuru]\n", "yeni": "    needs: [ref-denetimi]\n", "kural": "KP8"}
+  ],
+  "onay_mutasyonlari": [
+    {"ad": "onay-sir", "sinir": "KAPI-3: onay.yml sır taşımaz", "eski": "      - name: Kapı için sinyal\n", "yeni": "      - name: Kapı için sinyal\n        env:\n          S: ${{ secrets.KAPI_UYGULAMA_ANAHTARI }}\n", "kural": "K6"},
+    {"ad": "onay-pull-request-target", "sinir": "KAPI-3: onay.yml'de pull_request_target", "eski": "on:\n", "yeni": "on:\n  pull_request_target:\n", "kural": "K1"},
+    {"ad": "onay-workflow-run", "sinir": "KAPI-3: kapi.yml dışında workflow_run", "eski": "on:\n", "yeni": "on:\n  workflow_run:\n    workflows: [ci]\n    types: [completed]\n", "kural": "K1"},
+    {"ad": "onay-olay-ifadesi-kabukta", "sinir": "KAPI-3: onay.yml run: satırında olay ifadesi", "eski": "run: echo \"İnceleme gönderildi; kapi bu koşunun bitişiyle yeniden koşar.\"", "yeni": "run: echo \"${{ github.event.review.body }}\"", "kural": "K5"},
+    {"ad": "onay-izin-yazma", "sinir": "KAPI-3: onay.yml'de yazma izni", "eski": "  contents: read\n", "yeni": "  contents: read\n  pull-requests: write\n", "kural": "K7"},
+    {"ad": "onay-is-izni", "sinir": "KAPI-3: onay.yml'de iş düzeyinde izin", "eski": "    timeout-minutes: 2\n", "yeni": "    timeout-minutes: 2\n    permissions:\n      contents: write\n", "kural": "K7"}
   ],
   "ci_mutasyonlari": [
     {"ad": "ci-workflow-run", "sinir": "K1 ci.yml'de aynen tutar",
