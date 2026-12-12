@@ -1,4 +1,4 @@
-# onay (KAPI-3, issue #321). Yalnız `kapi` için tetik sinyalidir.
+# onay (KAPI-3, issue #321). Yalnız `kapi` için tetik sinyalidir. 
 #
 # Bir PR incelemesi gönderildiğinde koşar ve hiçbir şey yapmaz; bitişi
 # kapi.yml'nin workflow_run tetiğini (`workflows: [ci, onay]`) başlatır. Kapı
