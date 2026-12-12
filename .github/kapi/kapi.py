@@ -645,7 +645,24 @@ def ci_dogrula(api: Api, depo: str, head: str, ana: str, harita: Harita, ayar: d
         s.kirmizi("ci-checkout-yok", "kapalı-hata: koşunun checkout SHA'sı okunamadı (display_title 'ci <sha>' değil)")
     else:
         s.baglam["kosu_checkout_sha"] = m.group(1)
-        if not isinstance(birlesim, str) or m.group(1) != birlesim:
+        esit = isinstance(birlesim, str) and m.group(1) == birlesim
+        # Issue #318 madde 3: GitHub bekleyen PR'ın deneme birleşim commit'ini
+        # içerik değişmeden yeniden üretebilir (aynı ebeveynler ve ağaç, başka
+        # SHA). Checkout commit'inin ebeveynleri tam (güncel main, HEAD) ve
+        # ağacı güncel birleşim ağacına eşitse koşu aynı içeriği sınamıştır.
+        # Commit ya da birleşim ağacı okunamazsa ci-checkout-farkli sürer.
+        birlesim_agaci = s.baglam.get("birlesim_agaci")
+        if not esit and isinstance(birlesim, str) and isinstance(birlesim_agaci, str):
+            try:
+                c = api.al(f"commits/{m.group(1)}")
+                c_ebeveyn, c_agac = [sha_al(p, "sha") for p in c["parents"]], sha_al(c, "commit", "tree", "sha")
+            except (KapiHatasi, KeyError, TypeError):
+                pass
+            else:
+                if c_ebeveyn == [ana, head] and c_agac == birlesim_agaci:
+                    esit = True
+                    s.baglam["kosu_checkout_yeniden_uretilmis"] = {"kosu": m.group(1), "birlesim": birlesim}
+        if not esit:
             s.kirmizi("ci-checkout-farkli", "koşunun checkout SHA'sı güncel birleşim SHA'sı değil: koşu yenilenmeli")
 
     # Koşunun sınadığı içerik zamandan değil içerikten bağlanır (birlesim_bagi):
@@ -851,9 +868,12 @@ def _ayni_agac(api: Api, depo: str, wid: int, yol: str, ana: str, kosu: dict, du
                 s.kirmizi("ayni-agac-github", f"farkta .github yolu: {guvenli(a)}")
             elif not harita.uyar("esdeger", a):
                 s.kirmizi("ayni-agac-liste-disi", f"farkta eşdeğerlik listesi dışı yol: {guvenli(a)}")
+            # Issue #318 madde 1: eşdeğerlik listesi içinde de R3 yolu kabul edilmez.
+            if harita.uyar("R3", a):
+                s.kirmizi("ayni-agac-r3", f"farkta R3 yolu: {guvenli(a)}")
     # 5. commits/T/pulls tek birleşmiş PR: hedef main, birleşim T, HEAD T^2, çatal değil.
     prler = api.sayfali(f"commits/{ana}/pulls")
-    pr_no = None
+    pr_no = birlesme = None
     if len(prler) != 1 or not isinstance(prler[0], dict):
         s.kirmizi("ayni-agac-pr-yok", f"main ucu tek bir PR birleşmesine bağlanamıyor ({len(prler)})")
     else:
@@ -869,6 +889,11 @@ def _ayni_agac(api: Api, depo: str, wid: int, yol: str, ana: str, kosu: dict, du
         if not isinstance(pr.get("number"), int) or isinstance(pr.get("number"), bool):
             raise KapiHatasi("birleşen PR numarası yok")
         pr_no = s.baglam["ayni_agac"]["kaynak_pr"] = pr["number"]
+        # Issue #318 madde 2: birleşme anı. Okunamazsa kapalı-hata.
+        try:
+            birlesme = zaman(pr.get("merged_at"))
+        except KapiHatasi:
+            s.kirmizi("ayni-agac-zaman-yok", "kapalı-hata: birleşen PR'ın merged_at değeri okunamadı")
         tam = api.al(f"pulls/{pr_no}")
         if dosyalar is not None and (not isinstance(tam, dict) or tam.get("changed_files") != len(dosyalar)):
             s.kirmizi("ayni-agac-fark-eksik", "kapalı-hata: T^1...T dosya sayısı PR'ın dosya sayısını tutmuyor")
@@ -892,8 +917,28 @@ def _ayni_agac(api: Api, depo: str, wid: int, yol: str, ana: str, kosu: dict, du
         s.kirmizi("ayni-agac-kapi-yok", "T^2'de Kapı Uygulaması'nın kapi denetimi yok")
     elif max(kapilar, key=lambda c: (zaman(c.get("started_at")), c.get("id") or 0)).get("conclusion") != "success":
         s.kirmizi("ayni-agac-kapi-kirmizi", "T^2'deki en yeni kapi denetimi yeşil değil")
-    if pr_no is not None and not kurucu_onayi(api.sayfali(f"pulls/{pr_no}/reviews"), ayar["kurucu"].casefold(), p2):
-        s.kirmizi("ayni-agac-onay-yok", "kurucunun T^2'ye onaylayan incelemesi yok")
+    # Issue #318 madde 2: birleşmeden önce bitmiş en az bir yeşil kapi denetimi.
+    if kapilar and birlesme is not None:
+        try:
+            once = [zaman(c.get("completed_at")) <= birlesme for c in kapilar if c.get("conclusion") == "success"]
+        except (KapiHatasi, TypeError):
+            s.kirmizi("ayni-agac-zaman-yok", "kapalı-hata: T^2'deki yeşil kapi denetiminin completed_at değeri okunamadı")
+        else:
+            if not any(once):
+                s.kirmizi("ayni-agac-kapi-zaman", "T^2'de birleşmeden önce tamamlanmış yeşil kapi denetimi yok")
+    if pr_no is not None:
+        incelemeler = api.sayfali(f"pulls/{pr_no}/reviews")
+        if not kurucu_onayi(incelemeler, ayar["kurucu"].casefold(), p2):
+            s.kirmizi("ayni-agac-onay-yok", "kurucunun T^2'ye onaylayan incelemesi yok")
+        elif birlesme is not None:
+            # Issue #318 madde 2: kurucunun son belirleyici (onaylayan) incelemesi birleşmeden önce.
+            son = [i for i in incelemeler if isinstance(i, dict) and giris(i, "user", "login") == ayar["kurucu"].casefold()
+                   and i.get("state") in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")][-1]
+            try:
+                if zaman(son.get("submitted_at")) > birlesme:
+                    s.kirmizi("ayni-agac-onay-zaman", "kurucunun T^2'ye onayı birleşmeden sonra yazılmış")
+            except (KapiHatasi, TypeError):
+                s.kirmizi("ayni-agac-zaman-yok", "kapalı-hata: kurucu onayının submitted_at değeri okunamadı")
     # 7. Kaynak koşu: T^2'nin en yeni pull_request koşusu; daha eski yeşile düşülmez.
     # T^2'ye ait olup süzgecin bir koşuluna uymayan koşu kendi koduyla kırmızıdır.
     kaynaklar = []
