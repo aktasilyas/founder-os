@@ -30,8 +30,8 @@
         {"name": "sayim", "conclusion": "success", "check_run_url": "https://api.github.com/repos/ornek/depo/check-runs/7006"}]},
       "check-runs/7006/annotations": [{"title": "sayim-ozet", "annotation_level": "notice", "message": "{\"linux\":1245,\"mobil\":2353}"}],
       "commits/c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5": {"sha": "c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5", "parents": [{"sha": "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0"}, {"sha": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"}], "commit": {"tree": {"sha": "e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8"}}},
-      "commits/a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2/check-runs": {"check_runs": [{"id": 31, "name": "kapi", "head_sha": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2", "conclusion": "success", "started_at": "2026-12-03T08:20:00Z", "app": {"id": 4242}}]},
-      "pulls/6/reviews": [{"user": {"login": "kurucu"}, "state": "APPROVED", "commit_id": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"}]
+      "commits/a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2/check-runs": {"check_runs": [{"id": 31, "name": "kapi", "head_sha": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2", "conclusion": "success", "started_at": "2026-12-03T08:20:00Z", "completed_at": "2026-12-03T08:22:00Z", "app": {"id": 4242}}]},
+      "pulls/6/reviews": [{"user": {"login": "kurucu"}, "state": "APPROVED", "commit_id": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2", "submitted_at": "2026-12-03T08:25:00Z"}]
     },
     "ayarla": {"actions/workflows/55/runs|workflow_runs|+": {"id": 700, "workflow_id": 55, "path": ".github/workflows/ci.yml",
       "event": "pull_request", "head_sha": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2", "head_repository": {"full_name": "ornek/depo"}, "status": "completed",
