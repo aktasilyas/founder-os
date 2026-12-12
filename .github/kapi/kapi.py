@@ -13,6 +13,11 @@ Alt komutlar:
         yollar.yml'yi `git ls-files` ağacıyla karşılaştırır: hiçbir dosyaya
         uymayan ve başka sınıftan bir desenle aynı dosyaya düşen desenleri
         listeler. Haritayı değiştirmez.
+  on-kontrol
+        ci.yml ön işinin atlama kararı (issue #313). Yalnız yerel `git`
+        okur; ağ ve belirteç yok. stdout'a tek satır yazar: `atla=true` ya da
+        `atla=false`. Olay ve deneme OLAY ve KOSU_DENEME ortam
+        değişkenlerinden gelir. Her hata ve belirsizlik `atla=false`'tur.
   denetim-yaz --sonuc <hukum.json>
         `kapi` denetimini Kapı Uygulaması belirteciyle (KAPI_BELIRTECI) yazar.
         Bu dilimde çağrılmaz (anahtar GP-01 C4–C5'te kurulur).
@@ -1149,6 +1154,49 @@ def yollar_denetimi(harita: Harita, dosyalar: list[str]) -> dict:
 
 
 # --------------------------------------------------------------------------
+# Ön kontrol: main push koşusunda ağır işlerin atlanması (issue #313)
+# --------------------------------------------------------------------------
+
+
+def _git(kok: pathlib.Path | None, *arg: str) -> str:
+    return subprocess.run(["git", *arg], cwd=kok, check=True, capture_output=True).stdout.decode("utf-8")
+
+
+def on_kontrol(harita: Harita, olay: object, deneme: object, kok: pathlib.Path | None = None) -> tuple[bool, str]:
+    """Atlama kararı ve nedeni. Bu yalnız eniyilemedir: yetki main'deki
+    kapi.py'nin aynı ağaç kanıtındadır (ayni_agac). Koşulların hepsi tutmalı:
+    olay push, deneme 1, HEAD tam iki ebeveynli, tree(HEAD) == tree(HEAD^2),
+    HEAD^1..HEAD farkında (yeniden adlandırma iki ad) her yol `esdeger`'e
+    uyar, hiçbiri .github/ altında ya da R3 değil. Aksi her durum False."""
+    if olay != "push":
+        return False, "olay push değil"
+    if deneme != "1":
+        return False, "deneme 1 değil"
+    try:
+        ebeveyn = _git(kok, "rev-list", "--parents", "-n", "1", "HEAD").split()
+        if len(ebeveyn) != 3 or not all(SHA.fullmatch(x) for x in ebeveyn):
+            return False, f"HEAD tam iki ebeveynli değil ({len(ebeveyn) - 1})"
+        agac = _git(kok, "rev-parse", "HEAD^{tree}").strip()
+        agac2 = _git(kok, "rev-parse", "HEAD^2^{tree}").strip()
+        if not SHA.fullmatch(agac) or agac != agac2:
+            return False, "tree(HEAD) != tree(HEAD^2)"
+        fark = _git(kok, "diff", "--no-renames", "--name-only", "-z", "HEAD^1", "HEAD")
+    except (OSError, subprocess.CalledProcessError, UnicodeDecodeError) as h:
+        return False, f"git hatası: {guvenli(h)}"
+    yollar = [y for y in fark.split("\0") if y]
+    if not yollar:
+        return False, "fark boş"
+    for y in yollar:
+        if y.startswith(".github/"):
+            return False, f"farkta .github yolu: {guvenli(y)}"
+        if harita.uyar("R3", y):
+            return False, f"farkta R3 yolu: {guvenli(y)}"
+        if not harita.uyar("esdeger", y):
+            return False, f"farkta eşdeğerlik listesi dışı yol: {guvenli(y)}"
+    return True, f"{len(yollar)} yol eşdeğerlik listesinde"
+
+
+# --------------------------------------------------------------------------
 # Komut satırı
 # --------------------------------------------------------------------------
 
@@ -1257,6 +1305,7 @@ def main(argv: list[str] | None = None) -> int:
     h.add_argument("--cikti")
     alt.add_parser("nobet")
     alt.add_parser("yollar-denetimi")
+    alt.add_parser("on-kontrol")
     d = alt.add_parser("denetim-yaz")
     d.add_argument("--sonuc", required=True)
     a = ap.parse_args(argv)
@@ -1268,6 +1317,17 @@ def main(argv: list[str] | None = None) -> int:
         rapor = yollar_denetimi(harita, dosyalar)
         print(json.dumps(rapor, ensure_ascii=True, indent=2).replace("::", ": :"))
         ozet_yaz(["## Yol haritası denetimi", "", "```json", json.dumps(rapor, ensure_ascii=False, indent=2), "```"])
+        return 0
+
+    if a.komut == "on-kontrol":
+        # Çıktı yalnız tek satırdır; her hata atla=false (tam matris).
+        try:
+            atla, neden = on_kontrol(Harita.dosyadan(), os.environ.get("OLAY"), os.environ.get("KOSU_DENEME"))
+        except Exception as h:  # noqa: BLE001 - kapalı-hata: tam matris
+            atla, neden = False, f"kapalı-hata: {guvenli(h)}"
+        print(f"atla={'true' if atla else 'false'}")
+        print(f"on-kontrol: {neden}", file=sys.stderr)
+        ozet_yaz(["## on-kontrol", "", f"atla: **{'true' if atla else 'false'}** ({guvenli(neden)})"])
         return 0
 
     ayar = ayar_oku()
