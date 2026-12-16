@@ -1366,8 +1366,13 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.komut == "on-kontrol":
         # Çıktı yalnız tek satırdır; her hata atla=false (tam matris).
+        # Atlama yalnız ayar.json `on_kontrol_atlama` tam `true` iken açıktır
+        # (issue #340); yokluğu ve başka her değer kapalıdır.
         try:
-            atla, neden = on_kontrol(Harita.dosyadan(), os.environ.get("OLAY"), os.environ.get("KOSU_DENEME"))
+            if ayar_oku().get("on_kontrol_atlama") is not True:
+                atla, neden = False, "atlama ayarı kapalı (on_kontrol_atlama)"
+            else:
+                atla, neden = on_kontrol(Harita.dosyadan(), os.environ.get("OLAY"), os.environ.get("KOSU_DENEME"))
         except Exception as h:  # noqa: BLE001 - kapalı-hata: tam matris
             atla, neden = False, f"kapalı-hata: {guvenli(h)}"
         print(f"atla={'true' if atla else 'false'}")
