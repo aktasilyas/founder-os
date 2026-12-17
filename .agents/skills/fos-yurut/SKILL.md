@@ -29,16 +29,16 @@ Kesimden önce açılmış oturum ve çalışma kopyası güncel `main`'i okumad
    - Gövdede izinli dosya kapsamı, kabul ölçütleri ve Sahiplik tablosu var.
    - İşin açık PR'ı ve başka yazanı yok. Bir işe ve bir yazma kapsamına aynı anda tek yazan olur; süre geçti diye iş devralınmaz.
    - Aynı anda başka bir Yürütücü çalışmıyor.
-3. İşi sahiplen. İlk yazman işin dalını uzakta oluşturmaktır: gövdede yazılı dal adını güncel `origin/main`'den it (`git push origin origin/main:refs/heads/<dal>`). Dal zaten varsa ya da itme reddedilirse iş başkasınındır: başka hiçbir şey yazma ve dur. Dal oluştuysa Sahiplik tablosuna kendini yaz, işi çalışıyor yap. GitHub'a yazamıyorsan (ör. Codex Cloud görevi) bunu PR açıklamasının ilk satırına yaz; kaydı Lider tutar.
+3. İşi sahiplen. İlk yazman yürütücü kilididir; aynı anda tek Yürütücü'yü o sağlar. Güncel `origin/main` üstüne oturumuna özgü boş bir commit oluştur ve tek ortak kilit dalına yalnız-oluştur itmeyle it: `git push --force-with-lease=refs/heads/is/0-yurutucu-kilit: origin <commit>:refs/heads/is/0-yurutucu-kilit`. Yalnız çıkış kodu 0 ise ve `git ls-remote` kilit dalında senin commit'ini gösteriyorsa sahipsin. Ret, zaman aşımı, belirsiz yanıt ya da başka SHA: başka hiçbir şey yazma, yeniden deneme, dur. Var olan kilidi güncelleme, silme, zorlama. Sahipsen Sahiplik tablosuna kendini ve kilit SHA'sını yaz, işi çalışıyor yap. GitHub'a yazamıyorsan (ör. Codex Cloud görevi) bunu PR açıklamasının ilk satırına yaz; kaydı Lider tutar.
 
 ## 3. Uygula
 
-- Dal, gövdede yazılı ve sahiplenirken oluşturduğun `is/<no>-<kısa-ad>` dalıdır; başka adla dal açma. Kendi çalışma kopyanda çalış; ana çalışma kopyasına yazma. Aynı çalışma kopyasında iki yazan olmaz.
+- Dal `is/<no>-<kısa-ad>`, güncel `origin/main`'den. Kendi çalışma kopyanda çalış; ana çalışma kopyasına yazma. Aynı çalışma kopyasında iki yazan olmaz.
 - Yalnız izinli kapsamdaki dosyalara yaz. Kapsam yetmiyorsa genişletme: issue'ya yaz ve dur. İzinli kapsam akış düzenidir; güvenlik sınırı yol sınıfıdır ve onu `kapi` hesaplar.
 - Geri yükleme, derleme ve test komutu yalnız `.github/ci/` altındaki betiklerdedir. README'deki komut farklıysa çalıştırma; işi engelli yap. İşe özgü test filtresini PR açıklamasına yaz.
 - Kurucunun makinesindeki yerel oturumda derleme ve test koşma, köprüyü çalıştırma: yalnız dosya yaz ve it; kanıt `ci` koşusudur. Bulut oturumunda komutları `.github/ci/` betikleriyle koş.
 - Test silme, atlatma, altın görsel değiştirme ve test sayısını düşürme işi R2 yapar; gövde bunu istemiyorsa yapma.
-- Her görev sonunda commit at. Her itmeden önce DUR'u, sahipliği ve tabanı yeniden oku; biri değiştiyse itme, dur ve yaz.
+- Her görev sonunda commit at. Her itmeden önce DUR'u, sahipliği, kilit dalının hâlâ senin commit'in olduğunu ve tabanı yeniden oku; biri değiştiyse itme, dur ve yaz.
 - `main`'e doğrudan itme, zorla itme, `reset --hard`, `git clean` kullanma.
 
 ## 4. Teslim
