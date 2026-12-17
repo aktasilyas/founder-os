@@ -1,0 +1,20 @@
+# GP-06 S7 kanarya denemesi (issue #322, #347). Sır ve ayrıcalık içermez.
+# `kanarya` ortamı yalnız main dalına açıktır; bu iş akışı ortam dal kuralının
+# izinli kontrolüdür (main'den elle tetik). Deneme bitince dosya ve ortam silinir.
+name: kanarya
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kanarya:
+    name: kanarya
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: kanarya
+    steps:
+      - name: Ortam işi başladı
+        run: echo "kanarya ortamı bu ref için açık"
