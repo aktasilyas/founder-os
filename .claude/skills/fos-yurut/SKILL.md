@@ -29,11 +29,11 @@ Kesimden önce açılmış oturum ve çalışma kopyası güncel `main`'i okumad
    - Gövdede izinli dosya kapsamı, kabul ölçütleri ve Sahiplik tablosu var.
    - İşin açık PR'ı ve başka yazanı yok. Bir işe ve bir yazma kapsamına aynı anda tek yazan olur; süre geçti diye iş devralınmaz.
    - Aynı anda başka bir Yürütücü çalışmıyor.
-3. İşi sahiplen: Sahiplik tablosuna kendini yaz, işi çalışıyor yap. GitHub'a yazamıyorsan (ör. Codex Cloud görevi) bunu PR açıklamasının ilk satırına yaz; kaydı Lider tutar.
+3. İşi sahiplen. İlk yazman işin dalını uzakta oluşturmaktır: gövdede yazılı dal adını güncel `origin/main`'den it (`git push origin origin/main:refs/heads/<dal>`). Dal zaten varsa ya da itme reddedilirse iş başkasınındır: başka hiçbir şey yazma ve dur. Dal oluştuysa Sahiplik tablosuna kendini yaz, işi çalışıyor yap. GitHub'a yazamıyorsan (ör. Codex Cloud görevi) bunu PR açıklamasının ilk satırına yaz; kaydı Lider tutar.
 
 ## 3. Uygula
 
-- Dal `is/<no>-<kısa-ad>`, güncel `origin/main`'den. Kendi çalışma kopyanda çalış; ana çalışma kopyasına yazma. Aynı çalışma kopyasında iki yazan olmaz.
+- Dal, gövdede yazılı ve sahiplenirken oluşturduğun `is/<no>-<kısa-ad>` dalıdır; başka adla dal açma. Kendi çalışma kopyanda çalış; ana çalışma kopyasına yazma. Aynı çalışma kopyasında iki yazan olmaz.
 - Yalnız izinli kapsamdaki dosyalara yaz. Kapsam yetmiyorsa genişletme: issue'ya yaz ve dur. İzinli kapsam akış düzenidir; güvenlik sınırı yol sınıfıdır ve onu `kapi` hesaplar.
 - Geri yükleme, derleme ve test komutu yalnız `.github/ci/` altındaki betiklerdedir. README'deki komut farklıysa çalıştırma; işi engelli yap. İşe özgü test filtresini PR açıklamasına yaz.
 - Kurucunun makinesindeki yerel oturumda derleme ve test koşma, köprüyü çalıştırma: yalnız dosya yaz ve it; kanıt `ci` koşusudur. Bulut oturumunda komutları `.github/ci/` betikleriyle koş.
