@@ -462,6 +462,8 @@ class Girdiler(unittest.TestCase):
         self.assertEqual(GERCEK_AYAR["makine_kullanicisi"], "aktasilyas-ajan")
         self.assertIs(GERCEK_AYAR["tuzak_teli"], False)
         self.assertEqual(GERCEK_AYAR["on_is"], "on-kontrol")
+        # Issue #340: main itme koşusunda atlama kapalıdır (her koşu tam matris).
+        self.assertIs(GERCEK_AYAR["on_kontrol_atlama"], False)
 
     def test_belirtecsiz_api_kapali_hata(self) -> None:
         with self.assertRaises(kapi.KapiHatasi):
@@ -653,7 +655,10 @@ class OnKontrol(unittest.TestCase):
                 check=True, capture_output=True, text=True,
             ).stdout
 
-        self.assertEqual(komut(self.kok, "1"), "atla=true\n")
+        # Issue #340: komut ayar.json `on_kontrol_atlama` tam true değilse
+        # koşullar tutsa da atla=false yazar.
+        acik = GERCEK_AYAR.get("on_kontrol_atlama") is True
+        self.assertEqual(komut(self.kok, "1"), "atla=true\n" if acik else "atla=false\n")
         self.assertEqual(komut(self.kok, "2"), "atla=false\n")
         self.assertEqual(komut(pathlib.Path(self._gecici.name), "1"), "atla=false\n")
 

@@ -109,7 +109,9 @@ if $windows; then
   # Windows'un kendi tar'ı (bsdtar) zip açar; Git Bash'in GNU tar'ı açmaz.
   "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(yerel_yol "$arsiv")" -C "$(yerel_yol "$kurulum")"
 else
-  tar -xJf "$arsiv" -C "$kurulum"
+  # --no-same-owner: yönetici kullanıcıyla koşan bulut oturumunda arşivdeki
+  # dosya sahibi korunmaz; yoksa git, SDK deposunu "dubious ownership" diye reddeder.
+  tar --no-same-owner -xJf "$arsiv" -C "$kurulum"
 fi
 rm -f "$arsiv"
 export PATH="$kurulum/flutter/bin:$PATH"
