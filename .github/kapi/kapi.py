@@ -468,6 +468,14 @@ def _karar(api: Api, depo: str, n: int, harita: Harita, ayar: dict, s: Sonuc) ->
         if not kurucu_onayi(incelemeler, kurucu, head):
             s.kirmizi("onay-yok", f"{s.sinif}: kurucunun güncel HEAD'e onaylayan incelemesi yok")
 
+    # 5b. İş bağı (issue #352): kurucu onayı olmadan birleşebilen PR tek bir
+    # çalışan işe bağlıdır ve yalnız o işin izinli kapsamına dokunur.
+    if s.sinif in ("R0", "R1") and ayar.get("is_bagi") is not False:
+        if kurucu_onayi(api.sayfali(f"pulls/{n}/reviews"), kurucu, head):
+            s.bilgi("is-bagi-muaf", "kurucu güncel HEAD'i onayladı: iş bağı aranmadı")
+        else:
+            is_bagi_denetle(api, n, pr, dosyalar, ayar, s)
+
     # 6. Tuzak teli: kurucu adına ajan uygulaması izi.
     if ayar.get("tuzak_teli"):
         konu = api.al(f"issues/{n}")
@@ -492,6 +500,57 @@ def _karar(api: Api, depo: str, n: int, harita: Harita, ayar: dict, s: Sonuc) ->
         acik = api.sayfali("issues", state="open", labels=etiket["dondurma"])
         if any(etiket["dondurma"].casefold() in {giris(e, "name") for e in (k.get("labels") or [])} for k in acik):
             s.kirmizi("dondurma", f"açık {etiket['dondurma']} issue'su var: dondurma")
+
+
+IS_BAGI = re.compile(r"(?im)^[ \t]*closes[ \t]+#(\d{1,9})[ \t]*\r?$")
+KAPSAM_BOLUMU = re.compile(r"(?ms)^##[ \t]*İzinli dosya kapsamı[ \t]*\r?$(.*?)(?=^##[ \t]|\Z)")
+
+
+def is_bagi_denetle(api: Api, n: int, pr: dict, dosyalar: list, ayar: dict, s: Sonuc) -> None:
+    """Issue #352. Her belirsizlik kırmızıdır. Commit yazarı denetlenmez
+    (bulut oturumu commit'leri sağlayıcı kimliğiyle atılır)."""
+    makine = ayar.get("makine_kullanicisi")
+    if not isinstance(makine, str) or not makine or giris(pr, "user", "login") != makine.casefold():
+        s.kirmizi("is-yazar", "onaysız birleşecek PR'ı makine hesabı açmamış")
+    govde = pr.get("body") if isinstance(pr.get("body"), str) else ""
+    nolar = sorted(set(IS_BAGI.findall(govde)))
+    if len(nolar) != 1:
+        s.kirmizi("is-bagi-yok", f"PR gövdesinde tam bir 'Closes #N' satırı olmalı (bulunan: {len(nolar)})")
+        return
+    no = int(nolar[0])
+    s.baglam["is_no"] = no
+    if not giris(pr, "head", "ref").startswith(f"is/{no}-"):
+        s.kirmizi("is-dal-adi", f"dal adı is/{no}- ile başlamıyor")
+    for o in api.sayfali("pulls", state="open"):
+        if not isinstance(o, dict) or o.get("number") == n:
+            continue
+        if o.get("draft") is not True and giris(o, "head", "ref").startswith("is/"):
+            s.kirmizi("baska-etkin-pr", f"başka etkin iş PR'ı açık: #{guvenli(o.get('number'))}")
+    konu = api.al(f"issues/{no}")
+    if not isinstance(konu, dict) or konu.get("number") != no or konu.get("pull_request") or konu.get("state") != "open":
+        s.kirmizi("is-okunamadi", f"#{no} açık bir issue değil")
+        return
+    calisiyor = ayar["etiketler"].get("calisiyor")
+    etiketler = {giris(e, "name") for e in konu.get("labels") or []}
+    if not isinstance(calisiyor, str) or not calisiyor or calisiyor.casefold() not in etiketler:
+        s.kirmizi("is-durumu", f"#{no} çalışıyor durumunda değil")
+    bolum = KAPSAM_BOLUMU.search(konu.get("body") if isinstance(konu.get("body"), str) else "")
+    desenler = re.findall(r"`([^`\r\n]+)`", bolum.group(1)) if bolum else []
+    if not desenler:
+        s.kirmizi("is-kapsam-yok", f"#{no} gövdesinde izinli dosya kapsamı okunamadı")
+        return
+    try:
+        derli = [desen_derle(d.strip()) for d in desenler]
+    except KapiHatasi as h:
+        s.kirmizi("is-kapsam-yok", f"#{no} kapsam deseni geçersiz: {guvenli(h)}")
+        return
+    for d in dosyalar:
+        yollar = [d.get("filename")] if isinstance(d, dict) else [None]
+        if isinstance(d, dict) and d.get("previous_filename") is not None:
+            yollar.append(d.get("previous_filename"))
+        for yol in yollar:
+            if not isinstance(yol, str) or not any(r.fullmatch(yol) for r in derli):
+                s.kirmizi("kapsam-disi", f"işin izinli kapsamı dışında yol: {guvenli(yol)}")
 
 
 def sinif_hesapla(api: Api, dosyalar: list, harita: Harita, ana: str, head: str, s: Sonuc) -> None:
