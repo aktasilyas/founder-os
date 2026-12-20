@@ -9,7 +9,7 @@ Kalıcı kararlar `docs/yonetim/KARARLAR.md` (KR-nnn), güvenlik kabul ölçütl
 | Rol | Kim | Yapar | Yapmaz |
 |---|---|---|---|
 | Kurucu | İlyas (depo sahibi) | Yön, harcama, güvenlik ve yetki kararı; R2 ve R3 onayı; kural kümesi, ortam ve sır yönetimi; DUR'u kaldırma | R3 PR'ı açmak (yazar kendi PR'ını onaylayamaz) |
-| Lider | `/fos-lider` ile başlayan oturum | Kuyruğu hazır tutar, engelli işi ayıklar, inceleme bulgusunu issue yapar, karar kartı açar, denetçiyle GitHub'da yazışır | Ürün kodu yazmak, kabul vermek, birleştirmek |
+| Lider | `/fos-lider` ile başlayan oturum | Sıradaki tek işi hazır yapar, engelli işi ayıklar, inceleme bulgusunu issue yapar, karar kartı açar, denetçiyle GitHub'da yazışır | Ürün kodu yazmak, kabul vermek, birleştirmek |
 | Yürütücü | `/fos-yurut` ile başlayan oturum | Bir işi sahiplenir, uygular, PR açar, düzeltir | İzinli kapsam dışına yazmak, birleştirmek, iş kapatmak |
 | Denetçi | ChatGPT | İnceleme yanıtı ve sprint sonu denetimi yazar; DUR-1 başlatabilir | Başka etiket, issue ya da ayar değiştirmek; görev vermek |
 | Çapraz İnceleyici | Codex PR incelemesi (bu depoda henüz koşmadı) | PR'ı okur, tavsiye yazar | Onay, birleştirme, veto; hiçbir sınıfta kabul kanıtı ve `kapi` girdisi değildir |
@@ -28,13 +28,13 @@ Sınıfı ajan ya da etiket değil `kapi` hesaplar: değişen yolları `yollar.y
 | R2 Hassas | Hassas yol; silinen ya da atlanan test; değişen altın görsel | R1 ve kurucu onayı | Güncel HEAD'e onay |
 | R3 Kurucu | Talimat, skill, `.github/**`, `docs/yonetim/**`; `risk:r3` etiketi; taban düşürme | R2 | Güncel HEAD'e onay, her zaman |
 
-Kural kümesi ayrıca her birleşmede bir onay ister (bkz. 9. bölüm); bu şart `kapi`'den bağımsızdır ve bugün R0 ile R1'i de kapsar.
+Kural kümesi R3 yollarında kod sahibi incelemesini ayrıca ister (9. bölüm); bu şart `kapi`'den bağımsızdır.
 
 ## 3. Protokol
 
 1. **İş issue'dur.** Plan issue gövdesidir; iş başına plan dosyası, rapor dosyası ve plan PR'ı yoktur. İşe tek dal (`is/<no>-<ad>`) ve tek PR.
 2. **Kabulü kapı verir.** Hiçbir ajan yorumu kabul değildir. Bağımsız test kanıtı yalnız PR'ın güncel HEAD'inin güncel `main` ile birleşim bağlamında koşmuş `ci` koşusudur; yerel kopyada test koşusu aranmaz.
-3. **Birleştirme.** `main`'e doğrudan itme yoktur. Gözetimsiz bulut açılana dek (6. bölüm) her PR'ı kurucu onaylar ve birleştirir; otomatik birleştirme kapalıdır.
+3. **Birleştirme.** `main`'e doğrudan itme yoktur. Birleştiren GitHub'ın kendi otomatik birleştirmesidir: PR'ı açan ajan onu PR'ında ister (birleştirme commit'iyle), GitHub `kapi` yeşil olunca birleştirir. R0 ve R1'de `kapi` onay aramaz; R2 ve R3'te kurucunun güncel HEAD'e onayını arar. Ajan birleştirme çağrısı yapmaz, onay üretmez, kurucu kimliğiyle işlem yapmaz. İş, PR gövdesindeki kapatma sözcüğüyle birleşmede kapanır; ajan işi elle kapatmaz.
 4. **Durum** issue ve PR etiketindedir: taslak, hazır, çalışıyor, incelemede, engelli, kurucuda. Etiketlerin GitHub'daki güncel adları geçiş matrisindedir.
 5. **Devir** dosya değildir: issue'ya yazılan beş satırlık DEVİR yorumudur (ne bitti ve SHA'sı, sıradaki adım, yarım kalan, engel, kurucudan beklenen). Kod işin dalındadır.
 6. **Takılınca** (aynı hatada iki deneme, gövde ile kodun çelişmesi, eksik izin) tahminle ilerlenmez: iş engelli yapılır, neden yazılır, durulur.
@@ -64,8 +64,8 @@ Kesimden önce açılmış oturum ve çalışma kopyası güncel `main`'i okumad
 
 Aşağıdakiler hiçbir role verilmemiştir; kaldırılması kurucunun bu dosyayı değiştiren R3 PR'ını onaylamasıyla olur.
 
-1. **Gözetimsiz çalışma** (yerel ve bulut): rutinlerin iş alması, otomatik tetik, oturumun kendini uyandırması, yerel zamanlanmış görev. Bulut için koşul 6. bölümdedir.
-2. **Otomatik birleştirme.**
+1. **Gözetimsiz çalışma**, 6. bölümdeki iki zamanlanmış bulut görevi dışında: başka rutin, olay tetiği, oturumun kendini uyandırması, oturumun oturum başlatması ya da görev kurması, yerel zamanlanmış görev.
+2. **Birleştirme çağrısı ve onay üretme.** Otomatik birleştirme yalnız 3.3'teki yoldur.
 3. **Yerel Kapı kapalıdır.** Gözetimsiz üretilen kod kurucunun Windows hesabında derlenmez ve çalıştırılmaz. Bulut Kapısı'nın geçmesi Yerel Kapı'yı açmaz. Açık yerel P0'lar (`P0.md`): N1, yerel F0-2b, A54.
 4. **Köprü** yalnız kurucu başındayken ve sentetik projeyle çalışır; ajan köprüyü kendisi başlatmaz.
 5. **Harcama:** yeni ücretli servis, ek abonelik, kullanım kredisi, ücretli API ve ücretli API yedeği, yeni donanım.
@@ -96,9 +96,7 @@ Paket tanımları `docs/reference/2026-12-02-nihai-isletim-modeli-arastirma-rapo
 
 Kira devri ve sahiplik negatifleri GP-06'da, nabız ve olay tetiği eşikleri GP-09b'de, başarı ölçüleri GP-16'da kabul edilir (rapor G, H ve J); bu dosya o mekanizmaları tanımlamaz.
 
-"Gözetimsiz bulut açık" kararı verilene dek Yürütücü ve Lider oturumunu yalnız kurucu başlatır. Hiçbir ajan oturumu başka bir ajan oturumu başlatmaz. Kurucunun başlattığı oturum kurucu başındayken çalışır; arka planda iş bırakmaz.
-
-**Geçici kural (otomatik tetik gelene dek):** R2 ya da R3 PR'ında kurucunun güncel HEAD'e onayı varken `kapi` hükmü kırmızı kalmışsa Lider, yalnız kurucunun iletisiyle başlayan turda, `kapi`'yi o PR için elle tetikler. Rutin ya da zamanlanmış koşu tetiklemez.
+**Gözetimsiz bulut açıktır (KR-033).** İki zamanlanmış bulut görevi çalışır; ikisini de yalnız kurucu kurar, değiştirir ve durdurur; tek bağlantıları bu depodur. Lider görevi sıradaki tek işi hazır yapar. Yürütücü görevi numarasız başlar: çalışan iş ya da açık PR varsa hiçbir şey yapmaz; yoksa hazır olan tek işi alır; almadan önce tek ortak kilit dalını (`is/0-yurutucu-kilit`) alır, kilidi yalnız Lider serbest bırakır. Takılan ya da yarım kalan iş devralınmaz; engelli olur, Lider ayıklar. Hiçbir ajan oturumu başka bir oturum başlatmaz. Kurucunun elle başlattığı oturum aynı kurallarla çalışır. Kota ve bütçe sınırları (KR-031, KR-032) sürer.
 
 ## 7. Durdurma
 
@@ -129,7 +127,7 @@ Bir onay şartı, makine hesabının kendi R3 PR'ını birleştirememesi canlı 
 
 ## 10. Kurucuya kalanlar
 
-Stratejik ürün ve şirket kararı; harcama; güvenlik ve yetki kararı; R2 ve R3 onayı ve (gözetimsiz bulut açılana dek) her birleştirme; hesap, kimlik ve sır işlemleri; cihazda ve makinede fiziksel katılım isteyen test; ekibin çözemediği engel. Yetki içindeki sıradaki adım kurucuya sorulmaz; yapılır ve tek satırla bildirilir.
+Stratejik ürün ve şirket kararı; harcama; güvenlik ve yetki kararı; R2 ve R3 onayı; zamanlanmış görevlerin kurulması ve durdurulması; hesap, kimlik ve sır işlemleri; cihazda ve makinede fiziksel katılım isteyen test; ekibin çözemediği engel. Yetki içindeki sıradaki adım kurucuya sorulmaz; yapılır ve tek satırla bildirilir.
 
 ## 11. Denetçi istemi
 
