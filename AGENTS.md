@@ -73,4 +73,4 @@ Hareket için sıra: CSS geçişi, sonra platformun yerleşik geçişi; yeni ani
 
 ## Kapsam dışı
 
-Ekip ve hesaplar, ödeme, bulut barındırma, serbest sohbet, görev yönetimi, şablon editörü, MCP sunucusu. AUTONOMY-READY kabulüne ve ayrı ticari başlatma kararına dek satış amaçlı ürün geliştirilmez.
+Ekip ve hesaplar, ödeme, bulut barındırma, serbest sohbet, görev yönetimi, şablon editörü, MCP sunucusu. Satış amaçlı ürün geliştirmesi kurucunun ürün GO kararıyla başlar; yayın, satış, ödeme ve harcama ayrı kurucu kararıdır (KR-034).

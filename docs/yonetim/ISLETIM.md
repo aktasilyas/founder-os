@@ -70,7 +70,7 @@ Aşağıdakiler hiçbir role verilmemiştir; kaldırılması kurucunun bu dosyay
 4. **Köprü** yalnız kurucu başındayken ve sentetik projeyle çalışır; ajan köprüyü kendisi başlatmaz.
 5. **Harcama:** yeni ücretli servis, ek abonelik, kullanım kredisi, ücretli API ve ücretli API yedeği, yeni donanım.
 6. **Gerçek sır:** Kapı Uygulaması'nın anahtarını ve ortam sırrını yalnız kurucu kurar; ajan sır değeri görmez, okumaz, yazmaz.
-7. **Production yayını ve ticari başlatma.** Sentetik ya da eşik altı sonuç ticari karar girdisi olamaz. İlk satış denemesinden önce sağlayıcıların ticari koşulları okunur ve kurucuya özetlenir.
+7. **Production yayını ve satış**; satış amaçlı geliştirme kurucunun ürün GO kararıyla başlar (KR-034). Sentetik ya da eşik altı sonuç ticari karar girdisi olamaz. İlk satış denemesinden önce sağlayıcıların ticari koşulları okunur ve kurucuya özetlenir.
 8. **İşveren verisi ve gerçek kişisel veri** sisteme girmez.
 9. **Özel orkestrasyon servisi, yeni veritabanı, ayrıcalıklı iş akışı** (PR kodunu sırla koşturan tetikler) yoktur.
 10. **Kapıyı zayıflatma:** kural kümesi, ortam, `kapi` ve `ci` yapılandırması yalnız kurucunun onayladığı R3 PR'ıyla ya da kurucunun kendi tarayıcısından değişir. Güvenlik etiketini ajan kaldıramaz.
@@ -116,11 +116,11 @@ Zorlayan ayarların son okunan hâli; kaynak GitHub'dır, bu tablo kayıttır.
 
 | Ayar | Değer | Okuma |
 |---|---|---|
-| `main` kural kümesi | PR zorunlu; 1 onay; kod sahibi incelemesi; yeni itmede bayat onay düşer; son iten onaylayamaz; zorunlu tek denetim `kapi` (kaynak Kapı Uygulaması); dal güncel olmalı; silme ve zorla itme kapalı; atlama listesi boş (kurucu beyanı) | 3 Aralık 2026 |
-| `is/**` kural kümesi | Zorla itme kapalı; atlama listesi boş (kurucu beyanı) | 3 Aralık 2026 |
-| DUR-kilit kural kümesi | Kapalı bekler; atlama listesi boş (kurucu beyanı) | 3 Aralık 2026 |
-| Otomatik birleştirme | Kapalı | 3 Aralık 2026 |
-| Makine hesabı | Yazma düzeyinde ortak çalışan; iş akışı dosyası itemez | 3 Aralık 2026 |
+| `main` kural kümesi | PR zorunlu; 0 onay (R2 ve R3 onayını `kapi` arar); kod sahibi incelemesi; yeni itmede bayat onay düşer; zorunlu tek denetim `kapi` (kaynak Kapı Uygulaması); dal güncel olmalı; silme ve zorla itme kapalı; atlama listesi boş | 20 Aralık 2026 |
+| `is/**` kural kümesi | Zorla itme kapalı; atlama listesi boş | 20 Aralık 2026 |
+| DUR-kilit kural kümesi | Kapalı bekler; atlama listesi boş | 20 Aralık 2026 |
+| Otomatik birleştirme | Açık | 20 Aralık 2026 |
+| Makine hesabı | Yazma düzeyinde ortak çalışan; iş akışı dosyasını dala itebilir, `main`'e yalnız R3 PR'ıyla girer | 17 Aralık 2026 |
 | Kapı Uygulaması | Yalnız Checks yazma; anahtar yalnız `kapi` ortam sırrında, ortam dalı yalnız `main` | 3 Aralık 2026 |
 
 Bir onay şartı, makine hesabının kendi R3 PR'ını birleştirememesi canlı negatifle gösterilmeden gevşetilmez.
