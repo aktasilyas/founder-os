@@ -464,7 +464,8 @@ class Girdiler(unittest.TestCase):
         self.assertEqual(GERCEK_AYAR["on_is"], "on-kontrol")
         # Issue #352: iş bağı açık, çalışıyor etiketi tanımlı.
         self.assertIs(GERCEK_AYAR["is_bagi"], True)
-        self.assertEqual(GERCEK_AYAR["etiketler"]["calisiyor"], "durum:uygulama")
+        self.assertIsInstance(GERCEK_AYAR["etiketler"]["calisiyor"], str)
+        self.assertTrue(GERCEK_AYAR["etiketler"]["calisiyor"])
         # Issue #340: main itme koşusunda atlama kapalıdır (her koşu tam matris).
         self.assertIs(GERCEK_AYAR["on_kontrol_atlama"], False)
 

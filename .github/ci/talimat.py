@@ -82,6 +82,7 @@ ISTISNALAR: dict[str, tuple[int, str]] = {
     ".github/kapi/yollar.yml": (5, "eski yönetim dosyaları GP-07 taşıyana dek R3 kalır"),
     ".github/CODEOWNERS": (5, "yollar.yml R3 listesinin aynası"),
     ".github/kapi/test_kapi.py": (1, "yukarıdaki R3 satırının testi"),
+    ".github/kapi/ayar.json": (1, "çalışıyor etiketinin güncel adı (issue #352); GP-10'da yenisiyle değişir"),
     ".github/kapi/fixtures/senaryolar.json": (1, "yukarıdaki R3 satırının senaryosu"),
     ".github/workflows/ci.yml": (2, "başlık yorumu; iş akışı dosyasını yerel belirteç itemez"),
     ".github/workflows/kapi.yml": (2, "başlık yorumu; iş akışı dosyasını yerel belirteç itemez"),
