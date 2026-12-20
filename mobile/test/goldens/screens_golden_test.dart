@@ -662,8 +662,9 @@ void main() {
     await h.dispose(tester);
   });
 
-  // D3-D10: saatler yerel duvar saatinden kurulur (makinenin saat diliminden
-  // bağımsız). Olaylar yerel 14:58'den başlar; an 15:10.
+  // D3-D10, D13, D15: saatler yerel duvar saatinden kurulur (makinenin saat
+  // diliminden bağımsız). Olaylar yerel 14:58'den başlar; an 15:10. Yol
+  // haritalı örnekler (D6, D13, D15) birleşmeyi yerel 17:58'de çizer.
   DateTime local(int hour, int minute) =>
       DateTime(2026, 11, 25, hour, minute).toUtc();
   final detailNow = local(15, 10);
@@ -1168,7 +1169,7 @@ void main() {
   _golden('D6 · Takıldı, yol haritası', (tester) async {
     final h = await detailOpen(
       tester,
-      buildingProject(phase: TeamPhase.failed),
+      buildingProject(phase: TeamPhase.failed, at: local(17, 58)),
       const [],
     );
     await shoot(tester, 'D6-yol-haritasi.png');
@@ -1221,15 +1222,15 @@ void main() {
           projectId: 'fatura-takibi',
           stage: stage,
           status: s,
-          createdAt: detailBase,
-          updatedAt: detailBase,
+          createdAt: local(17, 58),
+          updatedAt: local(17, 58),
           featureSeq: seq,
         );
     final p = TeamProject(
       id: 'fatura-takibi',
       name: 'Fatura Takibi',
       idea: faturaIdea,
-      createdAt: detailBase,
+      createdAt: local(17, 58),
       phase: TeamPhase.working,
       stage: TeamStage.develop,
       roadmap: const TeamRoadmap(total: 6, merged: 1),

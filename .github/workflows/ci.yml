@@ -168,8 +168,6 @@ jobs:
 
   # Altın görsel testleri (mobile/test/goldens/) Windows'ta koşar: görseller
   # Linux'ta piksel farkıyla düşüyor (GP-03 mimar kararı, seçenek a).
-  # mobil.sh bu kipte saat dilimini Turkey Standard Time (UTC+3) yapar ve
-  # doğrular (geçici köprü; ayrıntı ve kaldırma koşulu mobil.sh'de).
   ci-mobil-altin:
     name: ci-mobil-altin
     needs: on-kontrol
