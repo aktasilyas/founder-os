@@ -7,7 +7,9 @@
     "makine_kullanicisi": "makine",
     "kontrol_issue": 1,
     "kapi_uygulama_kimligi": 4242,
-    "tuzak_teli": true
+    "tuzak_teli": true,
+    "is_bagi": false,
+    "etiketler": {"calisiyor": "etiket-calisiyor"}
   },
   "kanit": {
     "aciklama": "Issue #312: main ucu T=b2… ağır işleri atlanmış birleşme; T^1 f0…, T^2 a2…, birleşen PR #6, kaynak koşu 700, M c5…. 1–10 tutar (#314): yol yeşil.",
