@@ -96,7 +96,7 @@ Paket tanımları `docs/reference/2026-12-02-nihai-isletim-modeli-arastirma-rapo
 
 Kira devri ve sahiplik negatifleri GP-06'da, nabız ve olay tetiği eşikleri GP-09b'de, başarı ölçüleri GP-16'da kabul edilir (rapor G, H ve J); bu dosya o mekanizmaları tanımlamaz.
 
-**Gözetimsiz bulut açıktır (KR-033).** İki zamanlanmış bulut görevi çalışır; ikisini de yalnız kurucu kurar, değiştirir ve durdurur; tek bağlantıları bu depodur. Lider görevi sıradaki tek işi hazır yapar. Yürütücü görevi numarasız başlar: çalışan iş ya da açık PR varsa hiçbir şey yapmaz; yoksa hazır olan tek işi alır. Takılan ya da yarım kalan iş devralınmaz; engelli olur, Lider ayıklar. Hiçbir ajan oturumu başka bir oturum başlatmaz. Kurucunun elle başlattığı oturum aynı kurallarla çalışır. Kota ve bütçe sınırları (KR-031, KR-032) sürer.
+**Gözetimsiz bulut açıktır (KR-033).** İki zamanlanmış bulut görevi çalışır; ikisini de yalnız kurucu kurar, değiştirir ve durdurur; tek bağlantıları bu depodur. Lider görevi sıradaki tek işi hazır yapar. Yürütücü görevi numarasız başlar: çalışan iş ya da açık PR varsa hiçbir şey yapmaz; yoksa hazır olan tek işi alır; almadan önce tek ortak kilit dalını (`is/0-yurutucu-kilit`) alır, kilidi yalnız Lider serbest bırakır. Takılan ya da yarım kalan iş devralınmaz; engelli olur, Lider ayıklar. Hiçbir ajan oturumu başka bir oturum başlatmaz. Kurucunun elle başlattığı oturum aynı kurallarla çalışır. Kota ve bütçe sınırları (KR-031, KR-032) sürer.
 
 ## 7. Durdurma
 
