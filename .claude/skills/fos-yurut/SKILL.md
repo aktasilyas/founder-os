@@ -45,7 +45,7 @@ Kesimden önce açılmış oturum ve çalışma kopyası güncel `main`'i okumad
 
 1. İşe tek PR aç (taslak değil). Açıklama: `Closes #<no>` satırı, ne değişti, kapsam dışına çıkılmadığı, test filtresi, bilinen eksik. Plan ya da rapor dosyası yazma.
 2. `ci` ve `kapi` sonucunu bekle ve oku. Kırmızıysa nedenini oku ve düzelt; kapıyı, sınıf haritasını ya da testi kırmızıyı geçmek için değiştirme.
-3. İşi incelemede yap ve PR'ında GitHub'ın otomatik birleştirmesini iste (birleştirme commit'iyle; squash ve rebase değil). GitHub, `kapi` yeşil olunca birleştirir; R2 ve R3'te bu, kurucunun onayından sonradır. Birleştirme çağrısı, onay, issue'yu elle kapatma, kabul yazma yok.
+3. `kapi` sınıfı R2 ya da R3 dediyse işi incelemede yap; R0 ve R1'de işi çalışıyor bırak (kapı onaysız birleşecek PR'da işin çalışıyor olmasını arar; iş birleşmede kapanır). PR'ında GitHub'ın otomatik birleştirmesini iste (birleştirme commit'iyle; squash ve rebase değil). GitHub, `kapi` yeşil olunca birleştirir; R2 ve R3'te bu, kurucunun onayından sonradır. Birleştirme çağrısı, onay, issue'yu elle kapatma, kabul yazma yok.
 4. İnceleme bulgusu gelirse issue ya da PR'da yazılı olanı düzelt. İş başına en çok iki düzeltme turu; üçüncüsü gerekiyorsa işi engelli yap.
 
 ## 5. Yapmadıkların
