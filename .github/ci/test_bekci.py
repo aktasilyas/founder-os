@@ -14,11 +14,15 @@ Koşum: python3 -m unittest discover -s .github/ci -p 'test_*.py'
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
+import os
 import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 BURASI = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(BURASI))
@@ -169,6 +173,52 @@ class SayimRaporlari(unittest.TestCase):
                     self.assertEqual(hatalar, [])
                 if "gecen" in r:
                     self.assertEqual(sonuc.get("gecen"), r["gecen"], sonuc)
+
+
+class SayimOrtamlari(unittest.TestCase):
+    """Issue #367: SAYIM_ORTAMLAR yalnız eksik klasörü olan, listede olmayan
+    ortamı zorunlu olmaktan çıkarır; boş ya da tanınmayan değer dört ortamı
+    zorunlu tutar."""
+
+    def kos(self, ortamlar: str | None, klasorler: tuple[str, ...], bozuk: tuple[str, ...] = ()) -> tuple[int, str]:
+        gecerli = next(r for r in SAYIM["raporlar"] if r["tur"] == "json" and "hata" not in r and r.get("gecen"))
+        with tempfile.TemporaryDirectory() as d:
+            kok = pathlib.Path(d)
+            (kok / "taban.json").write_text(json.dumps({o: {"gecen_en_az": 1} for o in
+                                                        ("linux", "windows", "mobil", "mobil-altin")}), encoding="utf-8")
+            for k in klasorler:
+                (kok / k).mkdir()
+                metin = "bozuk" if k in bozuk else "\n".join(gecerli["satirlar"]) + "\n"
+                (kok / k / "rapor.json").write_text(metin, encoding="utf-8")
+            env = {k: v for k, v in os.environ.items() if k not in ("SAYIM_ORTAMLAR", "GITHUB_STEP_SUMMARY")}
+            if ortamlar is not None:
+                env["SAYIM_ORTAMLAR"] = ortamlar
+            cikti = io.StringIO()
+            with mock.patch.dict(os.environ, env, clear=True), contextlib.redirect_stdout(cikti):
+                kod_ = sayim.main(["sayim.py", str(kok / "taban.json"), str(kok / "trx-linux"), str(kok / "trx-windows"),
+                                   str(kok / "json-mobil"), str(kok / "json-mobil-altin")])
+            return kod_, cikti.getvalue()
+
+    MOBIL = ("json-mobil", "json-mobil-altin")
+
+    def test_yalniz_mobil_gerekli(self) -> None:
+        kod_, cikti = self.kos("mobil,mobil-altin", self.MOBIL)
+        self.assertEqual(kod_, 0, cikti)
+        notu = json.loads(cikti.split("::notice title=sayim-ozet::")[1].splitlines()[0])
+        self.assertEqual(sorted(notu), ["mobil", "mobil-altin"])
+        self.assertIn("| linux | - | - | - | - | - | 1 | gerekli değil |", cikti)
+
+    def test_degisken_yoksa_dort_ortam_zorunlu(self) -> None:
+        for deger in (None, "", " , ", "mobil,bilinmeyen", "hepsi"):
+            with self.subTest(deger=deger):
+                self.assertEqual(self.kos(deger, self.MOBIL)[0], 1)
+
+    def test_gerekli_ortam_eksikse_kirmizi(self) -> None:
+        self.assertEqual(self.kos("mobil,mobil-altin", ("json-mobil",))[0], 1)
+
+    def test_gereksiz_ortamin_klasoru_varsa_denetlenir(self) -> None:
+        kod_, cikti = self.kos("mobil-altin", self.MOBIL, bozuk=("json-mobil",))
+        self.assertEqual(kod_, 1, cikti)
 
 
 if __name__ == "__main__":

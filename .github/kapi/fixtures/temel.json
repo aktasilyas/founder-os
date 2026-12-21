@@ -8,7 +8,7 @@
     "kontrol_issue": 1,
     "kapi_uygulama_kimligi": 4242,
     "tuzak_teli": true,
-    "is_bagi": false,
+    "is_bagi": false, "etki": null,
     "etiketler": {"calisiyor": "etiket-calisiyor"}
   },
   "kanit": {

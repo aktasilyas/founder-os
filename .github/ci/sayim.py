@@ -6,7 +6,13 @@ Kullanım: sayim.py <taban.json> <linux-trx-klasörü> <windows-trx-klasörü>
 
 Klasörler aynı koşunun ci-kopru, ci-kopru-windows, ci-mobil ve ci-mobil-altin
 işlerinin yüklediği artifact'lardır. Dört ortamın hepsi zorunludur; eksik
-ortam yeşil sayılmaz. Mobil toplamı (genel + altın) özet tablosunda ayrı bir
+ortam yeşil sayılmaz. İstisna (issue #367): SAYIM_ORTAMLAR ortam değişkeni
+virgüllü bir ortam listesi taşıyorsa yalnız o ortamlar zorunludur; listede
+olmayan ortamın klasörü yoksa satırı "gerekli değil" yazılır ve sayım notuna
+girmez, klasörü varsa yine sayılır ve denetlenir. Boş, tanınmayan ya da
+ortam adı taşımayan değer dört ortamı da zorunlu tutar. Hangi ortamın
+gerekli olduğuna main'deki kapi.py bağımsız karar verir; bu değişken yetki
+değildir. Mobil toplamı (genel + altın) özet tablosunda ayrı bir
 bilgi satırıdır.
 
 Köprü: her klasörde tam bir .trx dosyası olmalıdır. Sayım UnitTestResult
@@ -178,6 +184,8 @@ def main(argv: list[str]) -> int:
         "mobil-altin": (pathlib.Path(argv[5]), say_json),
     }
     sonuclar: dict[str, dict[str, int]] = {}
+    istenen = {o.strip() for o in os.environ.get("SAYIM_ORTAMLAR", "").split(",") if o.strip()}
+    zorunlu = istenen if istenen and istenen <= set(klasorler) else set(klasorler)
 
     hatalar: list[str] = []
     satirlar = [
@@ -186,6 +194,10 @@ def main(argv: list[str]) -> int:
     ]
     for ortam, (klasor, sayici) in klasorler.items():
         alt = int(taban[ortam]["gecen_en_az"])
+        if ortam not in zorunlu and not klasor.exists():
+            satirlar.append(f"| {ortam} | - | - | - | - | - | {alt} | gerekli değil |")
+            sonuclar[ortam] = {}
+            continue
         sonuc, h = sayici(klasor)
         ortam_hatalari = list(h)
         if sonuc:

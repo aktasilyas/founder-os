@@ -1,5 +1,5 @@
 {
-  "aciklama": "kapi.py ayarı (GP-04, issue #265; GP-05b, issue #280). makine_kullanicisi kayıt içindir (kapi.py okumaz); kapi_uygulama_kimligi Kapı Uygulaması'nın kimliğidir; kontrol_issue DUR-1'in okunduğu Kontrol issue'sudur (#281). null olan her girdi kapalı-hatadır (kırmızı ya da DUR-1 istenir). on_kontrol_atlama yalnız tam true iken main itme koşusunda ağır işler atlanabilir; false iken her main koşusu tam matristir (issue #340). is_bagi false olmadıkça kurucu onayı olmayan R0/R1 PR'ında iş bağı ve kapsam aranır; etiketler.calisiyor çalışıyor durumunun etiketidir (issue #352). Değişikliği R3'tür.",
+  "aciklama": "kapi.py ayarı (GP-04, issue #265; GP-05b, issue #280). makine_kullanicisi kayıt içindir (kapi.py okumaz); kapi_uygulama_kimligi Kapı Uygulaması'nın kimliğidir; kontrol_issue DUR-1'in okunduğu Kontrol issue'sudur (#281). null olan her girdi kapalı-hatadır (kırmızı ya da DUR-1 istenir). on_kontrol_atlama yalnız tam true iken main itme koşusunda ağır işler atlanabilir; false iken her main koşusu tam matristir (issue #340). is_bagi false olmadıkça kurucu onayı olmayan R0/R1 PR'ında iş bağı ve kapsam aranır; etiketler.calisiyor çalışıyor durumunun etiketidir (issue #352). etki null değilse PR koşusunda yalnız değişen yolların grubundaki işler gereklidir; .github, R3 ve gruba düşmeyen yol tam matristir, esdeger yolu iş gerektirmez; main koşusu her zaman tamdır (issue #367). Değişikliği R3'tür.",
   "ana_dal": "main",
   "kurucu": "aktasilyas",
   "makine_kullanicisi": "aktasilyas-ajan",
@@ -19,6 +19,18 @@
   "on_is": "on-kontrol",
   "on_kontrol_atlama": false,
   "is_bagi": true,
+  "etki": {
+    "kopru": {
+      "desenler": ["bridge/**"],
+      "isler": ["ci-kopru", "ci-kopru-windows"],
+      "ortamlar": ["linux", "windows"]
+    },
+    "mobil": {
+      "desenler": ["mobile/**"],
+      "isler": ["ci-mobil", "ci-mobil-altin", "ci-mobil-apk"],
+      "ortamlar": ["mobil", "mobil-altin"]
+    }
+  },
   "boyut": {
     "satir": 400,
     "dosya": 25
