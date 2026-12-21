@@ -458,7 +458,7 @@ def _karar(api: Api, depo: str, n: int, harita: Harita, ayar: dict, s: Sonuc) ->
     boyut_denetle(dosyalar, harita, ayar, s)
 
     # 4. ci koşusu (R0 dahil her sınıfta: main yeşil ve koşu bu bağlamda).
-    ci_dogrula(api, depo, head, ana, harita, ayar, s)
+    ci_dogrula(api, depo, head, ana, harita, ayar, s, dosyalar)
 
     # 5. Kurucu onayı (R2 ve R3).
     if s.sinif in ("R2", "R3"):
@@ -661,7 +661,85 @@ def boyut_denetle(dosyalar: list, harita: Harita, ayar: dict, s: Sonuc) -> None:
         s.kirmizi("boyut-bol", f"böl: {satir} ürün satırı, {sayi} dosya (eşik {ayar['boyut']['satir']} / {ayar['boyut']['dosya']})")
 
 
-def ci_dogrula(api: Api, depo: str, head: str, ana: str, harita: Harita, ayar: dict, s: Sonuc) -> None:
+def etki_coz(ayar: dict) -> dict | None:
+    """ayar.json `etki` (issue #367). None: etki matrisi kapalı (tam matris).
+    Biçim: {grup: {desenler, isler, ortamlar}}; her liste dolu ve metin,
+    işler `beklenen_isler` içinde ve gruplar arasında ayrık olmalı. Bozuk
+    biçim kapalı-hatadır."""
+    etki = ayar.get("etki")
+    if etki is None:
+        return None
+    if not isinstance(etki, dict) or not etki:
+        raise KapiHatasi("ayar.json: etki sözlük değil ya da boş")
+    gorulen: set[str] = set()
+    for grup, g in etki.items():
+        if not isinstance(g, dict) or set(g) != {"desenler", "isler", "ortamlar"}:
+            raise KapiHatasi(f"ayar.json: etki grubu biçimi beklenen değil: {guvenli(grup)}")
+        for alan in ("desenler", "isler", "ortamlar"):
+            if not isinstance(g[alan], list) or not g[alan] or not all(isinstance(x, str) and x for x in g[alan]):
+                raise KapiHatasi(f"ayar.json: etki {guvenli(grup)}.{alan} dolu metin listesi değil")
+        for d in g["desenler"]:
+            desen_derle(d)
+        isler = set(g["isler"])
+        if not isler <= set(ayar["beklenen_isler"]) or "sayim" in isler or isler & gorulen:
+            raise KapiHatasi(f"ayar.json: etki {guvenli(grup)}.isler beklenen işlerin ayrık alt kümesi değil")
+        gorulen |= isler
+    return etki
+
+
+def etki_gruplari(harita: Harita, etki: dict, adlar: list[str]) -> tuple[set[str] | None, str]:
+    """Değişen yolların (yeniden adlandırmada iki ad) gerektirdiği gruplar.
+    None: tam matris. `.github/` ve R3 yolu, tam bir gruba düşmeyen ya da
+    listelenmeyen her yol ve boş liste tam matristir; `esdeger` yolu iş
+    gerektirmez."""
+    if not adlar:
+        return None, "değişen yol yok"
+    gruplar: set[str] = set()
+    for a in adlar:
+        if a.startswith(".github/") or harita.uyar("R3", a):
+            return None, f".github ya da R3 yolu: {guvenli(a)}"
+        if harita.uyar("esdeger", a):
+            continue
+        uyan = [k for k, g in etki.items() if any(desen_derle(d).fullmatch(a) for d in g["desenler"])]
+        if len(uyan) != 1:
+            return None, f"tek gruba düşmeyen yol: {guvenli(a)}"
+        gruplar.add(uyan[0])
+    return gruplar, "gruplar: " + (", ".join(sorted(gruplar)) or "yok (yalnız eşdeğer belge)")
+
+
+def gerekli_hesapla(harita: Harita, ayar: dict, adlar: list[str]) -> tuple[set[str], set[str] | None, str]:
+    """Issue #367: (gerekli işler, gerekli sayım ortamları ya da None=hepsi,
+    açıklama). Yetki bu hesaptadır; PR'ın kendi ci.yml koşulu yalnız
+    eniyilemedir. Gruba bağlı olmayan beklenen iş her zaman gereklidir;
+    `sayim` en az bir grup gerekliyse gereklidir."""
+    beklenen = set(ayar["beklenen_isler"])
+    etki = etki_coz(ayar)
+    if etki is None:
+        return beklenen, None, "etki matrisi kapalı: tam matris"
+    gruplar, neden = etki_gruplari(harita, etki, adlar)
+    if gruplar is None:
+        return beklenen, None, f"tam matris ({neden})"
+    grup_isleri = {i for g in etki.values() for i in g["isler"]}
+    gerekli = {i for k in gruplar for i in etki[k]["isler"]} | (beklenen - grup_isleri - {"sayim"})
+    if gruplar and "sayim" in beklenen:
+        gerekli.add("sayim")
+    return gerekli, {o for k in gruplar for o in etki[k]["ortamlar"]}, neden
+
+
+def dosya_adlari(dosyalar: list) -> list[str]:
+    adlar: list[str] = []
+    for d in dosyalar:
+        ad = d.get("filename") if isinstance(d, dict) else None
+        if not isinstance(ad, str) or not ad:
+            raise KapiHatasi("dosya adı yok")
+        adlar.append(ad)
+        if isinstance(d.get("previous_filename"), str):
+            adlar.append(d["previous_filename"])
+    return adlar
+
+
+def ci_dogrula(api: Api, depo: str, head: str, ana: str, harita: Harita, ayar: dict, s: Sonuc,
+               dosyalar: list | None = None) -> None:
     yol = ayar["ci_is_akisi"]
     akislar = [w for w in api.sayfali("actions/workflows", anahtar="workflows") if isinstance(w, dict) and w.get("path") == yol]
     if len(akislar) != 1 or not isinstance(akislar[0].get("id"), int):
@@ -739,7 +817,20 @@ def ci_dogrula(api: Api, depo: str, head: str, ana: str, harita: Harita, ayar: d
         if isinstance(i, dict) and isinstance(i.get("name"), str):
             durum.setdefault(i["name"], []).append(i.get("conclusion"))
     s.baglam["isler"] = {k: v for k, v in durum.items()}
+    # Issue #367: gerekli iş kümesi, sınıfın hesaplandığı aynı dosya listesinden
+    # çıkar. Gerekli iş tekil ve yeşil olmalı; gerekli olmayan iş atlanmış
+    # olabilir ama koşup düşmüşse kırmızıdır. Atlanan iş yeşil sayılmaz:
+    # hükümde "gerekli değil" diye adlandırılır.
+    gerekli, gerekli_ortamlar, etki_notu = gerekli_hesapla(harita, ayar, dosya_adlari(dosyalar or []))
+    s.baglam["gerekli_isler"] = sorted(gerekli)
+    gereksiz = sorted(set(ayar["beklenen_isler"]) - gerekli)
+    if gereksiz:
+        s.bilgi("etki", f"{etki_notu}; gerekli değil: {', '.join(gereksiz)}")
     for ad in ayar["beklenen_isler"]:
+        if ad not in gerekli:
+            if any(c not in ("success", "skipped") for c in durum.get(ad, [])):
+                s.kirmizi("ci-is-basarisiz", f"iş yeşil değil: {ad}")
+            continue
         if ad not in durum:
             s.kirmizi("ci-is-eksik", f"beklenen iş yok: {ad}")
         elif len(durum[ad]) != 1:
@@ -760,6 +851,11 @@ def ci_dogrula(api: Api, depo: str, head: str, ana: str, harita: Harita, ayar: d
     # koşunun (iş akışı, olay, HEAD, birleşim SHA'sı, deneme, uygulama) `sayim`
     # işinin tek `sayim-ozet` notundan okunur; PR gövdesi, başlığı ya da başka
     # işin notu kaynak değildir.
+    if "sayim" in ayar["beklenen_isler"] and "sayim" not in gerekli:
+        # Hiçbir test ortamı gerekli değil (yalnız eşdeğer belge): PR sayımı
+        # aranmaz. main ucunun sayımı yukarıda yine doğrulanmıştır.
+        s.baglam["pr_sayimi"] = "gerekli değil"
+        return
     try:
         pr_sayim = sayim_notu(api, isler)
     except KapiHatasi as h:
@@ -767,7 +863,7 @@ def ci_dogrula(api: Api, depo: str, head: str, ana: str, harita: Harita, ayar: d
         return
     s.baglam["pr_sayimi"] = {guvenli(k): v for k, v in pr_sayim.items()}
     if main_sayim is not None:
-        dinamik_taban(api, ana, main_sayim, pr_sayim, s)
+        dinamik_taban(api, ana, main_sayim, pr_sayim, s, gerekli_ortamlar)
 
 
 def birlesim_bagi(api: Api, ana: str, head: str, birlesim_commit: object, s: Sonuc) -> None:
@@ -1118,14 +1214,18 @@ def sayim_notu(api: Api, isler: list) -> dict:
     return sayim
 
 
-def dinamik_taban(api: Api, ana: str, main_sayim: dict, pr_sayim: dict, s: Sonuc) -> None:
+def dinamik_taban(api: Api, ana: str, main_sayim: dict, pr_sayim: dict, s: Sonuc,
+                  gerekli_ortamlar: set[str] | None = None) -> None:
     """GP-04b (issue #276) madde 6, denetçi 7372425661 yön (c). Her ortam için
     etkin taban = max(main'deki taban.json, main ucunun doğrulanmış yeşil push
     koşusundaki sayım). PR'ın aynı ortam sayımı bunun altındaysa yeşil yok
     (`sayim-dustu`). taban.json'un main sayımının gerisinde kalması artık
     kırmızı değil, bilgidir (`taban-geride`): etkin taban zaten sayımı izler;
     #230 gibi test ekleyen bir birleşme öteki PR'ları kırmızı yapmaz.
-    Sayımı düşen PR için otomatik istisna yoktur."""
+    Sayımı düşen PR için otomatik istisna yoktur. Issue #367: `gerekli_ortamlar`
+    verilmişse PR sayımı yalnız o ortamlarda zorunludur; gerekli olmayan ortam
+    PR sayımında varsa yine tabanla karşılaştırılır. main sayımı her ortamda
+    zorunlu kalır."""
     taban = taban_oku(api, ana)
     if taban is None:
         raise KapiHatasi("main'deki taban.json okunamadı")
@@ -1142,7 +1242,8 @@ def dinamik_taban(api: Api, ana: str, main_sayim: dict, pr_sayim: dict, s: Sonuc
             s.kirmizi("taban-sayim-yok", f"kapalı-hata: main sayımında {guvenli(ortam)} yok")
             continue
         if pr_sayi is None:
-            s.kirmizi("pr-sayim-yok", f"kapalı-hata: PR sayımında {guvenli(ortam)} yok")
+            if gerekli_ortamlar is None or ortam in gerekli_ortamlar:
+                s.kirmizi("pr-sayim-yok", f"kapalı-hata: PR sayımında {guvenli(ortam)} yok")
             continue
         etkin[guvenli(ortam)] = max(alt, ana_sayi)
         if ana_sayi > alt:
@@ -1300,6 +1401,27 @@ def on_kontrol(harita: Harita, olay: object, deneme: object, kok: pathlib.Path |
     return True, f"{len(yollar)} yol eşdeğerlik listesinde"
 
 
+def etki_ciktisi(harita: Harita, ayar: dict, olay: object, kok: pathlib.Path | None = None) -> tuple[dict[str, bool], str]:
+    """ci.yml ön işinin grup kararı (issue #367): {grup: koşsun mu}. Yalnız
+    eniyilemedir; yetki `gerekli_hesapla`'yı API verisiyle koşturan main'deki
+    hükümdedir. Yalnız pull_request olayında ve HEAD (birleşim ref'i) tam iki
+    ebeveynliyken daralır; fark HEAD^1..HEAD'dir. Aksi her durum tam matris."""
+    etki = etki_coz(ayar)
+    if etki is None:
+        return {}, "etki matrisi kapalı"
+    hepsi = {k: True for k in etki}
+    if olay != "pull_request":
+        return hepsi, "olay pull_request değil"
+    ebeveyn = _git(kok, "rev-list", "--parents", "-n", "1", "HEAD").split()
+    if len(ebeveyn) != 3 or not all(SHA.fullmatch(x) for x in ebeveyn):
+        return hepsi, "HEAD tam iki ebeveynli değil"
+    fark = _git(kok, "diff", "--no-renames", "--name-only", "-z", "HEAD^1", "HEAD")
+    gruplar, neden = etki_gruplari(harita, etki, [y for y in fark.split("\0") if y])
+    if gruplar is None:
+        return hepsi, neden
+    return {k: k in gruplar for k in etki}, neden
+
+
 # --------------------------------------------------------------------------
 # Komut satırı
 # --------------------------------------------------------------------------
@@ -1410,6 +1532,7 @@ def main(argv: list[str] | None = None) -> int:
     alt.add_parser("nobet")
     alt.add_parser("yollar-denetimi")
     alt.add_parser("on-kontrol")
+    alt.add_parser("etki")
     d = alt.add_parser("denetim-yaz")
     d.add_argument("--sonuc", required=True)
     a = ap.parse_args(argv)
@@ -1437,6 +1560,20 @@ def main(argv: list[str] | None = None) -> int:
         print(f"atla={'true' if atla else 'false'}")
         print(f"on-kontrol: {neden}", file=sys.stderr)
         ozet_yaz(["## on-kontrol", "", f"atla: **{'true' if atla else 'false'}** ({guvenli(neden)})"])
+        return 0
+
+    if a.komut == "etki":
+        # Grup başına tek satır (`kopru=true`); her hata tam matristir.
+        gruplar = ("kopru", "mobil")
+        try:
+            karar_, neden = etki_ciktisi(Harita.dosyadan(), ayar_oku(), os.environ.get("OLAY"))
+        except Exception as h:  # noqa: BLE001 - kapalı-hata: tam matris
+            karar_, neden = {}, f"kapalı-hata: {guvenli(h)}"
+        for g in gruplar:
+            print(f"{g}={'false' if karar_.get(g) is False else 'true'}")
+        print(f"etki: {neden}", file=sys.stderr)
+        ozet_yaz(["## etki", "", *[f"- {g}: **{'atlanır' if karar_.get(g) is False else 'koşar'}**" for g in gruplar],
+                  "", guvenli(neden)])
         return 0
 
     ayar = ayar_oku()

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """kapi.py fixture testleri (GP-04, issue #265). Bağımlılıksız: python3 -m
-unittest. `ci` içinde ci-kopru işinde koşar; ağ ve belirteç kullanmaz.
+unittest. `ci` içinde on-kontrol işinde koşar; ağ ve belirteç kullanmaz.
 
 Senaryolar fixtures/senaryolar.json'dadır ve temel.json'un üzerine yazar.
 Sahte API sayfa boyu 2'dir: her liste isteği kapi.py'nin sayfalama döngüsünden
@@ -468,6 +468,16 @@ class Girdiler(unittest.TestCase):
         self.assertTrue(GERCEK_AYAR["etiketler"]["calisiyor"])
         # Issue #340: main itme koşusunda atlama kapalıdır (her koşu tam matris).
         self.assertIs(GERCEK_AYAR["on_kontrol_atlama"], False)
+        # Issue #367: etki matrisi iki grupla açık; gruplar beklenen işleri
+        # (sayim dışında) tam ve ayrık böler, dört sayım ortamını kapsar.
+        etki = kapi.etki_coz(GERCEK_AYAR)
+        self.assertEqual(sorted(etki), ["kopru", "mobil"])
+        self.assertEqual(sorted(i for g in etki.values() for i in g["isler"]),
+                         sorted(set(GERCEK_AYAR["beklenen_isler"]) - {"sayim"}))
+        self.assertEqual(sorted(o for g in etki.values() for o in g["ortamlar"]),
+                         ["linux", "mobil", "mobil-altin", "windows"])
+        self.assertEqual(etki["kopru"]["desenler"], ["bridge/**"])
+        self.assertEqual(etki["mobil"]["desenler"], ["mobile/**"])
 
     def test_belirtecsiz_api_kapali_hata(self) -> None:
         with self.assertRaises(kapi.KapiHatasi):
@@ -648,6 +658,71 @@ class OnKontrol(unittest.TestCase):
         bos.mkdir()
         self.kok = bos
         self.yanlis("git hatası")
+
+    # Issue #367: ci.yml ön işinin grup kararı (yalnız eniyileme).
+    def etki(self, olay: object = "pull_request") -> dict:
+        with mock.patch.dict(os.environ, self.env, clear=True):
+            return kapi.etki_ciktisi(HARITA, GERCEK_AYAR, olay, self.kok)[0]
+
+    def test_etki_mobil(self) -> None:
+        self.dal(lambda: (self.yaz("mobile/lib/a.dart", "a"), self.yaz("docs/flutter/a.md", "a")))
+        self.assertEqual(self.etki(), {"kopru": False, "mobil": True})
+
+    def test_etki_kopru(self) -> None:
+        self.dal(lambda: self.yaz("bridge/src/a.cs", "a"))
+        self.assertEqual(self.etki(), {"kopru": True, "mobil": False})
+
+    def test_etki_yalniz_esdeger_belge(self) -> None:
+        self.dal(lambda: self.yaz("docs/teknik/a.md", "b"))
+        self.assertEqual(self.etki(), {"kopru": False, "mobil": False})
+
+    def test_etki_tam_matris_durumlari(self) -> None:
+        tam = {"kopru": True, "mobil": True}
+        for ad, yol in (("github", ".github/ci/x.py"), ("r3", "mobile/analysis_options.yaml"),
+                        ("liste dışı belge", "docs/not.md"), ("ortak", "README.md"), ("dondurulmuş", "src/x.ts")):
+            with self.subTest(ad=ad):
+                self.setUp()
+                self.dal(lambda: (self.yaz("mobile/lib/a.dart", "a"), self.yaz(yol, "yeni")))
+                self.assertEqual(self.etki(), tam)
+
+    def test_etki_yeniden_adlandirma_ve_silme(self) -> None:
+        self.git("mv", "src/x.ts", "bridge-eski.cs")
+        self.yaz("bridge/src/eski.cs", "e")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "hazirlik")
+        (self.kok / "mobile/lib").mkdir(parents=True)
+        self.dal(lambda: self.git("mv", "bridge/src/eski.cs", "mobile/lib/yeni.dart"))
+        self.assertEqual(self.etki(), {"kopru": True, "mobil": True})
+
+    def test_etki_push_ve_tek_ebeveyn_tam(self) -> None:
+        tam = {"kopru": True, "mobil": True}
+        self.yaz("mobile/lib/a.dart", "a")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "tek")
+        self.assertEqual(self.etki(), tam)
+        self.dal(lambda: self.yaz("mobile/lib/b.dart", "b"))
+        for olay in ("push", None, ""):
+            self.assertEqual(self.etki(olay), tam)
+
+    def test_etki_kapali_ayar(self) -> None:
+        self.dal(lambda: self.yaz("mobile/lib/a.dart", "a"))
+        with mock.patch.dict(os.environ, self.env, clear=True):
+            self.assertEqual(kapi.etki_ciktisi(HARITA, {**GERCEK_AYAR, "etki": None}, "pull_request", self.kok)[0], {})
+
+    def test_etki_komutu(self) -> None:
+        self.dal(lambda: self.yaz("mobile/lib/a.dart", "a"))
+
+        def komut(dizin: pathlib.Path, olay: str) -> str:
+            return subprocess.run(
+                [sys.executable, str(BURASI / "kapi.py"), "etki"], cwd=dizin,
+                env={**self.env, "OLAY": olay, "GITHUB_STEP_SUMMARY": ""},
+                check=True, capture_output=True, text=True,
+            ).stdout
+
+        self.assertEqual(komut(self.kok, "pull_request"), "kopru=false\nmobil=true\n")
+        self.assertEqual(komut(self.kok, "push"), "kopru=true\nmobil=true\n")
+        # git hatası (depo değil): kapalı-hata, tam matris.
+        self.assertEqual(komut(pathlib.Path(self._gecici.name), "pull_request"), "kopru=true\nmobil=true\n")
 
     def test_komut_tek_satir_yazar(self) -> None:
         self.dal(lambda: self.yaz("docs/teknik/a.md", "b"))

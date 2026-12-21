@@ -37,6 +37,8 @@ jobs:
     timeout-minutes: 10
     outputs:
       atla: ${{ steps.karar.outputs.atla }}
+      kopru: ${{ steps.etki.outputs.kopru }}
+      mobil: ${{ steps.etki.outputs.mobil }}
     steps:
       - name: Depoyu çek
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,25 +58,22 @@ jobs:
           KOSU_DENEME: ${{ github.run_attempt }}
         run: python3 .github/kapi/kapi.py on-kontrol >> "$GITHUB_OUTPUT"
 
-  ci-kopru:
-    name: ci-kopru
-    needs: on-kontrol
-    if: ${{ (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.on-kontrol.outputs.atla != 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      # pull_request olayında varsayılan ref PR'ın birleşim ref'idir.
-      - name: Depoyu çek
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Güven tabanı denetimi
-        run: python3 .github/ci/bekci.py
+      # Etki matrisi (issue #367): PR'da değişen yolların gerektirmediği ağır
+      # işler koşmaz. Çıktı `kopru=` ve `mobil=` satırlarıdır; hata ve
+      # belirsizlik true'dur (tam matris), main itme koşusu her zaman tamdır.
+      # Bu yalnız eniyilemedir: hangi işin gerekli olduğuna main'deki kapi.py
+      # PR'ın dosya listesinden bağımsız karar verir; gerekli işi atlayan koşu
+      # kırmızıdır.
+      - name: Etki kararı
+        id: etki
+        env:
+          OLAY: ${{ github.event_name }}
+        run: python3 .github/kapi/kapi.py etki >> "$GITHUB_OUTPUT"
 
       # Kapı fixture testleri ve bekci negatifleri (GP-04, issue #265). Ağ ve
       # belirteç kullanmaz; yollar-denetimi haritayı ağaçla karşılaştırıp
-      # yalnız raporlar (özetine yazar, kırmızı yapmaz).
+      # yalnız raporlar (özetine yazar, kırmızı yapmaz). Her koşuda, ağır
+      # işlerden bağımsız koşar (issue #367: köprü işi atlansa da).
       - name: Kapı fixture testleri
         run: |
           python3 -m unittest discover -s .github/ci -p 'test_*.py' -v
@@ -90,6 +89,19 @@ jobs:
             .github/kapi/taban.json
           if-no-files-found: error
           retention-days: 7
+
+  ci-kopru:
+    name: ci-kopru
+    needs: on-kontrol
+    if: ${{ (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.on-kontrol.outputs.atla != 'true' && needs.on-kontrol.outputs.kopru != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # pull_request olayında varsayılan ref PR'ın birleşim ref'idir.
+      - name: Depoyu çek
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: .NET SDK kur
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -112,7 +124,7 @@ jobs:
   ci-kopru-windows:
     name: ci-kopru-windows
     needs: on-kontrol
-    if: ${{ (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.on-kontrol.outputs.atla != 'true' }}
+    if: ${{ (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.on-kontrol.outputs.atla != 'true' && needs.on-kontrol.outputs.kopru != 'false' }}
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
@@ -144,7 +156,7 @@ jobs:
   ci-mobil:
     name: ci-mobil
     needs: on-kontrol
-    if: ${{ (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.on-kontrol.outputs.atla != 'true' }}
+    if: ${{ (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.on-kontrol.outputs.atla != 'true' && needs.on-kontrol.outputs.mobil != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -171,7 +183,7 @@ jobs:
   ci-mobil-altin:
     name: ci-mobil-altin
     needs: on-kontrol
-    if: ${{ (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.on-kontrol.outputs.atla != 'true' }}
+    if: ${{ (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.on-kontrol.outputs.atla != 'true' && needs.on-kontrol.outputs.mobil != 'false' }}
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
@@ -210,7 +222,7 @@ jobs:
   ci-mobil-apk:
     name: ci-mobil-apk
     needs: on-kontrol
-    if: ${{ (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.on-kontrol.outputs.atla != 'true' }}
+    if: ${{ (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.on-kontrol.outputs.atla != 'true' && needs.on-kontrol.outputs.mobil != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -236,7 +248,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: [on-kontrol, ci-kopru, ci-kopru-windows, ci-mobil, ci-mobil-altin]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.on-kontrol.outputs.atla != 'true' }}
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.on-kontrol.outputs.atla != 'true' && (needs.on-kontrol.outputs.kopru != 'false' || needs.on-kontrol.outputs.mobil != 'false') }}
     steps:
       - name: Aynı koşunun artifact'larını indir
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -252,7 +264,15 @@ jobs:
           KOSU: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           KOSU_DENEME: ${{ github.run_attempt }}
           GIRDI: ${{ runner.temp }}/girdi
+          KOPRU: ${{ needs.on-kontrol.outputs.kopru }}
+          MOBIL: ${{ needs.on-kontrol.outputs.mobil }}
         run: |
+          # Etki matrisi (issue #367): yalnız koşan grupların ortamları
+          # zorunludur; ikisi de koşuyorsa değişken boş kalır (dört ortam).
+          SAYIM_ORTAMLAR=""
+          if [ "$KOPRU" = "false" ]; then SAYIM_ORTAMLAR="mobil,mobil-altin"; fi
+          if [ "$MOBIL" = "false" ]; then SAYIM_ORTAMLAR="linux,windows"; fi
+          export SAYIM_ORTAMLAR
           {
             echo "## Koşu"
             echo ""
