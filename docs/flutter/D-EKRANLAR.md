@@ -128,9 +128,42 @@ Poz değişimi `AppMotion.standard` ile çapraz geçiş. Çalışan karakter 2 d
 
 Karta dokununca odak projenin detayı açılır (odak yoksa Projeler).
 
-**Senden beklenen:** evresi `awaitingDecision` olan her proje için kart: ad, karar etiketi, "<Rol> <belge>i yazdı ve “<öneri>” öneriyor. <göreli zaman>" (öneri okunamazsa cümlenin ikinci yarısı düşer), birincil düğme "Kararı ver" → detay. Hiç yoksa bölüm gösterilmez.
+**Taslak (F1 karar kuyruğu, #364):** kurucu onayı bekliyor. Kurucu onayı: —
 
-**Aktif projeler:** karar beklemeyen aktif projeler için küçük kart: ad, etiket, aşama çubuğu. Dokununca detay.
+**Senden beklenen:** kurucunun kararını ya da seçimini bekleyen her proje için bir kart; proje başına en çok bir kalem (projenin son işi ya kapıdadır ya düşmüştür). Kaynak: `docs/teknik/f1-karar-kuyrugu.md` 3. ve 4. bölüm. Kalemler:
+
+- K1 kapsam kapısı, K2 plan kapısı, K3 birleştirme kapısı (maddesiz inceleme), K4 kalite eşiği kapısı (maddeli incelemede eşik geçmedi), K5 düşen iş, K6 durdurulan iş.
+- K7 (takılan iş) ve K8 (politika istisnası isteği) kuyrukta yoktur; verileri yoktur ve veri doğduğunda ayrı işle eklenir.
+
+Sıra:
+
+1. Önce kapı kalemleri (K1–K4), sonra düşen ve durdurulan (K5, K6).
+2. Grup içinde en uzun bekleyen önce. Bekleme başlangıcı projenin son işinin `updatedAt`'ıdır (kapıya ya da düşmeye geçtiği an); ayrıntı okunamadıysa projenin `lastEventAt`'ı, o da yoksa `createdAt`.
+3. Eşitlikte proje kimliği (artan).
+4. Arşivli proje kuyruğa girmez.
+
+Bölüm başlığı değişmez: "Senden beklenen" ve kalem sayısı. Kalem yoksa bölüm gösterilmez. Ayrı "Karar kuyruğu" ekranı yoktur; kuyruk bu bölümdür.
+
+Kalem başına kart metni:
+
+| Kalem | Etiket (ton) | Cümle | Düğme → hedef |
+|---|---|---|---|
+| K1 Kapsam | "Kapsam kararı" (`hold`; `app_tr.arb:1698`) | "Şef kapsamı yazdı ve “<öneri>” öneriyor." ya da öneri okunamazsa "Şef kapsamı yazdı." (bugünkü cümle) | "Kararı ver" → proje detayı |
+| K2 Plan | "Plan kararı" (`hold`; `app_tr.arb:2133`) | "Mimar · Planı yazdı" (bugünkü cümle, `pending_decision_card.dart:30-31`) | "Kararı ver" → proje detayı |
+| K3 Birleştirme | "Birleştirme kararı" (`hold`; `app_tr.arb:1702`) | "İnceleyici incelemeyi yazdı ve “<öneri>” öneriyor." ya da "İnceleyici incelemeyi yazdı." (bugünkü cümle) | "Kararı ver" → proje detayı |
+| K4 Kalite eşiği | "Birleştirme kararı" (`hold`) | "Kalite eşiği geçmedi: <ilk neden>." Neden yoksa "Kalite eşiği geçmedi." (yeni metin) | "Kararı ver" → proje detayı |
+| K5 Düşen | "Takıldı" (`noGo`; `app_tr.arb:1323`) | "<Rol> takıldı: <hatanın ilk satırı>." Hata yoksa "<Rol> takıldı." (yeni metin) | "Ne yapacağını seç" → proje detayı |
+| K6 Durdurulan | "Takıldı" (`noGo`) | "İşi durdurdun. Yeniden başlatabilir ya da arşivleyebilirsin." (yeni metin) | "Ne yapacağını seç" → proje detayı |
+
+Her kartın ikinci satırı göreli zamandır ("3 dk önce"), bekleme başlangıcından. Ekran okuyucu etiketi: "<Proje adı>, <etiket>, <cümle>, <göreli zaman>". Etiket tonları "Etiket metinleri" tablosuyla aynıdır; durdurulan işin projesi de `failed` evresindedir, etiketi bu yüzden "Takıldı"dır.
+
+Kartta karar verilmez. Karar ve yeniden deneme proje detayındaki mevcut eylemlerle (D4–D6) yapılır; kuyruk hiçbir kalemi kendisi kapatmaz (K7 ürün kuralı: ajan önerir, kurucu karar verir).
+
+Ölçüler "Ortak ölçüler"dendir: D1'de bölümler arası 16; kart zemini `bgCard`, köşe 24 ve iç boşluk 18 (karar kartı); kart başlığı 16/22 SemiBold, gövde 13/18, alt yazı 11/14 `textMuted`. Etiket mevcut `StatusTag`, düğme mevcut birincil düğme. Kapı kalemleri mevcut karar kartını aynen kullanır; düşen ve durdurulan aynı kart iskeletini kullanır. Yeni ölçü, renk, bileşen ya da animasyon yoktur.
+
+Tasarım kaydı 6. bölümdeki açık sorular önerilen yanıtla uygulanır: veri mevcut iki uçla okunur (`GET /api/projects` ve kalem başına `GET /api/projects/{id}`; tek uç K8 ile açılır); K6 kuyruktadır; kuyruk boşken bölüm gösterilmez; ayrı ekran yoktur; K7 için süre bekçisi yazılmaz.
+
+**Aktif projeler:** yalnız evresi `working` olan aktif projeler için küçük kart: ad, etiket, aşama çubuğu. Dokununca detay. Düşen ve durdurulan projeler burada gösterilmez; "Senden beklenen" bölümüne taşınır.
 
 Köprü ayarlı değilse, ulaşılamıyorsa ya da belirteç geçersizse ofis kartının yerinde K3'teki ilgili ileti ve düğme durur. Aşağı çekince yenilenir; ekran görünürken liste 15 saniyede bir yeniden okunur.
 
