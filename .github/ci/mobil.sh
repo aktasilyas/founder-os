@@ -271,30 +271,13 @@ if [ "${#secilen[@]}" -eq 0 ]; then
   exit 1
 fi
 
-# --- Saat dilimi (yalnız altın kipi, yalnız Windows) --------------------------
-# Altın görsellerin referans saat dilimi UTC+3'tür: bir fikstür
-# (mobile/test/support/team_details.dart, detailBase) UTC anını yerel saatte
-# çizdiriyor. Bu sabitleme geçici köprüdür; fikstürü saat diliminden bağımsız
-# yapan PR'da kaldırılır ve o PR'ın UTC'de 47/47 koşusu düzeltmenin kanıtıdır.
-# Linux (genel kip) UTC kalır.
-# Ayar powershell.exe ile yapılır: Git Bash 'tzutil /s' içindeki '/s'yi yola
-# çevirebilir; PowerShell komutu tek tırnaklı dizgi olarak gider, çeviri olmaz.
-if [ "$kip" = 'altin' ]; then
-  if ! $windows; then
-    hata "Altın kipi yalnız Windows koşucusunda koşar (referans saat dilimi ayarı)."
-    exit 1
-  fi
-  grup 'Saat dilimi: Turkey Standard Time (UTC+3)'
-  BEKLENEN_SAAT_DILIMI='Turkey Standard Time'
-  powershell.exe -NoProfile -NonInteractive -Command "Set-TimeZone -Id '$BEKLENEN_SAAT_DILIMI'"
-  okunan_saat_dilimi="$(powershell.exe -NoProfile -NonInteractive -Command '(Get-TimeZone).Id' | tr -d '\r')"
-  okunan_fark="$(powershell.exe -NoProfile -NonInteractive -Command '(Get-TimeZone).BaseUtcOffset.ToString()' | tr -d '\r')"
-  echo "Saat dilimi: '$okunan_saat_dilimi', UTC farkı $okunan_fark"
-  if [ "$okunan_saat_dilimi" != "$BEKLENEN_SAAT_DILIMI" ] || [ "$okunan_fark" != '03:00:00' ]; then
-    hata "Saat dilimi beklenen değil: '$okunan_saat_dilimi' ($okunan_fark); beklenen '$BEKLENEN_SAAT_DILIMI' (03:00:00)."
-    exit 1
-  fi
-  grup_son
+# --- Altın kipi yalnız Windows ----------------------------------------------
+# Altın görseller Windows'ta üretildi; Linux'ta piksel farkıyla düşüyor
+# (GP-03 mimar kararı, seçenek a). Görseller saat diliminden bağımsızdır
+# (issue #263); koşucunun saat dilimi değiştirilmez.
+if [ "$kip" = 'altin' ] && ! $windows; then
+  hata "Altın kipi yalnız Windows koşucusunda koşar (Linux'ta piksel farkı, GP-03)."
+  exit 1
 fi
 
 # --- Kilitli bağımlılık ------------------------------------------------------
