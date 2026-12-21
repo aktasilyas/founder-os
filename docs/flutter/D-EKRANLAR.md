@@ -163,7 +163,42 @@ Kartta karar verilmez. Karar ve yeniden deneme proje detayındaki mevcut eylemle
 
 Tasarım kaydı 6. bölümdeki açık sorular önerilen yanıtla uygulanır: veri mevcut iki uçla okunur (`GET /api/projects` ve kalem başına `GET /api/projects/{id}`; tek uç K8 ile açılır); K6 kuyruktadır; kuyruk boşken bölüm gösterilmez; ayrı ekran yoktur; K7 için süre bekçisi yazılmaz.
 
-**Aktif projeler:** yalnız evresi `working` olan aktif projeler için küçük kart: ad, etiket, aşama çubuğu. Dokununca detay. Düşen ve durdurulan projeler burada gösterilmez; "Senden beklenen" bölümüne taşınır.
+**Taslak (F1 günlük plan, #372):** kurucu onayı bekliyor. Kurucu onayı: —
+
+**Bugünün planı:** ekibin bugün kurucu kararı beklemeden yürüttüğü ve yürüteceği işlerin sıralı listesi. Kaynak: `docs/teknik/f1-gunluk-plan.md` 3. ve 4. bölüm. Yeri "Senden beklenen"in hemen altıdır; ayrı ekran yoktur. D1 sırası: ofis, "Son 24 saat", "Senden beklenen", "Bugünün planı", "Hedefler".
+
+Geçiş: plan bölümü uygulanana dek "Aktif projeler" küçük kartları (ad, etiket, aşama çubuğu; yalnız evresi `working` olan projeler; dokununca detay) yerinde kalır, plan uygulanınca kalkar.
+
+Plana evresi `working` olan arşivsiz projeler girer; proje başına en çok bir kalem. Karar bekleyen, düşen ve durdurulan projeler plana girmez.
+
+Sıra:
+
+1. Önce koşan iş, sonra sıradaki iş, sonra ara an (ayrıntısı okunamayan proje de ara an sayılır).
+2. Grup içinde zamanı eski olan önce: koşan ve sıradakinde projenin son işinin `createdAt`'ı; ara anda projenin `lastEventAt`'ı, o yoksa `createdAt`. Koşan işin zaman alanı tasarım kaydına bilinçli ektir (`mobile/lib/domain/team/daily_plan.dart`).
+3. Eşitlikte proje kimliği (artan).
+
+Sınır 5 kalemdir; fazlası için listenin altında tek satır: "+<k> proje daha" → Projeler (D2). Kalem yoksa bölüm gösterilmez.
+
+Bölüm başlığı: "Bugünün planı" ve kalem sayısı.
+
+Kalem başına kart metni:
+
+| Kalem | Etiket (ton) | Cümle | İkinci satır |
+|---|---|---|---|
+| P1 koşan, ajan aşaması | aşamanın adı (`research`) | "<Rol> çalışıyor: <süren madde>." Süren madde yoksa "<Rol> çalışıyor." (yeni metin) | P4 satırı |
+| P1 koşan, köprü aşaması (doğrulama, birleştirme) | aşamanın adı (`research`) | "Köprü çalışıyor: <süren madde>." Süren madde yoksa "Köprü çalışıyor." | P4 satırı |
+| P2 sıradaki | "Sırada" (`neutral`) | "Önceki iş bitince <rol> başlar." (yeni metin) Sıradaki iş doğrulama ya da birleştirme aşamasındaysa "Önceki iş bitince köprü başlar." (yeni metin) | P4 satırı |
+| P3 ara an ya da ayrıntısız | aşamanın adı (`research`) | "<Aşama> sürüyor." | P4 satırı |
+
+Rol, aşamadan bugünkü eşlemeyle çıkar (`mobile/lib/domain/team/office_state.dart` `_roleOf`). Doğrulama ve birleştirmede rol yoktur; P2'nin "köprü" cümlesi bu yüzden tasarım kaydına bilinçli ektir.
+
+P4 satırı: yol haritası varsa "<birleşen>/<toplam> iş birleşti"; ayrıntıda bekleyen madde varsa sonuna " · Sırada: <ilk bekleyen maddenin başlığı>" eklenir. Yol haritası yoksa ikinci satır yoktur.
+
+Karta dokununca proje detayı açılır; kartta düğme yoktur. Ekran okuyucu etiketi: "<Proje adı>, <etiket>, <cümle>, <ikinci satır>"; ikinci satır yoksa son parça söylenmez. Plan hiçbir işi başlatmaz, durdurmaz ve sırasını değiştirmez (K7 ürün kuralı: ajan önerir, kurucu karar verir).
+
+Ölçüler "Ortak ölçüler"dendir: D1'de bölümler arası 16; gövde 13/18, alt yazı 11/14 `textMuted`. Kart mevcut "Aktif projeler" küçük kartıdır (ad, etiket, aşama çubuğu); altına cümle gövde, ikinci satır alt yazı stiliyle eklenir. Etiket mevcut `StatusTag`; tonlar "Etiket metinleri" tablosundaki tonlardır. Yeni ölçü, renk, bileşen ya da animasyon yoktur.
+
+Tasarım kaydı 6. bölümdeki açık sorular önerilen yanıtla uygulanır: veri mevcut iki uçla okunur (`GET /api/projects` ve `working` projeler için `GET /api/projects/{id}`); özet yerinde kalır; yeni tablo açılmaz; hedef ile proje arasında bağ kurulmaz; plan "Aktif projeler" kartlarının yerini alır.
 
 Köprü ayarlı değilse, ulaşılamıyorsa ya da belirteç geçersizse ofis kartının yerinde K3'teki ilgili ileti ve düğme durur. Aşağı çekince yenilenir; ekran görünürken liste 15 saniyede bir yeniden okunur.
 
