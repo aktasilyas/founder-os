@@ -934,6 +934,12 @@ def main_kosusu(api: Api, depo: str, wid: int, yol: str, ana: str, harita: Harit
     for i in isler:
         if isinstance(i, dict) and isinstance(i.get("name"), str):
             durum.setdefault(i["name"], []).append(i.get("conclusion"))
+    if ayar.get("etki_main") is True and etki_coz(ayar) is not None:
+        try:
+            return etki_main(api, depo, wid, yol, ana, isler, durum, harita, ayar, s)
+        except KapiHatasi as h:
+            s.kirmizi("main-capa-kirmizi", f"kapalı-hata: main'in etki kanıtı kurulamadı: {h}")
+            return None
     agir = [durum.get(ad) for ad in ayar["beklenen_isler"]]
     if all(d == ["skipped"] for d in agir):
         return ayni_agac(api, depo, wid, yol, ana, son, durum, harita, ayar, s)
@@ -960,6 +966,122 @@ def main_kosusu(api: Api, depo: str, wid: int, yol: str, ana: str, harita: Harit
 
 
 FARK_SINIRI = 300
+
+
+def main_gruplari(api: Api, harita: Harita, etki: dict, sha: str, bellek: dict) -> tuple[set[str], str | None]:
+    """Issue #367 ikinci adım: main commit'i C'nin itme koşusunda gerekli
+    gruplar ve C'nin birinci ebeveyni. Bütün gruplar gereklidir: C tam iki
+    ebeveynli değilse; C ile birinci ebeveyninin commit tarihi (UTC günü)
+    farklıysa (günün ilk birleşmesi: her ortam günde en az bir kez main'de
+    koşar); C^1..C farkı eksik okunmuşsa ya da tam matris isteyen yol
+    taşıyorsa. Aksi durumda yalnız farkın dokunduğu gruplar."""
+    if sha in bellek:
+        return bellek[sha]
+    hepsi = set(etki)
+    c = api.al(f"commits/{sha}")
+    if not isinstance(c, dict) or c.get("sha") != sha:
+        raise KapiHatasi("main commit'i okunamadı")
+    ebeveyn = [sha_al(e, "sha") for e in c.get("parents") or []]
+    ilk = ebeveyn[0] if ebeveyn else None
+    if len(ebeveyn) != 2:
+        sonuc = hepsi
+    else:
+        gun = [zaman(((x.get("commit") or {}).get("committer") or {}).get("date")).astimezone(dt.timezone.utc).date()
+               for x in (c, api.al(f"commits/{ilk}") or {})]
+        fark = api.al(f"compare/{ilk}...{sha}")
+        dosyalar = fark.get("files") if isinstance(fark, dict) else None
+        if gun[0] != gun[1] or not isinstance(dosyalar, list) or len(dosyalar) >= FARK_SINIRI:
+            sonuc = hepsi
+        else:
+            gruplar, _ = etki_gruplari(harita, etki, dosya_adlari(dosyalar))
+            sonuc = hepsi if gruplar is None else gruplar
+    bellek[sha] = (sonuc, ilk)
+    return bellek[sha]
+
+
+def itme_kosusu(api: Api, depo: str, wid: int, yol: str, sha: str, ayar: dict) -> list:
+    """main commit'i `sha`nın güvenilir, bitmiş ve yeşil itme koşusunun
+    işleri; main_kosusu ile aynı kimlik denetimleri. Tutmayan her koşul
+    KapiHatasi'dır."""
+    itmeler = [
+        r
+        for r in api.sayfali(f"actions/workflows/{wid}/runs", anahtar="workflow_runs", event="push", branch=ayar["ana_dal"], head_sha=sha)
+        if isinstance(r, dict) and r.get("head_sha") == sha and r.get("event") == "push"
+        and r.get("head_branch") == ayar["ana_dal"] and r.get("workflow_id") == wid and r.get("path") == yol
+        and giris(r, "head_repository", "full_name") == depo.casefold()
+    ]
+    if not itmeler:
+        raise KapiHatasi("çapa commit'i için push ci koşusu yok")
+    son = max(itmeler, key=lambda r: (zaman(r.get("created_at")), r.get("id") or 0))
+    deneme = son.get("run_attempt")
+    if son.get("status") != "completed" or son.get("conclusion") != "success":
+        raise KapiHatasi("çapa koşusu yeşil değil (ya da bitmedi)")
+    if not isinstance(son.get("id"), int) or not isinstance(deneme, int) or isinstance(deneme, bool) or deneme < 1:
+        raise KapiHatasi("çapa koşusunun kimliği ya da denemesi belirsiz")
+    if son.get("display_title") != f"ci {sha}":
+        raise KapiHatasi("çapa koşusunun checkout SHA'sı çapa commit'i değil")
+    if giris(api.al(f"check-suites/{son.get('check_suite_id')}"), "app", "slug") != ayar["ci_uygulamasi"].casefold():
+        raise KapiHatasi("çapa koşusunu yazan uygulama beklenen değil")
+    return api.sayfali(f"actions/runs/{son['id']}/attempts/{deneme}/jobs", anahtar="jobs")
+
+
+def etki_main(api: Api, depo: str, wid: int, yol: str, ana: str, isler: list, durum: dict, harita: Harita,
+              ayar: dict, s: Sonuc) -> dict | None:
+    """Issue #367 ikinci adım: main ucu T'nin itme koşusu etki matrisiyle
+    daralmış olabilir. T'de gerekli işler tekil ve yeşil olmalı; gerekli
+    olmayan iş atlanmış olabilir, koşup düşmüşse kırmızı. Her grubun sayımı
+    çapadan okunur: birinci ebeveyn zincirinde o grubun gerekli olduğu en
+    yakın commit (T dahil), en çok `etki_main_adim` adım geride. Aradaki her
+    commit'te grubun gerekli olmadığı (girdileri değişmedi) aynı kuralla
+    doğrulanır; çapa koşusu kimlik denetimlerinden geçer. PR koşusundan
+    kanıt taşınmaz. Kurulamayan her kanıt kapalı-hatadır."""
+    etki = etki_coz(ayar)
+    sinir = ayar.get("etki_main_adim")
+    if not isinstance(sinir, int) or isinstance(sinir, bool) or not 1 <= sinir <= 100:
+        raise KapiHatasi("ayar.json: etki_main_adim 1–100 arası tamsayı değil")
+    bellek: dict = {}
+    gruplar_t, _ = main_gruplari(api, harita, etki, ana, bellek)
+    grup_isi = {i: k for k, g in etki.items() for i in g["isler"]}
+    hata = False
+    for ad in ayar["beklenen_isler"]:
+        sonuclar = durum.get(ad, [])
+        gerekli = grup_isi[ad] in gruplar_t if ad in grup_isi else (ad != "sayim" or bool(gruplar_t))
+        if not gerekli:
+            if any(c not in ("success", "skipped") for c in sonuclar):
+                s.kirmizi("main-ci-is-basarisiz", f"kapalı-hata: main push koşusunda {guvenli(ad)} yeşil değil")
+                hata = True
+        elif len(sonuclar) != 1:
+            s.kirmizi("main-ci-is-eksik", f"kapalı-hata: main push koşusunda {guvenli(ad)} işi tek değil ({len(sonuclar)})")
+            hata = True
+        elif sonuclar[0] != "success":
+            s.kirmizi("main-ci-is-basarisiz", f"kapalı-hata: main push koşusunda {guvenli(ad)} yeşil değil: {guvenli(sonuclar[0])}")
+            hata = True
+    if hata:
+        return None
+    sayim: dict[str, int] = {}
+    capalar: dict[str, dict] = {}
+    for k, g in etki.items():
+        sha, adim, capa_isleri = ana, 0, isler
+        while k not in main_gruplari(api, harita, etki, sha, bellek)[0]:
+            sha, adim = main_gruplari(api, harita, etki, sha, bellek)[1], adim + 1
+            if adim > sinir or sha is None:
+                s.kirmizi("main-capa-yok", f"kapalı-hata: {guvenli(k)} grubunun main'de koştuğu commit {sinir} adımda bulunamadı")
+                return None
+        if sha != ana:
+            capa_isleri = itme_kosusu(api, depo, wid, yol, sha, ayar)
+            capa_durumu: dict[str, list] = {}
+            for i in capa_isleri:
+                if isinstance(i, dict) and isinstance(i.get("name"), str):
+                    capa_durumu.setdefault(i["name"], []).append(i.get("conclusion"))
+            if any(capa_durumu.get(ad) != ["success"] for ad in g["isler"]):
+                raise KapiHatasi(f"çapa koşusunda {guvenli(k)} işleri tekil ve yeşil değil")
+        notu = sayim_notu(api, capa_isleri)
+        for o in g["ortamlar"]:
+            if o in notu:
+                sayim[o] = notu[o]
+        capalar[guvenli(k)] = {"sha": sha, "adim": adim}
+    s.baglam.update({"main_yolu": "etki", "main_capalari": capalar, "main_sayimi": {guvenli(k): v for k, v in sayim.items()}})
+    return sayim
 
 
 def ayni_agac(api: Api, depo: str, wid: int, yol: str, ana: str, kosu: dict, durum: dict, harita: Harita,

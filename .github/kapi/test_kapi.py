@@ -189,6 +189,22 @@ class HukumSenaryolari(unittest.TestCase):
         api, ayar = kur({})
         self.assertEqual(kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)["baglam"]["main_yolu"], "tam")
 
+    def test_etki_main_baglami(self) -> None:
+        """Issue #367 ikinci adım: yeşil hüküm main yolunu ve her grubun
+        çapasını (commit, adım) taşır; sayım çapalardan birleşir."""
+        for ad, capalar in (
+            ("etki-main-mobil-capa-onceki", {"kopru": ("f0" * 20, 1), "mobil": ("b2" * 20, 0)}),
+            ("etki-main-belge-iki-capa", {"kopru": ("f0" * 20, 1), "mobil": ("f0" * 20, 1)}),
+            ("etki-main-gunun-ilki-tam", {"kopru": ("b2" * 20, 0), "mobil": ("b2" * 20, 0)}),
+        ):
+            with self.subTest(senaryo=ad):
+                api, ayar = kur(next(s for s in SENARYOLAR if s["ad"] == ad))
+                h = kapi.karar(api, TEMEL["depo"], TEMEL["pr"], HARITA, ayar)
+                self.assertEqual(h["hukum"], "yesil", h["nedenler"])
+                self.assertEqual(h["baglam"]["main_yolu"], "etki")
+                self.assertEqual({k: (v["sha"], v["adim"]) for k, v in h["baglam"]["main_capalari"].items()}, capalar)
+                self.assertEqual(h["baglam"]["main_sayimi"], {"linux": 1245, "mobil": 2353})
+
     def test_sayfalama_ucuncu_sayfayi_okur(self) -> None:
         sen = next(s for s in SENARYOLAR if s["ad"] == "sayfalama")
         api, ayar = kur(sen)
@@ -478,6 +494,9 @@ class Girdiler(unittest.TestCase):
                          ["linux", "mobil", "mobil-altin", "windows"])
         self.assertEqual(etki["kopru"]["desenler"], ["bridge/**"])
         self.assertEqual(etki["mobil"]["desenler"], ["mobile/**"])
+        # İkinci adım kabul yolu main'de, ama kapalı: main koşusu tam kalır.
+        self.assertIs(GERCEK_AYAR["etki_main"], False)
+        self.assertEqual(GERCEK_AYAR["etki_main_adim"], 40)
 
     def test_belirtecsiz_api_kapali_hata(self) -> None:
         with self.assertRaises(kapi.KapiHatasi):
