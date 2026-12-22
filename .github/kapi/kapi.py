@@ -972,9 +972,11 @@ def main_gruplari(api: Api, harita: Harita, etki: dict, sha: str, bellek: dict) 
     """Issue #367 ikinci adım: main commit'i C'nin itme koşusunda gerekli
     gruplar ve C'nin birinci ebeveyni. Bütün gruplar gereklidir: C tam iki
     ebeveynli değilse; C ile birinci ebeveyninin commit tarihi (UTC günü)
-    farklıysa (günün ilk birleşmesi: her ortam günde en az bir kez main'de
-    koşar); C^1..C farkı eksik okunmuşsa ya da tam matris isteyen yol
-    taşıyorsa. Aksi durumda yalnız farkın dokunduğu gruplar."""
+    farklıysa (günün ilk birleşmesi; bu yalnız commit günü güvencesidir,
+    güvenilir saat değildir: tazeliğin sert sınırı `etki_main_adim`dir);
+    C^1..C farkı eksik okunmuşsa ya da tam matris isteyen yol taşıyorsa.
+    Aksi durumda yalnız farkın dokunduğu gruplar. `etki_ciktisi` aynı kuralı
+    yerel git ile uygular; ikisi ayrışırsa hüküm buradakidir."""
     if sha in bellek:
         return bellek[sha]
     hepsi = set(etki)
@@ -986,8 +988,11 @@ def main_gruplari(api: Api, harita: Harita, etki: dict, sha: str, bellek: dict) 
     if len(ebeveyn) != 2:
         sonuc = hepsi
     else:
+        e = api.al(f"commits/{ilk}")
+        if not isinstance(e, dict) or e.get("sha") != ilk:
+            raise KapiHatasi("main commit'inin birinci ebeveyni okunamadı")
         gun = [zaman(((x.get("commit") or {}).get("committer") or {}).get("date")).astimezone(dt.timezone.utc).date()
-               for x in (c, api.al(f"commits/{ilk}") or {})]
+               for x in (c, e)]
         fark = api.al(f"compare/{ilk}...{sha}")
         dosyalar = fark.get("files") if isinstance(fark, dict) else None
         if gun[0] != gun[1] or not isinstance(dosyalar, list) or len(dosyalar) >= FARK_SINIRI:
@@ -1031,7 +1036,9 @@ def etki_main(api: Api, depo: str, wid: int, yol: str, ana: str, isler: list, du
     daralmış olabilir. T'de gerekli işler tekil ve yeşil olmalı; gerekli
     olmayan iş atlanmış olabilir, koşup düşmüşse kırmızı. Her grubun sayımı
     çapadan okunur: birinci ebeveyn zincirinde o grubun gerekli olduğu en
-    yakın commit (T dahil), en çok `etki_main_adim` adım geride. Aradaki her
+    yakın commit (T dahil), en çok `etki_main_adim` adım geride; grubun
+    işleri T'de koşup geçmişse çapa T'dir. Eksik ortam sayımı taşınmaz:
+    `dinamik_taban` taban.json'daki her ortamı zorunlu tutar. Aradaki her
     commit'te grubun gerekli olmadığı (girdileri değişmedi) aynı kuralla
     doğrulanır; çapa koşusu kimlik denetimlerinden geçer. PR koşusundan
     kanıt taşınmaz. Kurulamayan her kanıt kapalı-hatadır."""
@@ -1043,16 +1050,19 @@ def etki_main(api: Api, depo: str, wid: int, yol: str, ana: str, isler: list, du
     gruplar_t, _ = main_gruplari(api, harita, etki, ana, bellek)
     grup_isi = {i: k for k, g in etki.items() for i in g["isler"]}
     hata = False
-    for ad in ayar["beklenen_isler"]:
+    on_is = ayar.get("on_is")
+    if not isinstance(on_is, str):
+        raise KapiHatasi("ayar.json: on_is yok")
+    for ad in [on_is, *ayar["beklenen_isler"]]:
         sonuclar = durum.get(ad, [])
         gerekli = grup_isi[ad] in gruplar_t if ad in grup_isi else (ad != "sayim" or bool(gruplar_t))
-        if not gerekli:
-            if any(c not in ("success", "skipped") for c in sonuclar):
-                s.kirmizi("main-ci-is-basarisiz", f"kapalı-hata: main push koşusunda {guvenli(ad)} yeşil değil")
-                hata = True
-        elif len(sonuclar) != 1:
+        if len(sonuclar) != 1:
             s.kirmizi("main-ci-is-eksik", f"kapalı-hata: main push koşusunda {guvenli(ad)} işi tek değil ({len(sonuclar)})")
             hata = True
+        elif not gerekli:
+            if sonuclar[0] not in ("success", "skipped"):
+                s.kirmizi("main-ci-is-basarisiz", f"kapalı-hata: main push koşusunda {guvenli(ad)} yeşil değil")
+                hata = True
         elif sonuclar[0] != "success":
             s.kirmizi("main-ci-is-basarisiz", f"kapalı-hata: main push koşusunda {guvenli(ad)} yeşil değil: {guvenli(sonuclar[0])}")
             hata = True
@@ -1062,7 +1072,10 @@ def etki_main(api: Api, depo: str, wid: int, yol: str, ana: str, isler: list, du
     capalar: dict[str, dict] = {}
     for k, g in etki.items():
         sha, adim, capa_isleri = ana, 0, isler
-        while k not in main_gruplari(api, harita, etki, sha, bellek)[0]:
+        # Grubun işleri T'de koşup geçtiyse (gerekli olmasa da: yeniden
+        # koşu ya da ön işin temkinli kararı) kanıt T'dir; eski çapa aranmaz.
+        kostu = all(durum.get(ad) == ["success"] for ad in g["isler"]) and durum.get("sayim") == ["success"]
+        while not kostu and k not in main_gruplari(api, harita, etki, sha, bellek)[0]:
             sha, adim = main_gruplari(api, harita, etki, sha, bellek)[1], adim + 1
             if adim > sinir or sha is None:
                 s.kirmizi("main-capa-yok", f"kapalı-hata: {guvenli(k)} grubunun main'de koştuğu commit {sinir} adımda bulunamadı")
@@ -1073,8 +1086,8 @@ def etki_main(api: Api, depo: str, wid: int, yol: str, ana: str, isler: list, du
             for i in capa_isleri:
                 if isinstance(i, dict) and isinstance(i.get("name"), str):
                     capa_durumu.setdefault(i["name"], []).append(i.get("conclusion"))
-            if any(capa_durumu.get(ad) != ["success"] for ad in g["isler"]):
-                raise KapiHatasi(f"çapa koşusunda {guvenli(k)} işleri tekil ve yeşil değil")
+            if any(capa_durumu.get(ad) != ["success"] for ad in [on_is, *g["isler"]]):
+                raise KapiHatasi(f"çapa koşusunda ön iş ya da {guvenli(k)} işleri tekil ve yeşil değil")
         notu = sayim_notu(api, capa_isleri)
         for o in g["ortamlar"]:
             if o in notu:
@@ -1523,22 +1536,39 @@ def on_kontrol(harita: Harita, olay: object, deneme: object, kok: pathlib.Path |
     return True, f"{len(yollar)} yol eşdeğerlik listesinde"
 
 
-def etki_ciktisi(harita: Harita, ayar: dict, olay: object, kok: pathlib.Path | None = None) -> tuple[dict[str, bool], str]:
+def etki_ciktisi(harita: Harita, ayar: dict, olay: object, kok: pathlib.Path | None = None,
+                 deneme: object = None) -> tuple[dict[str, bool], str]:
     """ci.yml ön işinin grup kararı (issue #367): {grup: koşsun mu}. Yalnız
-    eniyilemedir; yetki `gerekli_hesapla`'yı API verisiyle koşturan main'deki
-    hükümdedir. Yalnız pull_request olayında ve HEAD (birleşim ref'i) tam iki
-    ebeveynliyken daralır; fark HEAD^1..HEAD'dir. Aksi her durum tam matris."""
+    eniyilemedir; yetki `gerekli_hesapla`'yı (PR) ve `main_gruplari`'nı
+    (main) API verisiyle koşturan main'deki hükümdedir. pull_request olayında
+    HEAD (birleşim ref'i) tam iki ebeveynliyken daralır. push olayında yalnız
+    `etki_main` tam true, deneme 1, HEAD iki ebeveynli, commit günü (UTC)
+    birinci ebeveyninkiyle aynı ve fark sınırın altındayken daralır; yeniden
+    koşu (deneme 2+) her zaman tamdır. Fark HEAD^1..HEAD'dir. Aksi her durum
+    tam matris."""
     etki = etki_coz(ayar)
     if etki is None:
         return {}, "etki matrisi kapalı"
     hepsi = {k: True for k in etki}
-    if olay != "pull_request":
-        return hepsi, "olay pull_request değil"
+    if olay == "push":
+        if ayar.get("etki_main") is not True:
+            return hepsi, "main daraltması kapalı"
+        if deneme != "1":
+            return hepsi, "deneme 1 değil"
+    elif olay != "pull_request":
+        return hepsi, "olay pull_request ya da push değil"
     ebeveyn = _git(kok, "rev-list", "--parents", "-n", "1", "HEAD").split()
     if len(ebeveyn) != 3 or not all(SHA.fullmatch(x) for x in ebeveyn):
         return hepsi, "HEAD tam iki ebeveynli değil"
-    fark = _git(kok, "diff", "--no-renames", "--name-only", "-z", "HEAD^1", "HEAD")
-    gruplar, neden = etki_gruplari(harita, etki, [y for y in fark.split("\0") if y])
+    yollar = [y for y in _git(kok, "diff", "--no-renames", "--name-only", "-z", "HEAD^1", "HEAD").split("\0") if y]
+    if olay == "push":
+        gun = [dt.datetime.fromtimestamp(int(_git(kok, "show", "-s", "--format=%ct", x)), dt.timezone.utc).date()
+               for x in ("HEAD", "HEAD^1")]
+        if gun[0] != gun[1]:
+            return hepsi, "günün ilk birleşmesi"
+        if len(yollar) >= FARK_SINIRI:
+            return hepsi, "fark sınırın üstünde"
+    gruplar, neden = etki_gruplari(harita, etki, yollar)
     if gruplar is None:
         return hepsi, neden
     return {k: k in gruplar for k in etki}, neden
@@ -1688,7 +1718,8 @@ def main(argv: list[str] | None = None) -> int:
         # Grup başına tek satır (`kopru=true`); her hata tam matristir.
         gruplar = ("kopru", "mobil")
         try:
-            karar_, neden = etki_ciktisi(Harita.dosyadan(), ayar_oku(), os.environ.get("OLAY"))
+            karar_, neden = etki_ciktisi(Harita.dosyadan(), ayar_oku(), os.environ.get("OLAY"),
+                                         deneme=os.environ.get("KOSU_DENEME"))
         except Exception as h:  # noqa: BLE001 - kapalı-hata: tam matris
             karar_, neden = {}, f"kapalı-hata: {guvenli(h)}"
         for g in gruplar:

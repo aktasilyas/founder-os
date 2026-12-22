@@ -196,6 +196,7 @@ class HukumSenaryolari(unittest.TestCase):
             ("etki-main-mobil-capa-onceki", {"kopru": ("f0" * 20, 1), "mobil": ("b2" * 20, 0)}),
             ("etki-main-belge-iki-capa", {"kopru": ("f0" * 20, 1), "mobil": ("f0" * 20, 1)}),
             ("etki-main-gunun-ilki-tam", {"kopru": ("b2" * 20, 0), "mobil": ("b2" * 20, 0)}),
+            ("etki-main-yeniden-kosu-tam", {"kopru": ("b2" * 20, 0), "mobil": ("b2" * 20, 0)}),
         ):
             with self.subTest(senaryo=ad):
                 api, ayar = kur(next(s for s in SENARYOLAR if s["ad"] == ad))
@@ -495,8 +496,13 @@ class Girdiler(unittest.TestCase):
         self.assertEqual(etki["kopru"]["desenler"], ["bridge/**"])
         self.assertEqual(etki["mobil"]["desenler"], ["mobile/**"])
         # İkinci adım kabul yolu main'de, ama kapalı: main koşusu tam kalır.
-        self.assertIs(GERCEK_AYAR["etki_main"], False)
-        self.assertEqual(GERCEK_AYAR["etki_main_adim"], 40)
+        self.assertIs(GERCEK_AYAR["etki_main"], True)
+        self.assertEqual(GERCEK_AYAR["etki_main_adim"], 10)
+        # IT-367-2: taban.json'daki her ortam tam bir grubun ortamıdır; çapadan
+        # gelmeyen ortam `taban-sayim-yok` ile kırmızıdır (etki-main-capa-ortam-yok).
+        taban = json.loads((BURASI / "taban.json").read_text(encoding="utf-8"))
+        ortamlar = [o for g in GERCEK_AYAR["etki"].values() for o in g["ortamlar"]]
+        self.assertEqual(sorted(ortamlar), sorted(o for o, d in taban.items() if isinstance(d, dict) and "gecen_en_az" in d))
 
     def test_belirtecsiz_api_kapali_hata(self) -> None:
         with self.assertRaises(kapi.KapiHatasi):
@@ -723,6 +729,50 @@ class OnKontrol(unittest.TestCase):
         for olay in ("push", None, ""):
             self.assertEqual(self.etki(olay), tam)
 
+    def test_etki_push_on_is_ve_kapi_ayni(self) -> None:
+        """IT-367-2 (3): push olayında ön işin yerel git kararı ile kapının
+        API verisinden kararı (`main_gruplari`) aynıdır; belirsizlik tamdır."""
+        tam = {"kopru", "mobil"}
+        durumlar = (
+            ("mobil", lambda: self.yaz("mobile/lib/a.dart", "a"), {}, {"mobil"}),
+            ("köprü", lambda: self.yaz("bridge/src/a.cs", "a"), {}, {"kopru"}),
+            ("belge", lambda: self.yaz("docs/teknik/a.md", "b"), {}, set()),
+            ("github", lambda: self.yaz(".github/ci/x.py", "x"), {}, tam),
+            ("ortak", lambda: (self.yaz("mobile/lib/a.dart", "a"), self.yaz("README.md", "r")), {}, tam),
+            ("gün değişti", lambda: self.yaz("docs/teknik/a.md", "b"), {"GIT_COMMITTER_DATE": "2026-12-04T00:00:01Z"}, tam),
+        )
+        for ad, islem, ortam, beklenen in durumlar:
+            with self.subTest(ad=ad):
+                self.setUp()
+                self.env = {**self.env, "GIT_COMMITTER_DATE": "2026-12-03T23:59:59Z", "GIT_AUTHOR_DATE": "2026-12-03T10:00:00Z"}
+                self.git("commit", "-q", "--amend", "--no-edit")
+                self.git("checkout", "-q", "-b", "is")
+                islem()
+                self.git("add", "-A")
+                self.git("commit", "-q", "-m", "is")
+                self.git("checkout", "-q", "main")
+                self.env = {**self.env, **ortam}
+                self.git("merge", "-q", "--no-ff", "-m", "birlesim", "is")
+                t, e1, e2 = self.git("rev-list", "--parents", "-n", "1", "HEAD").split()
+
+                def commit(sha: str) -> dict:
+                    return {"sha": sha, "parents": [{"sha": x} for x in self.git("rev-list", "--parents", "-n", "1", sha).split()[1:]],
+                            "commit": {"committer": {"date": self.git("show", "-s", "--format=%cI", sha).strip()}}}
+
+                adlar = [y for y in self.git("diff", "--no-renames", "--name-only", "-z", e1, t).split("\0") if y]
+                api = SahteApi({f"commits/{t}": commit(t), f"commits/{e1}": commit(e1),
+                                f"compare/{e1}...{t}": {"files": [{"filename": y, "status": "modified"} for y in adlar]}})
+                ayar = {**GERCEK_AYAR, "etki_main": True}
+                kapi_karari = kapi.main_gruplari(api, HARITA, kapi.etki_coz(ayar), t, {})[0]
+                with mock.patch.dict(os.environ, self.env, clear=True):
+                    on_is = kapi.etki_ciktisi(HARITA, ayar, "push", self.kok, "1")[0]
+                    yeniden = kapi.etki_ciktisi(HARITA, ayar, "push", self.kok, "2")[0]
+                    kapali = kapi.etki_ciktisi(HARITA, {**ayar, "etki_main": False}, "push", self.kok, "1")[0]
+                self.assertEqual({k for k, v in on_is.items() if v}, kapi_karari)
+                self.assertEqual(kapi_karari, beklenen)
+                self.assertEqual(yeniden, {"kopru": True, "mobil": True})
+                self.assertEqual(kapali, {"kopru": True, "mobil": True})
+
     def test_etki_kapali_ayar(self) -> None:
         self.dal(lambda: self.yaz("mobile/lib/a.dart", "a"))
         with mock.patch.dict(os.environ, self.env, clear=True):
@@ -739,7 +789,7 @@ class OnKontrol(unittest.TestCase):
             ).stdout
 
         self.assertEqual(komut(self.kok, "pull_request"), "kopru=false\nmobil=true\n")
-        self.assertEqual(komut(self.kok, "push"), "kopru=true\nmobil=true\n")
+        self.assertEqual(komut(self.kok, "push"), "kopru=true\nmobil=true\n")  # KOSU_DENEME yok: tam
         # git hatası (depo değil): kapalı-hata, tam matris.
         self.assertEqual(komut(pathlib.Path(self._gecici.name), "pull_request"), "kopru=true\nmobil=true\n")
 
