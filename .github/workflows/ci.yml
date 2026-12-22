@@ -58,16 +58,18 @@ jobs:
           KOSU_DENEME: ${{ github.run_attempt }}
         run: python3 .github/kapi/kapi.py on-kontrol >> "$GITHUB_OUTPUT"
 
-      # Etki matrisi (issue #367): PR'da değişen yolların gerektirmediği ağır
-      # işler koşmaz. Çıktı `kopru=` ve `mobil=` satırlarıdır; hata ve
-      # belirsizlik true'dur (tam matris), main itme koşusu her zaman tamdır.
-      # Bu yalnız eniyilemedir: hangi işin gerekli olduğuna main'deki kapi.py
-      # PR'ın dosya listesinden bağımsız karar verir; gerekli işi atlayan koşu
-      # kırmızıdır.
+      # Etki matrisi (issue #367): değişen yolların gerektirmediği ağır işler
+      # koşmaz. Çıktı `kopru=` ve `mobil=` satırlarıdır; hata ve belirsizlik
+      # true'dur (tam matris). main itme koşusu yalnız ayar.json `etki_main`
+      # açıkken ve ilk denemede daralır: günün ilk birleşmesi ve her yeniden
+      # koşu ("Re-run all jobs", deneme 2+) tamdır. Bu yalnız eniyilemedir:
+      # hangi işin gerekli olduğuna main'deki kapi.py dosya listesinden
+      # bağımsız karar verir; gerekli işi atlayan koşu kırmızıdır.
       - name: Etki kararı
         id: etki
         env:
           OLAY: ${{ github.event_name }}
+          KOSU_DENEME: ${{ github.run_attempt }}
         run: python3 .github/kapi/kapi.py etki >> "$GITHUB_OUTPUT"
 
       # Kapı fixture testleri ve bekci negatifleri (GP-04, issue #265). Ağ ve
