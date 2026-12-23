@@ -34,6 +34,17 @@ String planItemSentence(AppLocalizations l, DailyPlanItem item) {
   }
 }
 
+/// Yol haritası satırı: "2/5 iş birleşti · Sırada: Vade hatırlatması". Yol
+/// haritası yoksa null.
+String? planItemProgress(AppLocalizations l, DailyPlanItem item) {
+  final (merged, total) = (item.merged, item.total);
+  if (merged == null || total == null) return null;
+  final next = item.nextTitle;
+  return next == null
+      ? l.planMerged(merged, total)
+      : l.planMergedNext(merged, total, next);
+}
+
 /// Nokta l10n metnindedir; noktayla biten başlıkta ikincisi eklenmez.
 String _withoutFinalDot(String? text) {
   final trimmed = (text ?? '').trim();
@@ -42,9 +53,9 @@ String _withoutFinalDot(String? text) {
       : trimmed;
 }
 
-/// D1 "Bugünün planı" kartı: ad, etiket, aşama çubuğu ve cümle. Dokununca
-/// proje detayı; kartta düğme yoktur. Ekran okuyucu kartı tek etiket olarak
-/// okur.
+/// D1 "Bugünün planı" kartı: ad, etiket, aşama çubuğu, cümle ve varsa yol
+/// haritası satırı. Dokununca proje detayı; kartta düğme yoktur. Ekran okuyucu
+/// kartı tek etiket olarak okur.
 class ActiveProjectCard extends StatelessWidget {
   const ActiveProjectCard({required this.item, required this.onTap, super.key});
 
@@ -58,11 +69,14 @@ class ActiveProjectCard extends StatelessWidget {
     final project = item.project;
     final (tag, tone) = planItemTag(l, item);
     final sentence = planItemSentence(l, item);
+    final progress = planItemProgress(l, item);
     final radius = BorderRadius.circular(AppRadius.infoBox);
     return Semantics(
       container: true,
       excludeSemantics: true,
-      label: l.planCardSemantics(project.name, tag, sentence),
+      label: progress == null
+          ? l.planCardSemantics(project.name, tag, sentence)
+          : l.planCardSemanticsProgress(project.name, tag, sentence, progress),
       onTap: onTap,
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -106,6 +120,16 @@ class ActiveProjectCard extends StatelessWidget {
                       color: c.textSecondary,
                     ),
                   ),
+                  if (progress != null) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      progress,
+                      style: AppTextStyles.chip.copyWith(
+                        color: c.textMuted,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
