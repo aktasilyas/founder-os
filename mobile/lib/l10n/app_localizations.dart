@@ -2818,6 +2818,12 @@ abstract class AppLocalizations {
   /// **'Kararı ver'**
   String get todayDecide;
 
+  /// D1 düşen ve durdurulan kalemin düğmesi (K5, K6); proje detayını açar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ne yapacağını seç'**
+  String get todayChooseNext;
+
   /// D1 karar kartı: öneri okunamadığında kapsam cümlesi.
   ///
   /// In tr, this message translates to:
@@ -2853,6 +2859,24 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Kalite eşiği geçmedi: {reason}.'**
   String pendingQualityFailedReason(String reason);
+
+  /// D1 düşen kalem: hata yok (K5).
+  ///
+  /// In tr, this message translates to:
+  /// **'{role} takıldı.'**
+  String pendingFailed(String role);
+
+  /// D1 düşen kalem ve hatanın ilk satırı (K5). Hata sondaki noktası atılarak verilir.
+  ///
+  /// In tr, this message translates to:
+  /// **'{role} takıldı: {error}.'**
+  String pendingFailedReason(String role, String error);
+
+  /// D1 durdurulan kalem (K6).
+  ///
+  /// In tr, this message translates to:
+  /// **'İşi durdurdun. Yeniden başlatabilir ya da arşivleyebilirsin.'**
+  String get pendingCancelled;
 
   /// D1 karar kartının ekran okuyucu etiketi.
   ///

@@ -2304,6 +2304,10 @@
   "@todayDecide": {
     "description": "D1 karar kartı düğmesi."
   },
+  "todayChooseNext": "Ne yapacağını seç",
+  "@todayChooseNext": {
+    "description": "D1 düşen ve durdurulan kalemin düğmesi (K5, K6); proje detayını açar."
+  },
   "pendingScopeWritten": "Şef kapsamı yazdı.",
   "@pendingScopeWritten": {
     "description": "D1 karar kartı: öneri okunamadığında kapsam cümlesi."
@@ -2342,6 +2346,31 @@
         "type": "String"
       }
     }
+  },
+  "pendingFailed": "{role} takıldı.",
+  "@pendingFailed": {
+    "description": "D1 düşen kalem: hata yok (K5).",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingFailedReason": "{role} takıldı: {error}.",
+  "@pendingFailedReason": {
+    "description": "D1 düşen kalem ve hatanın ilk satırı (K5). Hata sondaki noktası atılarak verilir.",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingCancelled": "İşi durdurdun. Yeniden başlatabilir ya da arşivleyebilirsin.",
+  "@pendingCancelled": {
+    "description": "D1 durdurulan kalem (K6)."
   },
   "pendingCardSemantics": "{name}, {tag}, {sentence}, {ago}",
   "@pendingCardSemantics": {

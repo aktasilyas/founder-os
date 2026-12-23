@@ -28,7 +28,7 @@ import 'package:founder_os/presentation/today/widgets/pending_decision_card.dart
 import 'package:go_router/go_router.dart';
 
 /// D1 · Bugün: ofis sahnesi, durum satırı, son 24 saat özeti, senden beklenen
-/// kararlar ve aktif projeler. Yalnız görünürken (sekme seçili, üstünde sayfa yok, uygulama
+/// kalemler ve aktif projeler. Yalnız görünürken (sekme seçili, üstünde sayfa yok, uygulama
 /// önde) köprüyü yoklar.
 class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key});
@@ -172,15 +172,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       ];
     }
     final office = s.office;
-    // Yalnız kapı kalemleri (K1–K4), kuyruğun sırasıyla; düşen ve durdurulan
-    // projeler aşağıda aktif proje kartındadır.
-    final pending = [
-      for (final item in decisionQueue(projects, s.details, now))
-        if (item.isGate) item,
-    ];
+    // Kuyruğun tamamı, kendi sırasıyla: önce kapılar (K1–K4), sonra düşen ve
+    // durdurulan (K5, K6). Aktif proje kartı yalnız çalışan projenindir.
+    final pending = decisionQueue(projects, s.details, now);
     final active = [
       for (final p in projects)
-        if (p.phase == TeamPhase.working || p.phase == TeamPhase.failed) p,
+        if (p.phase == TeamPhase.working) p,
     ];
     return [
       _OfficeCard(
@@ -214,7 +211,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             item: item,
             detail: s.details[item.project.id],
             now: now,
-            onDecide: () => context.push('/proje/${item.project.id}'),
+            onOpen: () => context.push('/proje/${item.project.id}'),
           ),
         ],
       ],

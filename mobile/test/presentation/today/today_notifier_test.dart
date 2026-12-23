@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/team/decision_queue.dart';
 import 'package:founder_os/domain/team/digest.dart';
 import 'package:founder_os/domain/team/goal.dart';
 import 'package:founder_os/domain/team/office_state.dart';
@@ -368,6 +369,64 @@ void main() {
     expect(read().focusId, 'a');
     expect(read().details.keys, containsAll(['a', 'f']));
   });
+
+  test(
+    'düşen projelerin ayrıntısı da okunur, arşivli düşeninki okunmaz',
+    () async {
+      team.projects = [
+        summary(
+          'd',
+          name: 'Düşen',
+          phase: TeamPhase.failed,
+          stage: TeamStage.verify,
+        ),
+        summary('a', name: 'A'),
+        TeamProjectSummary(
+          id: 'arsiv',
+          name: 'Arşiv',
+          idea: 'Fikir',
+          createdAt: detailBase,
+          phase: TeamPhase.failed,
+          stage: TeamStage.verify,
+          archivedAt: detailBase,
+        ),
+      ];
+      team.details['d'] = failedProject();
+      await open();
+      expect(read().focusId, 'a');
+      expect(read().details.keys, unorderedEquals(['a', 'd']));
+      expect(team.getCalls, isNot(contains('arsiv')));
+    },
+  );
+
+  test(
+    'düşen projenin ayrıntısı okunamazsa ekran düşmez, kalem çıkar',
+    () async {
+      team.projects = [
+        summary(
+          'd',
+          name: 'Düşen',
+          phase: TeamPhase.failed,
+          stage: TeamStage.verify,
+        ),
+        summary('a', name: 'A'),
+      ];
+      await open();
+      expect(team.getCalls, contains('d'));
+      expect(read().failure, isNull);
+      expect(read().focusId, 'a');
+      expect(read().details.keys, ['a']);
+      final queue = decisionQueue(
+        read().liveProjects!,
+        read().details,
+        detailBase,
+      );
+      expect(
+        [for (final item in queue) (item.project.id, item.kind)],
+        [('d', DecisionKind.failed)],
+      );
+    },
+  );
 
   test('liste 401: hata kalır, akış açılmaz', () async {
     team.listFailure = const Unauthorized();

@@ -197,8 +197,8 @@ void main() {
 
   group('G3 duruş', () {
     testWidgets('aynı aşamada köprünün iptal olayı: yoklamayı beklemeden '
-        'yeniden okunur ve takıldı görünür (MC-1b); iptal ayırt edilmez '
-        '(bulgu)', (t) async {
+        'yeniden okunur ve takıldı görünür (MC-1b); iptal yalnız kartta ayırt '
+        'edilir (#374), durum satırında edilmez (bulgu)', (t) async {
       final h = await open(
         t,
         projects: [summary('not-defteri', name: 'Not Defteri')],
@@ -249,7 +249,14 @@ void main() {
       expect(h.team.getCalls.length, greaterThan(gets));
       expect(statusRow(t), (l.officeStuck, 'Not Defteri'));
       expect(find.text(l.officeStuck), findsOneWidget);
-      // BULGU: iptal, düşen koşudan ayırt edilmez; iptal metni ekranda yok.
+      // #374: "Senden beklenen" kartı durdurulan işi düşenden ayırır.
+      expect(
+        find.text(
+          'İşi durdurdun. Yeniden başlatabilir ya da arşivleyebilirsin.',
+        ),
+        findsOneWidget,
+      );
+      // BULGU: durum satırı iptali düşen koşudan ayırmaz.
       expect(
         find.textContaining(RegExp('iptal', caseSensitive: false)),
         findsNothing,
