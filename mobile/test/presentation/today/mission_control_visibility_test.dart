@@ -348,7 +348,7 @@ void main() {
   });
 
   group('P1 pozitif kontrol', () {
-    testWidgets('sağlıklı köprü, koşan iş: durum satırı ve aktif proje kartı '
+    testWidgets('sağlıklı köprü, koşan iş: durum satırı ve plan kartı '
         'görünür, uyarı yok', (t) async {
       final h = await open(
         t,
@@ -362,6 +362,8 @@ void main() {
         find.byKey(const ValueKey('active-project-not-defteri')),
         findsOneWidget,
       );
+      expect(find.text(l.todayPlanTitle), findsOneWidget);
+      expect(find.text(l.planRunning(l.teamAgentDeveloper)), findsOneWidget);
       expect(find.text(l.bridgeUnreachableHint), findsNothing);
       expect(find.text(l.bridgeUnauthorized), findsNothing);
       expect(find.text(l.bridgeNotConfigured), findsNothing);

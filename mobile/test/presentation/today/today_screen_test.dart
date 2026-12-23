@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/team/goal.dart';
+import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_job.dart';
@@ -73,6 +75,7 @@ void main() {
     List<TeamProjectSummary> projects = const [],
     List<TeamProject> details = const [],
     List<TeamEvent> history = const [],
+    List<Goal>? goals,
     TeamFailure? failure,
     int? limit = 2,
     bool disableAnimations = true,
@@ -86,6 +89,7 @@ void main() {
     final h = AppHarness(_now);
     h.team
       ..projects = projects
+      ..goals = goals
       ..listFailure = failure
       ..activeLimit = limit
       ..history.addAll(history);
@@ -218,8 +222,9 @@ void main() {
       findsNothing,
     );
     expect(find.text(l.todayDecide), findsOneWidget);
-    // Karar bekleyen proje aktif proje kartlarında yok.
+    // Karar bekleyen proje planda yok; plan boşken başlık da yok.
     expect(find.byType(StageSegments), findsNothing);
+    expect(find.text('Bugünün planı'), findsNothing);
 
     await t.tap(find.text(l.todayDecide));
     await t.pumpAndSettle();
@@ -369,6 +374,7 @@ void main() {
   );
 
   Finder pendingCard(String id) => find.byKey(ValueKey('pending-$id'));
+  Finder planCard(String id) => find.byKey(ValueKey('active-project-$id'));
 
   testWidgets('Senden beklenen: uzun bekleyen, listede sonra gelse de üstte', (
     t,
@@ -528,6 +534,7 @@ void main() {
       findsNothing,
     );
     expect(find.byType(StageSegments), findsNothing);
+    expect(find.text('Bugünün planı'), findsNothing);
     // Onay ya da ret yok: her kartta tek düğme vardır.
     for (final (id, label) in [
       ('fatura-takibi', 'Kararı ver'),
@@ -772,6 +779,7 @@ void main() {
     expect(find.text(l.officeIdleHint), findsOneWidget);
     expect(find.textContaining('çalışıyor'), findsNothing);
     expect(find.text(l.todayPendingTitle), findsNothing);
+    expect(find.text('Bugünün planı'), findsNothing);
     expect(find.widgetWithText(FilledButton, l.projectsNew), findsOneWidget);
 
     await t.tap(officeCard());
@@ -793,9 +801,8 @@ void main() {
     await h.dispose(t);
   });
 
-  testWidgets('aktif proje kartı: ad, etiket, aşama çubuğu; dokununca detay', (
-    t,
-  ) async {
+  testWidgets('plan kartı: ad, etiket, aşama çubuğu, cümle; düğme yok, '
+      'dokununca detay', (t) async {
     final h = await open(
       t,
       projects: [faturaSummary(), notSummary()],
@@ -815,12 +822,332 @@ void main() {
       find.descendant(of: card, matching: find.byType(StageSegments)),
       findsOneWidget,
     );
+    expect(
+      find.descendant(of: card, matching: find.text('Geliştirici çalışıyor.')),
+      findsOneWidget,
+    );
+    // Kartta yol haritası satırı yok (#393) ve kart hiçbir iş başlatmaz.
+    expect(
+      find.descendant(of: card, matching: find.textContaining('birleşti')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: card, matching: find.bySubtype<ButtonStyleButton>()),
+      findsNothing,
+    );
+    // Karar bekleyen proje yalnız "Senden beklenen"dedir.
+    expect(pendingCard('fatura-takibi'), findsOneWidget);
+    expect(planCard('fatura-takibi'), findsNothing);
+    expect(pendingCard('not-defteri'), findsNothing);
     await t.ensureVisible(card);
     await t.tap(card);
     await t.pumpAndSettle();
     expect(location(t), '/proje/not-defteri');
     await h.dispose(t);
   });
+
+  /// Plandaki çalışan proje: son işi [status], aşaması [stage]. [current] ve
+  /// [next] verilirse 5 maddelik, 2'si birleşmiş yol haritası taşır.
+  (TeamProjectSummary, TeamProject) planned(
+    String id,
+    String name, {
+    TeamStage stage = TeamStage.develop,
+    TeamJobStatus status = TeamJobStatus.running,
+    bool roadmap = false,
+    String? current,
+    String? next,
+    int minutesAgo = 5,
+  }) {
+    final at = _now.subtract(Duration(minutes: minutesAgo));
+    final counts = roadmap
+        ? TeamRoadmap(
+            total: 5,
+            merged: 2,
+            current: current == null
+                ? null
+                : TeamRoadmapCurrent(
+                    seq: 3,
+                    title: current,
+                    kind: TeamFeatureKind.feature,
+                  ),
+          )
+        : null;
+    return (
+      TeamProjectSummary(
+        id: id,
+        name: name,
+        idea: 'Fikir',
+        createdAt: at,
+        phase: TeamPhase.working,
+        stage: stage,
+        lastEventAt: at,
+        roadmap: counts,
+      ),
+      project(
+        id: id,
+        name: name,
+        stage: stage,
+        roadmap: counts,
+        features: [
+          if (next != null)
+            TeamFeature(
+              seq: 4,
+              kind: TeamFeatureKind.feature,
+              title: next,
+              state: TeamFeatureState.pending,
+            ),
+        ],
+        jobs: [job('$id-son', stage, status, projectId: id, at: at)],
+      ),
+    );
+  }
+
+  void expectIn(Finder card, List<String> texts) {
+    for (final text in texts) {
+      expect(
+        find.descendant(of: card, matching: find.text(text)),
+        findsOneWidget,
+        reason: text,
+      );
+    }
+  }
+
+  testWidgets('Bugünün planı: koşan önde, sonra sıradaki ve ara an; Senden '
+      'beklenen ile Hedefler arasında', (t) async {
+    final (idleS, idleD) = planned(
+      'ara-an',
+      'Ara An',
+      stage: TeamStage.verify,
+      status: TeamJobStatus.done,
+      minutesAgo: 30,
+    );
+    final (queuedS, queuedD) = planned(
+      'kasa-defteri',
+      'Kasa Defteri',
+      stage: TeamStage.review,
+      status: TeamJobStatus.queued,
+      minutesAgo: 20,
+    );
+    final (runningS, runningD) = planned(
+      'not-defteri',
+      'Not Defteri',
+      roadmap: true,
+      current: 'Ödendi işaretleme',
+      next: 'Vade hatırlatması',
+    );
+    final h = await open(
+      t,
+      projects: [faturaSummary(), idleS, queuedS, runningS],
+      details: [fatura(), idleD, queuedD, runningD],
+      goals: [],
+      height: 3000,
+    );
+    final title = find.text('Bugünün planı');
+    final section = find.ancestor(of: title, matching: find.byType(Row));
+    expect(
+      find.descendant(of: section.first, matching: find.text('3')),
+      findsOneWidget,
+    );
+    expectIn(planCard('not-defteri'), [
+      'Not Defteri',
+      'Geliştirme',
+      'Geliştirici çalışıyor: Ödendi işaretleme.',
+    ]);
+    expectIn(planCard('kasa-defteri'), [
+      'Kasa Defteri',
+      'Sırada',
+      'Önceki iş bitince inceleyici başlar.',
+    ]);
+    expectIn(planCard('ara-an'), ['Ara An', 'Doğrulama sürüyor.']);
+    final tops = [
+      for (final f in [
+        pendingCard('fatura-takibi'),
+        title,
+        planCard('not-defteri'),
+        planCard('kasa-defteri'),
+        planCard('ara-an'),
+        find.text(l.goalsTitle),
+      ])
+        t.getTopLeft(f).dy,
+    ];
+    expect(tops, [...tops]..sort());
+    expect(find.byKey(const ValueKey('plan-more')), findsNothing);
+    await h.dispose(t);
+  });
+
+  for (final (name, stage, status, current, tag, sentence) in [
+    (
+      'P1 ajan, maddesiz',
+      TeamStage.scope,
+      TeamJobStatus.running,
+      null,
+      'Kapsam',
+      'Şef çalışıyor.',
+    ),
+    (
+      'P1 noktayla biten madde',
+      TeamStage.develop,
+      TeamJobStatus.running,
+      'Not listeleme.',
+      'Geliştirme',
+      'Geliştirici çalışıyor: Not listeleme.',
+    ),
+    (
+      'P1 köprü, maddeli',
+      TeamStage.verify,
+      TeamJobStatus.running,
+      'Not listeleme',
+      'Doğrulama',
+      'Köprü çalışıyor: Not listeleme.',
+    ),
+    (
+      'P1 köprü, maddesiz',
+      TeamStage.merge,
+      TeamJobStatus.running,
+      null,
+      'Birleştirme',
+      'Köprü çalışıyor.',
+    ),
+    (
+      'P2 ajan',
+      TeamStage.review,
+      TeamJobStatus.queued,
+      'Not listeleme',
+      'Sırada',
+      'Önceki iş bitince inceleyici başlar.',
+    ),
+    (
+      'P2 köprü (doğrulama)',
+      TeamStage.verify,
+      TeamJobStatus.queued,
+      null,
+      'Sırada',
+      'Önceki iş bitince köprü başlar.',
+    ),
+    (
+      'P2 köprü (birleştirme)',
+      TeamStage.merge,
+      TeamJobStatus.queued,
+      null,
+      'Sırada',
+      'Önceki iş bitince köprü başlar.',
+    ),
+    (
+      'P3 ara an',
+      TeamStage.develop,
+      TeamJobStatus.done,
+      'Not listeleme',
+      'Geliştirme',
+      'Geliştirme sürüyor.',
+    ),
+  ]) {
+    testWidgets('$name: etiket ve cümle', (t) async {
+      final (s, d) = planned(
+        'not-defteri',
+        'Not Defteri',
+        stage: stage,
+        status: status,
+        roadmap: current != null,
+        current: current,
+      );
+      final h = await open(t, projects: [s], details: [d]);
+      expectIn(planCard('not-defteri'), [tag, sentence]);
+      await h.dispose(t);
+    });
+  }
+
+  testWidgets('yol haritası olan projenin kartında yol haritası satırı yok', (
+    t,
+  ) async {
+    final (s, d) = planned(
+      'not-defteri',
+      'Not Defteri',
+      roadmap: true,
+      current: 'Ödendi işaretleme',
+      next: 'Vade hatırlatması',
+    );
+    final h = await open(t, projects: [s], details: [d]);
+    final card = planCard('not-defteri');
+    expectIn(card, ['Geliştirici çalışıyor: Ödendi işaretleme.']);
+    for (final text in ['birleşti', 'Vade hatırlatması']) {
+      expect(
+        find.descendant(of: card, matching: find.textContaining(text)),
+        findsNothing,
+        reason: text,
+      );
+    }
+    await h.dispose(t);
+  });
+
+  testWidgets('altı çalışan proje: beş kart ve "+1 proje daha"; dokununca '
+      'Projeler', (t) async {
+    final plans = [
+      for (var i = 1; i <= 6; i++)
+        planned('p$i', 'Proje $i', minutesAgo: 60 - i),
+    ];
+    final h = await open(
+      t,
+      projects: [for (final (s, _) in plans) s],
+      details: [for (final (_, d) in plans) d],
+      height: 4000,
+    );
+    for (var i = 1; i <= 5; i++) {
+      expect(planCard('p$i'), findsOneWidget, reason: 'p$i');
+    }
+    expect(planCard('p6'), findsNothing);
+    final section = find.ancestor(
+      of: find.text('Bugünün planı'),
+      matching: find.byType(Row),
+    );
+    expect(
+      find.descendant(of: section.first, matching: find.text('5')),
+      findsOneWidget,
+    );
+    final more = find.byKey(const ValueKey('plan-more'));
+    expectIn(more, ['+1 proje daha']);
+    expect(t.getSize(more).height, greaterThanOrEqualTo(48));
+    expect(t.getSize(more).width, greaterThanOrEqualTo(48));
+    expect(
+      t.getTopLeft(more).dy,
+      greaterThanOrEqualTo(t.getBottomLeft(planCard('p5')).dy),
+    );
+    await t.tap(more);
+    await t.pumpAndSettle();
+    expect(location(t), '/projeler');
+    await h.dispose(t);
+  });
+
+  for (final (name, roadmap, label) in [
+    (
+      'süren maddeli',
+      true,
+      'Not Defteri, Geliştirme, '
+          'Geliştirici çalışıyor: Ödendi işaretleme.',
+    ),
+    ('maddesiz', false, 'Not Defteri, Geliştirme, Geliştirici çalışıyor.'),
+  ]) {
+    testWidgets('plan kartının ekran okuyucu etiketi, $name', (t) async {
+      final handle = t.ensureSemantics();
+      final (s, d) = planned(
+        'not-defteri',
+        'Not Defteri',
+        roadmap: roadmap,
+        current: roadmap ? 'Ödendi işaretleme' : null,
+        next: roadmap ? 'Vade hatırlatması' : null,
+      );
+      final h = await open(t, projects: [s], details: [d]);
+      final node = find.bySemanticsLabel(label);
+      expect(node, findsOneWidget);
+      expect(
+        t.getSemantics(node),
+        isSemantics(label: label, hasTapAction: true),
+      );
+      // Etiket tektir: cümle ayrı düğüm olarak okunmaz.
+      expect(find.bySemanticsLabel('Geliştirici çalışıyor.'), findsNothing);
+      handle.dispose();
+      await h.dispose(t);
+    });
+  }
 
   for (final (name, failure, message, action, target) in [
     (

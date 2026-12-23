@@ -1685,6 +1685,39 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get todayPlanTitle => 'Bugünün planı';
+
+  @override
+  String todayPlanMore(int count) {
+    return '+$count proje daha';
+  }
+
+  @override
+  String planRunning(String role) {
+    return '$role çalışıyor.';
+  }
+
+  @override
+  String planRunningItem(String role, String title) {
+    return '$role çalışıyor: $title.';
+  }
+
+  @override
+  String planQueued(String role) {
+    return 'Önceki iş bitince $role başlar.';
+  }
+
+  @override
+  String planIdle(String stage) {
+    return '$stage sürüyor.';
+  }
+
+  @override
+  String planCardSemantics(String name, String tag, String sentence) {
+    return '$name, $tag, $sentence';
+  }
+
+  @override
   String pendingWithTime(String sentence, String ago) {
     return '$sentence $ago';
   }
