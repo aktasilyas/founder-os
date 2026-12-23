@@ -2889,6 +2889,71 @@ abstract class AppLocalizations {
     String ago,
   );
 
+  /// D1 bölüm başlığı: günlük plan (F1).
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugünün planı'**
+  String get todayPlanTitle;
+
+  /// D1 planının altındaki satır: sınıra sığmayan projeler; Projeler'i açar (F1).
+  ///
+  /// In tr, this message translates to:
+  /// **'+{count} proje daha'**
+  String todayPlanMore(int count);
+
+  /// D1 plan kartı: koşan iş, süren madde yok (P1).
+  ///
+  /// In tr, this message translates to:
+  /// **'{role} çalışıyor.'**
+  String planRunning(String role);
+
+  /// D1 plan kartı: koşan iş ve süren madde (P1). Başlık sondaki noktası atılarak verilir.
+  ///
+  /// In tr, this message translates to:
+  /// **'{role} çalışıyor: {title}.'**
+  String planRunningItem(String role, String title);
+
+  /// D1 plan kartı: sıradaki iş (P2). Rol küçük harfle başlar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Önceki iş bitince {role} başlar.'**
+  String planQueued(String role);
+
+  /// D1 plan kartı: ara an ya da ayrıntısız proje (P3).
+  ///
+  /// In tr, this message translates to:
+  /// **'{stage} sürüyor.'**
+  String planIdle(String stage);
+
+  /// D1 plan kartının ikinci satırı: bekleyen madde yok (P4).
+  ///
+  /// In tr, this message translates to:
+  /// **'{merged}/{total} iş birleşti'**
+  String planMerged(int merged, int total);
+
+  /// D1 plan kartının ikinci satırı ve ilk bekleyen madde (P4).
+  ///
+  /// In tr, this message translates to:
+  /// **'{merged}/{total} iş birleşti · Sırada: {title}'**
+  String planMergedNext(int merged, int total, String title);
+
+  /// D1 plan kartının ekran okuyucu etiketi: ikinci satır yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name}, {tag}, {sentence}'**
+  String planCardSemantics(String name, String tag, String sentence);
+
+  /// D1 plan kartının ekran okuyucu etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name}, {tag}, {sentence}, {progress}'**
+  String planCardSemanticsProgress(
+    String name,
+    String tag,
+    String sentence,
+    String progress,
+  );
+
   /// D1 karar kartı: cümle ve göreli zaman.
   ///
   /// In tr, this message translates to:

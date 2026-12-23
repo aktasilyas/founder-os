@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/team/daily_plan.dart';
 import 'package:founder_os/domain/team/decision_queue.dart';
 import 'package:founder_os/domain/team/goal.dart';
 import 'package:founder_os/domain/team/office_state.dart';
@@ -28,8 +29,8 @@ import 'package:founder_os/presentation/today/widgets/pending_decision_card.dart
 import 'package:go_router/go_router.dart';
 
 /// D1 · Bugün: ofis sahnesi, durum satırı, son 24 saat özeti, senden beklenen
-/// kalemler ve aktif projeler. Yalnız görünürken (sekme seçili, üstünde sayfa yok, uygulama
-/// önde) köprüyü yoklar.
+/// kalemler, bugünün planı ve hedefler. Yalnız görünürken (sekme seçili,
+/// üstünde sayfa yok, uygulama önde) köprüyü yoklar.
 class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key});
 
@@ -173,12 +174,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     }
     final office = s.office;
     // Kuyruğun tamamı, kendi sırasıyla: önce kapılar (K1–K4), sonra düşen ve
-    // durdurulan (K5, K6). Aktif proje kartı yalnız çalışan projenindir.
+    // durdurulan (K5, K6). Çalışan proje yalnız plandadır.
     final pending = decisionQueue(projects, s.details, now);
-    final active = [
-      for (final p in projects)
-        if (p.phase == TeamPhase.working) p,
-    ];
+    final plan = dailyPlan(projects, s.details, now);
     return [
       _OfficeCard(
         office: office,
@@ -215,13 +213,23 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           ),
         ],
       ],
-      for (final p in active) ...[
+      if (plan.items.isNotEmpty) ...[
+        const SizedBox(height: AppSpacing.m),
+        _SectionTitle(title: l.todayPlanTitle, count: plan.items.length),
         const SizedBox(height: AppSpacing.inner),
-        ActiveProjectCard(
-          key: ValueKey('active-project-${p.id}'),
-          project: p,
-          onTap: () => context.push('/proje/${p.id}'),
-        ),
+        for (final (i, item) in plan.items.indexed) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.inner),
+          ActiveProjectCard(
+            key: ValueKey('active-project-${item.project.id}'),
+            item: item,
+            onTap: () => context.push('/proje/${item.project.id}'),
+          ),
+        ],
+        if (plan.truncated > 0)
+          _PlanMore(
+            count: plan.truncated,
+            onTap: () => context.go('/projeler'),
+          ),
       ],
       // Köprü hedefleri tanımıyorsa (404) bölüm hiç çizilmez.
       if (s.goals.visible) ...[
@@ -353,6 +361,33 @@ class _SectionTitle extends StatelessWidget {
         const SizedBox(width: AppSpacing.s),
         StatusTag(label: '$count', tone: StatusTone.hold, small: true),
       ],
+    );
+  }
+}
+
+/// Plana sığmayan projelerin satırı ("+1 proje daha"); Projeler'i açar.
+class _PlanMore extends StatelessWidget {
+  const _PlanMore({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton(
+        key: const ValueKey('plan-more'),
+        onPressed: onTap,
+        style: TextButton.styleFrom(
+          minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+          foregroundColor: c.accentStrong,
+          textStyle: AppTextStyles.label,
+        ),
+        child: Text(AppLocalizations.of(context).todayPlanMore(count)),
+      ),
     );
   }
 }

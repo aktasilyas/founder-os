@@ -2390,6 +2390,118 @@
       }
     }
   },
+  "todayPlanTitle": "Bugünün planı",
+  "@todayPlanTitle": {
+    "description": "D1 bölüm başlığı: günlük plan (F1)."
+  },
+  "todayPlanMore": "+{count} proje daha",
+  "@todayPlanMore": {
+    "description": "D1 planının altındaki satır: sınıra sığmayan projeler; Projeler'i açar (F1).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planRunning": "{role} çalışıyor.",
+  "@planRunning": {
+    "description": "D1 plan kartı: koşan iş, süren madde yok (P1).",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "planRunningItem": "{role} çalışıyor: {title}.",
+  "@planRunningItem": {
+    "description": "D1 plan kartı: koşan iş ve süren madde (P1). Başlık sondaki noktası atılarak verilir.",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "planQueued": "Önceki iş bitince {role} başlar.",
+  "@planQueued": {
+    "description": "D1 plan kartı: sıradaki iş (P2). Rol küçük harfle başlar.",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "planIdle": "{stage} sürüyor.",
+  "@planIdle": {
+    "description": "D1 plan kartı: ara an ya da ayrıntısız proje (P3).",
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "planMerged": "{merged}/{total} iş birleşti",
+  "@planMerged": {
+    "description": "D1 plan kartının ikinci satırı: bekleyen madde yok (P4).",
+    "placeholders": {
+      "merged": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "planMergedNext": "{merged}/{total} iş birleşti · Sırada: {title}",
+  "@planMergedNext": {
+    "description": "D1 plan kartının ikinci satırı ve ilk bekleyen madde (P4).",
+    "placeholders": {
+      "merged": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "planCardSemantics": "{name}, {tag}, {sentence}",
+  "@planCardSemantics": {
+    "description": "D1 plan kartının ekran okuyucu etiketi: ikinci satır yok.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      },
+      "sentence": {
+        "type": "String"
+      }
+    }
+  },
+  "planCardSemanticsProgress": "{name}, {tag}, {sentence}, {progress}",
+  "@planCardSemanticsProgress": {
+    "description": "D1 plan kartının ekran okuyucu etiketi.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      },
+      "sentence": {
+        "type": "String"
+      },
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
   "pendingWithTime": "{sentence} {ago}",
   "@pendingWithTime": {
     "description": "D1 karar kartı: cümle ve göreli zaman.",

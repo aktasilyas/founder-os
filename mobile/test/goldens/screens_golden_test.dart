@@ -1721,6 +1721,52 @@ void main() {
     await h.dispose(tester);
   });
 
+  // Koşan proje önde: süren maddesi ve yol haritası var; sıradaki projede
+  // inceleme önceki işi bekliyor. İki kart 844 dp'ye sığmaz; ekran 1100 dp'dir.
+  _golden('D1 · Bugünün planı', (tester) async {
+    final building = buildingProject();
+    final queued = project(
+      id: 'kasa-defteri',
+      name: 'Kasa Defteri',
+      stage: TeamStage.review,
+      jobs: [
+        job(
+          'k-review',
+          TeamStage.review,
+          TeamJobStatus.queued,
+          projectId: 'kasa-defteri',
+          at: local(15, 6),
+        ),
+      ],
+    );
+    final h = await todayOpen(
+      tester,
+      projects: [
+        summary(
+          'kasa-defteri',
+          name: 'Kasa Defteri',
+          stage: TeamStage.review,
+          createdAt: local(14, 40),
+          lastEventAt: local(15, 6),
+        ),
+        TeamProjectSummary(
+          id: building.id,
+          name: building.name,
+          idea: building.idea,
+          createdAt: local(14, 57),
+          phase: building.phase,
+          stage: building.stage,
+          lastEventAt: local(15, 9),
+          roadmap: building.roadmap,
+        ),
+      ],
+      details: [building, queued],
+      height: 1100,
+    );
+    await shoot(tester, 'D1-plan.png');
+    await h.dispose(tester);
+  });
+
   _golden('D1 · Boşta', (tester) async {
     final h = await todayOpen(tester);
     await shoot(tester, 'D1-bosta.png');

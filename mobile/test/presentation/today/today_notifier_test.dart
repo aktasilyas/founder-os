@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/team/daily_plan.dart';
 import 'package:founder_os/domain/team/decision_queue.dart';
 import 'package:founder_os/domain/team/digest.dart';
 import 'package:founder_os/domain/team/goal.dart';
@@ -427,6 +428,49 @@ void main() {
       );
     },
   );
+
+  test('odak dışı çalışan projenin ayrıntısı da okunur, arşivlininki '
+      'okunmaz', () async {
+    team.projects = [
+      summary('a', name: 'A'),
+      summary('b', name: 'B'),
+      summary('arsiv', name: 'Arşiv', archivedAt: detailBase),
+    ];
+    team.details['b'] = working('b', name: 'B');
+    await open();
+    final focus = read().focusId;
+    expect(focus, isIn(['a', 'b']));
+    expect(read().details.keys, unorderedEquals(['a', 'b']));
+    expect(team.getCalls, unorderedEquals(['a', 'b']));
+    // Akış yine yalnız odak projenindir.
+    expect(team.streamCalls, [(focus, 0)]);
+    expect(team.maxOpenStreams, 1);
+  });
+
+  test('odak dışı çalışan projenin ayrıntısı okunamazsa liste yüklenir, '
+      'kalem ara an olur', () async {
+    team.projects = [summary('a', name: 'A'), summary('b', name: 'B')];
+    team.details['b'] = working('b', name: 'B');
+    await open();
+    final other = read().focusId == 'a' ? 'b' : 'a';
+    final focus = read().focusId!;
+    sub.close();
+    container.dispose();
+
+    team = FakeTeamGateway()
+      ..projects = [summary('a', name: 'A'), summary('b', name: 'B')];
+    team.details[focus] = working(focus, name: focus.toUpperCase());
+    await open();
+    expect(team.getCalls, contains(other));
+    expect(read().failure, isNull);
+    expect(read().focusId, focus);
+    expect(read().details.keys, [focus]);
+    final plan = dailyPlan(read().liveProjects!, read().details, detailBase);
+    expect(
+      [for (final item in plan.items) (item.project.id, item.kind)],
+      [(focus, DailyPlanKind.running), (other, DailyPlanKind.idle)],
+    );
+  });
 
   test('liste 401: hata kalır, akış açılmaz', () async {
     team.listFailure = const Unauthorized();
