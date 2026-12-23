@@ -2925,34 +2925,11 @@ abstract class AppLocalizations {
   /// **'{stage} sürüyor.'**
   String planIdle(String stage);
 
-  /// D1 plan kartının ikinci satırı: bekleyen madde yok (P4).
-  ///
-  /// In tr, this message translates to:
-  /// **'{merged}/{total} iş birleşti'**
-  String planMerged(int merged, int total);
-
-  /// D1 plan kartının ikinci satırı ve ilk bekleyen madde (P4).
-  ///
-  /// In tr, this message translates to:
-  /// **'{merged}/{total} iş birleşti · Sırada: {title}'**
-  String planMergedNext(int merged, int total, String title);
-
-  /// D1 plan kartının ekran okuyucu etiketi: ikinci satır yok.
+  /// D1 plan kartının ekran okuyucu etiketi.
   ///
   /// In tr, this message translates to:
   /// **'{name}, {tag}, {sentence}'**
   String planCardSemantics(String name, String tag, String sentence);
-
-  /// D1 plan kartının ekran okuyucu etiketi.
-  ///
-  /// In tr, this message translates to:
-  /// **'{name}, {tag}, {sentence}, {progress}'**
-  String planCardSemanticsProgress(
-    String name,
-    String tag,
-    String sentence,
-    String progress,
-  );
 
   /// D1 karar kartı: cümle ve göreli zaman.
   ///

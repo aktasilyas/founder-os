@@ -2442,50 +2442,8 @@
       }
     }
   },
-  "planMerged": "{merged}/{total} iş birleşti",
-  "@planMerged": {
-    "description": "D1 plan kartının ikinci satırı: bekleyen madde yok (P4).",
-    "placeholders": {
-      "merged": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "planMergedNext": "{merged}/{total} iş birleşti · Sırada: {title}",
-  "@planMergedNext": {
-    "description": "D1 plan kartının ikinci satırı ve ilk bekleyen madde (P4).",
-    "placeholders": {
-      "merged": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      },
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "planCardSemantics": "{name}, {tag}, {sentence}",
   "@planCardSemantics": {
-    "description": "D1 plan kartının ekran okuyucu etiketi: ikinci satır yok.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "tag": {
-        "type": "String"
-      },
-      "sentence": {
-        "type": "String"
-      }
-    }
-  },
-  "planCardSemanticsProgress": "{name}, {tag}, {sentence}, {progress}",
-  "@planCardSemanticsProgress": {
     "description": "D1 plan kartının ekran okuyucu etiketi.",
     "placeholders": {
       "name": {
@@ -2495,9 +2453,6 @@
         "type": "String"
       },
       "sentence": {
-        "type": "String"
-      },
-      "progress": {
         "type": "String"
       }
     }

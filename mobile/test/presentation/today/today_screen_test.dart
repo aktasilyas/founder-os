@@ -826,7 +826,7 @@ void main() {
       find.descendant(of: card, matching: find.text('Geliştirici çalışıyor.')),
       findsOneWidget,
     );
-    // Yol haritası yok: ikinci satır yok. Kart hiçbir iş başlatmaz.
+    // Kartta yol haritası satırı yok (#393) ve kart hiçbir iş başlatmaz.
     expect(
       find.descendant(of: card, matching: find.textContaining('birleşti')),
       findsNothing,
@@ -952,7 +952,6 @@ void main() {
       'Not Defteri',
       'Geliştirme',
       'Geliştirici çalışıyor: Ödendi işaretleme.',
-      '2/5 iş birleşti · Sırada: Vade hatırlatması',
     ]);
     expectIn(planCard('kasa-defteri'), [
       'Kasa Defteri',
@@ -1057,32 +1056,28 @@ void main() {
     });
   }
 
-  for (final (name, roadmap, next, line) in [
-    ('yol haritası yok', false, null, null),
-    ('yol haritası var', true, null, '2/5 iş birleşti'),
-    (
-      'bekleyen madde var',
-      true,
-      'Vade hatırlatması',
-      '2/5 iş birleşti · Sırada: Vade hatırlatması',
-    ),
-  ]) {
-    testWidgets('ikinci satır: $name', (t) async {
-      final (s, d) = planned(
-        'not-defteri',
-        'Not Defteri',
-        roadmap: roadmap,
-        next: next,
+  testWidgets('yol haritası olan projenin kartında yol haritası satırı yok', (
+    t,
+  ) async {
+    final (s, d) = planned(
+      'not-defteri',
+      'Not Defteri',
+      roadmap: true,
+      current: 'Ödendi işaretleme',
+      next: 'Vade hatırlatması',
+    );
+    final h = await open(t, projects: [s], details: [d]);
+    final card = planCard('not-defteri');
+    expectIn(card, ['Geliştirici çalışıyor: Ödendi işaretleme.']);
+    for (final text in ['birleşti', 'Vade hatırlatması']) {
+      expect(
+        find.descendant(of: card, matching: find.textContaining(text)),
+        findsNothing,
+        reason: text,
       );
-      final h = await open(t, projects: [s], details: [d]);
-      final lines = find.descendant(
-        of: planCard('not-defteri'),
-        matching: find.textContaining('iş birleşti'),
-      );
-      expect([for (final w in t.widgetList<Text>(lines)) w.data], [?line]);
-      await h.dispose(t);
-    });
-  }
+    }
+    await h.dispose(t);
+  });
 
   testWidgets('altı çalışan proje: beş kart ve "+1 proje daha"; dokununca '
       'Projeler', (t) async {
@@ -1124,13 +1119,12 @@ void main() {
 
   for (final (name, roadmap, label) in [
     (
-      'iki satırlı',
+      'süren maddeli',
       true,
       'Not Defteri, Geliştirme, '
-          'Geliştirici çalışıyor: Ödendi işaretleme., '
-          '2/5 iş birleşti · Sırada: Vade hatırlatması',
+          'Geliştirici çalışıyor: Ödendi işaretleme.',
     ),
-    ('tek satırlı', false, 'Not Defteri, Geliştirme, Geliştirici çalışıyor.'),
+    ('maddesiz', false, 'Not Defteri, Geliştirme, Geliştirici çalışıyor.'),
   ]) {
     testWidgets('plan kartının ekran okuyucu etiketi, $name', (t) async {
       final handle = t.ensureSemantics();

@@ -1713,28 +1713,8 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String planMerged(int merged, int total) {
-    return '$merged/$total iş birleşti';
-  }
-
-  @override
-  String planMergedNext(int merged, int total, String title) {
-    return '$merged/$total iş birleşti · Sırada: $title';
-  }
-
-  @override
   String planCardSemantics(String name, String tag, String sentence) {
     return '$name, $tag, $sentence';
-  }
-
-  @override
-  String planCardSemanticsProgress(
-    String name,
-    String tag,
-    String sentence,
-    String progress,
-  ) {
-    return '$name, $tag, $sentence, $progress';
   }
 
   @override
