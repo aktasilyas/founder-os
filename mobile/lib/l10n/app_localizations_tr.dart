@@ -1650,6 +1650,24 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get pendingQualityFailed => 'Kalite eşiği geçmedi.';
+
+  @override
+  String pendingQualityFailedReason(String reason) {
+    return 'Kalite eşiği geçmedi: $reason.';
+  }
+
+  @override
+  String pendingCardSemantics(
+    String name,
+    String tag,
+    String sentence,
+    String ago,
+  ) {
+    return '$name, $tag, $sentence, $ago';
+  }
+
+  @override
   String pendingWithTime(String sentence, String ago) {
     return '$sentence $ago';
   }
