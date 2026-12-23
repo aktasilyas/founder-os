@@ -2330,6 +2330,37 @@
       }
     }
   },
+  "pendingQualityFailed": "Kalite eşiği geçmedi.",
+  "@pendingQualityFailed": {
+    "description": "D1 karar kartı: kalite eşiği geçmedi, neden yok (K4)."
+  },
+  "pendingQualityFailedReason": "Kalite eşiği geçmedi: {reason}.",
+  "@pendingQualityFailedReason": {
+    "description": "D1 karar kartı: kalite eşiği geçmedi ve ilk neden (K4). Neden sondaki noktası atılarak verilir.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingCardSemantics": "{name}, {tag}, {sentence}, {ago}",
+  "@pendingCardSemantics": {
+    "description": "D1 karar kartının ekran okuyucu etiketi.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      },
+      "sentence": {
+        "type": "String"
+      },
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
   "pendingWithTime": "{sentence} {ago}",
   "@pendingWithTime": {
     "description": "D1 karar kartı: cümle ve göreli zaman.",

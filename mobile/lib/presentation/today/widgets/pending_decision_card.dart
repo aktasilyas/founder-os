@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:founder_os/domain/team/decision_queue.dart';
 import 'package:founder_os/domain/team/doc_summary.dart';
 import 'package:founder_os/domain/team/merge_gate.dart';
 import 'package:founder_os/domain/team/team_board.dart';
@@ -13,7 +14,7 @@ import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
 /// "Senden beklenen" cümlesi: rol, belge ve öneri ("Şef kapsamı yazdı ve
-/// “go” öneriyor."). Göreli zaman ayrı satırdır ([pendingTime]; A38 madde 4).
+/// “go” öneriyor."). Göreli zaman ayrı satırdır (A38 madde 4).
 /// Öneri okunamazsa cümlenin ikinci yarısı düşer; ayrıntı yoksa (eski ya da
 /// okunamamış) öneri aranmaz. Plan kapısında cümle mimarındır ("Mimar · Planı
 /// yazdı").
@@ -57,33 +58,40 @@ String pendingSentence(
   return sentence;
 }
 
-/// Kartın göreli zamanı ("3 dk önce"): kapıdaki işin son değişimi, yoksa
-/// projenin son olayı.
-String pendingTime(
+/// Kuyruk kaleminin cümlesi: K4'te kalite eşiği ve ilk nedeni ("Kalite eşiği
+/// geçmedi: test eksik."), öbür kapılarda [pendingSentence].
+String gateItemSentence(
   AppLocalizations l,
-  TeamProjectSummary project,
+  DecisionQueueItem item,
   TeamProject? detail,
   DateTime now,
 ) {
-  final job = detail == null ? null : gateJob(detail);
-  return agoText(
-    l,
-    job?.updatedAt ?? project.lastEventAt ?? project.createdAt,
-    now,
-  );
+  if (item.kind != DecisionKind.quality) {
+    return pendingSentence(l, item.project, detail, now);
+  }
+  // Nokta metindedir; noktayla biten nedende ikincisi eklenmez.
+  final reason = (item.qualityReason ?? '').trim();
+  final bare = reason.endsWith('.')
+      ? reason.substring(0, reason.length - 1)
+      : reason;
+  return bare.isEmpty
+      ? l.pendingQualityFailed
+      : l.pendingQualityFailedReason(bare);
 }
 
-/// D1 "Senden beklenen" kartı: ad, karar etiketi, cümle ve "Kararı ver".
+/// D1 "Senden beklenen" kartı (kapı kalemi, K1–K4): ad, karar etiketi, cümle,
+/// göreli zaman ve "Kararı ver". Ekran okuyucu metinleri tek etiket olarak
+/// okur; düğme ayrı durur.
 class PendingDecisionCard extends StatelessWidget {
   const PendingDecisionCard({
-    required this.project,
+    required this.item,
     required this.detail,
     required this.now,
     required this.onDecide,
     super.key,
   });
 
-  final TeamProjectSummary project;
+  final DecisionQueueItem item;
   final TeamProject? detail;
   final DateTime now;
   final VoidCallback onDecide;
@@ -92,38 +100,56 @@ class PendingDecisionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
+    final project = item.project;
+    final (tag, _) = phaseTagFor(l, project, detailed: false);
+    final sentence = gateItemSentence(l, item, detail, now);
+    final ago = agoText(l, item.waitingSince, now);
     return DetailCard(
       radius: AppRadius.card,
       padding: const EdgeInsets.all(AppSpacing.cardPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  project.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.cardTitle.copyWith(color: c.textPrimary),
+          Semantics(
+            container: true,
+            excludeSemantics: true,
+            label: l.pendingCardSemantics(project.name, tag, sentence, ago),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        project.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.cardTitle.copyWith(
+                          color: c.textPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s),
+                    PhaseTag(project: project),
+                  ],
                 ),
-              ),
-              const SizedBox(width: AppSpacing.s),
-              PhaseTag(project: project),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.titleGap),
-          Text(
-            pendingSentence(l, project, detail, now),
-            style: AppTextStyles.bodySmall.copyWith(color: c.textSecondary),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            pendingTime(l, project, detail, now),
-            style: AppTextStyles.chip.copyWith(
-              color: c.textMuted,
-              fontWeight: FontWeight.w400,
+                const SizedBox(height: AppSpacing.titleGap),
+                Text(
+                  sentence,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: c.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  ago,
+                  style: AppTextStyles.chip.copyWith(
+                    color: c.textMuted,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: AppSpacing.group),

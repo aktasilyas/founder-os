@@ -2842,6 +2842,29 @@ abstract class AppLocalizations {
   /// **'İnceleyici incelemeyi yazdı ve “{recommendation}” öneriyor.'**
   String pendingReviewRecommends(String recommendation);
 
+  /// D1 karar kartı: kalite eşiği geçmedi, neden yok (K4).
+  ///
+  /// In tr, this message translates to:
+  /// **'Kalite eşiği geçmedi.'**
+  String get pendingQualityFailed;
+
+  /// D1 karar kartı: kalite eşiği geçmedi ve ilk neden (K4). Neden sondaki noktası atılarak verilir.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kalite eşiği geçmedi: {reason}.'**
+  String pendingQualityFailedReason(String reason);
+
+  /// D1 karar kartının ekran okuyucu etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name}, {tag}, {sentence}, {ago}'**
+  String pendingCardSemantics(
+    String name,
+    String tag,
+    String sentence,
+    String ago,
+  );
+
   /// D1 karar kartı: cümle ve göreli zaman.
   ///
   /// In tr, this message translates to:

@@ -4,6 +4,7 @@ import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
+import 'package:founder_os/domain/team/usage.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/team/widgets/stage_segments.dart';
 import 'package:founder_os/presentation/today/today_screen.dart';
@@ -327,6 +328,189 @@ void main() {
       pendingSentence(l, mergeSummary, null, _now),
       l.pendingReviewWritten,
     );
+  });
+
+  /// İnceleme kapısında bekleyen proje; [quality] ve [featureSeq] K3 ile K4'ü
+  /// ayırır.
+  (TeamProjectSummary, TeamProject) reviewGate({
+    TeamQuality? quality,
+    int? featureSeq = 1,
+  }) => (
+    summary(
+      'not-defteri',
+      name: 'Not Defteri',
+      phase: TeamPhase.awaitingDecision,
+      stage: TeamStage.review,
+      gate: 'birlestirme',
+    ),
+    project(
+      phase: TeamPhase.awaitingDecision,
+      stage: TeamStage.review,
+      gate: 'birlestirme',
+      jobs: [
+        job(
+          'j-review',
+          TeamStage.review,
+          TeamJobStatus.waitingGate,
+          result: reviewDoc,
+          featureSeq: featureSeq,
+          quality: quality,
+          at: _now.subtract(const Duration(minutes: 5)),
+        ),
+      ],
+    ),
+  );
+
+  Finder pendingCard(String id) => find.byKey(ValueKey('pending-$id'));
+
+  testWidgets('Senden beklenen: uzun bekleyen, listede sonra gelse de üstte', (
+    t,
+  ) async {
+    final (reviewSummary, reviewDetail) = reviewGate();
+    final h = await open(
+      t,
+      // Fatura 3 dk, Not Defteri 5 dk bekliyor.
+      projects: [faturaSummary(), reviewSummary],
+      details: [fatura(), reviewDetail],
+    );
+    final section = find.ancestor(
+      of: find.text(l.todayPendingTitle),
+      matching: find.byType(Row),
+    );
+    expect(
+      find.descendant(of: section.first, matching: find.text('2')),
+      findsOneWidget,
+    );
+    expect(
+      t.getTopLeft(pendingCard('not-defteri')).dy,
+      lessThan(t.getTopLeft(pendingCard('fatura-takibi')).dy),
+    );
+    await h.dispose(t);
+  });
+
+  for (final (name, issues, sentence) in [
+    (
+      'nedenli, yalnız ilk neden',
+      ['test eksik', 'belge eksik'],
+      'Kalite eşiği geçmedi: test eksik.',
+    ),
+    (
+      'noktayla biten neden',
+      ['Test eksik.'],
+      'Kalite eşiği geçmedi: Test eksik.',
+    ),
+    ('nedensiz', <String>[], 'Kalite eşiği geçmedi.'),
+  ]) {
+    testWidgets('K4 kalite eşiği cümlesi: $name', (t) async {
+      final (s, d) = reviewGate(
+        quality: TeamQuality(passed: false, issues: issues),
+      );
+      final h = await open(t, projects: [s], details: [d]);
+      final card = pendingCard('not-defteri');
+      for (final text in [
+        sentence,
+        l.teamPhaseGateMerge,
+        l.teamAgoMinutes(5),
+        l.todayDecide,
+      ]) {
+        expect(
+          find.descendant(of: card, matching: find.text(text)),
+          findsOneWidget,
+          reason: text,
+        );
+      }
+      await h.dispose(t);
+    });
+  }
+
+  for (final (name, quality, featureSeq) in [
+    ('eşiği geçen maddeli', const TeamQuality(passed: true, issues: []), 1),
+    (
+      'maddesiz',
+      const TeamQuality(passed: false, issues: ['test eksik']),
+      null,
+    ),
+  ]) {
+    testWidgets('$name inceleme K4 cümlesi göstermez', (t) async {
+      final (s, d) = reviewGate(quality: quality, featureSeq: featureSeq);
+      final h = await open(t, projects: [s], details: [d]);
+      expect(
+        find.text(l.pendingReviewRecommends(l.verdictWordMergeable)),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Kalite eşiği'), findsNothing);
+      await h.dispose(t);
+    });
+  }
+
+  testWidgets('ayrıntısı okunamayan kapı projesi yine kart alır', (t) async {
+    // Odak çalışan projedir; Fatura'nın yalnız özeti vardır.
+    final h = await open(
+      t,
+      projects: [notSummary(), faturaSummary()],
+      details: [notDefteri()],
+    );
+    final card = pendingCard('fatura-takibi');
+    for (final text in [l.pendingScopeWritten, l.teamAgoMinutes(3)]) {
+      expect(
+        find.descendant(of: card, matching: find.text(text)),
+        findsOneWidget,
+      );
+    }
+    await h.dispose(t);
+  });
+
+  testWidgets('karar kartının ekran okuyucu etiketi ve ayrı düğmesi', (
+    t,
+  ) async {
+    final handle = t.ensureSemantics();
+    final h = await open(t, projects: [faturaSummary()], details: [fatura()]);
+    expect(
+      find.bySemanticsLabel(
+        'Fatura Takibi, Kapsam kararı, '
+        'Şef kapsamı yazdı ve “go” öneriyor., ${l.teamAgoMinutes(3)}',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      t.getSemantics(find.widgetWithText(FilledButton, l.todayDecide)),
+      isSemantics(label: l.todayDecide, isButton: true, hasTapAction: true),
+    );
+    handle.dispose();
+    await h.dispose(t);
+  });
+
+  testWidgets('düşen proje Senden beklenen’de değil, aktif kartta; karar '
+      'kartında tek düğme', (t) async {
+    final h = await open(
+      t,
+      projects: [
+        summary(
+          'not-defteri',
+          name: 'Not Defteri',
+          phase: TeamPhase.failed,
+          stage: TeamStage.verify,
+        ),
+        faturaSummary(),
+      ],
+      details: [failedProject(), fatura()],
+    );
+    expect(pendingCard('not-defteri'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('active-project-not-defteri')),
+      findsOneWidget,
+    );
+    // Onay ya da ret yok: karttaki tek düğme detaya götürür.
+    final buttons = find.descendant(
+      of: pendingCard('fatura-takibi'),
+      matching: find.bySubtype<ButtonStyleButton>(),
+    );
+    expect(buttons, findsOneWidget);
+    expect(
+      find.descendant(of: buttons, matching: find.text(l.todayDecide)),
+      findsOneWidget,
+    );
+    await h.dispose(t);
   });
 
   testWidgets('takıldı: Ekip takıldı ve hatanın ilk satırı', (t) async {

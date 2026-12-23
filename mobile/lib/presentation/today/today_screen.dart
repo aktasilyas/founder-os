@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/team/decision_queue.dart';
 import 'package:founder_os/domain/team/goal.dart';
 import 'package:founder_os/domain/team/office_state.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
@@ -171,9 +172,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       ];
     }
     final office = s.office;
+    // Yalnız kapı kalemleri (K1–K4), kuyruğun sırasıyla; düşen ve durdurulan
+    // projeler aşağıda aktif proje kartındadır.
     final pending = [
-      for (final p in projects)
-        if (p.phase == TeamPhase.awaitingDecision) p,
+      for (final item in decisionQueue(projects, s.details, now))
+        if (item.isGate) item,
     ];
     final active = [
       for (final p in projects)
@@ -204,14 +207,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         const SizedBox(height: AppSpacing.m),
         _SectionTitle(title: l.todayPendingTitle, count: pending.length),
         const SizedBox(height: AppSpacing.inner),
-        for (final (i, p) in pending.indexed) ...[
+        for (final (i, item) in pending.indexed) ...[
           if (i > 0) const SizedBox(height: AppSpacing.inner),
           PendingDecisionCard(
-            key: ValueKey('pending-${p.id}'),
-            project: p,
-            detail: s.details[p.id],
+            key: ValueKey('pending-${item.project.id}'),
+            item: item,
+            detail: s.details[item.project.id],
             now: now,
-            onDecide: () => context.push('/proje/${p.id}'),
+            onDecide: () => context.push('/proje/${item.project.id}'),
           ),
         ],
       ],
