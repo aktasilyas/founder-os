@@ -1634,6 +1634,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get todayDecide => 'Kararı ver';
 
   @override
+  String get todayChooseNext => 'Ne yapacağını seç';
+
+  @override
   String get pendingScopeWritten => 'Şef kapsamı yazdı.';
 
   @override
@@ -1656,6 +1659,20 @@ class AppLocalizationsTr extends AppLocalizations {
   String pendingQualityFailedReason(String reason) {
     return 'Kalite eşiği geçmedi: $reason.';
   }
+
+  @override
+  String pendingFailed(String role) {
+    return '$role takıldı.';
+  }
+
+  @override
+  String pendingFailedReason(String role, String error) {
+    return '$role takıldı: $error.';
+  }
+
+  @override
+  String get pendingCancelled =>
+      'İşi durdurdun. Yeniden başlatabilir ya da arşivleyebilirsin.';
 
   @override
   String pendingCardSemantics(

@@ -13,6 +13,7 @@ import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
 import 'package:founder_os/domain/team/team_job.dart';
 import 'package:founder_os/domain/team/team_project.dart';
+import 'package:founder_os/domain/team/usage.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/brief/brief_screen.dart';
 import 'package:founder_os/presentation/brief/widgets/brief_section.dart';
@@ -1575,6 +1576,8 @@ void main() {
     List<TeamEvent> history = const [],
     TeamFailure? failure,
     double width = 390,
+    double height = 844,
+    int limit = 2,
   }) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
@@ -1582,14 +1585,15 @@ void main() {
     final h = AppHarness(detailNow);
     h.team
       ..projects = projects
+      ..activeLimit = limit
       ..listFailure = failure
       ..history.addAll(history);
     for (final p in details) {
       h.team.details[p.id] = p;
     }
     await h.pump(tester, topInset: _statusBar);
-    if (width != 390) {
-      tester.view.physicalSize = Size(width * 2, 1688);
+    if (width != 390 || height != 844) {
+      tester.view.physicalSize = Size(width * 2, height * 2);
       await tester.pumpAndSettle();
     }
     await tester.tap(find.text(l.navToday));
@@ -1652,6 +1656,68 @@ void main() {
       details: [failed],
     );
     await shoot(tester, 'D1-takildi.png');
+    await h.dispose(tester);
+  });
+
+  // Kapsam 3, kalite eşiği 5, düşen 9 dakikadır bekliyor: kapılar önde, düşen
+  // en uzun beklese de sonda. Üç kart 844 dp'ye sığmaz; ekran 1300 dp'dir.
+  _golden('D1 · Karar kuyruğu', (tester) async {
+    final quality = project(
+      id: 'kasa-defteri',
+      name: 'Kasa Defteri',
+      phase: TeamPhase.awaitingDecision,
+      stage: TeamStage.review,
+      gate: 'birlestirme',
+      jobs: [
+        job(
+          'k-review',
+          TeamStage.review,
+          TeamJobStatus.waitingGate,
+          projectId: 'kasa-defteri',
+          result: reviewDoc,
+          featureSeq: 1,
+          quality: const TeamQuality(passed: false, issues: ['test eksik']),
+          at: local(15, 5),
+        ),
+      ],
+    );
+    final failed = project(
+      phase: TeamPhase.failed,
+      stage: TeamStage.develop,
+      jobs: [
+        job(
+          'j-develop',
+          TeamStage.develop,
+          TeamJobStatus.failed,
+          at: local(15, 1),
+          error: 'Derleme düştü.',
+        ),
+      ],
+    );
+    final h = await todayOpen(
+      tester,
+      projects: [
+        summary(
+          'not-defteri',
+          name: 'Not Defteri',
+          phase: TeamPhase.failed,
+          lastEventAt: local(15, 1),
+        ),
+        faturaSummary(),
+        summary(
+          'kasa-defteri',
+          name: 'Kasa Defteri',
+          phase: TeamPhase.awaitingDecision,
+          stage: TeamStage.review,
+          gate: 'birlestirme',
+          lastEventAt: local(15, 5),
+        ),
+      ],
+      details: [failed, faturaGate(), quality],
+      height: 1300,
+      limit: 3,
+    );
+    await shoot(tester, 'D1-kuyruk.png');
     await h.dispose(tester);
   });
 

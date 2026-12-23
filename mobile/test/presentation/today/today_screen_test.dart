@@ -76,6 +76,7 @@ void main() {
     TeamFailure? failure,
     int? limit = 2,
     bool disableAnimations = true,
+    double height = 1688,
   }) async {
     if (disableAnimations) {
       t.platformDispatcher.accessibilityFeaturesTestValue =
@@ -92,6 +93,8 @@ void main() {
       h.team.details[p.id] = p;
     }
     await h.pump(t);
+    if (height != 1688) t.view.physicalSize = Size(780, height);
+    await t.pumpAndSettle();
     await t.tap(find.text(l.navToday).last);
     await t.pumpAndSettle();
     return h;
@@ -335,15 +338,19 @@ void main() {
   (TeamProjectSummary, TeamProject) reviewGate({
     TeamQuality? quality,
     int? featureSeq = 1,
+    String id = 'not-defteri',
+    String name = 'Not Defteri',
   }) => (
     summary(
-      'not-defteri',
-      name: 'Not Defteri',
+      id,
+      name: name,
       phase: TeamPhase.awaitingDecision,
       stage: TeamStage.review,
       gate: 'birlestirme',
     ),
     project(
+      id: id,
+      name: name,
       phase: TeamPhase.awaitingDecision,
       stage: TeamStage.review,
       gate: 'birlestirme',
@@ -480,34 +487,257 @@ void main() {
     await h.dispose(t);
   });
 
-  testWidgets('düşen proje Senden beklenen’de değil, aktif kartta; karar '
-      'kartında tek düğme', (t) async {
+  TeamProjectSummary fallenSummary({TeamStage stage = TeamStage.verify}) =>
+      summary(
+        'not-defteri',
+        name: 'Not Defteri',
+        phase: TeamPhase.failed,
+        stage: stage,
+        lastEventAt: _now.subtract(const Duration(minutes: 9)),
+      );
+
+  /// Son işi düşen ya da durdurulan proje; 9 dakikadır bekliyor.
+  TeamProject fallen({
+    TeamStage stage = TeamStage.develop,
+    TeamJobStatus status = TeamJobStatus.failed,
+    String? error,
+  }) => project(
+    phase: TeamPhase.failed,
+    stage: stage,
+    jobs: [
+      job(
+        'j-last',
+        stage,
+        status,
+        error: error,
+        at: _now.subtract(const Duration(minutes: 9)),
+      ),
+    ],
+  );
+
+  testWidgets('düşen proje Senden beklenen’de, aktif kart yok; karttaki tek '
+      'düğme detaya götürür', (t) async {
+    final h = await open(
+      t,
+      projects: [fallenSummary(), faturaSummary()],
+      details: [failedProject(), fatura()],
+    );
+    expect(pendingCard('not-defteri'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('active-project-not-defteri')),
+      findsNothing,
+    );
+    expect(find.byType(StageSegments), findsNothing);
+    // Onay ya da ret yok: her kartta tek düğme vardır.
+    for (final (id, label) in [
+      ('fatura-takibi', 'Kararı ver'),
+      ('not-defteri', 'Ne yapacağını seç'),
+    ]) {
+      final buttons = find.descendant(
+        of: pendingCard(id),
+        matching: find.bySubtype<ButtonStyleButton>(),
+      );
+      expect(buttons, findsOneWidget, reason: id);
+      expect(
+        find.descendant(of: buttons, matching: find.text(label)),
+        findsOneWidget,
+        reason: id,
+      );
+    }
+    final choose = find.text('Ne yapacağını seç');
+    await t.ensureVisible(choose);
+    await t.pumpAndSettle();
+    await t.tap(choose);
+    await t.pumpAndSettle();
+    expect(location(t), '/proje/not-defteri');
+    await h.dispose(t);
+  });
+
+  testWidgets('iki kapı kalemi ve düşen kalem: kapılar önde, düşen en uzun '
+      'beklese de sonda', (t) async {
+    final (reviewSummary, reviewDetail) = reviewGate(
+      id: 'kasa-defteri',
+      name: 'Kasa Defteri',
+      quality: const TeamQuality(passed: false, issues: ['test eksik']),
+    );
+    final h = await open(
+      t,
+      projects: [fallenSummary(), faturaSummary(), reviewSummary],
+      details: [
+        fallen(error: 'Derleme düştü\nayrıntı'),
+        fatura(),
+        reviewDetail,
+      ],
+      height: 2600,
+    );
+    final section = find.ancestor(
+      of: find.text(l.todayPendingTitle),
+      matching: find.byType(Row),
+    );
+    expect(
+      find.descendant(of: section.first, matching: find.text('3')),
+      findsOneWidget,
+    );
+    final tops = <double>[];
+    for (final (id, texts) in [
+      (
+        'kasa-defteri',
+        [
+          'Birleştirme kararı',
+          'Kalite eşiği geçmedi: test eksik.',
+          l.teamAgoMinutes(5),
+          'Kararı ver',
+        ],
+      ),
+      (
+        'fatura-takibi',
+        [
+          'Kapsam kararı',
+          'Şef kapsamı yazdı ve “go” öneriyor.',
+          l.teamAgoMinutes(3),
+          'Kararı ver',
+        ],
+      ),
+      (
+        'not-defteri',
+        [
+          'Takıldı',
+          'Geliştirici takıldı: Derleme düştü.',
+          l.teamAgoMinutes(9),
+          'Ne yapacağını seç',
+        ],
+      ),
+    ]) {
+      for (final text in texts) {
+        expect(
+          find.descendant(of: pendingCard(id), matching: find.text(text)),
+          findsOneWidget,
+          reason: '$id: $text',
+        );
+      }
+      tops.add(t.getTopLeft(pendingCard(id)).dy);
+    }
+    expect(tops, [...tops]..sort());
+    await h.dispose(t);
+  });
+
+  for (final (name, detail, sentence) in [
+    (
+      'K5 nedenli, yalnız ilk satır',
+      fallen(error: 'Derleme düştü\nikinci satır'),
+      'Geliştirici takıldı: Derleme düştü.',
+    ),
+    (
+      'K5 noktayla biten neden',
+      fallen(error: 'Değişiklik yok.'),
+      'Geliştirici takıldı: Değişiklik yok.',
+    ),
+    ('K5 nedensiz', fallen(), 'Geliştirici takıldı.'),
+    // Rol özetin (doğrulama) değil, son işin aşamasından gelir.
+    (
+      'K5 rolü son işten',
+      fallen(stage: TeamStage.review),
+      'İnceleyici takıldı.',
+    ),
+    ('K5 ayrıntıda iş yok', project(phase: TeamPhase.failed), 'Köprü takıldı.'),
+    (
+      'K6 durdurulan',
+      fallen(status: TeamJobStatus.cancelled, error: 'Koşu iptal edildi.'),
+      'İşi durdurdun. Yeniden başlatabilir ya da arşivleyebilirsin.',
+    ),
+  ]) {
+    testWidgets('$name: cümle, etiket, zaman ve düğme', (t) async {
+      final h = await open(t, projects: [fallenSummary()], details: [detail]);
+      for (final text in [
+        sentence,
+        'Takıldı',
+        l.teamAgoMinutes(9),
+        'Ne yapacağını seç',
+      ]) {
+        expect(
+          find.descendant(
+            of: pendingCard('not-defteri'),
+            matching: find.text(text),
+          ),
+          findsOneWidget,
+          reason: text,
+        );
+      }
+      await h.dispose(t);
+    });
+  }
+
+  testWidgets('ayrıntısı okunamayan düşen proje yine kart alır; rol özetin '
+      'aşamasından', (t) async {
+    // Odak çalışan projedir; düşenin yalnız özeti vardır.
     final h = await open(
       t,
       projects: [
-        summary(
-          'not-defteri',
-          name: 'Not Defteri',
-          phase: TeamPhase.failed,
-          stage: TeamStage.verify,
-        ),
-        faturaSummary(),
+        summary('calisan', name: 'Çalışan'),
+        fallenSummary(stage: TeamStage.develop),
       ],
-      details: [failedProject(), fatura()],
+      details: [
+        project(
+          id: 'calisan',
+          name: 'Çalışan',
+          jobs: [
+            job(
+              'c-develop',
+              TeamStage.develop,
+              TeamJobStatus.running,
+              projectId: 'calisan',
+            ),
+          ],
+        ),
+      ],
     );
-    expect(pendingCard('not-defteri'), findsNothing);
+    for (final text in ['Geliştirici takıldı.', l.teamAgoMinutes(9)]) {
+      expect(
+        find.descendant(
+          of: pendingCard('not-defteri'),
+          matching: find.text(text),
+        ),
+        findsOneWidget,
+        reason: text,
+      );
+    }
+    await h.dispose(t);
+  });
+
+  testWidgets('düşen kartın ekran okuyucu etiketi ve ayrı düğmesi', (t) async {
+    final handle = t.ensureSemantics();
+    final h = await open(
+      t,
+      projects: [fallenSummary()],
+      details: [fallen(error: 'Derleme düştü')],
+    );
     expect(
-      find.byKey(const ValueKey('active-project-not-defteri')),
+      find.bySemanticsLabel(
+        'Not Defteri, Takıldı, Geliştirici takıldı: Derleme düştü., '
+        '${l.teamAgoMinutes(9)}',
+      ),
       findsOneWidget,
     );
-    // Onay ya da ret yok: karttaki tek düğme detaya götürür.
-    final buttons = find.descendant(
-      of: pendingCard('fatura-takibi'),
-      matching: find.bySubtype<ButtonStyleButton>(),
-    );
-    expect(buttons, findsOneWidget);
     expect(
-      find.descendant(of: buttons, matching: find.text(l.todayDecide)),
+      t.getSemantics(find.widgetWithText(FilledButton, 'Ne yapacağını seç')),
+      isSemantics(
+        label: 'Ne yapacağını seç',
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+    handle.dispose();
+    await h.dispose(t);
+  });
+
+  testWidgets('kuyruk boşken (yalnız çalışan proje) bölüm başlığı yok', (
+    t,
+  ) async {
+    final h = await open(t, projects: [notSummary()], details: [notDefteri()]);
+    expect(find.text(l.todayPendingTitle), findsNothing);
+    expect(find.byType(PendingDecisionCard), findsNothing);
+    expect(
+      find.byKey(const ValueKey('active-project-not-defteri')),
       findsOneWidget,
     );
     await h.dispose(t);
@@ -701,6 +931,7 @@ void main() {
     );
     expect(find.text(l.projectsActive(2, 2)), findsOneWidget);
     expect(find.byKey(const ValueKey('pending-eski-karar')), findsNothing);
+    expect(find.byKey(const ValueKey('pending-eski-takilan')), findsNothing);
     expect(
       find.byKey(const ValueKey('active-project-eski-calisan')),
       findsNothing,
@@ -713,6 +944,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('eski-calisan'), findsNothing);
     expect(find.text('eski-karar'), findsNothing);
+    expect(find.text('eski-takilan'), findsNothing);
     await h.dispose(t);
   });
 

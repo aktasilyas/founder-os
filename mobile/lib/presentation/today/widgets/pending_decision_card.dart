@@ -59,42 +59,61 @@ String pendingSentence(
 }
 
 /// Kuyruk kaleminin cümlesi: K4'te kalite eşiği ve ilk nedeni ("Kalite eşiği
-/// geçmedi: test eksik."), öbür kapılarda [pendingSentence].
-String gateItemSentence(
+/// geçmedi: test eksik."), K5'te rol ve hatanın ilk satırı ("Geliştirici
+/// takıldı: Derleme düştü."), K6'da durdurma cümlesi, öbür kapılarda
+/// [pendingSentence].
+String queueItemSentence(
   AppLocalizations l,
   DecisionQueueItem item,
   TeamProject? detail,
   DateTime now,
 ) {
-  if (item.kind != DecisionKind.quality) {
-    return pendingSentence(l, item.project, detail, now);
+  switch (item.kind) {
+    case DecisionKind.scope || DecisionKind.plan || DecisionKind.merge:
+      return pendingSentence(l, item.project, detail, now);
+    case DecisionKind.quality:
+      final reason = _withoutFinalDot(item.qualityReason);
+      return reason.isEmpty
+          ? l.pendingQualityFailed
+          : l.pendingQualityFailedReason(reason);
+    case DecisionKind.failed:
+      // Rol son işin aşamasındandır; ayrıntı ya da iş yoksa özetinkinden.
+      final stage = detail?.jobs.lastOrNull?.stage ?? item.project.stage;
+      final role = agentName(l, stageAgent(stage));
+      final error = _withoutFinalDot(item.errorLine);
+      return error.isEmpty
+          ? l.pendingFailed(role)
+          : l.pendingFailedReason(role, error);
+    case DecisionKind.cancelled:
+      return l.pendingCancelled;
   }
-  // Nokta metindedir; noktayla biten nedende ikincisi eklenmez.
-  final reason = (item.qualityReason ?? '').trim();
-  final bare = reason.endsWith('.')
-      ? reason.substring(0, reason.length - 1)
-      : reason;
-  return bare.isEmpty
-      ? l.pendingQualityFailed
-      : l.pendingQualityFailedReason(bare);
 }
 
-/// D1 "Senden beklenen" kartı (kapı kalemi, K1–K4): ad, karar etiketi, cümle,
-/// göreli zaman ve "Kararı ver". Ekran okuyucu metinleri tek etiket olarak
-/// okur; düğme ayrı durur.
+/// Nokta l10n metnindedir; noktayla biten nedende ikincisi eklenmez.
+String _withoutFinalDot(String? text) {
+  final trimmed = (text ?? '').trim();
+  return trimmed.endsWith('.')
+      ? trimmed.substring(0, trimmed.length - 1)
+      : trimmed;
+}
+
+/// D1 "Senden beklenen" kartı (K1–K6): ad, evre etiketi, cümle, göreli zaman ve
+/// proje detayını açan düğme: kapıda "Kararı ver", düşen ve durdurulanda "Ne
+/// yapacağını seç". Ekran okuyucu metinleri tek etiket olarak okur; düğme ayrı
+/// durur.
 class PendingDecisionCard extends StatelessWidget {
   const PendingDecisionCard({
     required this.item,
     required this.detail,
     required this.now,
-    required this.onDecide,
+    required this.onOpen,
     super.key,
   });
 
   final DecisionQueueItem item;
   final TeamProject? detail;
   final DateTime now;
-  final VoidCallback onDecide;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +121,7 @@ class PendingDecisionCard extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final project = item.project;
     final (tag, _) = phaseTagFor(l, project, detailed: false);
-    final sentence = gateItemSentence(l, item, detail, now);
+    final sentence = queueItemSentence(l, item, detail, now);
     final ago = agoText(l, item.waitingSince, now);
     return DetailCard(
       radius: AppRadius.card,
@@ -153,7 +172,10 @@ class PendingDecisionCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.group),
-          PrimaryButton(label: l.todayDecide, onPressed: onDecide),
+          PrimaryButton(
+            label: item.isGate ? l.todayDecide : l.todayChooseNext,
+            onPressed: onOpen,
+          ),
         ],
       ),
     );

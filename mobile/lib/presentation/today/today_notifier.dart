@@ -36,7 +36,8 @@ class TodayState {
   /// Odak proje (`focusProjectId`); yoksa null.
   final String? focusId;
 
-  /// Odak proje ve karar bekleyen projelerin ayrıntısı.
+  /// Odak proje ile karar bekleyen ve düşen projelerin ayrıntısı.
+  /// Okunamayan proje yoktur; kalemi özetten çıkar.
   final Map<String, TeamProject> details;
 
   /// Odak projenin olayları, `globalId` sırasıyla, yinelemesiz.
@@ -182,7 +183,9 @@ class TodayNotifier extends Notifier<TodayState> {
       final ids = {
         ?focusId,
         for (final p in projects)
-          if (p.phase == TeamPhase.awaitingDecision && p.archivedAt == null)
+          if (p.archivedAt == null &&
+              (p.phase == TeamPhase.awaitingDecision ||
+                  p.phase == TeamPhase.failed))
             p.id,
       };
       final details = <String, TeamProject>{};
