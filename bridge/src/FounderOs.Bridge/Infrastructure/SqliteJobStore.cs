@@ -273,7 +273,18 @@ public sealed class SqliteJobStore(string dbPath, IClock clock) : IJobStore
         cmd.CommandText = """
             UPDATE features SET dropped_at = $now
             WHERE project_id = $p AND seq = $seq AND dropped_at IS NULL
-              AND NOT EXISTS (SELECT 1 FROM jobs WHERE project_id = $p AND feature_seq = $seq)
+              AND (
+                NOT EXISTS (SELECT 1 FROM jobs WHERE project_id = $p AND feature_seq = $seq)
+                OR (
+                  EXISTS (SELECT 1 FROM projects WHERE id = $p AND archived_at IS NULL)
+                  AND EXISTS (
+                    SELECT 1 FROM (
+                      SELECT feature_seq, status FROM jobs WHERE project_id = $p ORDER BY created_at DESC, rowid DESC LIMIT 1
+                    ) AS last
+                    WHERE last.feature_seq = $seq AND last.status IN ('failed', 'cancelled')
+                  )
+                )
+              )
             """;
         cmd.Parameters.AddWithValue("$p", projectId);
         cmd.Parameters.AddWithValue("$seq", seq);

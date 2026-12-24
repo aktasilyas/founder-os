@@ -11,7 +11,9 @@ public static class Pipeline
     /// Research+Done→Scope; Scope+Approved→Plan; Scope/Plan+Revised→aynı aşama (Revise, not); Plan+Approved→ilk bekleyen maddenin Spec'i;
     /// Spec+Done→Develop; Develop+Done→Verify; Verify+Done→Review; Verify+Failed→düzeltilebilir ve hak varsa Develop (VerifyFix);
     /// Review+Done→eşik geçtiyse Merge, değilse Develop (ReviewFix); Review+Approved→Merge; Review+Revised→Develop (UserFix, not);
-    /// Merge+Done→sıradaki bekleyen maddenin Spec'i. Maddesiz eski (K4) develop/verify/review/merge işleri K4 zincirini izler.
+    /// Merge+Done→sıradaki bekleyen maddenin Spec'i. Son işi düşmüş ya da durdurulmuş madde yol haritasından çıkarılmışsa
+    /// (<see cref="Skipped"/>) düzeltme kuralına bakılmadan sıradaki bekleyen maddenin Spec'i.
+    /// Maddesiz eski (K4) develop/verify/review/merge işleri K4 zincirini izler.
     /// </summary>
     public static NextStep? Next(IReadOnlyList<Job> jobs, IReadOnlyList<Feature> features)
     {
@@ -23,6 +25,11 @@ public static class Pipeline
         if (last.FeatureSeq is not { } seq)
         {
             return last.Stage is Stage.Develop or Stage.Verify or Stage.Review or Stage.Merge ? Legacy(last) : Setup(last, jobs, features);
+        }
+
+        if (Skipped(last, features))
+        {
+            return NextSpec(jobs, features);
         }
 
         switch (last.Stage, last.Status)
@@ -56,6 +63,11 @@ public static class Pipeline
                 return null;
         }
     }
+
+    /// <summary>Kurucu takılan maddeyi atladı mı: projenin son işi düşmüş ya da durdurulmuş ve maddesi çıkarılmış.</summary>
+    public static bool Skipped(Job last, IReadOnlyList<Feature> features) =>
+        last is { Status: JobStatus.Failed or JobStatus.Cancelled, FeatureSeq: { } seq }
+        && features.Any(f => f.Seq == seq && f.DroppedAt is not null);
 
     /// <summary>Kuruluş: araştırma, kapsam, plan (maddesiz işler).</summary>
     private static NextStep? Setup(Job last, IReadOnlyList<Job> jobs, IReadOnlyList<Feature> features) => (last.Stage, last.Status) switch

@@ -236,4 +236,36 @@ public class PipelineTests
         Assert.Equal("revised", Names.Of(JobStatus.Revised));
         Assert.Equal("done", Names.Of(JobStatus.Done));
     }
+
+    private static Feature Dropped(int seq) => F(seq) with { DroppedAt = T0 };
+
+    public static IEnumerable<object[]> StuckPairs() =>
+        from s in new[] { Stage.Spec, Stage.Develop, Stage.Verify, Stage.Review, Stage.Merge }
+        from j in new[] { JobStatus.Failed, JobStatus.Cancelled }
+        select new object[] { s, j };
+
+    [Theory]
+    [MemberData(nameof(StuckPairs))]
+    public void Skipped_stuck_item_leads_to_spec_of_the_next_pending_item_or_nowhere(Stage stage, JobStatus status)
+    {
+        var stuck = J(stage, status, 1);
+
+        Assert.Equal(new NextStep(Stage.Spec, 2, JobReason.Initial, null, false), Next([Dropped(1), F(2), F(3)], stuck));
+        Assert.Equal(new NextStep(Stage.Spec, 3, JobReason.Initial, null, false), Next([Dropped(1), F(2), F(3, FeatureKind.Fix)], stuck));
+        Assert.Null(Next([Dropped(1)], stuck));
+        Assert.Null(Next([Dropped(1), Dropped(2)], stuck));
+        // Başka maddenin çıkarılması takılan maddeyi atlatmaz.
+        Assert.Null(Next([F(1), Dropped(2), F(3)], stuck));
+    }
+
+    [Fact]
+    public void Skipped_item_with_a_fixable_red_verify_opens_no_fix()
+    {
+        var red = J(Stage.Verify, JobStatus.Failed, 1, quality: Fixable);
+        var develop = J(Stage.Develop, JobStatus.Done, 1);
+
+        Assert.Equal(new NextStep(Stage.Develop, 1, JobReason.VerifyFix, null, false), Next([F(1), F(2)], red, develop));
+        Assert.Equal(new NextStep(Stage.Spec, 2, JobReason.Initial, null, false), Next([Dropped(1), F(2)], red, develop));
+        Assert.Null(Next([Dropped(1)], red, develop));
+    }
 }

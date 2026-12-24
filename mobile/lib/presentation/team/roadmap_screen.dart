@@ -32,10 +32,10 @@ const _activeProjectsRule = 'activeProjects';
 bool canRequest(TeamProject p) =>
     p.roadmap != null && p.phase != TeamPhase.stopped && p.archivedAt == null;
 
-/// D13 · Yol haritası: projenin görünen maddeleri sırayla; bekleyen madde
-/// onayla çıkarılır, birleşmiş maddeye düzeltme istenir (D15), altta "İstek
-/// ekle". Proje ekranıyla aynı durumu izler, geri dönünce o ekran güncel
-/// kalır.
+/// D13 · Yol haritası: projenin görünen maddeleri sırayla; bekleyen ya da
+/// takılan madde onayla çıkarılır, birleşmiş maddeye düzeltme istenir (D15),
+/// altta "İstek ekle". Proje ekranıyla aynı durumu izler, geri dönünce o ekran
+/// güncel kalır.
 class RoadmapScreen extends ConsumerStatefulWidget {
   const RoadmapScreen({required this.projectId, super.key});
 
@@ -262,12 +262,18 @@ class _RoadmapScreenState extends ConsumerState<RoadmapScreen> {
                   for (var i = 0; i < rows.length; i++) ...[
                     // "Çıkar" ve "Düzeltme iste" 48 dp'lik dokunma alanı taşır;
                     // altındaki boşluk satır aralığını zaten karşılar.
-                    if (i > 0 && !_hasAction(rows[i - 1], requests: requests))
+                    if (i > 0 &&
+                        !_hasAction(
+                          rows[i - 1],
+                          phase: project.phase,
+                          requests: requests,
+                        ))
                       const SizedBox(height: AppSpacing.inner),
                     _FeatureRow(
                       key: ValueKey('roadmap-row-${rows[i].feature.seq}'),
                       row: rows[i],
                       projectStage: project.stage,
+                      showDrop: _canDrop(rows[i], project.phase),
                       onDrop: busy ? null : () => _drop(rows[i].feature),
                       showFix: requests,
                       onFix: busy ? null : () => _request(fix: rows[i].feature),
@@ -280,15 +286,23 @@ class _RoadmapScreenState extends ConsumerState<RoadmapScreen> {
   }
 }
 
-/// Satırın altında eylem metni var mı ("Çıkar" ya da "Düzeltme iste").
-bool _hasAction(FeatureProgress row, {required bool requests}) =>
+/// "Çıkar" görünür mü: bekleyen madde ya da takılmış projede takılan madde.
+bool _canDrop(FeatureProgress row, TeamPhase phase) =>
     row.status == FeatureStatus.pending ||
-    (requests && row.status == FeatureStatus.merged);
+    (phase == TeamPhase.failed && row.status == FeatureStatus.stuck);
+
+/// Satırın altında eylem metni var mı ("Çıkar" ya da "Düzeltme iste").
+bool _hasAction(
+  FeatureProgress row, {
+  required TeamPhase phase,
+  required bool requests,
+}) => _canDrop(row, phase) || (requests && row.status == FeatureStatus.merged);
 
 class _FeatureRow extends StatelessWidget {
   const _FeatureRow({
     required this.row,
     required this.projectStage,
+    required this.showDrop,
     required this.onDrop,
     required this.showFix,
     required this.onFix,
@@ -297,6 +311,9 @@ class _FeatureRow extends StatelessWidget {
 
   final FeatureProgress row;
   final TeamStage projectStage;
+
+  /// Satırda "Çıkar" gösterilir mi ([_canDrop]).
+  final bool showDrop;
   final VoidCallback? onDrop;
 
   /// Birleşmiş satırda "Düzeltme iste" gösterilir mi ([canRequest]).
@@ -371,7 +388,7 @@ class _FeatureRow extends StatelessWidget {
                     fontWeight: FontWeight.w400,
                   ),
                 ),
-              if (row.status == FeatureStatus.pending)
+              if (showDrop)
                 Semantics(
                   button: true,
                   label: l.roadmapDropSemantics(f.title),

@@ -645,4 +645,75 @@ public sealed class SqliteJobStoreTests : IDisposable
         Assert.Null(list[0].DroppedAt);
         Assert.Equal(_db.Clock.UtcNow, list[1].DroppedAt);
     }
+
+    /// <summary>İki maddeli proje; birinci maddenin geliştirme işi <paramref name="status"/> durumuna getirilir.</summary>
+    private static async Task<Job> StartedItem(IJobStore store, JobStatus status)
+    {
+        var (_, first) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
+        Assert.NotNull(await store.TryMoveAsync(first.Id, JobStatus.Queued, JobStatus.Running, new JobPatch(), "kopru", EventType.Status, "x", Ct));
+        Assert.NotNull(await store.TryMoveAsync(first.Id, JobStatus.Running, JobStatus.Done, new JobPatch(), "kopru", EventType.Status, "x", Ct));
+        await store.ReplaceRoadmapAsync("a", [("Birinci", "b1"), ("İkinci", "b2")], Ct);
+        var job = (await store.CreateNextAsync(first.Id, new NextJob(Stage.Develop, "x", FeatureSeq: 1), Ct))!;
+        if (status != JobStatus.Queued)
+        {
+            Assert.NotNull(await store.TryMoveAsync(job.Id, JobStatus.Queued, JobStatus.Running, new JobPatch(), "kopru", EventType.Status, "x", Ct));
+        }
+        if (status is not (JobStatus.Queued or JobStatus.Running))
+        {
+            Assert.NotNull(await store.TryMoveAsync(job.Id, JobStatus.Running, status, new JobPatch(), "kopru", EventType.Status, "x", Ct));
+        }
+        return job;
+    }
+
+    [Theory]
+    [InlineData(JobStatus.Failed)]
+    [InlineData(JobStatus.Cancelled)]
+    public async Task Drop_feature_takes_the_item_whose_failed_or_cancelled_job_is_the_latest(JobStatus status)
+    {
+        var store = _db.CreateStore();
+        var stuck = await StartedItem(store, status);
+
+        Assert.True(await store.DropFeatureAsync("a", 1, Ct));
+        Assert.False(await store.DropFeatureAsync("a", 1, Ct));
+
+        Assert.Equal(_db.Clock.UtcNow, (await store.ListFeaturesAsync("a", Ct))[0].DroppedAt);
+        Assert.Null(await store.CreateNextAsync(stuck.Id, new NextJob(Stage.Develop, "x", FeatureSeq: 1), Ct));
+        Assert.NotNull(await store.CreateNextAsync(stuck.Id, new NextJob(Stage.Spec, "x", FeatureSeq: 2), Ct));
+    }
+
+    [Theory]
+    [InlineData(JobStatus.Queued)]
+    [InlineData(JobStatus.Running)]
+    [InlineData(JobStatus.WaitingGate)]
+    [InlineData(JobStatus.Done)]
+    public async Task Drop_feature_refuses_a_started_item_that_is_not_stuck(JobStatus status)
+    {
+        var store = _db.CreateStore();
+        await StartedItem(store, status);
+
+        Assert.False(await store.DropFeatureAsync("a", 1, Ct));
+
+        Assert.Null((await store.ListFeaturesAsync("a", Ct))[0].DroppedAt);
+    }
+
+    [Fact]
+    public async Task Drop_feature_refuses_a_failed_item_when_a_newer_job_exists()
+    {
+        var store = _db.CreateStore();
+        var stuck = await StartedItem(store, JobStatus.Failed);
+        Assert.NotNull(await store.CreateNextAsync(stuck.Id, new NextJob(Stage.Develop, "x", FeatureSeq: 1), Ct));
+
+        Assert.False(await store.DropFeatureAsync("a", 1, Ct));
+    }
+
+    [Fact]
+    public async Task Drop_feature_refuses_a_stuck_item_of_an_archived_project_but_still_takes_a_pending_one()
+    {
+        var store = _db.CreateStore();
+        await StartedItem(store, JobStatus.Failed);
+        Assert.True(await store.ArchiveProjectAsync("a", Ct));
+
+        Assert.False(await store.DropFeatureAsync("a", 1, Ct));
+        Assert.True(await store.DropFeatureAsync("a", 2, Ct));
+    }
 }

@@ -888,4 +888,96 @@ public sealed partial class JobWorkerTests
             await worker.StopAsync(Ct);
         }
     }
+
+    [Fact]
+    public async Task Skipped_stuck_item_stays_on_its_branch_and_the_next_item_merges_with_real_git()
+    {
+        var git = new GitCliClient(TestJobs.Shared);
+        var team = new Team { Titles = ["Not ekleme", "Not silme"], DevelopExit = n => n == 1 ? 1 : 0 };
+        var worker = CreateWorker(git);
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team, git);
+            var stuck = await WaitForLatest("not-defteri", Is(Stage.Develop, JobStatus.Failed));
+
+            Assert.True(await _store.DropFeatureAsync("not-defteri", 1, Ct));
+            var next = await _pipeline.AdvanceAsync("not-defteri", Ct);
+            Assert.Equal((Stage.Spec, 2), (next?.Stage, next?.FeatureSeq));
+            var jobs = await WaitForJobs("not-defteri", js => js.Any(MergedSeq(2)));
+
+            Assert.Single(jobs, j => j.Stage == Stage.Merge);
+            Assert.Equal(ProjectPhase.Merged, ProjectPhases.Of(jobs, await _store.ListFeaturesAsync("not-defteri", Ct)));
+            var dir = Dir("not-defteri");
+            Assert.True(await git.IsCleanAsync(dir, Ct));
+            var onMain = GitRaw.Run(dir, "ls-tree", "-r", "--name-only", "main").Split('\n');
+            Assert.Contains("lib/f2.dart", onMain);
+            Assert.DoesNotContain("lib/f1.dart", onMain);
+            // Atlanan dal durur; ucundaki commit `main`'in geçmişinde yoktur.
+            var tip = GitRaw.Run(dir, "rev-parse", "--verify", stuck.Branch!).Trim();
+            Assert.Contains("lib/f1.dart", GitRaw.Run(dir, "ls-tree", "-r", "--name-only", tip).Split('\n'));
+            Assert.DoesNotContain(tip, GitRaw.Run(dir, "log", "--format=%H", "main").Split('\n'));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Files_ignored_only_on_the_skipped_branch_do_not_reach_main_with_real_git()
+    {
+        var git = new GitCliClient(TestJobs.Shared);
+        var team = new Team
+        {
+            Titles = ["Not ekleme", "Not silme"],
+            DevelopExit = n => n == 1 ? 1 : 0,
+            Extra = dir =>
+            {
+                File.WriteAllText(Path.Combine(dir, ".gitignore"), "uretilen/\n");
+                Directory.CreateDirectory(Path.Combine(dir, "uretilen"));
+                File.WriteAllText(Path.Combine(dir, "uretilen", "cikti.txt"), "uretildi");
+            },
+        };
+        var worker = CreateWorker(git);
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team, git);
+            var stuck = await WaitForLatest("not-defteri", Is(Stage.Develop, JobStatus.Failed));
+            var dir = Dir("not-defteri");
+            var main = GitRaw.Run(dir, "rev-parse", "main");
+
+            // Risk gerçek: dalda temiz olan ağaç `main`'e geçilince kirlidir.
+            Assert.Equal(stuck.Branch, await git.CurrentBranchAsync(dir, Ct));
+            Assert.True(await git.IsCleanAsync(dir, Ct));
+            await git.CheckoutAsync(dir, "main", Ct);
+            Assert.False(await git.IsCleanAsync(dir, Ct));
+            await git.CheckoutAsync(dir, stuck.Branch!, Ct);
+
+            Assert.True(await _store.DropFeatureAsync("not-defteri", 1, Ct));
+            Assert.Equal(Stage.Spec, (await _pipeline.AdvanceAsync("not-defteri", Ct))?.Stage);
+            var refused = await WaitForLatest("not-defteri", Is(Stage.Spec, JobStatus.Failed));
+
+            Assert.Equal((2, JobWorker.LeftoverFilesMessage), (refused.FeatureSeq, refused.Error));
+            Assert.Single(_runner.Specs, s => _runner.RoleRan(s) == "mimar-gorev.md");
+            Assert.Equal(main, GitRaw.Run(dir, "rev-parse", "main"));
+            Assert.Equal(stuck.Branch, await git.CurrentBranchAsync(dir, Ct));
+            Assert.True(await git.IsCleanAsync(dir, Ct));
+            Assert.True(File.Exists(Path.Combine(dir, "uretilen", "cikti.txt")));
+
+            // Kurucu dosyaları kaldırınca aynı iş yeniden denenir ve görev tanımı `main`'e üretilmiş dosya olmadan girer.
+            Directory.Delete(Path.Combine(dir, "uretilen"), recursive: true);
+            var retried = (await _store.CreateNextAsync(refused.Id, PipelineService.RetryOf(refused), Ct))!;
+            _queue.Enqueue(retried.Id);
+            Assert.Equal(JobStatus.Done, (await WaitForStatus(retried.Id, s => s is not (JobStatus.Queued or JobStatus.Running))).Status);
+            var onMain = GitRaw.Run(dir, "ls-tree", "-r", "--name-only", "main").Split('\n');
+            Assert.Contains("cikti/ozellikler/02-not-silme/gorev.md", onMain);
+            Assert.DoesNotContain("uretilen/cikti.txt", onMain);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
 }
