@@ -650,6 +650,8 @@ public sealed class SqliteJobStoreTests : IDisposable
     private static async Task<Job> StartedItem(IJobStore store, JobStatus status)
     {
         var (_, first) = (await store.CreateProjectAsync("a", "A", "fikir", Ct))!.Value;
+        Assert.NotNull(await store.TryMoveAsync(first.Id, JobStatus.Queued, JobStatus.Running, new JobPatch(), "kopru", EventType.Status, "x", Ct));
+        Assert.NotNull(await store.TryMoveAsync(first.Id, JobStatus.Running, JobStatus.Done, new JobPatch(), "kopru", EventType.Status, "x", Ct));
         await store.ReplaceRoadmapAsync("a", [("Birinci", "b1"), ("İkinci", "b2")], Ct);
         var job = (await store.CreateNextAsync(first.Id, new NextJob(Stage.Develop, "x", FeatureSeq: 1), Ct))!;
         if (status != JobStatus.Queued)
