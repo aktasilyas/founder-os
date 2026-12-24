@@ -60,12 +60,13 @@ TeamProject _project({
   required List<TeamFeature> features,
   List<TeamJob> jobs = const [],
   bool roadmap = false,
+  TeamPhase phase = TeamPhase.working,
 }) => TeamProject(
   id: 'not-defteri',
   name: 'Not Defteri',
   idea: 'Basit bir not defteri.',
   createdAt: _now,
-  phase: TeamPhase.working,
+  phase: phase,
   stage: TeamStage.develop,
   roadmap: roadmap ? _road(features) : null,
   features: features,
@@ -224,6 +225,71 @@ void main() {
     );
     expect(h.team.getCalls.length, greaterThan(getsBefore));
     await h.dispose(t);
+  });
+
+  group('takılan maddeyi atlama', () {
+    final stuckFeatures = [
+      _f(1, 'Not ekleme', TeamFeatureState.merged),
+      _f(2, 'Not listeleme', TeamFeatureState.active),
+      _f(3, 'Not silme', TeamFeatureState.pending),
+    ];
+    final dropStuck = find.byKey(const ValueKey('roadmap-drop-2'));
+
+    TeamProject stuck(
+      TeamPhase phase, [
+      TeamJobStatus status = TeamJobStatus.failed,
+    ]) => _project(
+      features: stuckFeatures,
+      jobs: [
+        _j('a', TeamStage.merge, TeamJobStatus.done, 1),
+        _j('b', TeamStage.develop, status, 2),
+      ],
+      phase: phase,
+    );
+
+    testWidgets('takılmış projede "Çıkar" var; onaydan sonra tek istek', (
+      t,
+    ) async {
+      for (final status in [TeamJobStatus.failed, TeamJobStatus.cancelled]) {
+        final h = await open(t, stuck(TeamPhase.failed, status));
+        expect(find.text(l.roadmapDrop), findsNWidgets(2));
+        expect(t.getSize(dropStuck).height, greaterThanOrEqualTo(48));
+        await t.tap(dropStuck);
+        await t.pumpAndSettle();
+        expect(find.text(l.roadmapDropBody('Not listeleme')), findsOneWidget);
+        expect(h.team.dropCalls, isEmpty);
+        await t.tap(find.byKey(const ValueKey('confirm-sheet-ok')));
+        await t.pumpAndSettle();
+        expect(h.team.dropCalls, [('not-defteri', 2)]);
+        await h.dispose(t);
+      }
+    });
+
+    testWidgets('onaydan vazgeçilince istek gitmez', (t) async {
+      final h = await open(t, stuck(TeamPhase.failed));
+      await t.tap(dropStuck);
+      await t.pumpAndSettle();
+      await t.tap(find.text(l.cancel));
+      await t.pumpAndSettle();
+      expect(h.team.dropCalls, isEmpty);
+      await h.dispose(t);
+    });
+
+    testWidgets('proje takılmış değilken takılan satırda "Çıkar" yok', (
+      t,
+    ) async {
+      for (final p in [
+        stuck(TeamPhase.working),
+        stuck(TeamPhase.awaitingDecision),
+        stuck(TeamPhase.stopped, TeamJobStatus.rejected),
+      ]) {
+        final h = await open(t, p);
+        expect(find.text(l.roadmapStatusStuck), findsOneWidget);
+        expect(dropStuck, findsNothing);
+        expect(find.byKey(const ValueKey('roadmap-drop-3')), findsOneWidget);
+        await h.dispose(t);
+      }
+    });
   });
 
   testWidgets('boş yol haritası: tek cümle, çökmez', (t) async {
