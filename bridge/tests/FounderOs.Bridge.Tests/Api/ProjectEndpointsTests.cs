@@ -1744,11 +1744,11 @@ public sealed class ProjectEndpointsTests : IDisposable
         {
             case "kirli":
                 File.WriteAllText(Path.Combine(dir, "yarim.dart"), "x");
-                expected = ApiMessages.DirtyTree;
+                expected = "Proje klasöründe commit edilmemiş değişiklik var. Önce klasörü temizle ya da commit et.";
                 break;
             case "deposuz":
                 Directory.Delete(Path.Combine(dir, ".git"));
-                expected = ApiMessages.MissingRepo;
+                expected = "Proje klasörü bulunamadı ya da git deposu değil; bilgisayardan bakılmalı.";
                 break;
             default:
                 Assert.True(await store.ArchiveProjectAsync(StuckId, CancellationToken.None));
