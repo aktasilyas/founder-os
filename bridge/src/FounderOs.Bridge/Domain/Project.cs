@@ -20,7 +20,8 @@ public static class ProjectPhases
 {
     /// <summary>
     /// <paramref name="jobs"/>: yeni → eski, boş olamaz. <see cref="Pipeline.Next"/> bir adım veriyorsa Working (sıradaki iş henüz
-    /// oluşmamış ara an); vermiyorsa son işin durumuna göre.
+    /// oluşmamış ara an); vermiyorsa son işin durumuna göre. Takılan son madde çıkarılmışsa (<see cref="Pipeline.Skipped"/>)
+    /// birleşmiş madde varsa Merged, yoksa Failed.
     /// </summary>
     public static ProjectPhase Of(IReadOnlyList<Job> jobs, IReadOnlyList<Feature> features)
     {
@@ -28,7 +29,13 @@ public static class ProjectPhases
         {
             throw new ArgumentException("Projenin işi yok.", nameof(jobs));
         }
-        return Pipeline.Next(jobs, features) is not null ? ProjectPhase.Working : OfLatest(jobs[0]);
+        if (Pipeline.Next(jobs, features) is not null)
+        {
+            return ProjectPhase.Working;
+        }
+        return Pipeline.Skipped(jobs[0], features) && features.Any(f => Features.StateOf(f, jobs) == FeatureState.Merged)
+            ? ProjectPhase.Merged
+            : OfLatest(jobs[0]);
     }
 
     private static ProjectPhase OfLatest(Job latest) => latest.Status switch

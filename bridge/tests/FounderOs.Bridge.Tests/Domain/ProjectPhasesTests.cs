@@ -67,4 +67,26 @@ public class ProjectPhasesTests
         Assert.Equal(ProjectPhase.Working, ProjectPhases.Of([merge], [F(1), F(2)]));
         Assert.Equal(ProjectPhase.Merged, ProjectPhases.Of([merge], [F(1)]));
     }
+
+    [Theory]
+    [InlineData(JobStatus.Failed)]
+    [InlineData(JobStatus.Cancelled)]
+    public void Skipped_stuck_item_is_working_with_a_pending_item_merged_with_a_merged_one_and_failed_otherwise(JobStatus status)
+    {
+        var stuck = JobAt(Stage.Verify, status, 2, quality: Fixable);
+        var merge = JobAt(Stage.Merge, JobStatus.Done, 1);
+        var dropped = F(2) with { DroppedAt = Now };
+
+        Assert.Equal(ProjectPhase.Working, ProjectPhases.Of([stuck, merge], [F(1), dropped, F(3)]));
+        Assert.Equal(ProjectPhase.Merged, ProjectPhases.Of([stuck, merge], [F(1), dropped]));
+        Assert.Equal(ProjectPhase.Working, ProjectPhases.Of([stuck], [dropped, F(3)]));
+        Assert.Equal(ProjectPhase.Failed, ProjectPhases.Of([stuck], [dropped]));
+    }
+
+    [Fact]
+    public void Stuck_item_still_on_the_roadmap_is_failed_even_after_a_merge()
+    {
+        Assert.Equal(ProjectPhase.Failed,
+            ProjectPhases.Of([JobAt(Stage.Develop, JobStatus.Failed, 2), JobAt(Stage.Merge, JobStatus.Done, 1)], [F(1), F(2), F(3)]));
+    }
 }

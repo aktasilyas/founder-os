@@ -67,8 +67,8 @@ public interface IJobStore
     Task<Feature> AddFeatureAsync(string projectId, FeatureKind kind, string title, string summary, int? refSeq, CancellationToken ct);
 
     /// <summary>
-    /// Yalnız işi olmayan ve çıkarılmamış maddeyi çıkarır (<c>dropped_at</c> yazılır); denetim ve yazma tek ifadededir.
-    /// Aksi hâlde false.
+    /// Çıkarılmamış maddeyi iki durumda çıkarır (<c>dropped_at</c> yazılır): maddenin işi yoktur; ya da proje arşivsizdir ve
+    /// projenin son işi bu maddenin düşmüş veya durdurulmuş işidir. Denetim ve yazma tek ifadededir. Aksi hâlde false.
     /// </summary>
     Task<bool> DropFeatureAsync(string projectId, int seq, CancellationToken ct);
 

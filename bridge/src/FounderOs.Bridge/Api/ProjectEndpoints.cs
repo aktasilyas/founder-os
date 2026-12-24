@@ -320,14 +320,20 @@ public static class ProjectEndpoints
 
     private static bool PlanApproved(IReadOnlyList<Job> jobs) => jobs.Any(j => j.Stage == Stage.Plan && j.Status == JobStatus.Approved);
 
-    /// <summary>Bekleyen maddeyi yol haritasından çıkarır. Onaylı plan yoksa 409; işi olan ya da birleşmiş madde 409; yok ya da zaten çıkarılmış 404.</summary>
-    private static async Task<IResult> DropFeatureAsync(string id, int seq, IJobStore store, CancellationToken ct)
+    /// <summary>
+    /// Bekleyen ya da takılmış (projenin son işi onun düşmüş veya durdurulmuş işi) maddeyi yol haritasından çıkarır. Onaylı plan yoksa 409;
+    /// başka başlamış ya da birleşmiş madde 409; yok ya da zaten çıkarılmış 404. Takılmış maddede önce "Yeniden dene"nin ön denetimleri
+    /// yapılır (klasör ya da depo yok, ağaç kirli: 409, madde yerinde kalır); çıkarılınca zincir sıradaki maddeye ilerletilir.
+    /// </summary>
+    private static async Task<IResult> DropFeatureAsync(string id, int seq, IJobStore store, PipelineService pipeline, EventHub hub,
+        IGitClient git, BridgeOptions options, ILoggerFactory loggers, CancellationToken ct)
     {
         if (await store.GetProjectAsync(id, ct) is null)
         {
             return NotFound();
         }
-        if (!PlanApproved(await store.ListAsync(id, ct)))
+        var jobs = await store.ListAsync(id, ct);
+        if (!PlanApproved(jobs))
         {
             return Error(StatusCodes.Status409Conflict, ApiMessages.RoadmapNotApproved);
         }
@@ -335,9 +341,42 @@ public static class ProjectEndpoints
         {
             return Error(StatusCodes.Status404NotFound, ApiMessages.FeatureNotFound);
         }
-        return await store.DropFeatureAsync(id, seq, ct)
-            ? Results.NoContent()
-            : Error(StatusCodes.Status409Conflict, ApiMessages.FeatureStarted);
+        if (!jobs.Any(j => j.FeatureSeq == seq))
+        {
+            return await store.DropFeatureAsync(id, seq, ct)
+                ? Results.NoContent()
+                : Error(StatusCodes.Status409Conflict, ApiMessages.FeatureStarted);
+        }
+
+        if (jobs[0].FeatureSeq != seq || jobs[0].Status is not (JobStatus.Failed or JobStatus.Cancelled))
+        {
+            return Error(StatusCodes.Status409Conflict, ApiMessages.FeatureStarted);
+        }
+        if (JobWorker.ResolveWorkDir(options.ProjectsRoot, id) is not { } workDir || !Directory.Exists(Path.Combine(workDir, ".git")))
+        {
+            return Error(StatusCodes.Status409Conflict, ApiMessages.MissingRepo);
+        }
+        if (!await git.IsCleanAsync(workDir, ct))
+        {
+            return Error(StatusCodes.Status409Conflict, ApiMessages.DirtyTree);
+        }
+        // Atlama kalıcı: istemci bağlantıyı kapatsa da yazılır ve zincir ilerler.
+        if (!await store.DropFeatureAsync(id, seq, CancellationToken.None))
+        {
+            return Error(StatusCodes.Status409Conflict, ApiMessages.FeatureStarted);
+        }
+        try
+        {
+            if (await pipeline.AdvanceAsync(id, CancellationToken.None) is { } next)
+            {
+                await hub.PublishStoredAsync(next.Id, CancellationToken.None);
+            }
+        }
+        catch (Exception ex)
+        {
+            loggers.CreateLogger(typeof(ProjectEndpoints)).LogError(ex, "Proje {ProjectId}: madde çıkarıldıktan sonra zincir ilerletilemedi.", id);
+        }
+        return Results.NoContent();
     }
 
     private static async Task<IResult> StreamAsync(string id, HttpContext context, IJobStore store, EventHub hub,

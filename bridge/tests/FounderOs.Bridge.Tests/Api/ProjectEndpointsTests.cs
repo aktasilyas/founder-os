@@ -1609,4 +1609,172 @@ public sealed class ProjectEndpointsTests : IDisposable
         Assert.Equal(HttpStatusCode.Conflict, mergedDrop.StatusCode);
         Assert.Equal("Başlamış iş yol haritasından çıkarılamaz.", await Error(mergedDrop));
     }
+
+    private const string StuckId = "takilan";
+
+    /// <summary>
+    /// Planı onaylı proje: <paramref name="items"/> madde ve sırayla verilen işler (son iş projenin son işidir). İşler depoya doğrudan
+    /// yazılır; işçi başka bir projenin bekletilen işiyle meşgul tutulur, zincirin açtığı iş sırada kalır. Git sahtedir.
+    /// </summary>
+    private async Task<(HttpClient Client, IJobStore Store, Job Last)> ProjectWithJobs(int items, params (Stage Stage, JobStatus Status, int Seq)[] steps)
+    {
+        _factory.Git = new FakeGitClient();
+        _factory.Runner.HoldAfterFirstLine = new TaskCompletionSource().Task;
+        var client = _factory.CreateAuthorizedClient();
+        var store = _factory.Services.GetRequiredService<IJobStore>();
+        await CreateProject(client, "bekleyen");
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while ((await store.ListAsync("bekleyen", CancellationToken.None))[0].Status != JobStatus.Running)
+        {
+            Assert.True(DateTime.UtcNow < deadline, "İşçi başlamadı.");
+            await Task.Delay(20);
+        }
+
+        Directory.CreateDirectory(Path.Combine(ProjectsRoot, StuckId, ".git"));
+        var job = (await store.CreateProjectAsync(StuckId, "Takılan", "fikir", CancellationToken.None))!.Value.FirstJob;
+        await MoveTo(store, job, JobStatus.Done);
+        job = (await store.CreateNextAsync(job.Id, new NextJob(Stage.Plan, "fikir"), CancellationToken.None))!;
+        await MoveTo(store, job, JobStatus.Approved);
+        await store.ReplaceRoadmapAsync(StuckId, [.. Enumerable.Range(1, items).Select(i => ($"Madde {i}", "özet"))], CancellationToken.None);
+        foreach (var (stage, status, seq) in steps)
+        {
+            job = (await store.CreateNextAsync(job.Id, new NextJob(stage, "fikir", seq, Branch: $"ozellik/{seq:00}-abcdef12"), CancellationToken.None))!;
+            await MoveTo(store, job, status);
+        }
+        return (client, store, job);
+    }
+
+    private static async Task MoveTo(IJobStore store, Job job, JobStatus target)
+    {
+        JobStatus[] path = target switch
+        {
+            JobStatus.Queued => [],
+            JobStatus.Running => [JobStatus.Running],
+            JobStatus.Approved => [JobStatus.Running, JobStatus.WaitingGate, JobStatus.Approved],
+            _ => [JobStatus.Running, target],
+        };
+        var from = JobStatus.Queued;
+        foreach (var to in path)
+        {
+            Assert.NotNull(await store.TryMoveAsync(job.Id, from, to, new JobPatch(), "kopru", EventType.Status, "x", CancellationToken.None));
+            from = to;
+        }
+    }
+
+    private static Task<HttpResponseMessage> Drop(HttpClient client, int seq) => client.DeleteAsync($"/api/projects/{StuckId}/features/{seq}");
+
+    [Theory]
+    [InlineData(JobStatus.Failed)]
+    [InlineData(JobStatus.Cancelled)]
+    public async Task Drop_of_the_stuck_item_opens_exactly_one_spec_job_for_the_next_item(JobStatus status)
+    {
+        var (client, store, stuck) = await ProjectWithJobs(2, (Stage.Spec, JobStatus.Done, 1), (Stage.Develop, status, 1));
+        Assert.Equal("failed", (await GetProject(client, StuckId)).GetProperty("phase").GetString());
+
+        var response = await Drop(client, 1);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var jobs = await store.ListAsync(StuckId, CancellationToken.None);
+        Assert.Equal((Stage.Spec, 2, JobStatus.Queued), (jobs[0].Stage, jobs[0].FeatureSeq, jobs[0].Status));
+        Assert.Equal(5, jobs.Count);
+        var project = await GetProject(client, StuckId);
+        Assert.Equal("working", project.GetProperty("phase").GetString());
+        Assert.Equal("dropped", project.GetProperty("features")[0].GetProperty("state").GetString());
+
+        // Atlanan maddenin işi yeniden denenemez.
+        var retry = await client.PostAsync($"/api/jobs/{stuck.Id}/retry", null);
+        Assert.Equal(HttpStatusCode.Conflict, retry.StatusCode);
+        Assert.Equal(5, (await store.ListAsync(StuckId, CancellationToken.None)).Count);
+    }
+
+    [Fact]
+    public async Task Drop_of_the_only_item_leaves_the_project_failed_and_a_later_request_moves_it_on()
+    {
+        var (client, store, stuck) = await ProjectWithJobs(1, (Stage.Develop, JobStatus.Failed, 1));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await Drop(client, 1)).StatusCode);
+
+        Assert.Equal("failed", (await GetProject(client, StuckId)).GetProperty("phase").GetString());
+        Assert.Equal(stuck.Id, (await store.ListAsync(StuckId, CancellationToken.None))[0].Id);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsync($"/api/jobs/{stuck.Id}/retry", null)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Created, (await PostRequest(client, "Yeni istek", id: StuckId)).StatusCode);
+        var latest = (await store.ListAsync(StuckId, CancellationToken.None))[0];
+        Assert.Equal((Stage.Spec, 2), (latest.Stage, latest.FeatureSeq));
+    }
+
+    [Fact]
+    public async Task Drop_of_the_last_stuck_item_after_a_merge_finishes_the_project()
+    {
+        var (client, store, stuck) = await ProjectWithJobs(2, (Stage.Merge, JobStatus.Done, 1), (Stage.Develop, JobStatus.Failed, 2));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await Drop(client, 2)).StatusCode);
+
+        Assert.Equal("merged", (await GetProject(client, StuckId)).GetProperty("phase").GetString());
+        Assert.Equal(stuck.Id, (await store.ListAsync(StuckId, CancellationToken.None))[0].Id);
+    }
+
+    [Theory]
+    [InlineData(Stage.Develop, JobStatus.Queued)]
+    [InlineData(Stage.Develop, JobStatus.Running)]
+    [InlineData(Stage.Review, JobStatus.WaitingGate)]
+    [InlineData(Stage.Merge, JobStatus.Done)]
+    public async Task Drop_of_a_queued_running_gated_or_merged_item_is_409(Stage stage, JobStatus status)
+    {
+        var (client, store, last) = await ProjectWithJobs(2, (stage, status, 1));
+
+        var response = await Drop(client, 1);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("Başlamış iş yol haritasından çıkarılamaz.", await Error(response));
+        Assert.Null((await store.ListFeaturesAsync(StuckId, CancellationToken.None))[0].DroppedAt);
+        Assert.Equal(last.Id, (await store.ListAsync(StuckId, CancellationToken.None))[0].Id);
+    }
+
+    [Theory]
+    [InlineData("kirli")]
+    [InlineData("deposuz")]
+    [InlineData("arsivli")]
+    public async Task Drop_of_a_stuck_item_is_409_and_keeps_it_when_the_folder_is_not_ready_or_the_project_is_archived(string kind)
+    {
+        var (client, store, last) = await ProjectWithJobs(2, (Stage.Develop, JobStatus.Failed, 1));
+        var dir = Path.Combine(ProjectsRoot, StuckId);
+        var expected = "Başlamış iş yol haritasından çıkarılamaz.";
+        switch (kind)
+        {
+            case "kirli":
+                File.WriteAllText(Path.Combine(dir, "yarim.dart"), "x");
+                expected = ApiMessages.DirtyTree;
+                break;
+            case "deposuz":
+                Directory.Delete(Path.Combine(dir, ".git"));
+                expected = ApiMessages.MissingRepo;
+                break;
+            default:
+                Assert.True(await store.ArchiveProjectAsync(StuckId, CancellationToken.None));
+                break;
+        }
+
+        var response = await Drop(client, 1);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(expected, await Error(response));
+        Assert.Null((await store.ListFeaturesAsync(StuckId, CancellationToken.None))[0].DroppedAt);
+        Assert.Equal(last.Id, (await store.ListAsync(StuckId, CancellationToken.None))[0].Id);
+    }
+
+    [Fact]
+    public async Task Concurrent_retry_and_drop_of_a_stuck_item_let_only_one_through()
+    {
+        var (client, store, stuck) = await ProjectWithJobs(2, (Stage.Develop, JobStatus.Failed, 1));
+
+        var responses = await Task.WhenAll(client.PostAsync($"/api/jobs/{stuck.Id}/retry", null), Drop(client, 1));
+
+        var retried = responses[0].StatusCode == HttpStatusCode.Created;
+        Assert.Equal(retried ? HttpStatusCode.Conflict : HttpStatusCode.NoContent, responses[1].StatusCode);
+        Assert.Equal(retried ? HttpStatusCode.Created : HttpStatusCode.Conflict, responses[0].StatusCode);
+        var jobs = await store.ListAsync(StuckId, CancellationToken.None);
+        Assert.Equal(4, jobs.Count);
+        Assert.Equal(retried ? 1 : 2, jobs[0].FeatureSeq);
+    }
 }

@@ -27,6 +27,9 @@ public sealed class JobWorker(
     public const string InvalidProjectMessage = "Proje kimliği geçersiz.";
     public const string MissingRepoMessage = "Proje klasörü bulunamadı ya da git deposu değil.";
     public const string DirtyTreeMessage = "Proje klasöründe commit edilmemiş değişiklik var; aşama başlatılmadı.";
+    public const string LeftoverFilesMessage =
+        "Önceki işin dalından kalan üretilmiş dosyalar ana dalda commit edilmemiş görünüyor; aşama başlatılmadı, önceki dala dönüldü. " +
+        "Dosyalar bilgisayardan kaldırılıp yeniden denenmeli.";
     public const string MissingBranchMessage = "Geliştirme dalı bulunamadı.";
     public const string MergedMessage = "Ana dala birleştirildi.";
     public const string StageDirective = PromptBuilder.StageDirective;
@@ -223,9 +226,18 @@ public sealed class JobWorker(
             switch (job.Stage)
             {
                 case Stage.Research or Stage.Scope or Stage.Plan or Stage.Spec:
-                    if (await git.CurrentBranchAsync(workDir, None) != MainBranch)
+                    var previous = await git.CurrentBranchAsync(workDir, None);
+                    if (previous != MainBranch)
                     {
                         await git.CheckoutAsync(workDir, MainBranch, None);
+                        // Atlanan dalda eklenen .gitignore'un yok saydığı dosyalar `main`'de izlenmeyen kalır ve görev tanımının
+                        // commit'ine girerdi. Dosya silinmez: önceki dala dönülür, ağaç orada yine temizdir.
+                        if (job.Stage == Stage.Spec && !await git.IsCleanAsync(workDir, None))
+                        {
+                            await git.CheckoutAsync(workDir, previous, None);
+                            await FailAsync(job.Id, null, LeftoverFilesMessage);
+                            return;
+                        }
                     }
                     break;
                 case Stage.Develop when feature is not null && job.Reason != JobReason.Initial:
