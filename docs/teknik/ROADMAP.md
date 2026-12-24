@@ -2,7 +2,7 @@
 
 Kurucu görünümü. Bakımı Lider'dedir; her paket kabulünde bir belge PR'ıyla güncellenir. Bu dosya yetki, kapsam ya da kapı geçme onayı değildir: yetki `docs/yonetim/ISLETIM.md`'de, kararlar `docs/yonetim/KARARLAR.md`'de, açık güvenlik maddeleri `docs/yonetim/P0.md`'dedir. Güncel iş durumu dosyada değil, GitHub issue ve PR'larındadır. Yüzde ilerleme uydurulmaz.
 
-Son güncelleme: 20 Aralık 2026. Önceki sürüm ve ayrıntılı geçmiş arşivdedir.
+Son güncelleme: 24 Aralık 2026. Önceki sürüm ve ayrıntılı geçmiş arşivdedir.
 
 **Hedef:** güvenli, düşük maliyetli, sürdürülebilir gelir üreten yarı otonom ürün stüdyosu. Kurucu operasyonu değil önemli kararları yönetir.
 
@@ -22,9 +22,9 @@ Paket tanımları nihai işletim modeli raporundadır (`docs/reference/2026-12-0
 | 6 | **GP-08 kesim:** `ISLETIM.md`, iki skill, eski girişlerin kalkması | 🟡 | #286 |
 | 7 | GP-09a bulut ortamı ve iki görev | ✅ | #319 |
 | 8 | GP-06 Bulut Kapısı | 🟡 | Denetçi kısmi kabul; ölçülmeyen maddeler kurucunun risk kabulüyle açık kaldı (#322) |
-| 9 | GP-09b görevler gerçek iş alır; R0 ve R1'de otomatik birleştirme | 🟡 | 20 Aralık'ta açıldı (KR-033, #327). İlk gerçek otomatik birleşme bekleniyor |
-| — | CI maliyeti: aynı ağaç kanıtı (#312, #314, #313, #318) | 🟡 | `main`'de; ilk atlanan `main` koşusunun canlı kanıtı bekleniyor (#313) |
-| — | Onaydan sonra `kapi`'nin kendiliğinden koşması (#321) | 🟡 | `main`'de; canlı kanıt ilk R2 ya da R3 onayında |
+| 9 | GP-09b görevler gerçek iş alır; R0 ve R1'de otomatik birleştirme | 🟡 | 20 Aralık'ta açıldı (KR-033, #327). İlk gerçek R0 otomatik birleşmesi: PR #361 (`2597b64`, 21 Aralık; birleştirme commit'i, kurucu onayı olmadan) |
+| — | CI maliyeti: aynı ağaç kanıtı (#312, #314, #313, #318) | 🟡 | `main`'de ama atlama kapalı (`.github/kapi/ayar.json` `on_kontrol_atlama: false`, #340); maliyet yolu etki matrisidir (#367) |
+| — | Onaydan sonra `kapi`'nin kendiliğinden koşması (#321) | 🟡 | `main`'de; canlı kanıt PR #394 (R2): 23 Aralık onayı `onay` koşusunu (51426547748), o da `kapi` koşusunu (51426596900, `workflow_run`) başlattı; elle tetikleme yok |
 | — | GP-10 kuyruk ve etiket dönüşümü, GP-07 arşiv, GP-11 bekleyen teslimler | ⚪ | Kritik yolda değil |
 | — | Sprint B: GP-12b–GP-15 yerel P0'lar, GP-16 ölçüm, GP-17–GP-19 provalar, GP-20 denetim | ⚪ | |
 
@@ -45,7 +45,7 @@ Ana akış önce gelir: fikir → ajan takımı → ürün. Yan özellikler ikin
 | Faz | Durum | Hedef |
 |---|---|---|
 | F0 güvenlik temeli | 🟡 | Köprü sertleştirme kabul edildi; düşük yetkili yerel yürütme ertelendi (Yerel Kapı); kalanlar `P0.md` |
-| F1 şirket çekirdeği | 🟡 | Şirket süreci telefondan uçtan uca; hedefler ve günlük özet birleşti. Karar kuyruğu ve günlük plan başlamadı |
+| F1 şirket çekirdeği | 🟡 | Şirket süreci telefondan uçtan uca; hedefler ve günlük özet birleşti. Karar kuyruğu (PR #389, #390) ve günlük plan (PR #392, #394) mobil uygulamada, `main`'de; uçtan uca boşluk kaydı ayrı iştir (#397) |
 | F2 fırsat radarı | ⚪ | İzinli kaynaklardan kanıtlı fırsat kartları |
 | F3 şirket hafızası | ⚪ | Sürümlü dersler, karar ve kanıtlar |
 | F4 doğrulama | ⚪ | Küçük deney, ödeme isteği, devam/pivot/bırak kararı |

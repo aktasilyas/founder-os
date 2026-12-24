@@ -128,7 +128,7 @@ Poz değişimi `AppMotion.standard` ile çapraz geçiş. Çalışan karakter 2 d
 
 Karta dokununca odak projenin detayı açılır (odak yoksa Projeler).
 
-**Taslak (F1 karar kuyruğu, #364):** kurucu onayı bekliyor. Kurucu onayı: —
+**Onaylı (F1 karar kuyruğu, #364):** Kurucu onayı: 22 Aralık 2026 (#374'teki kurucu yorumu: "D1 ekran taslaklarını onaylıyorum"). Uygulayan işler: #385 ve #374.
 
 **Senden beklenen:** kurucunun kararını ya da seçimini bekleyen her proje için bir kart; proje başına en çok bir kalem (projenin son işi ya kapıdadır ya düşmüştür). Kaynak: `docs/teknik/f1-karar-kuyrugu.md` 3. ve 4. bölüm. Kalemler:
 
@@ -163,11 +163,11 @@ Kartta karar verilmez. Karar ve yeniden deneme proje detayındaki mevcut eylemle
 
 Tasarım kaydı 6. bölümdeki açık sorular önerilen yanıtla uygulanır: veri mevcut iki uçla okunur (`GET /api/projects` ve kalem başına `GET /api/projects/{id}`; tek uç K8 ile açılır); K6 kuyruktadır; kuyruk boşken bölüm gösterilmez; ayrı ekran yoktur; K7 için süre bekçisi yazılmaz.
 
-**Taslak (F1 günlük plan, #372):** kurucu onayı bekliyor. Kurucu onayı: —
+**Onaylı (F1 günlük plan, #372):** Kurucu onayı: 22 Aralık 2026 (#374'teki kurucu yorumu: "D1 ekran taslaklarını onaylıyorum"). Uygulayan işler: #391 ve #393.
 
 **Bugünün planı:** ekibin bugün kurucu kararı beklemeden yürüttüğü ve yürüteceği işlerin sıralı listesi. Kaynak: `docs/teknik/f1-gunluk-plan.md` 3. ve 4. bölüm. Yeri "Senden beklenen"in hemen altıdır; ayrı ekran yoktur. D1 sırası: ofis, "Son 24 saat", "Senden beklenen", "Bugünün planı", "Hedefler".
 
-Geçiş: plan bölümü uygulanana dek "Aktif projeler" küçük kartları (ad, etiket, aşama çubuğu; yalnız evresi `working` olan projeler; dokununca detay) yerinde kalır, plan uygulanınca kalkar.
+Geçiş bitti: "Aktif projeler" küçük kartlarının yerini plan bölümü aldı (#391).
 
 Plana evresi `working` olan arşivsiz projeler girer; proje başına en çok bir kalem. Karar bekleyen, düşen ve durdurulan projeler plana girmez.
 
