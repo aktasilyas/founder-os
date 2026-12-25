@@ -61,6 +61,7 @@ TeamProject _project({
   List<TeamJob> jobs = const [],
   bool roadmap = false,
   TeamPhase phase = TeamPhase.working,
+  DateTime? archivedAt,
 }) => TeamProject(
   id: 'not-defteri',
   name: 'Not Defteri',
@@ -68,6 +69,7 @@ TeamProject _project({
   createdAt: _now,
   phase: phase,
   stage: TeamStage.develop,
+  archivedAt: archivedAt,
   roadmap: roadmap ? _road(features) : null,
   features: features,
   jobs: jobs,
@@ -290,6 +292,37 @@ void main() {
         await h.dispose(t);
       }
     });
+  });
+
+  testWidgets('arşivli projede "Çıkar", "Düzeltme iste" ve "İstek ekle" yok; '
+      'maddeler görünür', (t) async {
+    for (final (phase, status) in [
+      (TeamPhase.working, TeamJobStatus.running),
+      (TeamPhase.failed, TeamJobStatus.failed),
+      (TeamPhase.merged, TeamJobStatus.done),
+    ]) {
+      final h = await open(
+        t,
+        _project(
+          features: features,
+          jobs: [...jobs.take(2), _j('c', TeamStage.develop, status, 2)],
+          roadmap: true,
+          phase: phase,
+          archivedAt: _now,
+        ),
+      );
+      expect(find.text('Not ekleme'), findsOneWidget);
+      expect(find.text('Not silme'), findsOneWidget);
+      if (phase == TeamPhase.failed) {
+        expect(find.text(l.roadmapStatusStuck), findsOneWidget);
+      }
+      expect(find.text(l.roadmapDrop), findsNothing, reason: phase.name);
+      expect(find.text(l.roadmapRequestFix), findsNothing, reason: phase.name);
+      expect(find.byKey(const ValueKey('roadmap-add-request')), findsNothing);
+      expect(h.team.dropCalls, isEmpty);
+      expect(h.team.addRequestCalls, isEmpty);
+      await h.dispose(t);
+    }
   });
 
   testWidgets('boş yol haritası: tek cümle, çökmez', (t) async {

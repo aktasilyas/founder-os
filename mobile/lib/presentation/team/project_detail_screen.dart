@@ -43,7 +43,8 @@ enum _MenuItem { usage, cancelJob, archive }
 /// D3-D6, D12 · Proje detayı: etiket, ad, fikir, ilerleme çubuğu; evreye göre
 /// "Şu an", yapımda yol haritası (D12) ve takım (D3), karar kartı ve
 /// belgeler (D4, D5, plan kapısı), takıldı kartı (D6); öne çıkan akış ve
-/// altta eylem çubuğu. Bütün akış D10'dadır.
+/// altta eylem çubuğu. Bütün akış D10'dadır. Arşivli proje salt okunurdur:
+/// bölümler aynı kalır, eylem çubuğu yoktur, menüde yalnız harcama durur.
 class ProjectDetailScreen extends ConsumerStatefulWidget {
   const ProjectDetailScreen({required this.projectId, super.key});
 
@@ -273,7 +274,10 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     final terminal = isTerminal(s);
     final top = MediaQuery.paddingOf(context).top + AppSpacing.xs;
     final bottom = MediaQuery.paddingOf(context).bottom + AppSpacing.l;
-    final bar = terminal || project == null ? null : _actionBar(s, project);
+    final archived = project?.archivedAt != null;
+    final bar = terminal || project == null || archived
+        ? null
+        : _actionBar(s, project);
 
     return Scaffold(
       backgroundColor: c.bgPage,
@@ -290,7 +294,11 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
             ),
             child: ScreenHeader(
               title: l.projectDetailTitle,
-              trailing: project == null || terminal
+              // Arşivlide menüde yalnız harcama kalır; o da yoksa düğme yok.
+              trailing:
+                  project == null ||
+                      terminal ||
+                      (archived && project.usage == null)
                   ? null
                   : _menu(context, project, s.busyAction != null),
             ),
@@ -339,7 +347,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
               style: AppTextStyles.body.copyWith(color: c.textPrimary),
             ),
           ),
-        if (running)
+        if (project.archivedAt == null && running)
           PopupMenuItem(
             value: _MenuItem.cancelJob,
             child: Text(
@@ -347,7 +355,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
               style: AppTextStyles.body.copyWith(color: c.textPrimary),
             ),
           )
-        else
+        else if (project.archivedAt == null)
           PopupMenuItem(
             value: _MenuItem.archive,
             child: Text(

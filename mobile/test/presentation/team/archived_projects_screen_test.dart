@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_job.dart';
@@ -6,9 +7,11 @@ import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/format.dart';
 import 'package:founder_os/presentation/team/archived_projects_screen.dart';
+import 'package:founder_os/presentation/team/project_detail_screen.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/router_location.dart';
+import '../../support/team_details.dart';
 import '../../support/team_projects.dart';
 
 final _now = DateTime.utc(2026, 11, 30, 12);
@@ -114,12 +117,37 @@ void main() {
     await h.dispose(t);
   });
 
-  testWidgets('satıra dokunmak bir şey yapmaz', (t) async {
+  testWidgets('satıra dokunmak proje detayını açar; geri dönünce arşiv', (
+    t,
+  ) async {
     final h = await open(t, archived: [summary('x', name: 'Eski')]);
-    await t.tap(find.text('Eski'), warnIfMissed: false);
+    h.team.details['x'] = project(id: 'x', name: 'Eski');
+    await t.tap(find.text('Eski'));
+    await t.pumpAndSettle();
+    expect(routerLocation(t), '/proje/x');
+    expect(find.byType(ProjectDetailScreen), findsOneWidget);
+    expect(h.team.getCalls, ['x']);
+    await t.tap(find.byTooltip(l.back));
     await t.pumpAndSettle();
     expect(routerLocation(t), '/projeler/arsiv');
+    expect(find.byType(ArchivedProjectsScreen), findsOneWidget);
+    expect(find.text('Eski'), findsOneWidget);
     await h.dispose(t);
+  });
+
+  testWidgets('satır ekran okuyucuda dokunulabilir düğme olarak okunur', (
+    t,
+  ) async {
+    final handle = t.ensureSemantics();
+    final h = await open(t, archived: [summary('x', name: 'Eski')]);
+    final node = t.getSemantics(find.text('Eski'));
+    final data = node.getSemanticsData();
+    expect(data.hasAction(SemanticsAction.tap), isTrue);
+    expect(data.flagsCollection.isButton, isTrue);
+    expect(data.label, contains('Eski'));
+    expect(data.label, contains(l.archiveLastStage(l.teamStageDevelop)));
+    await h.dispose(t);
+    handle.dispose();
   });
 
   testWidgets('boş durum tek satır', (t) async {

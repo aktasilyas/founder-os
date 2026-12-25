@@ -11,6 +11,7 @@ import 'package:founder_os/domain/team/usage.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/format.dart';
 import 'package:founder_os/presentation/team/document_screen.dart';
+import 'package:founder_os/presentation/team/widgets/documents_card.dart';
 import 'package:founder_os/presentation/team/widgets/highlight_feed.dart';
 import 'package:founder_os/presentation/team/widgets/now_card.dart';
 import 'package:founder_os/presentation/team/widgets/team_strip.dart';
@@ -22,6 +23,7 @@ import '../../support/pump_app.dart';
 import '../../support/router_location.dart';
 import '../../support/team_details.dart';
 import '../../support/team_projects.dart';
+import '../../support/team_usage.dart';
 
 final _now = DateTime.utc(2026, 11, 25, 15, 6);
 
@@ -56,6 +58,22 @@ TeamJob _developJob(
   error: error,
   featureSeq: featureSeq,
   branch: 'ozellik/02-aaaaaaaa',
+);
+
+/// [p]'nin arşivlenmiş hâli.
+TeamProject _archived(TeamProject p) => TeamProject(
+  id: p.id,
+  name: p.name,
+  idea: p.idea,
+  createdAt: p.createdAt,
+  phase: p.phase,
+  stage: p.stage,
+  gate: p.gate,
+  archivedAt: _now,
+  roadmap: p.roadmap,
+  jobs: p.jobs,
+  features: p.features,
+  usage: p.usage,
 );
 
 void main() {
@@ -1796,6 +1814,160 @@ void main() {
         t.platformDispatcher.clearTextScaleFactorTestValue();
         await h.dispose(t);
       }
+    });
+  });
+
+  group('arşivli proje salt okunur', () {
+    final menu = find.byTooltip(l.projectMenu);
+
+    void expectNoWrites(AppHarness h) {
+      expect(h.team.decideCalls, isEmpty);
+      expect(h.team.reviseCalls, isEmpty);
+      expect(h.team.retryCalls, isEmpty);
+      expect(h.team.cancelCalls, isEmpty);
+      expect(h.team.archiveCalls, isEmpty);
+      expect(h.team.dropCalls, isEmpty);
+      expect(h.team.addRequestCalls, isEmpty);
+    }
+
+    void expectNoActions(String reason) {
+      for (final text in [
+        l.gateApprove,
+        l.mergeApprove,
+        l.gateRevise,
+        l.gateReject,
+        l.gateRejectStop,
+        l.projectStop,
+        l.retry,
+        l.retryFix,
+        l.projectArchive,
+        l.projectCancelJob,
+        l.resultAddRequest,
+      ]) {
+        expect(find.text(text), findsNothing, reason: '$reason: $text');
+      }
+    }
+
+    testWidgets('biten: sonuç kartı, yol haritası, belge ve akış; '
+        '"İstek ekle" yok', (t) async {
+      final h = await open(
+        t,
+        _archived(
+          buildingProject(
+            active: 0,
+            phase: TeamPhase.merged,
+            stage: TeamStage.merge,
+          ),
+        ),
+      );
+      expect(find.text(l.resultMergedTitle), findsOneWidget);
+      expect(find.text(l.roadmapTitle), findsOneWidget);
+      expect(find.text(l.feedTitle, skipOffstage: false), findsOneWidget);
+      expectNoActions('merged');
+      await tapText(t, l.documentScope);
+      expect(openedDocument(t)?.body, scopeDoc);
+      expectNoWrites(h);
+      await h.dispose(t);
+    });
+
+    testWidgets('durdurulan: ret nedeni, belge ve akış', (t) async {
+      final h = await open(
+        t,
+        _archived(
+          project(
+            phase: TeamPhase.stopped,
+            stage: TeamStage.scope,
+            jobs: [
+              job(
+                'j-research',
+                TeamStage.research,
+                TeamJobStatus.done,
+                result: '# A',
+              ),
+              job(
+                'j-scope',
+                TeamStage.scope,
+                TeamJobStatus.rejected,
+                decisionNote: 'Pazar çok küçük.',
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(find.text(l.resultStoppedAtScope), findsOneWidget);
+      expect(
+        find.text(l.resultStoppedNote('Pazar çok küçük.')),
+        findsOneWidget,
+      );
+      expect(find.text(l.feedTitle, skipOffstage: false), findsOneWidget);
+      expectNoActions('stopped');
+      await tapText(t, l.documentResearch);
+      expect(openedDocument(t)?.body, '# A');
+      expectNoWrites(h);
+      await h.dispose(t);
+    });
+
+    testWidgets('kapıda: karar özeti ve belgeler kalır, karar düğmesi yok', (
+      t,
+    ) async {
+      for (final (p, question) in [
+        (scopeGateProject(), l.scopeQuestion),
+        (planGateProject(), l.planQuestion),
+        (mergeGateProject(), l.mergeQuestion),
+      ]) {
+        final h = await open(t, _archived(p));
+        expect(find.text(question), findsOneWidget);
+        expect(find.byType(DocumentsCard, skipOffstage: false), findsOneWidget);
+        expectNoActions(question);
+        expect(menu, findsNothing);
+        expectNoWrites(h);
+        await h.dispose(t);
+      }
+    });
+
+    testWidgets('takılmış: hata kartı ve akış kalır, yeniden deneme yok', (
+      t,
+    ) async {
+      for (final p in [failedProject(), fixableProject(), _developFailed()]) {
+        final h = await open(t, _archived(p));
+        expect(find.text(l.failureSeeDetails), findsOneWidget);
+        expect(find.text(l.feedTitle, skipOffstage: false), findsOneWidget);
+        expectNoActions(p.stage.name);
+        expectNoWrites(h);
+        await h.dispose(t);
+      }
+    });
+
+    testWidgets('menüde yalnız harcama; süren işte de iptal yok', (t) async {
+      for (final phase in [TeamPhase.failed, TeamPhase.working]) {
+        final h = await open(t, _archived(faturaUsageProject(phase: phase)));
+        await t.tap(menu);
+        await t.pumpAndSettle();
+        expect(
+          find.byWidgetPredicate((w) => w is PopupMenuItem),
+          findsOneWidget,
+        );
+        expectNoActions(phase.name);
+        await t.tap(find.text(l.projectUsage));
+        await t.pumpAndSettle();
+        expect(routerLocation(t), '/proje/fatura-takibi/harcama');
+        expectNoWrites(h);
+        await h.dispose(t);
+      }
+    });
+
+    testWidgets('harcama bilgisi yoksa menü düğmesi yok; arşivli olmayanda '
+        'bugünkü gibi', (t) async {
+      var h = await open(t, _archived(failedProject()));
+      expect(menu, findsNothing);
+      await h.dispose(t);
+      h = await open(t, failedProject());
+      expect(menu, findsOneWidget);
+      await t.tap(menu);
+      await t.pumpAndSettle();
+      expect(find.byWidgetPredicate((w) => w is PopupMenuItem), findsOneWidget);
+      expect(find.text(l.projectArchive), findsNWidgets(2));
+      await h.dispose(t);
     });
   });
 }
