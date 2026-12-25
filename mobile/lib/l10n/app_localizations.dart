@@ -3326,13 +3326,25 @@ abstract class AppLocalizations {
   /// **'Geliştirici aynı dalda yeniden çalışacak, sonra doğrulama yeniden koşar'**
   String get retryFixHint;
 
+  /// F1-UU2 not sayfası açıklaması: geliştirme işi düştü; not isteğe bağlı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geliştirme tamamlanamadı. Not yazarsan geliştirici aynı dalda notuna göre sürdürür; boş bırakırsan iş olduğu gibi yeniden denenir.'**
+  String get retryDevelopBody;
+
+  /// F1-UU2 not sayfası ipucu satırı (geliştirme düşüşü).
+  ///
+  /// In tr, this message translates to:
+  /// **'Geliştirici yeniden çalışacak, sonra doğrulama koşar'**
+  String get retryDevelopHint;
+
   /// MA-2 not sayfası gönder düğmesi.
   ///
   /// In tr, this message translates to:
   /// **'Gönder'**
   String get retryFixSubmit;
 
-  /// MA-2: köprü düzeltme işi açtı (dönen işin aşaması geliştirme).
+  /// MA-2: köprü düzeltme işi açtı (dönen işin nedeni kurucu düzeltmesi).
   ///
   /// In tr, this message translates to:
   /// **'Geliştiriciye gönderildi'**

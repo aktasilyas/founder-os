@@ -25,6 +25,39 @@ import '../../support/team_projects.dart';
 
 final _now = DateTime.utc(2026, 11, 25, 15, 6);
 
+/// F1-UU2: geliştirmesi düşen proje; varsayılan hâliyle not alır.
+TeamProject _developFailed({
+  TeamJobStatus status = TeamJobStatus.failed,
+  int? featureSeq = 2,
+}) => project(
+  phase: TeamPhase.failed,
+  jobs: [
+    _developJob(
+      'j-develop',
+      status: status,
+      featureSeq: featureSeq,
+      error: 'Geliştirici değişiklik yapmadı.',
+    ),
+  ],
+);
+
+TeamJob _developJob(
+  String id, {
+  TeamJobStatus status = TeamJobStatus.queued,
+  int? featureSeq = 2,
+  String? error,
+}) => TeamJob(
+  id: id,
+  projectId: 'not-defteri',
+  stage: TeamStage.develop,
+  status: status,
+  createdAt: detailBase,
+  updatedAt: detailBase,
+  error: error,
+  featureSeq: featureSeq,
+  branch: 'ozellik/02-aaaaaaaa',
+);
+
 void main() {
   final l = lookupAppLocalizations(const Locale('tr'));
 
@@ -562,6 +595,75 @@ void main() {
       expect(find.text(l.retryFixSent), findsNothing);
       expect(find.text(l.retryQueued), findsOneWidget);
       await h.dispose(t);
+    });
+
+    Future<void> openDevelopSheet(WidgetTester t) async {
+      await t.ensureVisible(fix);
+      await t.pumpAndSettle();
+      await t.tap(fix);
+      await t.pumpAndSettle();
+      expect(find.text(l.retryDevelopBody), findsOneWidget);
+      expect(find.text(l.retryDevelopHint), findsOneWidget);
+      expect(find.text(l.retryFixBody), findsNothing);
+      expect(find.textContaining('Doğrulama iki kez düştü'), findsNothing);
+    }
+
+    testWidgets('düşen geliştirme: notlu gönderim, "gönderildi"', (t) async {
+      final h = await open(t, _developFailed());
+      expect(find.text(l.retry), findsNothing);
+      h.team.retryResult = userFixJob();
+      await openDevelopSheet(t);
+      await t.enterText(field, '  düğmeyi ekle  ');
+      await t.pump();
+      await send(t);
+      expect(h.team.retryCalls, ['j-develop']);
+      expect(h.team.retryNotes, ['düğmeyi ekle']);
+      expect(find.text(l.retryFixSent), findsOneWidget);
+      expect(find.text(l.retryQueued), findsNothing);
+      await h.dispose(t);
+    });
+
+    testWidgets('düşen geliştirme: notsuz ve eski köprüde (neden userFix '
+        'değil) "Yeniden sıraya kondu"', (t) async {
+      for (final note in ['', 'düğmeyi ekle']) {
+        final h = await open(t, _developFailed());
+        h.team.retryResult = _developJob('j-again');
+        await openDevelopSheet(t);
+        await t.enterText(field, note);
+        await t.pump();
+        await send(t);
+        expect(h.team.retryNotes, [note.isEmpty ? null : note]);
+        expect(find.text(l.retryFixSent), findsNothing);
+        expect(find.text(l.retryQueued), findsOneWidget);
+        await h.dispose(t);
+      }
+    });
+
+    testWidgets('düşen geliştirme: çift dokunuşta tek istek', (t) async {
+      final h = await open(t, _developFailed());
+      final gate = h.team.actionGate = Completer<void>();
+      await openDevelopSheet(t);
+      await t.tap(submit);
+      await t.tap(submit, warnIfMissed: false);
+      await t.pump();
+      gate.complete();
+      await t.pumpAndSettle();
+      expect(h.team.retryCalls, ['j-develop']);
+      await h.dispose(t);
+    });
+
+    testWidgets('durdurulan ve maddesiz geliştirmede "Yeniden dene"', (
+      t,
+    ) async {
+      for (final p in [
+        _developFailed(status: TeamJobStatus.cancelled),
+        _developFailed(featureSeq: null),
+      ]) {
+        final h = await open(t, p);
+        expect(fix, findsNothing);
+        expect(find.text(l.retry), findsOneWidget);
+        await h.dispose(t);
+      }
     });
 
     testWidgets('409: metin sayfada, kapanınca kartta kalır', (t) async {

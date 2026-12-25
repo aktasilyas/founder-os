@@ -1954,6 +1954,14 @@ class AppLocalizationsTr extends AppLocalizations {
       'Geliştirici aynı dalda yeniden çalışacak, sonra doğrulama yeniden koşar';
 
   @override
+  String get retryDevelopBody =>
+      'Geliştirme tamamlanamadı. Not yazarsan geliştirici aynı dalda notuna göre sürdürür; boş bırakırsan iş olduğu gibi yeniden denenir.';
+
+  @override
+  String get retryDevelopHint =>
+      'Geliştirici yeniden çalışacak, sonra doğrulama koşar';
+
+  @override
   String get retryFixSubmit => 'Gönder';
 
   @override

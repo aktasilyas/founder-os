@@ -178,19 +178,20 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
   Future<void> _retry() async => _handle(await _notifier.retry());
 
   /// MA-2 "Geliştiriciye geri gönder": isteğe bağlı not sayfası; gönderimi
-  /// sayfa yürütür, ret metni sayfada (ve takıldı kartında) kalır. Başarı
-  /// iletisi köprünün döndüğü işin aşamasına göre seçilir: eski köprü notu
-  /// yok sayar ve doğrulamayı yeniden sıraya koyar.
-  Future<void> _retryFix() async {
+  /// sayfa yürütür, ret metni sayfada (ve takıldı kartında) kalır. Metin
+  /// düşen aşamaya göredir ([develop]: geliştirme düştü, F1-UU2). Başarı
+  /// iletisi köprünün döndüğü işin nedenine göre seçilir: eski köprü notu
+  /// yok sayar ve işi yeniden sıraya koyar.
+  Future<void> _retryFix({required bool develop}) async {
     final l = AppLocalizations.of(context);
     TeamJob? created;
     final sent = await _guardSheet(
       () => showNoteSheet(
         context,
         title: l.retryFixTitle,
-        body: l.retryFixBody,
+        body: develop ? l.retryDevelopBody : l.retryFixBody,
         fieldLabel: l.noteLabel,
-        hint: l.retryFixHint,
+        hint: develop ? l.retryDevelopHint : l.retryFixHint,
         hintAgent: 'gelistirici',
         submitLabel: l.retryFixSubmit,
         allowEmpty: true,
@@ -213,7 +214,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     );
     if (sent != true || !mounted) return;
     _snack(
-      created?.stage == TeamStage.develop ? l.retryFixSent : l.retryQueued,
+      created?.reason == TeamJobReason.userFix ? l.retryFixSent : l.retryQueued,
     );
   }
 
@@ -404,11 +405,13 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
         onPressed: busy ? null : _archive,
       );
       final last = project.jobs.lastOrNull;
-      primary = last != null && userFixable(last)
+      primary = last != null && takesRetryNote(last)
           ? PrimaryButton(
               key: const ValueKey('retry-fix'),
               label: l.retryFix,
-              onPressed: busy ? null : _retryFix,
+              onPressed: busy
+                  ? null
+                  : () => _retryFix(develop: developNotable(last)),
             )
           : PrimaryButton(label: l.retry, onPressed: busy ? null : _retry);
     } else {
