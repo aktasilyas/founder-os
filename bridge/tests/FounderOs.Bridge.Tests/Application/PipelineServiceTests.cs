@@ -329,17 +329,66 @@ public sealed class PipelineServiceTests : IDisposable
     [Theory]
     [InlineData(JobReason.Initial)]
     [InlineData(JobReason.VerifyFix)]
+    [InlineData(JobReason.ReviewFix)]
     [InlineData(JobReason.UserFix)]
-    public void Develop_retry_ignores_the_note(JobReason reason)
+    public void Develop_retry_with_a_note_opens_a_user_fix_on_the_failed_branch(JobReason reason)
     {
-        var failed = Failed(Stage.Develop, 3, reason, "ozellik/03-aaaaaaaa", "eski not") with
+        var failed = Failed(Stage.Develop, 3, reason, "ozellik/03-aaaaaaaa", "eski not", "opus") with
         {
             Quality = new QualityVerdict(false, ["x"], true),
         };
 
-        var next = PipelineService.RetryOf(failed, "yeni not");
+        var next = PipelineService.RetryOf(failed, "  yeni not  ");
 
-        Assert.Equal((Stage.Develop, reason, "eski not"), (next.Stage, next.Reason, next.Note));
+        Assert.True(PipelineService.AcceptsDeveloperNote(failed));
+        Assert.Equal((Stage.Develop, (int?)3, JobReason.UserFix, "yeni not", "ozellik/03-aaaaaaaa", (string?)null, "fikir"),
+            (next.Stage, next.FeatureSeq, next.Reason, next.Note, next.Branch, next.Model, next.Input));
+        Assert.NotNull(next.Id);
+        Assert.NotEqual(failed.Id, next.Id);
+    }
+
+    [Theory]
+    [InlineData(JobReason.Initial, null)]
+    [InlineData(JobReason.Initial, "   ")]
+    [InlineData(JobReason.VerifyFix, null)]
+    [InlineData(JobReason.VerifyFix, "   ")]
+    [InlineData(JobReason.ReviewFix, null)]
+    [InlineData(JobReason.ReviewFix, "   ")]
+    public void Develop_retry_without_a_note_keeps_reason_note_and_branch_rule(JobReason reason, string? note)
+    {
+        var failed = Failed(Stage.Develop, 3, reason, "ozellik/03-aaaaaaaa", "eski not", "opus");
+
+        var next = PipelineService.RetryOf(failed, note);
+
+        var branch = reason == JobReason.Initial ? PipelineService.FeatureBranch(3, next.Id!.Value) : "ozellik/03-aaaaaaaa";
+        Assert.Equal((Stage.Develop, reason, "eski not", branch, "opus"), (next.Stage, next.Reason, next.Note, next.Branch, next.Model));
+    }
+
+    [Theory]
+    [InlineData("iptal")]
+    [InlineData("maddesiz")]
+    [InlineData("dalsiz")]
+    [InlineData("gorev-tanimi")]
+    [InlineData("inceleme")]
+    [InlineData("birlestirme")]
+    public void Note_is_ignored_on_jobs_that_cannot_take_it(string why)
+    {
+        const string branch = "ozellik/03-aaaaaaaa";
+        var failed = why switch
+        {
+            "iptal" => Failed(Stage.Develop, 3, JobReason.VerifyFix, branch, "eski not") with { Status = JobStatus.Cancelled },
+            "maddesiz" => Failed(Stage.Develop, null, JobReason.VerifyFix, branch, "eski not"),
+            "dalsiz" => Failed(Stage.Develop, 3, JobReason.VerifyFix, null, "eski not"),
+            "gorev-tanimi" => Failed(Stage.Spec, 3, JobReason.Initial, null, "eski not"),
+            "inceleme" => Failed(Stage.Review, 3, JobReason.Initial, branch, "eski not"),
+            _ => Failed(Stage.Merge, 3, JobReason.Initial, branch, "eski not"),
+        };
+
+        var next = PipelineService.RetryOf(failed, "yok sayılır");
+
+        Assert.False(PipelineService.AcceptsDeveloperNote(failed), why);
+        Assert.Equal((failed.Stage, failed.FeatureSeq, failed.Reason, "eski not", failed.Branch),
+            (next.Stage, next.FeatureSeq, next.Reason, next.Note, next.Branch));
     }
 
     [Fact]

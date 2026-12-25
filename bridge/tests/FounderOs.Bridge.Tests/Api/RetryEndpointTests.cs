@@ -77,6 +77,18 @@ public sealed class RetryEndpointTests : IDisposable
             JobStatus.Failed, verdict);
     }
 
+    /// <summary>Araştırma ve düşen (ya da durdurulan) maddeli geliştirme; proje klasöründe yalnız <c>.git</c> vardır.</summary>
+    private async Task<Job> StoppedDevelop(JobReason reason, JobStatus status = JobStatus.Failed, int? seq = 1)
+    {
+        Directory.CreateDirectory(Path.Combine(ProjectDir, ".git"));
+        var job = await Finish((await _store.CreateProjectAsync(ProjectId, "Kurtarma", "fikir", Ct))!.Value.FirstJob, JobStatus.Done);
+        return await Finish((await _store.CreateNextAsync(job.Id, new NextJob(Stage.Develop, "fikir", seq, reason, "eski not", Branch), Ct))!, status);
+    }
+
+    private static (string?, string?, string?, string?) Shape(JsonElement job) =>
+        (job.GetProperty("stage").GetString(), job.GetProperty("reason").GetString(), job.GetProperty("note").GetString(),
+            job.GetProperty("branch").GetString());
+
     private Task<HttpResponseMessage> Retry(Guid id, string? body, string mediaType = "application/json") =>
         _client.PostAsync($"/api/jobs/{id}/retry", body is null ? null : new StringContent(body, Encoding.UTF8, mediaType));
 
@@ -186,6 +198,75 @@ public sealed class RetryEndpointTests : IDisposable
         Assert.Equal(("verify", "initial", Branch), (job.GetProperty("stage").GetString(), job.GetProperty("reason").GetString(),
             job.GetProperty("branch").GetString()));
         Assert.True(job.GetProperty("note").ValueKind == JsonValueKind.Null || job.GetProperty("note").GetString() != "yok sayılır");
+    }
+
+    [Theory]
+    [InlineData(JobReason.Initial)]
+    [InlineData(JobReason.VerifyFix)]
+    [InlineData(JobReason.ReviewFix)]
+    public async Task Failed_develop_with_a_note_is_201_and_a_user_fix_on_the_same_branch(JobReason reason)
+    {
+        var failed = await StoppedDevelop(reason);
+
+        var response = await _client.PostAsJsonAsync($"/api/jobs/{failed.Id}/retry", new { note = "  tarih biçimini düzelt  " });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(("develop", "userFix", "tarih biçimini düzelt", Branch), Shape(await Json(response)));
+        Assert.Equal(3, await JobCount());
+    }
+
+    [Theory]
+    [InlineData(JobReason.Initial, "initial")]
+    [InlineData(JobReason.VerifyFix, "verifyFix")]
+    [InlineData(JobReason.ReviewFix, "reviewFix")]
+    public async Task Failed_develop_without_a_note_is_repeated_as_before(JobReason reason, string name)
+    {
+        var failed = await StoppedDevelop(reason);
+
+        var response = await Retry(failed.Id, null);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var job = await Json(response);
+        var branch = reason == JobReason.Initial ? PipelineService.FeatureBranch(1, job.GetProperty("id").GetGuid()) : Branch;
+        Assert.Equal(("develop", name, "eski not", branch), Shape(job));
+    }
+
+    [Fact]
+    public async Task Note_does_not_invent_a_branch_that_is_missing_in_the_repository()
+    {
+        var failed = await StoppedDevelop(JobReason.Initial);
+        ((FakeGitClient)_factory.Git!).FailWhen = method => method == nameof(IGitClient.MergeBaseAsync);
+
+        var response = await _client.PostAsJsonAsync($"/api/jobs/{failed.Id}/retry", new { note = "yok sayılır" });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var job = await Json(response);
+        Assert.Equal(("develop", "initial", "eski not", PipelineService.FeatureBranch(1, job.GetProperty("id").GetGuid())), Shape(job));
+    }
+
+    [Theory]
+    [InlineData(JobStatus.Cancelled, 1)]
+    [InlineData(JobStatus.Failed, null)]
+    public async Task Note_is_ignored_on_a_stopped_or_itemless_develop(JobStatus status, int? seq)
+    {
+        var failed = await StoppedDevelop(JobReason.VerifyFix, status, seq);
+
+        var response = await _client.PostAsJsonAsync($"/api/jobs/{failed.Id}/retry", new { note = "yok sayılır" });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(("develop", "verifyFix", "eski not", Branch), Shape(await Json(response)));
+    }
+
+    [Fact]
+    public async Task Develop_note_over_2000_characters_is_400_and_creates_no_job()
+    {
+        var failed = await StoppedDevelop(JobReason.Initial);
+
+        var response = await _client.PostAsJsonAsync($"/api/jobs/{failed.Id}/retry", new { note = new string('a', 2001) });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("Not en çok 2000 karakter olabilir.", await Error(response));
+        Assert.Equal(2, await JobCount());
     }
 
     [Theory]

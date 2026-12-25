@@ -22,7 +22,8 @@ public sealed record DecisionRequest(bool? Approve, string? Note, string? Action
 
 public sealed record ErrorResponse(string Error);
 
-/// <summary><c>POST /api/jobs/{id}/retry</c> isteğe bağlı gövdesi. Not yalnız doğrulama kurtarmasında geliştiriciye gider.</summary>
+/// <summary><c>POST /api/jobs/{id}/retry</c> isteğe bağlı gövdesi. Not yalnız doğrulama
+/// kurtarmasında ve maddeli, dalı duran düşmüş geliştirmede geliştiriciye gider; öteki işlerde yok sayılır.</summary>
 public sealed record RetryRequest(string? Note);
 
 /// <summary>Yeni yol haritası isteği. <see cref="RefSeq"/> varsa birleşmiş bir maddenin düzeltmesidir.</summary>

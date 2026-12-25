@@ -812,6 +812,23 @@ public sealed class JobWorker(
     /// <summary>İşin dalı (<see cref="Job.Branch"/>); boşsa (eski iş) `ozellik/` + iş kimliğinin ilk 8 hanesi.</summary>
     public static string BranchName(Job develop) => develop.Branch ?? BranchPrefix + develop.Id.ToString("N")[..8];
 
+    /// <summary>
+    /// Dal depoda var ve `main` ile ortak atası okunabiliyor mu; salt okunur. Git hatası "yok" sayılır: ilk geliştirme dal açılmadan
+    /// düştüyse dal yalnız kayıttadır.
+    /// </summary>
+    public static async Task<bool> HasBranchAsync(IGitClient git, string workDir, string branch, CancellationToken ct)
+    {
+        try
+        {
+            await git.MergeBaseAsync(workDir, MainBranch, branch, ct);
+            return true;
+        }
+        catch (GitException)
+        {
+            return false;
+        }
+    }
+
     private static string StartText(Stage stage) => stage switch
     {
         Stage.Research => "Araştırma koşusu başladı.",

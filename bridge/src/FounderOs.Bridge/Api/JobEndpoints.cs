@@ -120,7 +120,8 @@ public static class JobEndpoints
     /// <summary>
     /// İş projenin son işiyse ve <c>failed</c>/<c>cancelled</c> ise yeni iş açar (<see cref="PipelineService.RetryOf"/>): aynı aşama;
     /// madde, neden, not, model ve dal taşınır, tur sayacı sıfırlanmaz. Düzeltilebilir sorunla düşen doğrulama ise maddenin dalında
-    /// geliştiriciye döner (<c>Develop</c>/<c>UserFix</c>, gövdedeki <c>note</c> ya da varsayılan not). <see cref="IJobStore.CreateNextAsync"/>
+    /// geliştiriciye döner (<c>Develop</c>/<c>UserFix</c>, gövdedeki <c>note</c> ya da varsayılan not). Düşen maddeli geliştirme de notla
+    /// denenirse aynı dalda <c>UserFix</c> olur; dalı depoda yoksa not yok sayılır. <see cref="IJobStore.CreateNextAsync"/>
     /// "son iş" denetimini yazma transaction'ında yapar; eşzamanlı iki deneme tek iş açar.
     /// </summary>
     private static async Task<IResult> RetryAsync(Guid id, HttpContext http, IJobStore store, EventHub hub, JobQueue queue, IGitClient git,
@@ -146,6 +147,12 @@ public static class JobEndpoints
             if (!await git.IsCleanAsync(workDir, ct))
             {
                 return Conflict(ApiMessages.DirtyTree);
+            }
+            // Not dal uydurmaz: dal yalnız kayıttaysa (geliştirme dal açılmadan düştü) iş notsuz denemedeki gibi açılır.
+            if (note is not null && PipelineService.AcceptsDeveloperNote(job)
+                && !await JobWorker.HasBranchAsync(git, workDir, job.Branch!, ct))
+            {
+                note = null;
             }
         }
         if (job.Status is not (JobStatus.Failed or JobStatus.Cancelled)

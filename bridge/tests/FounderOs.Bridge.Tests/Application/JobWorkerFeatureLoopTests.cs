@@ -258,6 +258,41 @@ public sealed partial class JobWorkerTests
     }
 
     [Fact]
+    public async Task Develop_without_changes_retried_with_a_note_runs_as_a_user_fix_on_the_same_branch_with_real_git()
+    {
+        var git = new GitCliClient(TestJobs.Shared);
+        var team = new Team { Changes = n => n != 1 };
+        var worker = CreateWorker(git);
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team, git);
+            var failed = await WaitForLatest("not-defteri", Is(Stage.Develop, JobStatus.Failed));
+            var dir = Dir("not-defteri");
+
+            Assert.Equal((JobReason.Initial, FailureMessages.NoChanges), (failed.Reason, failed.Error));
+            // Kayıttaki dal depoda var; hiç açılmamış dal yok sayılır.
+            Assert.True(await JobWorker.HasBranchAsync(git, dir, failed.Branch!, Ct));
+            Assert.False(await JobWorker.HasBranchAsync(git, dir, "ozellik/01-00000000", Ct));
+
+            var retried = (await _store.CreateNextAsync(failed.Id, PipelineService.RetryOf(failed, " ekleme düğmesini yaz "), Ct))!;
+            _queue.Enqueue(retried.Id);
+            retried = await WaitForStatus(retried.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+
+            Assert.Equal((JobStatus.Done, JobReason.UserFix, "ekleme düğmesini yaz", failed.Branch),
+                (retried.Status, retried.Reason, retried.Note, retried.Branch));
+            Assert.Contains("Not: ekleme düğmesini yaz", DeveloperRuns()[1].Prompt);
+            await WaitForJobs("not-defteri", js => js.Any(MergedSeq(1)));
+            Assert.Equal(failed.Branch, GitRaw.Run(dir, "branch", "--list", "--format=%(refname:short)", "ozellik/*").Trim());
+            Assert.Contains("lib/f2.dart", GitRaw.Run(dir, "ls-tree", "-r", "--name-only", "main").Split('\n'));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
     public async Task Second_red_verification_in_a_row_fails_the_project_without_a_new_job()
     {
         _commands.Handler = (_, command) => command == "flutter test" ? new CommandResult(1, "Some tests failed.") : new CommandResult(0, "");
