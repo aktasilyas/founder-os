@@ -310,16 +310,17 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
   );
 
   /// Projenin son (düşen ya da iptal edilen) işini yeniden sıraya koyar.
-  /// [note] yalnız son iş [userFixable] iken gider (MA-2); düzeltmeye mi
-  /// gideceğine köprü karar verir, yeni iş [ActionDone.value]'dadır. Köprü
-  /// reddederse metni [ProjectDetailState.retryRejection]'da kalır.
+  /// [note] yalnız son iş [takesRetryNote] iken gider (MA-2, F1-UU2);
+  /// düzeltmeye mi gideceğine köprü karar verir, yeni iş
+  /// [ActionDone.value]'dadır. Köprü reddederse metni
+  /// [ProjectDetailState.retryRejection]'da kalır.
   Future<ActionOutcome> retry({String? note}) async {
     String? jobId;
     final outcome = await _run(DetailAction.retry, (g, p) {
       final job = p.jobs.lastOrNull;
       if (job == null) return null;
       jobId = job.id;
-      return g.retry(job.id, note: userFixable(job) ? note : null);
+      return g.retry(job.id, note: takesRetryNote(job) ? note : null);
     });
     if (!ref.mounted) return outcome;
     switch (outcome) {
@@ -406,15 +407,26 @@ class ProjectDetailNotifier extends Notifier<ProjectDetailState> {
   }
 }
 
-/// Doğrulaması düşen ve köprünün düzeltilebilir saydığı iş: "Geliştiriciye
-/// geri gönder" yalnız bunda görünür. Köprünün UserFix kuralıyla aynıdır
-/// (MA-1 sözleşmesi): düşmüş, aşaması `verify`, maddeli ve
+/// Doğrulaması düşen ve köprünün düzeltilebilir saydığı iş. Köprünün UserFix
+/// kuralıyla aynıdır (MA-1 sözleşmesi): düşmüş, aşaması `verify`, maddeli ve
 /// `quality.fixable == true`.
 bool userFixable(TeamJob job) =>
     job.status == TeamJobStatus.failed &&
     job.stage == TeamStage.verify &&
     job.featureSeq != null &&
     job.quality?.fixable == true;
+
+/// Düşen, maddeli ve dalı kayıtlı geliştirme işi (F1-UU2): not yazılırsa köprü
+/// işi aynı dalda kurucu düzeltmesi olarak açar, yazılmazsa olduğu gibi
+/// yineler. Dal depoda yoksa köprü notu yok sayar.
+bool developNotable(TeamJob job) =>
+    job.status == TeamJobStatus.failed &&
+    job.stage == TeamStage.develop &&
+    job.featureSeq != null &&
+    (job.branch?.trim().isNotEmpty ?? false);
+
+/// Yeniden denemesi not alan iş: not sayfası yalnız bunda açılır.
+bool takesRetryNote(TeamJob job) => userFixable(job) || developNotable(job);
 
 /// Koşan ya da sıradaki iş; yoksa null ("İşi iptal et" yalnız bu varken).
 TeamJob? activeJob(TeamProject project) => project.jobs.lastWhereOrNull(

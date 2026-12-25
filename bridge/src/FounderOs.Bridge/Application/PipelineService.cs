@@ -74,12 +74,22 @@ public sealed class PipelineService(IJobStore store, JobQueue queue, BridgeOptio
         failed is { Status: JobStatus.Failed, Stage: Stage.Verify, FeatureSeq: not null, Quality.Fixable: true };
 
     /// <summary>
+    /// Notlu yeniden deneme geliştiriciye kurucu düzeltmesi açar mı: iş <c>Failed</c>, aşama <c>Develop</c>, maddesi ve kayıtlı dalı var.
+    /// Dalın depoda olup olmadığına bakmaz; onu çağıran denetler (<see cref="JobWorker.HasBranchAsync"/>).
+    /// </summary>
+    public static bool AcceptsDeveloperNote(Job failed) =>
+        failed is { Status: JobStatus.Failed, Stage: Stage.Develop, FeatureSeq: not null } && !string.IsNullOrWhiteSpace(failed.Branch);
+
+    /// <summary>
     /// Başarısız ya da iptal edilmiş işin yeniden denemesi: aynı aşama; <c>FeatureSeq</c>, <c>Reason</c>, <c>Note</c>, <c>Model</c> taşınır
     /// (tur sayacı sıfırlanmaz). Maddenin ilk geliştirmesi yeni işin kimliğiyle yeni dal açar; diğer işler aynı dalda sürer. Maddesiz eski
     /// geliştirme işinin dalı boş kalır (dal adı yeni işin kimliğinden türer, K4).
     /// <para>İstisna (<see cref="RecoversToDevelop"/>): düzeltilebilir sorunla düşen doğrulama aynı kodla yinelenmez; maddenin dalında
     /// <c>Develop</c>/<c>UserFix</c> işi açılır, not <paramref name="note"/> (kırpılmış) ya da <see cref="DefaultVerifyRecoveryNote"/>.
-    /// UserFix doğrulama düzeltmesi penceresini yeniden açar (<see cref="FixBudget.CanVerifyFix"/>). Öteki işlerde not yok sayılır.</para>
+    /// UserFix doğrulama düzeltmesi penceresini yeniden açar (<see cref="FixBudget.CanVerifyFix"/>).</para>
+    /// <para>İkinci istisna (<see cref="AcceptsDeveloperNote"/>): düşen maddeli geliştirme işi boş olmayan <paramref name="note"/> ile
+    /// yeniden denenirse düşen işin dalında <c>Develop</c>/<c>UserFix</c> açılır, not kırpılmış <paramref name="note"/>'tur; model
+    /// taşınmaz. Notsuz denemede ve öteki işlerde yukarıdaki kural geçerlidir, not yok sayılır.</para>
     /// </summary>
     public static NextJob RetryOf(Job failed, string? note = null)
     {
@@ -89,6 +99,10 @@ public sealed class PipelineService(IJobStore store, JobQueue queue, BridgeOptio
             var userNote = string.IsNullOrWhiteSpace(note) ? DefaultVerifyRecoveryNote : note.Trim();
             // Dal yeni açılmaz: işçi UserFix'i maddenin mevcut dalına geçirir (bkz. JobWorker, düzeltme turu).
             return new NextJob(Stage.Develop, failed.Input, failed.FeatureSeq, JobReason.UserFix, userNote, failed.Branch, null, id);
+        }
+        if (!string.IsNullOrWhiteSpace(note) && AcceptsDeveloperNote(failed))
+        {
+            return new NextJob(Stage.Develop, failed.Input, failed.FeatureSeq, JobReason.UserFix, note.Trim(), failed.Branch, null, id);
         }
         var branch = failed.Stage == Stage.Develop && failed.Reason == JobReason.Initial
             ? failed.FeatureSeq is { } seq ? FeatureBranch(seq, id) : null

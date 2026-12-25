@@ -2819,13 +2819,21 @@
   "@retryFixHint": {
     "description": "MA-2 not sayfası ipucu satırı."
   },
+  "retryDevelopBody": "Geliştirme tamamlanamadı. Not yazarsan geliştirici aynı dalda notuna göre sürdürür; boş bırakırsan iş olduğu gibi yeniden denenir.",
+  "@retryDevelopBody": {
+    "description": "F1-UU2 not sayfası açıklaması: geliştirme işi düştü; not isteğe bağlı."
+  },
+  "retryDevelopHint": "Geliştirici yeniden çalışacak, sonra doğrulama koşar",
+  "@retryDevelopHint": {
+    "description": "F1-UU2 not sayfası ipucu satırı (geliştirme düşüşü)."
+  },
   "retryFixSubmit": "Gönder",
   "@retryFixSubmit": {
     "description": "MA-2 not sayfası gönder düğmesi."
   },
   "retryFixSent": "Geliştiriciye gönderildi",
   "@retryFixSent": {
-    "description": "MA-2: köprü düzeltme işi açtı (dönen işin aşaması geliştirme)."
+    "description": "MA-2: köprü düzeltme işi açtı (dönen işin nedeni kurucu düzeltmesi)."
   },
   "retryQueued": "Yeniden sıraya kondu",
   "@retryQueued": {

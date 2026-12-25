@@ -12,6 +12,40 @@ import 'package:founder_os/presentation/team/team_providers.dart';
 import '../../support/fake_team.dart';
 import '../../support/team_details.dart';
 
+/// F1-UU2: geliştirmesi düşen proje; varsayılan hâliyle not alır.
+TeamProject _developFailed({
+  TeamJobStatus status = TeamJobStatus.failed,
+  TeamStage stage = TeamStage.develop,
+  int? featureSeq = 2,
+  String? branch = 'ozellik/02-aaaaaaaa',
+}) => project(
+  phase: TeamPhase.failed,
+  stage: stage,
+  jobs: [
+    TeamJob(
+      id: 'j-develop',
+      projectId: 'not-defteri',
+      stage: stage,
+      status: status,
+      createdAt: detailBase,
+      updatedAt: detailBase,
+      error: 'Geliştirici değişiklik yapmadı.',
+      featureSeq: featureSeq,
+      branch: branch,
+    ),
+  ],
+);
+
+/// F1-UU2: not almayan işler.
+List<TeamProject> _developNotNotable() => [
+  _developFailed(status: TeamJobStatus.cancelled),
+  _developFailed(featureSeq: null),
+  _developFailed(branch: null),
+  _developFailed(branch: ' '),
+  _developFailed(stage: TeamStage.spec),
+  _developFailed(stage: TeamStage.review),
+];
+
 void main() {
   late FakeTeamGateway team;
   late ProviderContainer container;
@@ -375,6 +409,53 @@ void main() {
         container.dispose();
       }
       disposed = true;
+    });
+
+    test('developNotable: yalnız düşmüş, maddeli, dallı geliştirme', () {
+      final job = _developFailed().jobs.last;
+      expect(developNotable(job), isTrue);
+      expect(takesRetryNote(job), isTrue);
+      expect(userFixable(job), isFalse);
+      for (final p in _developNotNotable()) {
+        expect(takesRetryNote(p.jobs.last), isFalse);
+      }
+      final verify = fixableProject().jobs.last;
+      expect(developNotable(verify), isFalse);
+      expect(takesRetryNote(verify), isTrue);
+    });
+
+    test('düşen geliştirmede not gider; notsuz istek gövdesiz', () async {
+      team.details['not-defteri'] = _developFailed();
+      await open();
+      await notifier().retry(note: 'düğmeyi ekle');
+      await settle();
+      await notifier().retry();
+      expect(team.retryCalls, ['j-develop', 'j-develop']);
+      expect(team.retryNotes, ['düğmeyi ekle', null]);
+    });
+
+    test('not almayan geliştirme işinde not gönderilmez', () async {
+      for (final p in _developNotNotable()) {
+        team = FakeTeamGateway()..details['not-defteri'] = p;
+        await open();
+        await notifier().retry(note: 'not');
+        expect(team.retryNotes, [null]);
+        sub.close();
+        container.dispose();
+      }
+      disposed = true;
+    });
+
+    test('düşen geliştirmede eşzamanlı retry: tek istek', () async {
+      team.details['not-defteri'] = _developFailed();
+      await open();
+      final gate = team.actionGate = Completer<void>();
+      final first = notifier().retry(note: 'a');
+      final second = notifier().retry(note: 'b');
+      gate.complete();
+      expect(await first, isA<ActionDone>());
+      expect(await second, isA<ActionIgnored>());
+      expect(team.retryNotes, ['a']);
     });
 
     test('eşzamanlı retry: tek istek', () async {
