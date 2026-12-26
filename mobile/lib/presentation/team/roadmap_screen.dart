@@ -265,7 +265,7 @@ class _RoadmapScreenState extends ConsumerState<RoadmapScreen> {
                     if (i > 0 &&
                         !_hasAction(
                           rows[i - 1],
-                          phase: project.phase,
+                          project: project,
                           requests: requests,
                         ))
                       const SizedBox(height: AppSpacing.inner),
@@ -273,7 +273,7 @@ class _RoadmapScreenState extends ConsumerState<RoadmapScreen> {
                       key: ValueKey('roadmap-row-${rows[i].feature.seq}'),
                       row: rows[i],
                       projectStage: project.stage,
-                      showDrop: _canDrop(rows[i], project.phase),
+                      showDrop: _canDrop(rows[i], project),
                       onDrop: busy ? null : () => _drop(rows[i].feature),
                       showFix: requests,
                       onFix: busy ? null : () => _request(fix: rows[i].feature),
@@ -286,17 +286,21 @@ class _RoadmapScreenState extends ConsumerState<RoadmapScreen> {
   }
 }
 
-/// "Çıkar" görünür mü: bekleyen madde ya da takılmış projede takılan madde.
-bool _canDrop(FeatureProgress row, TeamPhase phase) =>
-    row.status == FeatureStatus.pending ||
-    (phase == TeamPhase.failed && row.status == FeatureStatus.stuck);
+/// "Çıkar" görünür mü: bekleyen madde ya da takılmış projede takılan madde;
+/// arşivli projede hiçbiri.
+bool _canDrop(FeatureProgress row, TeamProject project) =>
+    project.archivedAt == null &&
+    (row.status == FeatureStatus.pending ||
+        (project.phase == TeamPhase.failed &&
+            row.status == FeatureStatus.stuck));
 
 /// Satırın altında eylem metni var mı ("Çıkar" ya da "Düzeltme iste").
 bool _hasAction(
   FeatureProgress row, {
-  required TeamPhase phase,
+  required TeamProject project,
   required bool requests,
-}) => _canDrop(row, phase) || (requests && row.status == FeatureStatus.merged);
+}) =>
+    _canDrop(row, project) || (requests && row.status == FeatureStatus.merged);
 
 class _FeatureRow extends StatelessWidget {
   const _FeatureRow({
