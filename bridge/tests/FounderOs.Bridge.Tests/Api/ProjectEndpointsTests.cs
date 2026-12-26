@@ -939,6 +939,86 @@ public sealed class ProjectEndpointsTests : IDisposable
     }
 
     [Fact]
+    public async Task Rejected_plan_stops_project_and_opens_no_spec_job()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client);
+        var atScope = await WaitForGate(client, "kapsam", "fatura-takip");
+        Assert.Equal(HttpStatusCode.OK, (await Decide(client, LatestJobId(atScope), true)).StatusCode);
+        var atPlan = await WaitForGate(client, "plan", "fatura-takip");
+
+        var reject = await Decide(client, LatestJobId(atPlan), false, "mimari ağır");
+        var stopped = await WaitForPhase(client, "stopped");
+
+        Assert.Equal(HttpStatusCode.OK, reject.StatusCode);
+        Assert.Equal(JsonValueKind.Null, stopped.GetProperty("gate").ValueKind);
+        Assert.Equal(["research", "scope", "plan"],
+            stopped.GetProperty("jobs").EnumerateArray().Select(j => j.GetProperty("stage").GetString()));
+        var plan = stopped.GetProperty("jobs")[2];
+        Assert.Equal("rejected", plan.GetProperty("status").GetString());
+        Assert.Equal("mimari ağır", plan.GetProperty("decisionNote").GetString());
+    }
+
+    [Fact]
+    public async Task Rejected_merge_stops_project_and_leaves_the_work_only_on_its_branch()
+    {
+        var client = _factory.CreateAuthorizedClient();
+        await CreateProject(client);
+        var atReview = await ApproveUntilReview(client);
+        var branch = atReview.GetProperty("branch").GetString()!;
+
+        var reject = await Decide(client, LatestJobId(atReview), false, "ekran yanlış");
+        var stopped = await WaitForPhase(client, "stopped");
+
+        Assert.Equal(HttpStatusCode.OK, reject.StatusCode);
+        Assert.Equal(JsonValueKind.Null, stopped.GetProperty("gate").ValueKind);
+        Assert.Equal(["research", "scope", "plan", "spec", "develop", "verify", "review"],
+            stopped.GetProperty("jobs").EnumerateArray().Select(j => j.GetProperty("stage").GetString()));
+        var review = stopped.GetProperty("jobs")[6];
+        Assert.Equal("rejected", review.GetProperty("status").GetString());
+        Assert.Equal("ekran yanlış", review.GetProperty("decisionNote").GetString());
+
+        var dir = Path.Combine(ProjectsRoot, "fatura-takip");
+        Assert.DoesNotContain("lib/ozellik.dart", GitRaw.Run(dir, "ls-tree", "-r", "--name-only", "main").Split('\n'));
+        Assert.Equal(branch, GitRaw.Run(dir, "branch", "--list", "--format=%(refname:short)", "ozellik/*").Trim());
+        Assert.Equal("void main() {}\n", GitRaw.Run(dir, "show", $"{branch}:lib/ozellik.dart"));
+    }
+
+    [Fact]
+    public async Task Scope_approval_is_kept_when_the_next_job_cannot_be_created()
+    {
+        _factory.WrapStore = inner => new FailingNextStore(inner);
+        var client = _factory.CreateAuthorizedClient();
+        var store = (FailingNextStore)_factory.Services.GetRequiredService<IJobStore>();
+        await CreateProject(client);
+        var scopeJob = LatestJobId(await WaitForGate(client, "kapsam", "fatura-takip"));
+        store.Failing = true;
+
+        var approve = await Decide(client, scopeJob, true, "devam");
+
+        // Zincir yanıttan önce ilerletilir: sayaç, işin denenip düştüğünü gösterir.
+        Assert.Equal(HttpStatusCode.OK, approve.StatusCode);
+        Assert.Equal(1, store.FailedCalls);
+        await AssertScopeApprovedWithoutNextJob(client);
+
+        var again = await Decide(client, scopeJob, true, "devam");
+
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Equal(1, store.FailedCalls);
+        await AssertScopeApprovedWithoutNextJob(client);
+    }
+
+    private static async Task AssertScopeApprovedWithoutNextJob(HttpClient client)
+    {
+        var project = await GetProject(client);
+        Assert.Equal("working", project.GetProperty("phase").GetString());
+        Assert.Equal(["research", "scope"], project.GetProperty("jobs").EnumerateArray().Select(j => j.GetProperty("stage").GetString()));
+        var scope = project.GetProperty("jobs")[1];
+        Assert.Equal("approved", scope.GetProperty("status").GetString());
+        Assert.Equal("devam", scope.GetProperty("decisionNote").GetString());
+    }
+
+    [Fact]
     public async Task Last_event_id_resumes_project_stream_without_gaps_or_duplicates()
     {
         var client = _factory.CreateAuthorizedClient();
