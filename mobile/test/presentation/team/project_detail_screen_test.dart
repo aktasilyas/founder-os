@@ -728,6 +728,64 @@ void main() {
       expect(fix, findsOneWidget);
       await h.dispose(t);
     });
+
+    // Köprünün yeniden başlarken koşan işe yazdığı hata (JobWorker).
+    const restarted = 'Köprü yeniden başladı, koşu yarıda kaldı.';
+
+    testWidgets('yarıda kalan araştırma: ileti ve "Yeniden dene"', (t) async {
+      final h = await open(
+        t,
+        project(
+          phase: TeamPhase.failed,
+          stage: TeamStage.research,
+          jobs: [
+            job(
+              'j-research',
+              TeamStage.research,
+              TeamJobStatus.failed,
+              error: restarted,
+            ),
+          ],
+        ),
+      );
+      expect(find.text(restarted), findsOneWidget);
+      expect(find.text(l.failureUnknown), findsNothing);
+      expect(find.text(l.retry), findsOneWidget);
+      expect(fix, findsNothing);
+      // Ekran işi kendiliğinden yinelemez.
+      expect(h.team.retryCalls, isEmpty);
+      await tapText(t, l.retry);
+      expect(h.team.retryCalls, ['j-research']);
+      await h.dispose(t);
+    });
+
+    testWidgets('yarıda kalan maddeli geliştirme: ileti ve notsuz gönderim', (
+      t,
+    ) async {
+      final h = await open(
+        t,
+        project(
+          phase: TeamPhase.failed,
+          jobs: [
+            _developJob(
+              'j-develop',
+              status: TeamJobStatus.failed,
+              error: restarted,
+            ),
+          ],
+        ),
+      );
+      expect(find.text(restarted), findsOneWidget);
+      expect(find.text(l.failureUnknown), findsNothing);
+      expect(fix, findsOneWidget);
+      expect(find.text(l.retry), findsNothing);
+      expect(h.team.retryCalls, isEmpty);
+      await openDevelopSheet(t);
+      await send(t);
+      expect(h.team.retryCalls, ['j-develop']);
+      expect(h.team.retryNotes, [null]);
+      await h.dispose(t);
+    });
   });
 
   group('durduruldu ve birleştirildi', () {
