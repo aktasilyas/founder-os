@@ -2,6 +2,16 @@
 
 İş: #397. Kanıt tabanı: `main` `d24d3cf` (tam SHA `d24d3cf8f71012e19948694d82d76990bf01e454`); aşağıdaki her `dosya:satır` bu SHA'dadır. Belge kod yazmaz. Bulgular koddan okundu: köprü çalıştırılmadı, test koşulmadı; bir durumun ne sıklıkta çıktığı ölçülmedi.
 
+## Durum (26 Aralık 2026, `main` `a88973d`)
+
+Aşağıdaki sonuç, tablolar ve dilim tarifleri `d24d3cf` tabanlı kayıttır; sonradan değiştirilmedi. O günden beri değişenler:
+
+- **Kapanan:** B1 → #402 (PR #405), B2 → #403 (PR #406), B5 → #404 (PR #407).
+- **Açık:** B3 ve B4; nedenleri 3. bölümün sonundadır.
+- **Eklenen köprü testleri:** O2, O3, O18, O19 → #408 (PR #410). #408 yalnız test ekledi: B4 kapanmadı, bugünkü davranış sabitlendi.
+- **Eksik test:** O15'in telefon testi hâlâ yok (#411).
+- **Gerçek telefon ve gerçek köprüyle:** üç dilim denenmedi; deneme kaydı yok.
+
 **Sonuç.** Fikirden bitmiş projeye giden olağan yolun her adımı telefondan yürür. Yol, bir madde takılınca kopar: kurucu maddeyi atlayamaz, geliştiriciye yeni yönerge veremez; elinde aynı koşuyu yinelemek ya da bütün projeyi kaldırmak kalır. Beş boşluk (3. bölüm), üç dilim (4. bölüm).
 
 Dosya adlarının yolları:
