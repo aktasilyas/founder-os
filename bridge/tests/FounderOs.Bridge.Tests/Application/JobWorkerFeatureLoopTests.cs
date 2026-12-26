@@ -588,6 +588,45 @@ public sealed partial class JobWorkerTests
     }
 
     [Fact]
+    public async Task Merge_git_failure_fails_the_job_and_retry_merges_the_same_branch_then_opens_the_next_spec()
+    {
+        var mergeRuns = 0;
+        _git.FailWhen = method => method == nameof(IGitClient.MergeNoFfAsync) && Interlocked.Increment(ref mergeRuns) == 1;
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", new Team { Titles = ["Not ekleme", "Not silme"] });
+            var jobs = await WaitForJobs("not-defteri", js => js.Any(Is(Stage.Merge, JobStatus.Failed)));
+
+            var failed = jobs[0];
+            Assert.Equal((Stage.Merge, JobStatus.Failed, 1), (failed.Stage, failed.Status, failed.FeatureSeq));
+            Assert.StartsWith("Git işlemi başarısız:", failed.Error);
+            Assert.Equal(Assert.Single(Oldest(jobs, Stage.Develop)).Branch, failed.Branch);
+            Assert.Empty(_git.Merges);
+            Assert.Null(await _pipeline.AdvanceAsync("not-defteri", Ct));
+            jobs = await _store.ListAsync("not-defteri", Ct);
+            Assert.DoesNotContain(jobs, j => j.FeatureSeq == 2);
+            Assert.Equal(ProjectPhase.Failed, ProjectPhases.Of(jobs, await _store.ListFeaturesAsync("not-defteri", Ct)));
+
+            var retried = (await _store.CreateNextAsync(failed.Id, PipelineService.RetryOf(failed), Ct))!;
+            _queue.Enqueue(retried.Id);
+            retried = await WaitForStatus(retried.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+
+            Assert.Equal((Stage.Merge, JobStatus.Done, failed.Branch), (retried.Stage, retried.Status, retried.Branch));
+            // İkinci madde birleşene dek beklenir: o ana dek açılan bütün işler listededir.
+            jobs = await WaitForJobs("not-defteri", js => js.Any(MergedSeq(2)));
+            Assert.Single(jobs, j => j.Stage == Stage.Spec && j.FeatureSeq == 2);
+            var develops = Oldest(jobs, Stage.Develop);
+            Assert.Equal([(failed.Branch!, "merge: Not ekleme"), (develops[1].Branch!, "merge: Not silme")], _git.Merges);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
     public async Task Failed_review_fix_keeps_its_work_and_retry_stays_on_the_branch_and_counts_as_the_same_round()
     {
         var team = new Team { Review = _ => NeedsFix, DevelopExit = n => n == 2 ? 1 : 0 };

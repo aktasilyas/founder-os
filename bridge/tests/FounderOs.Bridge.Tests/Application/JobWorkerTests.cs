@@ -933,6 +933,62 @@ public sealed partial class JobWorkerTests : IDisposable
     }
 
     [Fact]
+    public async Task Next_job_that_cannot_be_created_leaves_research_done_and_a_restart_opens_one_scope()
+    {
+        _runner.Lines = Samples.Lines("basit");
+        var store = new FailingNextStore(_store) { Failing = true };
+        var pipeline = new PipelineService(store, _queue, _options);
+        JobWorker NewWorker() =>
+            new(store, new EventHub(store), _queue, _runner, _git, pipeline, new Verifier(_commands), new ModelPolicy(_options), _options, NullLogger<JobWorker>.Instance);
+        Task WaitForFailedCalls(int count) => ProgressWait.UntilAsync(
+            () => Task.FromResult(store.FailedCalls), n => n >= count, n => n.ToString(), n => $"Beklenen düşen çağrı {count}, görülen {n}.");
+
+        var first = NewWorker();
+        await first.StartAsync(Ct);
+        try
+        {
+            var research = await NewProject();
+            await WaitForFailedCalls(1);
+
+            Assert.Equal(JobStatus.Done, (await _store.GetAsync(research.Id, Ct))!.Status);
+            var jobs = await _store.ListAsync("deneme", Ct);
+            Assert.Equal(research.Id, Assert.Single(jobs).Id);
+            Assert.Equal(ProjectPhase.Working, ProjectPhases.Of(jobs, []));
+
+            // İşçi ayakta: sonraki projenin araştırması da biter.
+            var other = await NewProject("ikinci");
+            await WaitForFailedCalls(2);
+            Assert.Equal(JobStatus.Done, (await _store.GetAsync(other.Id, Ct))!.Status);
+            Assert.False(first.ExecuteTask!.IsCompleted);
+        }
+        finally
+        {
+            await first.StopAsync(Ct);
+        }
+
+        store.Failing = false;
+        var second = NewWorker();
+        await second.StartAsync(Ct);
+        try
+        {
+            foreach (var id in new[] { "deneme", "ikinci" })
+            {
+                await WaitForLatest(id, Is(Stage.Scope, JobStatus.WaitingGate));
+            }
+            foreach (var id in new[] { "deneme", "ikinci" })
+            {
+                Assert.Equal([Stage.Research, Stage.Scope], (await _store.ListAsync(id, Ct)).Select(j => j.Stage).Reverse());
+            }
+            Assert.Equal(2, _runner.Specs.Count(s => _runner.RoleRan(s) == "arastirmaci.md"));
+            Assert.Equal(2, store.FailedCalls);
+        }
+        finally
+        {
+            await second.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
     public async Task Startup_advances_project_whose_scope_is_approved()
     {
         var research = await NewProject(enqueue: false);
