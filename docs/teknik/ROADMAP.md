@@ -2,7 +2,7 @@
 
 Kurucu görünümü. Bakımı Lider'dedir; her paket kabulünde bir belge PR'ıyla güncellenir. Bu dosya yetki, kapsam ya da kapı geçme onayı değildir: yetki `docs/yonetim/ISLETIM.md`'de, kararlar `docs/yonetim/KARARLAR.md`'de, açık güvenlik maddeleri `docs/yonetim/P0.md`'dedir. Güncel iş durumu dosyada değil, GitHub issue ve PR'larındadır. Yüzde ilerleme uydurulmaz.
 
-Son güncelleme: 24 Aralık 2026. Önceki sürüm ve ayrıntılı geçmiş arşivdedir.
+Son güncelleme: 26 Aralık 2026. Önceki sürüm ve ayrıntılı geçmiş arşivdedir.
 
 **Hedef:** güvenli, düşük maliyetli, sürdürülebilir gelir üreten yarı otonom ürün stüdyosu. Kurucu operasyonu değil önemli kararları yönetir.
 
@@ -45,7 +45,7 @@ Ana akış önce gelir: fikir → ajan takımı → ürün. Yan özellikler ikin
 | Faz | Durum | Hedef |
 |---|---|---|
 | F0 güvenlik temeli | 🟡 | Köprü sertleştirme kabul edildi; düşük yetkili yerel yürütme ertelendi (Yerel Kapı); kalanlar `P0.md` |
-| F1 şirket çekirdeği | 🟡 | Şirket süreci telefondan uçtan uca; hedefler ve günlük özet birleşti. Karar kuyruğu (PR #389, #390) ve günlük plan (PR #392, #394) mobil uygulamada, `main`'de; uçtan uca boşluk kaydı ayrı iştir (#397) |
+| F1 şirket çekirdeği | 🟡 | Şirket süreci telefondan uçtan uca; hedefler ve günlük özet birleşti. Karar kuyruğu (PR #389, #390) ve günlük plan (PR #392, #394) mobil uygulamada, `main`'de; uçtan uca boşluk kaydı bitti (#397, PR #401, `f1-uctan-uca.md`) ve üç dilimi birleşti: takılan maddeyi atlama (PR #405), düşen geliştirmeye not (PR #406), arşivdeki projeyi salt okunur açma (PR #407). Kayıttaki B3 ve B4 açık; dilimler gerçek telefon ve gerçek köprüyle denenmedi |
 | F2 fırsat radarı | ⚪ | İzinli kaynaklardan kanıtlı fırsat kartları |
 | F3 şirket hafızası | ⚪ | Sürümlü dersler, karar ve kanıtlar |
 | F4 doğrulama | ⚪ | Küçük deney, ödeme isteği, devam/pivot/bırak kararı |
