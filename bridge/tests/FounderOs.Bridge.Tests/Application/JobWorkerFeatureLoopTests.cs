@@ -1054,4 +1054,134 @@ public sealed partial class JobWorkerTests
             await worker.StopAsync(Ct);
         }
     }
+
+    // Doğrulaması tanımsız proje (#421): geliştirme koşusu `pubspec.yaml` bırakmaz, köprü hiçbir komut koşmaz; birleştirme kararı kurucudadır.
+
+    [Fact]
+    public async Task Clean_review_without_a_defined_verification_waits_at_the_merge_gate()
+    {
+        var team = new Team { Extra = dir => File.Delete(Path.Combine(dir, "pubspec.yaml")) };
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team);
+            var gate = await WaitForLatest("not-defteri", Is(Stage.Review, JobStatus.WaitingGate));
+
+            Assert.Null(await _pipeline.AdvanceAsync("not-defteri", Ct));
+            Assert.False(gate.Quality!.Passed);
+            Assert.Equal(["Doğrulama koşulmadı."], gate.Quality.Issues);
+            Assert.False(gate.Quality.Fixable);
+            var events = await _store.ReadEventsAsync(gate.Id, 0, Ct);
+            Assert.Equal((EventType.Gate, "birlestirme"), (events[^1].Type, events[^1].Text));
+            var jobs = await _store.ListAsync("not-defteri", Ct);
+            Assert.Single(jobs, j => j.Stage == Stage.Develop);
+            Assert.Equal(JobStatus.Done, Assert.Single(jobs, j => j.Stage == Stage.Verify).Status);
+            Assert.DoesNotContain(jobs, j => j.Stage == Stage.Merge);
+            Assert.Empty(_git.Merges);
+            Assert.Empty(_commands.Calls);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Approval_without_a_defined_verification_does_not_carry_over_to_the_next_item()
+    {
+        var team = new Team
+        {
+            Titles = ["Not ekleme", "Not silme"],
+            Extra = dir => File.Delete(Path.Combine(dir, "pubspec.yaml")),
+        };
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team);
+            var first = await WaitForLatest("not-defteri", Is(Stage.Review, JobStatus.WaitingGate));
+            Assert.Equal(1, first.FeatureSeq);
+            await Approve(first);
+            Assert.Equal(Stage.Merge, (await _pipeline.AdvanceAsync("not-defteri", Ct))?.Stage);
+
+            var jobs = await WaitForJobs("not-defteri", js => js[0].FeatureSeq == 2 && Is(Stage.Review, JobStatus.WaitingGate)(js[0]));
+
+            Assert.Null(await _pipeline.AdvanceAsync("not-defteri", Ct));
+            Assert.False(jobs[0].Quality!.Passed);
+            Assert.Equal(["Doğrulama koşulmadı."], jobs[0].Quality!.Issues);
+            Assert.False(jobs[0].Quality!.Fixable);
+            Assert.True(MergedSeq(1)(Assert.Single(jobs, j => j.Stage == Stage.Merge)));
+            var develops = Oldest(jobs, Stage.Develop);
+            Assert.Equal([1, 2], develops.Select(d => d.FeatureSeq!.Value));
+            Assert.Equal([(develops[0].Branch!, "merge: Not ekleme")], _git.Merges);
+            Assert.Empty(_commands.Calls);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Review_fix_without_a_defined_verification_returns_to_the_merge_gate()
+    {
+        var team = new Team
+        {
+            Review = n => n == 1 ? NeedsFix : Mergeable,
+            Extra = dir => File.Delete(Path.Combine(dir, "pubspec.yaml")),
+        };
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team);
+            var gate = await WaitForLatest("not-defteri", Is(Stage.Review, JobStatus.WaitingGate));
+
+            Assert.Null(await _pipeline.AdvanceAsync("not-defteri", Ct));
+            Assert.Equal(["Doğrulama koşulmadı."], gate.Quality!.Issues);
+            Assert.False(gate.Quality.Fixable);
+            var jobs = await _store.ListAsync("not-defteri", Ct);
+            Assert.Equal([JobReason.Initial, JobReason.ReviewFix], Oldest(jobs, Stage.Develop).Select(d => d.Reason));
+            Assert.Equal([JobStatus.Done, JobStatus.WaitingGate], Oldest(jobs, Stage.Review).Select(r => r.Status));
+            Assert.DoesNotContain(jobs, j => j.Stage == Stage.Merge);
+            Assert.Empty(_git.Merges);
+            Assert.Empty(_commands.Calls);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    [Fact]
+    public async Task Exhausted_review_fixes_without_a_defined_verification_show_both_issues_at_the_merge_gate()
+    {
+        var team = new Team
+        {
+            Review = _ => NeedsFix,
+            Extra = dir => File.Delete(Path.Combine(dir, "pubspec.yaml")),
+        };
+        var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await StartCompany("not-defteri", team);
+            var gate = await WaitForLatest("not-defteri", Is(Stage.Review, JobStatus.WaitingGate));
+
+            Assert.Null(await _pipeline.AdvanceAsync("not-defteri", Ct));
+            Assert.False(gate.Quality!.Passed);
+            Assert.Equal(["Doğrulama koşulmadı.", "İnceleyicinin hükmü: düzeltme gerekli."], gate.Quality.Issues);
+            var jobs = await _store.ListAsync("not-defteri", Ct);
+            Assert.Equal([JobReason.Initial, JobReason.ReviewFix, JobReason.ReviewFix], Oldest(jobs, Stage.Develop).Select(d => d.Reason));
+            Assert.Equal(3, jobs.Count(j => j.Stage == Stage.Review));
+            Assert.DoesNotContain(jobs, j => j.Stage == Stage.Merge);
+            Assert.Empty(_git.Merges);
+            Assert.Empty(_commands.Calls);
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
 }
