@@ -1,11 +1,12 @@
 namespace FounderOs.Bridge.Domain;
 
-/// <summary>Kalite kapısı bulgusundan, ayrıntılarını taşımayan sabit bir ders çıkarır.</summary>
+/// <summary>Kalite kapısı ya da doğrulama bulgusundan, ayrıntılarını taşımayan sabit bir ders çıkarır.</summary>
 public static class LessonCategories
 {
     private static readonly (string Prefix, string Lesson)[] Categories =
     [
         ("Doğrulama koşulmadı.", "Teslimden önce doğrulama komutlarının koşabildiğinden emin ol."),
+        ("Doğrulama başarısız:", "Teslimden önce analiz ve test komutlarını koş."),
         ("İnceleyicinin hükmü: düzeltme gerekli.", "Teslimden önce görev tanımındaki kabul ölçütlerini tek tek denetle."),
         ("Kritik ya da önemli bulgu var:", "Teslimden önce hata yollarını ve kenar durumları test et."),
         ("Görev tanımı dışında değişen dosya:", "Yalnız görev tanımındaki dosyaları değiştir."),
