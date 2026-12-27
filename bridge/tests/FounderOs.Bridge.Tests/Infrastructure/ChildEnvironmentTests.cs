@@ -75,4 +75,124 @@ public sealed class ChildEnvironmentTests
         Assert.Throws<ArgumentException>(() =>
             ChildEnvironment.Apply(target, new Dictionary<string, string?>(), new Dictionary<string, string> { [name] = "CANARY-X" }));
     }
+
+    /// <summary>Liste sessizce büyüyemez: ad eklemek ya da çıkarmak bu testin de bilerek değişmesini ister.</summary>
+    [Fact]
+    public void Allow_lists_are_pinned_name_by_name()
+    {
+        Assert.Equal(
+            [
+                "SystemRoot", "SystemDrive", "windir", "ComSpec", "PATHEXT", "PATH", "TEMP", "TMP",
+                "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "HOME", "USERNAME", "USERDOMAIN", "APPDATA", "LOCALAPPDATA",
+                "ProgramData", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432",
+                "CommonProgramFiles", "CommonProgramFiles(x86)", "CommonProgramW6432",
+                "PROCESSOR_ARCHITECTURE", "NUMBER_OF_PROCESSORS", "OS", "LANG",
+                "JAVA_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT", "FLUTTER_ROOT", "PUB_CACHE", "PUB_HOSTED_URL",
+                "FLUTTER_STORAGE_BASE_URL", "GRADLE_USER_HOME", "DOTNET_ROOT", "NUGET_PACKAGES", "CHROME_EXECUTABLE",
+            ],
+            ChildEnvironment.Allowed);
+        Assert.Equal(
+            [
+                "GIT_TERMINAL_PROMPT", "GIT_EDITOR", "GIT_SEQUENCE_EDITOR", "GIT_PAGER", "GIT_ASKPASS", "GCM_INTERACTIVE",
+                "GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "HOME",
+            ],
+            ChildEnvironment.ExtraAllowed);
+    }
+}
+
+/// <summary>
+/// Ebeveyn ortamına kanarya yazan sınıflar tek koleksiyondadır ve başka hiçbir testle koşut koşmaz: ortam süreç genelinde
+/// ortaktır; köprüyü ya da ebeveyn ortamını miras alan bir süreci başlatan testler kanaryayı ayar sanabilir.
+/// </summary>
+[CollectionDefinition(ChildProcessProbe.CollectionName, DisableParallelization = true)]
+public sealed class ChildProcessEnvironmentCollection;
+
+/// <summary>
+/// Gerçek çocuk sürecin ortam dökümünü (`AD=değer` satırları) sınar. Hata iletileri yalnız ad taşır; değer yazılmaz.
+/// </summary>
+internal static class ChildProcessProbe
+{
+    public const string CollectionName = "ChildProcessEnvironment";
+
+    /// <summary>Ortam adları Windows'ta harf duyarsız, Linux'ta harf duyarlıdır.</summary>
+    private static readonly StringComparer NameComparer =
+        OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+    /// <summary>
+    /// Üç sırrın kanaryası ebeveyndeyken `run` ile çocuğu koşturur; dökümde kanaryanın adı da değeri de olmamalıdır.
+    /// Başlatıcılar süreci ilk beklemeden önce başlatır; bu yüzden `run()` döndüğünde çocuk başlamıştır. Kanaryanın
+    /// ebeveynde durduğu hem o anda hem çocuk bitince denetlenir; yoksa sonuç boş geçerdi.
+    /// </summary>
+    public static async Task<string> RunWithCanariesAsync(string tokenName, Func<Task<string>> run)
+    {
+        string[] names = [tokenName, "ANTHROPIC_API_KEY", "STITCH_API_KEY"];
+        var canaries = names.ToDictionary(n => n, _ => "CANARY-" + Guid.NewGuid().ToString("N"));
+        var previous = names.ToDictionary(n => n, n => Environment.GetEnvironmentVariable(n));
+        try
+        {
+            foreach (var (name, value) in canaries)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
+
+            var running = run();
+            AssertInParent(canaries);
+            var output = await running;
+            AssertInParent(canaries);
+
+            var seen = ParseNames(output);
+            foreach (var (name, value) in canaries)
+            {
+                Assert.False(seen.Contains(name, StringComparer.OrdinalIgnoreCase), $"Çocuk kanarya adını gördü: {name}");
+                Assert.False(output.Contains(value, StringComparison.OrdinalIgnoreCase), $"Çocuk kanarya değerini gördü: {name}");
+            }
+            return output;
+        }
+        finally
+        {
+            foreach (var (name, value) in previous)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Görülen adlar = (izin listesi ∩ ebeveyn ortamı) + `extra`. `addedByChild`, kabuğun ya da git'in çocukta kendisinin
+    /// eklediği adlardır; bulunmaları zorunlu değildir. Bunların dışındaki her ad ve her eksik ad testi düşürür.
+    /// </summary>
+    public static void AssertNames(string output, IEnumerable<string> extra, IEnumerable<string> addedByChild)
+    {
+        var seen = ParseNames(output);
+        var expected = Environment.GetEnvironmentVariables().Keys.Cast<string>()
+            .Intersect(ChildEnvironment.Allowed, NameComparer)
+            .Union(extra, NameComparer)
+            .ToList();
+        var unexpected = seen.Except(expected, NameComparer).Except(addedByChild, NameComparer).Order(StringComparer.Ordinal).ToList();
+        var missing = expected.Except(seen, NameComparer).Order(StringComparer.Ordinal).ToList();
+
+        Assert.True(unexpected.Count == 0 && missing.Count == 0,
+            $"Beklenmeyen adlar: [{string.Join(", ", unexpected)}]; eksik adlar: [{string.Join(", ", missing)}]");
+    }
+
+    private static void AssertInParent(Dictionary<string, string> canaries)
+    {
+        foreach (var (name, value) in canaries)
+        {
+            Assert.True(Environment.GetEnvironmentVariable(name) == value, $"Kanarya ebeveynde değil: {name}");
+        }
+    }
+
+    private static List<string> ParseNames(string output)
+    {
+        var names = new List<string>();
+        foreach (var line in output.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.Length > 0))
+        {
+            var separator = line.IndexOf('=');
+            Assert.True(separator > 0, "Ortam dökümünde AD=değer biçiminde olmayan satır var.");
+            names.Add(line[..separator]);
+        }
+        Assert.NotEmpty(names);
+        return names;
+    }
 }

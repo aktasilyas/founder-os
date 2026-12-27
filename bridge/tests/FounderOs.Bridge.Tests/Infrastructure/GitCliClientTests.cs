@@ -6,6 +6,7 @@ using FounderOs.Bridge.Tests.Support;
 
 namespace FounderOs.Bridge.Tests.Infrastructure;
 
+[Collection(ChildProcessProbe.CollectionName)]
 public sealed class GitCliClientTests : IDisposable
 {
     private static readonly CancellationToken Ct = CancellationToken.None;
@@ -1000,5 +1001,44 @@ public sealed class GitCliClientTests : IDisposable
         git.Exec = (_, _, _) => Task.FromResult((0, "M\0 test/a_test.dart \0", ""));
 
         Assert.Equal([new ChangedPath('M', " test/a_test.dart ")], await git.ChangedPathsAsync(Repo, "main", "dal", Ct));
+    }
+
+    /// <summary>`PrepareEnvironment`'ın izin listesine eklediği adlar.</summary>
+    private static readonly string[] GitClientExtras =
+        ["GIT_TERMINAL_PROMPT", "GIT_EDITOR", "GIT_SEQUENCE_EDITOR", "GIT_PAGER", "GIT_ASKPASS", "GCM_INTERACTIVE"];
+
+    /// <summary>git'in takma ad sürecine kendisinin eklediği adlar; köprünün ortamından gelmezler.</summary>
+    private static readonly string[] AddedByGit =
+    [
+        "GIT_CONFIG_PARAMETERS", // `-c` seçeneklerini (FixedConfig) alt sürece taşır
+        "GIT_EXEC_PATH", // git'in kendi komut klasörü
+        "GIT_PREFIX", // takma adın çağrıldığı alt klasör
+    ];
+
+    /// <summary>Git for Windows'un başlatıcısının ve uyum katmanının, ebeveynde yoksa kendisinin kurduğu adlar.</summary>
+    private static readonly string[] AddedByGitForWindows =
+    [
+        "MSYSTEM", // başlatıcı: MSYS2 ortamının adı
+        "PLINK_PROTOCOL", // başlatıcı: plink için ssh varsayılanı
+        "HOME", // HOMEDRIVE ve HOMEPATH'ten ya da USERPROFILE'dan türetilir
+        "TMPDIR", // TMP ya da TEMP'ten türetilir
+        "TERM", // renk desteği için varsayılan uçbirim adı
+        "COLORTERM", // TERM varsayılanıyla birlikte kurulur (yeni Windows sürümlerinde "truecolor")
+        "LC_CTYPE", // LANG yoksa UTF-8 varsayılanı
+    ];
+
+    [Theory]
+    [InlineData("Bridge__Token")]
+    [InlineData("bridge__token")]
+    public async Task Git_child_sees_exactly_the_allowed_names_and_no_secret(string tokenName)
+    {
+        await _git.InitAsync(Repo, Ct);
+        // Tek sözcüklü takma adı git kabuksuz başlatır: döküme kabuk değişkeni karışmaz (Windows'ta Git'in kendi env'i).
+        GitRaw.Run(Repo, "config", "alias.envdump", "!env");
+
+        var output = await ChildProcessProbe.RunWithCanariesAsync(tokenName, () => _git.RunAsync(Repo, ["envdump"], Ct));
+
+        ChildProcessProbe.AssertNames(output, GitClientExtras,
+            OperatingSystem.IsWindows() ? AddedByGit.Concat(AddedByGitForWindows) : AddedByGit);
     }
 }
