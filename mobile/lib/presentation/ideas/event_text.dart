@@ -1,4 +1,5 @@
 import 'package:collection/collection.dart';
+import 'package:founder_os/domain/evidence/evidence.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
@@ -37,6 +38,25 @@ String eventText(AppLocalizations l, IdeaEvent e) {
       return l.evDecided(verdictLabel(l, verdict));
     case 'idea.reopened':
       return l.evReopened(_text(p, 'reason'));
+    case 'brief.submitted':
+      return l.evBriefSubmitted;
+    case 'brief.accepted':
+      return l.evBriefAccepted;
+    case 'brief.rejected':
+      final reason = _text(p, 'reason').trim();
+      if (reason.isEmpty) return l.evBriefRejected;
+      return l.evBriefRejectedReason(reason);
+    case 'idea_evidence.added':
+      final polarity = Polarity.values.firstWhereOrNull(
+        (v) => v.json == p['polarity'],
+      );
+      if (polarity == null) return e.type;
+      return l.evEvidenceAdded(polarity.json);
+    case 'idea_evidence.imported':
+      final added = p['added'];
+      final skipped = p['skipped'];
+      if (added is! int || skipped is! int) return e.type;
+      return l.evEvidenceImported(added, skipped);
     default:
       return e.type;
   }

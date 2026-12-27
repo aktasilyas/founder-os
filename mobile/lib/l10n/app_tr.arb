@@ -274,6 +274,48 @@
       }
     }
   },
+  "evBriefSubmitted": "Araştırma dosyası geldi",
+  "@evBriefSubmitted": {
+    "description": "Olay: araştırma dosyası geldi."
+  },
+  "evBriefAccepted": "Araştırma dosyası kabul edildi",
+  "@evBriefAccepted": {
+    "description": "Olay: araştırma dosyası kabul edildi."
+  },
+  "evBriefRejected": "Araştırma dosyası reddedildi",
+  "@evBriefRejected": {
+    "description": "Olay: araştırma dosyası reddedildi, gerekçe yok."
+  },
+  "evBriefRejectedReason": "Araştırma dosyası reddedildi: {reason}",
+  "@evBriefRejectedReason": {
+    "description": "Olay: araştırma dosyası gerekçeyle reddedildi.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "evEvidenceAdded": "Kanıt eklendi: {polarity, select, supports{destekler} contradicts{çelişir} other{}}",
+  "@evEvidenceAdded": {
+    "description": "Olay: kanıt eklendi. polarity: supports ya da contradicts.",
+    "placeholders": {
+      "polarity": {
+        "type": "String"
+      }
+    }
+  },
+  "evEvidenceImported": "Dosyadan aktarıldı: {added} kanıt eklendi, {skipped} atlandı",
+  "@evEvidenceImported": {
+    "description": "Olay: araştırma dosyasından kanıt aktarıldı.",
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
   "reopen": "Havuza geri al",
   "@reopen": {
     "description": "Geri alma eylemi."

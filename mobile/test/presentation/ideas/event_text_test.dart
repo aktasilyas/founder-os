@@ -46,4 +46,76 @@ void main() {
       expect(eventText(l, _event(type, payload)), expected, reason: type);
     }
   });
+
+  test('eventText: araştırma dosyası ve kanıt olayları Türkçe satır verir', () {
+    final cases = <(String, Map<String, Object?>, String)>[
+      (
+        'brief.submitted',
+        {'suggestionId': 's1', 'source': 'paste'},
+        'Araştırma dosyası geldi',
+      ),
+      (
+        'brief.accepted',
+        {'suggestionId': 's1'},
+        'Araştırma dosyası kabul edildi',
+      ),
+      (
+        'brief.rejected',
+        {'suggestionId': 's1', 'reason': 'Kaynaklar eski'},
+        'Araştırma dosyası reddedildi: Kaynaklar eski',
+      ),
+      (
+        'idea_evidence.added',
+        {'evidenceId': 'e1', 'kind': 'manual', 'polarity': 'supports'},
+        'Kanıt eklendi: destekler',
+      ),
+      (
+        'idea_evidence.added',
+        {'evidenceId': 'e1', 'kind': 'manual', 'polarity': 'contradicts'},
+        'Kanıt eklendi: çelişir',
+      ),
+      (
+        'idea_evidence.imported',
+        {'suggestionId': 's1', 'added': 3, 'skipped': 0},
+        'Dosyadan aktarıldı: 3 kanıt eklendi, 0 atlandı',
+      ),
+    ];
+    for (final (type, payload, expected) in cases) {
+      expect(eventText(l, _event(type, payload)), expected, reason: type);
+    }
+  });
+
+  test('eventText: gerekçesiz ret satırı gerekçe yazmaz', () {
+    final payloads = <Map<String, Object?>>[
+      {},
+      {'reason': null},
+      {'reason': 7},
+      {'reason': ''},
+      {'reason': '  '},
+    ];
+    for (final payload in payloads) {
+      expect(
+        eventText(l, _event('brief.rejected', payload)),
+        'Araştırma dosyası reddedildi',
+        reason: '$payload',
+      );
+    }
+  });
+
+  test('eventText: bozuk kanıt olayı tür adını döndürür', () {
+    final cases = <(String, Map<String, Object?>)>[
+      ('idea_evidence.added', {}),
+      ('idea_evidence.added', {'polarity': null}),
+      ('idea_evidence.added', {'polarity': 'neutral'}),
+      ('idea_evidence.added', {'polarity': 1}),
+      ('idea_evidence.imported', {}),
+      ('idea_evidence.imported', {'added': 3}),
+      ('idea_evidence.imported', {'skipped': 1}),
+      ('idea_evidence.imported', {'added': '3', 'skipped': 1}),
+      ('idea_evidence.imported', {'added': 3, 'skipped': 1.5}),
+    ];
+    for (final (type, payload) in cases) {
+      expect(eventText(l, _event(type, payload)), type, reason: '$payload');
+    }
+  });
 }

@@ -204,6 +204,35 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get evBriefSubmitted => 'Araştırma dosyası geldi';
+
+  @override
+  String get evBriefAccepted => 'Araştırma dosyası kabul edildi';
+
+  @override
+  String get evBriefRejected => 'Araştırma dosyası reddedildi';
+
+  @override
+  String evBriefRejectedReason(String reason) {
+    return 'Araştırma dosyası reddedildi: $reason';
+  }
+
+  @override
+  String evEvidenceAdded(String polarity) {
+    String _temp0 = intl.Intl.selectLogic(polarity, {
+      'supports': 'destekler',
+      'contradicts': 'çelişir',
+      'other': '',
+    });
+    return 'Kanıt eklendi: $_temp0';
+  }
+
+  @override
+  String evEvidenceImported(int added, int skipped) {
+    return 'Dosyadan aktarıldı: $added kanıt eklendi, $skipped atlandı';
+  }
+
+  @override
   String get reopen => 'Havuza geri al';
 
   @override

@@ -406,6 +406,42 @@ abstract class AppLocalizations {
   /// **'Havuza geri alındı: {reason}'**
   String evReopened(String reason);
 
+  /// Olay: araştırma dosyası geldi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırma dosyası geldi'**
+  String get evBriefSubmitted;
+
+  /// Olay: araştırma dosyası kabul edildi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırma dosyası kabul edildi'**
+  String get evBriefAccepted;
+
+  /// Olay: araştırma dosyası reddedildi, gerekçe yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırma dosyası reddedildi'**
+  String get evBriefRejected;
+
+  /// Olay: araştırma dosyası gerekçeyle reddedildi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Araştırma dosyası reddedildi: {reason}'**
+  String evBriefRejectedReason(String reason);
+
+  /// Olay: kanıt eklendi. polarity: supports ya da contradicts.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kanıt eklendi: {polarity, select, supports{destekler} contradicts{çelişir} other{}}'**
+  String evEvidenceAdded(String polarity);
+
+  /// Olay: araştırma dosyasından kanıt aktarıldı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosyadan aktarıldı: {added} kanıt eklendi, {skipped} atlandı'**
+  String evEvidenceImported(int added, int skipped);
+
   /// Geri alma eylemi.
   ///
   /// In tr, this message translates to:
