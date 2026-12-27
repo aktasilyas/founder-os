@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FounderOs.Bridge.Tests.Infrastructure;
 
+[Collection(ChildProcessProbe.CollectionName)]
 public sealed class ProcessCommandRunnerTests : IDisposable
 {
     private static readonly CancellationToken Ct = CancellationToken.None;
@@ -150,5 +151,26 @@ public sealed class ProcessCommandRunnerTests : IDisposable
         {
             Directory.Delete(dir, recursive: true);
         }
+    }
+
+    [Theory]
+    [InlineData("Bridge__Token")]
+    [InlineData("bridge__token")]
+    public async Task Child_sees_exactly_the_allowed_names_and_no_secret(string tokenName)
+    {
+        var windows = OperatingSystem.IsWindows();
+        // cmd istem biçimini (PROMPT) kendi ortamına kendisi yazar; `env` hiçbir ad eklemez.
+        string[] addedByShell = windows ? ["PROMPT"] : [];
+
+        var output = await ChildProcessProbe.RunWithCanariesAsync(tokenName, async () =>
+        {
+            var result = windows
+                ? await _runner.RunAsync(Path.GetTempPath(), "cmd", ["/c", "set"], TimeSpan.FromMinutes(1), Ct)
+                : await _runner.RunAsync(Path.GetTempPath(), "env", [], TimeSpan.FromMinutes(1), Ct);
+            Assert.Equal(0, result.ExitCode);
+            return result.Output;
+        });
+
+        ChildProcessProbe.AssertNames(output, [], addedByShell);
     }
 }

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FounderOs.Bridge.Tests.Infrastructure;
 
+[Collection(ChildProcessProbe.CollectionName)]
 public sealed class ClaudeCliRunnerTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "founder-os-bridge-tests", "bin-" + Guid.NewGuid().ToString("N"));
@@ -156,5 +157,45 @@ public sealed class ClaudeCliRunnerTests : IDisposable
         {
             Assert.Contains(flag, args);
         }
+    }
+
+    [Theory]
+    [InlineData("Bridge__Token")]
+    [InlineData("bridge__token")]
+    public async Task Claude_child_sees_exactly_the_allowed_names_and_no_secret(string tokenName)
+    {
+        // cmd istem biçimini (PROMPT), sh çalışma klasörünü (PWD) kendi ortamına kendisi yazar.
+        string[] addedByShell = OperatingSystem.IsWindows() ? ["PROMPT"] : ["PWD"];
+        using var runner = new ClaudeCliRunner(new BridgeOptions { ClaudePath = WriteEnvironmentDump() },
+            NullLogger<ClaudeCliRunner>.Instance, TestJobs.Shared);
+        var spec = new AgentRunSpec(_dir, "istem", ["Read"], ["Read"], [], Path.Combine(_dir, "s.md"), TimeSpan.FromMinutes(1));
+
+        var output = await ChildProcessProbe.RunWithCanariesAsync(tokenName, async () =>
+        {
+            var lines = new List<string>();
+            var exit = await runner.RunAsync(spec, line => { lines.Add(line); return Task.CompletedTask; }, CancellationToken.None);
+            Assert.Equal(0, exit);
+            return string.Join('\n', lines);
+        });
+
+        ChildProcessProbe.AssertNames(output, [], addedByShell);
+    }
+
+    /// <summary>
+    /// `claude` yerine geçen betik: argümanları yok sayar, istemi sonuna dek okur (yoksa köprünün stdin yazması kırık
+    /// boruya düşebilir) ve ortamını yazar.
+    /// </summary>
+    private string WriteEnvironmentDump()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            var cmd = Path.Combine(_dir, "ortam.cmd");
+            File.WriteAllText(cmd, "@echo off\r\nfindstr \"^\" > nul\r\nset\r\nexit /b 0\r\n");
+            return cmd;
+        }
+        var sh = Path.Combine(_dir, "ortam.sh");
+        File.WriteAllText(sh, "#!/bin/sh\ncat > /dev/null\nenv\n");
+        File.SetUnixFileMode(sh, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        return sh;
     }
 }
