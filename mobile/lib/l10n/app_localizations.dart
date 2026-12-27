@@ -436,6 +436,29 @@ abstract class AppLocalizations {
   /// **'Araştırma özeti: {text}'**
   String projectSeedBriefSummary(String text);
 
+  /// Fikirden doldurulan proje metninde kanıt bölümünün başlık satırı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kanıtlar:'**
+  String get projectSeedEvidenceTitle;
+
+  /// Fikirden doldurulan proje metninde tek kanıt satırı: yön, güç, kaynak ve iddia.
+  ///
+  /// In tr, this message translates to:
+  /// **'- {polarity} · {strength} · {source}: {claim}'**
+  String projectSeedEvidenceLine(
+    String polarity,
+    String strength,
+    String source,
+    String claim,
+  );
+
+  /// Fikirden doldurulan proje metninde sınıra sığmayan kanıtların sayısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yer kalmadığı için {count} kanıt yazılmadı.'**
+  String projectSeedEvidenceOmitted(int count);
+
   /// Geri alma sayfasının açıklaması.
   ///
   /// In tr, this message translates to:

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/domain/brief/brief_repository.dart';
+import 'package:founder_os/domain/evidence/evidence.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_rules.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
@@ -19,6 +20,7 @@ import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/screen_header.dart';
 import 'package:founder_os/presentation/common/stale_notice.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
+import 'package:founder_os/presentation/evidence/evidence_providers.dart';
 import 'package:founder_os/presentation/evidence/evidence_section.dart';
 import 'package:founder_os/presentation/ideas/idea_actions.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
@@ -328,9 +330,10 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
     }
   }
 
-  /// Yeni proje sayfasını fikir, karar gerekçesi ve (yalnız güncel dosya
-  /// kabul edilmişse) araştırma özetiyle doldurulmuş açar. Dosya okunamazsa
-  /// özetsiz açılır. Proje açmayı kurucu sayfadan kendisi gönderir.
+  /// Yeni proje sayfasını fikir, karar gerekçesi, (yalnız güncel dosya kabul
+  /// edilmişse) araştırma özeti ve kanıtlarla doldurulmuş açar. Dosya
+  /// okunamazsa özetsiz, kanıt okunamazsa kanıtsız açılır. Proje açmayı kurucu
+  /// sayfadan kendisi gönderir.
   Future<void> _convertToProject(
     AppLocalizations l,
     Idea idea,
@@ -345,6 +348,15 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
     } on Object {
       summary = null;
     }
+    List<Evidence> evidence;
+    try {
+      evidence = await ref
+          .read(evidenceRepositoryProvider)
+          .watchForIdea(idea.id)
+          .first;
+    } on Object {
+      evidence = const [];
+    }
     if (!mounted) return;
     final seed = projectSeed(
       idea: idea,
@@ -352,6 +364,17 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
       briefSummary: summary,
       rationaleLine: l.projectSeedRationale,
       summaryLine: l.projectSeedBriefSummary,
+      evidence: (
+        items: evidence,
+        title: l.projectSeedEvidenceTitle,
+        line: (e) => l.projectSeedEvidenceLine(
+          evidencePolarityTag(l, e.polarity).$1,
+          l.evidenceStrength(e.strength.json),
+          evidenceSourceText(e.sourceRef),
+          e.claim,
+        ),
+        omittedLine: l.projectSeedEvidenceOmitted,
+      ),
     );
     await showNewProjectSheet(
       context,

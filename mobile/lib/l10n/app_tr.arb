@@ -304,6 +304,37 @@
       }
     }
   },
+  "projectSeedEvidenceTitle": "Kanıtlar:",
+  "@projectSeedEvidenceTitle": {
+    "description": "Fikirden doldurulan proje metninde kanıt bölümünün başlık satırı."
+  },
+  "projectSeedEvidenceLine": "- {polarity} · {strength} · {source}: {claim}",
+  "@projectSeedEvidenceLine": {
+    "description": "Fikirden doldurulan proje metninde tek kanıt satırı: yön, güç, kaynak ve iddia.",
+    "placeholders": {
+      "polarity": {
+        "type": "String"
+      },
+      "strength": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      },
+      "claim": {
+        "type": "String"
+      }
+    }
+  },
+  "projectSeedEvidenceOmitted": "Yer kalmadığı için {count} kanıt yazılmadı.",
+  "@projectSeedEvidenceOmitted": {
+    "description": "Fikirden doldurulan proje metninde sınıra sığmayan kanıtların sayısı.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "reopenBody": "Fikir havuza döner ve 24 saat bekleme yeniden başlar.",
   "@reopenBody": {
     "description": "Geri alma sayfasının açıklaması."

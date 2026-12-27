@@ -223,6 +223,24 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get projectSeedEvidenceTitle => 'Kanıtlar:';
+
+  @override
+  String projectSeedEvidenceLine(
+    String polarity,
+    String strength,
+    String source,
+    String claim,
+  ) {
+    return '- $polarity · $strength · $source: $claim';
+  }
+
+  @override
+  String projectSeedEvidenceOmitted(int count) {
+    return 'Yer kalmadığı için $count kanıt yazılmadı.';
+  }
+
+  @override
   String get reopenBody =>
       'Fikir havuza döner ve 24 saat bekleme yeniden başlar.';
 
