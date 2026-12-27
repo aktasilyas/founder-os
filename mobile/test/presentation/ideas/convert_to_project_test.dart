@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/app/router.dart';
 import 'package:founder_os/domain/brief/brief_repository.dart';
+import 'package:founder_os/domain/brief/research_brief.dart';
+import 'package:founder_os/domain/evidence/evidence.dart';
+import 'package:founder_os/domain/evidence/evidence_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/domain/ideas/project_seed.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
@@ -14,6 +17,8 @@ import 'package:founder_os/presentation/ideas/ideas_screen.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/brief_fixture.dart';
+import '../../support/evidence_fixture.dart';
+import '../../support/fake_evidence.dart';
 import '../../support/team_projects.dart';
 import '../../support/router_location.dart';
 
@@ -68,6 +73,22 @@ Future<String> _decided(
 
 Future<void> _open(WidgetTester t, AppHarness h, String id) async {
   await h.pump(t);
+  unawaited(
+    ProviderScope.containerOf(t.element(find.byType(IdeasScreen)))
+        .read(routerProvider)
+        .push('/fikir/$id'),
+  );
+  await t.pumpAndSettle();
+}
+
+/// [_open] gibi, kanıt deposu [repo] ile.
+Future<void> _openWithEvidence(
+  WidgetTester t,
+  AppHarness h,
+  String id,
+  EvidenceRepository repo,
+) async {
+  await h.pump(t, evidenceRepo: repo);
   unawaited(
     ProviderScope.containerOf(t.element(find.byType(IdeasScreen)))
         .read(routerProvider)
@@ -147,6 +168,64 @@ void main() {
     await t.tap(_button);
     await t.pumpAndSettle();
     expect(_text(t, _ideaField), isNot(contains(_summary)));
+    await h.dispose(t);
+  });
+
+  testWidgets('iki yönde kanıt güç sırasıyla metnin sonuna gelir; adresin '
+      'yolu ve sorgusu yazılmaz', (t) async {
+    final h = AppHarness(_start);
+    final id = await _decided(h);
+    await addEvidence(h.db, h.clock, id, claim: 'Üç ekip\naynı sorunu anlattı');
+    await addEvidence(
+      h.db,
+      h.clock,
+      id,
+      polarity: Polarity.contradicts,
+      strength: Strength.strong,
+      claim: 'Ücretsiz seçenek yeterli',
+      sourceRef: 'https://www.ornek.com/gizli/yol?anahtar=deger#parca',
+    );
+    await _open(t, h, id);
+    await t.tap(_button);
+    await t.pumpAndSettle();
+
+    final text = _text(t, _ideaField);
+    expect(
+      text,
+      '$_title\n\n$_pitch\n\n'
+      '${l.projectSeedRationale(_rationale)}\n\n'
+      '${l.projectSeedBriefSummary(_summary)}\n\n'
+      'Kanıtlar:\n'
+      '- Çelişir · Güçlü · ornek.com: Ücretsiz seçenek yeterli\n'
+      '- Destekler · Orta · Görüşme notları: Üç ekip aynı sorunu anlattı',
+    );
+    for (final part in ['https', 'gizli', 'anahtar', 'parca']) {
+      expect(text, isNot(contains(part)));
+    }
+    expect(t.takeException(), isNull);
+    expect(h.team.createCalls, isEmpty);
+    await h.dispose(t);
+  });
+
+  testWidgets('kanıt okunamazsa sayfa kanıtsız açılır', (t) async {
+    final h = AppHarness(_start);
+    final id = await _decided(h);
+    await addEvidence(h.db, h.clock, id);
+    await _openWithEvidence(
+      t,
+      h,
+      id,
+      FakeEvidenceRepository(forIdea: () => Stream.error(StateError('disk'))),
+    );
+    await t.tap(_button);
+    await t.pumpAndSettle();
+    expect(
+      _text(t, _ideaField),
+      '$_title\n\n$_pitch\n\n'
+      '${l.projectSeedRationale(_rationale)}\n\n'
+      '${l.projectSeedBriefSummary(_summary)}',
+    );
+    expect(t.takeException(), isNull);
     await h.dispose(t);
   });
 
