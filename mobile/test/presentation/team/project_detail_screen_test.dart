@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/team/roadmap.dart';
 import 'package:founder_os/domain/team/team_board.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/domain/team/team_event.dart';
@@ -1837,6 +1838,66 @@ void main() {
       expect(inCard(l.resultMergedTitle), findsOneWidget);
       expect(addRequest, findsNothing);
       await h.dispose(t);
+    });
+
+    /// İki maddeli proje; maddelerin doğrulama sonuçları [results].
+    TeamProject verified(TeamPhase phase, List<String> results) => project(
+      phase: phase,
+      stage: TeamStage.merge,
+      features: [
+        for (var seq = 1; seq <= results.length; seq++)
+          TeamFeature(
+            seq: seq,
+            kind: TeamFeatureKind.feature,
+            title: 'Madde $seq',
+            state: TeamFeatureState.merged,
+          ),
+      ],
+      jobs: [
+        for (final (i, result) in results.indexed)
+          job(
+            'j-verify-${i + 1}',
+            TeamStage.verify,
+            TeamJobStatus.done,
+            featureSeq: i + 1,
+            result: result,
+          ),
+      ],
+    );
+    const notRun =
+        '# Doğrulama\n\n'
+        'Doğrulama komutu tanımlı değil; testler koşulmadı.\n';
+    const passed = '# Doğrulama\n\nSonuç: geçti.\n';
+    final untested = find.textContaining('Testleri koşulmadan');
+
+    testWidgets('birleşmiş: testleri koşulmadan birleşen iş sayısı proje '
+        'klasörünün altında', (t) async {
+      for (final (results, count) in [
+        ([notRun, passed], 1),
+        ([notRun, notRun], 2),
+      ]) {
+        final h = await open(t, verified(TeamPhase.merged, results));
+        final body = inCard(l.resultMergedBody('not-defteri'));
+        final line = inCard('Testleri koşulmadan birleşen iş: $count.');
+        expect(inCard(l.resultMergedTitle), findsOneWidget);
+        expect(body, findsOneWidget);
+        expect(line, findsOneWidget);
+        expect(t.getTopLeft(line).dy, greaterThan(t.getTopLeft(body).dy));
+        await h.dispose(t);
+      }
+    });
+
+    testWidgets('bütün doğrulamalar geçmiş ya da proje durdurulmuşsa sayı '
+        'satırı yok', (t) async {
+      for (final p in [
+        verified(TeamPhase.merged, [passed, passed]),
+        verified(TeamPhase.stopped, [notRun, notRun]),
+      ]) {
+        final h = await open(t, p);
+        expect(card, findsOneWidget, reason: p.phase.name);
+        expect(untested, findsNothing, reason: p.phase.name);
+        await h.dispose(t);
+      }
     });
 
     testWidgets('durdurulmuş: kapıya göre metin, not ve yönlendirme', (

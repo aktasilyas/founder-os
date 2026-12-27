@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:founder_os/domain/team/stopped_reason.dart';
+import 'package:founder_os/domain/team/team_board.dart';
 import 'package:founder_os/domain/team/team_project.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
@@ -11,9 +12,10 @@ import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
 /// BİTİŞ-1 sonuç kartı: biten projede ne olduğunu söyler. Birleşmiş projede
 /// "Geliştirme tamamlandı" (yalnız birleştirme durumu ve proje klasörünün
-/// kimliği; yayın ya da çalışan ürün iddiası yok), [onAddRequest] verilirse
-/// "İstek ekle". Durdurulmuş projede "Durduruldu": reddedilen kapı, düz metin
-/// ret notu ve devam yönlendirmesi; düğme yok. Öteki evrelerde çizilmez.
+/// kimliği; yayın ya da çalışan ürün iddiası yok), testleri koşulmadan
+/// birleşen iş varsa sayısı, [onAddRequest] verilirse "İstek ekle".
+/// Durdurulmuş projede "Durduruldu": reddedilen kapı, düz metin ret notu ve
+/// devam yönlendirmesi; düğme yok. Öteki evrelerde çizilmez.
 class ResultCard extends StatelessWidget {
   const ResultCard({required this.project, this.onAddRequest, super.key});
 
@@ -35,7 +37,11 @@ class ResultCard extends StatelessWidget {
     final List<String> lines;
     if (merged) {
       title = l.resultMergedTitle;
-      lines = [l.resultMergedBody(project.id)];
+      final untested = mergedWithoutTests(project);
+      lines = [
+        l.resultMergedBody(project.id),
+        if (untested > 0) l.resultMergedUntested(untested),
+      ];
     } else {
       final reason = stoppedReason(project);
       title = l.teamPhaseStopped;

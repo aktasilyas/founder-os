@@ -110,11 +110,36 @@ const _verifyNotDefinedMessage =
 bool? verifyPassed(TeamProject project) {
   final job = lastJobOfStage(project, TeamStage.verify);
   return switch (job?.status) {
-    TeamJobStatus.done
-        when job?.result?.contains(_verifyNotDefinedMessage) ?? false =>
-      null,
+    TeamJobStatus.done when _verifyNotRun(job) => null,
     TeamJobStatus.done => true,
     TeamJobStatus.failed => false,
     _ => null,
   };
 }
+
+/// Testleri koşulmadan birleşen maddelerin sayısı: birleşmiş her maddenin
+/// son `verify` işine bakılır. Maddesi olmayan eski projede projenin son
+/// `verify` işi tek madde sayılır. Projenin evresine bakmaz.
+int mergedWithoutTests(TeamProject project) {
+  if (project.features.isEmpty) {
+    return _verifyNotRun(lastJobOfStage(project, TeamStage.verify)) ? 1 : 0;
+  }
+  // Eski → yeni: maddenin sonraki işi öncekinin yerine geçer.
+  final lastVerify = {
+    for (final job in project.jobs)
+      if (job.stage == TeamStage.verify) job.featureSeq: job,
+  };
+  return project.features
+      .where(
+        (f) =>
+            f.state == TeamFeatureState.merged &&
+            _verifyNotRun(lastVerify[f.seq]),
+      )
+      .length;
+}
+
+/// Doğrulama hiçbir komut koşmadan bitmiş mi: iş `done` ve sonucu sabit
+/// cümleyi taşıyor.
+bool _verifyNotRun(TeamJob? job) =>
+    job?.status == TeamJobStatus.done &&
+    (job?.result?.contains(_verifyNotDefinedMessage) ?? false);

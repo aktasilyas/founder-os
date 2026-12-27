@@ -1999,6 +1999,11 @@
     "description": "BİTİŞ-1: birleşmiş projede sonuç kartı gövdesi; yalnız proje kimliği, bilgisayar yolu yok.",
     "placeholders": {"projectId": {"type": "String"}}
   },
+  "resultMergedUntested": "Testleri koşulmadan birleşen iş: {count}.",
+  "@resultMergedUntested": {
+    "description": "PF-3: birleşmiş projede doğrulaması hiçbir komut koşmadan biten maddelerin sayısı; sayı 0 ise gösterilmez.",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "resultAddRequest": "İstek ekle",
   "@resultAddRequest": {
     "description": "BİTİŞ-1: birleşmiş projede sonuç kartı düğmesi; yol haritasını açar."

@@ -2428,6 +2428,12 @@ abstract class AppLocalizations {
   /// **'Son iş ana dala birleştirildi. Kod bilgisayarındaki proje kökünde, {projectId} klasöründe.'**
   String resultMergedBody(String projectId);
 
+  /// PF-3: birleşmiş projede doğrulaması hiçbir komut koşmadan biten maddelerin sayısı; sayı 0 ise gösterilmez.
+  ///
+  /// In tr, this message translates to:
+  /// **'Testleri koşulmadan birleşen iş: {count}.'**
+  String resultMergedUntested(int count);
+
   /// BİTİŞ-1: birleşmiş projede sonuç kartı düğmesi; yol haritasını açar.
   ///
   /// In tr, this message translates to:
