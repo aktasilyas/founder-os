@@ -701,15 +701,15 @@ public sealed class JobWorker(
             foreach (var projectId in projects.Concat(archived).Select(project => project.Id).Distinct(StringComparer.Ordinal))
             {
                 var jobs = projectId == job.ProjectId ? currentProjectJobs : await store.ListAsync(projectId, None);
-                foreach (var review in jobs)
+                foreach (var source in jobs)
                 {
-                    if (review.Id == job.Id || review.Stage != Stage.Review || review.Status is not (JobStatus.Done or JobStatus.Approved)
-                        || review.FeatureSeq is not { } seq || review.Quality is not { Issues.Count: > 0 } quality)
+                    if (source.Id == job.Id || !CountsForLessons(source)
+                        || source.FeatureSeq is not { } seq || source.Quality is not { Issues.Count: > 0 } quality)
                     {
                         continue;
                     }
                     var issues = quality.Issues.Select(LessonCategories.Of).OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
-                    sources.Add(new LessonSource(review.ProjectId, seq, issues, review.UpdatedAt));
+                    sources.Add(new LessonSource(source.ProjectId, seq, issues, source.UpdatedAt));
                 }
             }
             return CompanyMemory.Lessons(sources);
@@ -721,6 +721,11 @@ public sealed class JobWorker(
             return [];
         }
     }
+
+    /// <summary>Biten ya da kurucunun karar verdiği inceleme ve düşen doğrulama; düşen inceleme ile iptal edilen iş sayılmaz.</summary>
+    private static bool CountsForLessons(Job job) => (job.Stage, job.Status) is
+        (Stage.Review, JobStatus.Done or JobStatus.Approved or JobStatus.Revised or JobStatus.Rejected)
+        or (Stage.Verify, JobStatus.Failed);
 
     private async Task<Feature?> FeatureOfAsync(Job job) => job.FeatureSeq is { } seq
         ? (await store.ListFeaturesAsync(job.ProjectId, None)).FirstOrDefault(f => f.Seq == seq && f.DroppedAt is null)

@@ -8,6 +8,9 @@ public sealed partial class JobWorkerTests
 {
     private const string OutsideTask = "Görev tanımı dışında değişen dosya: ";
     private const string LessonCanary = "fake_token_hafiza_canary_00000000";
+    private const string FounderNote = "Kurucunun notu: aramayı baştan yaz.";
+    private const string CommandOutput = "Komut çıktısı: lib/gizli.dart satır 12";
+    private const string LessonHeader = "\nGeçmiş dersler (önceki incelemelerde tekrar eden bulgular):\n";
 
     [Theory]
     [InlineData(Stage.Spec)]
@@ -40,6 +43,62 @@ public sealed partial class JobWorkerTests
         Assert.DoesNotContain(package, prompt);
         Assert.DoesNotContain(LessonCanary, prompt);
         Assert.DoesNotContain(injection, prompt);
+    }
+
+    [Theory]
+    [InlineData(JobStatus.Revised)]
+    [InlineData(JobStatus.Rejected)]
+    public async Task Reviews_the_founder_sent_back_in_two_projects_become_a_lesson(JobStatus decision)
+    {
+        await SeedLessonHistory("ilk-proje", (Stage.Review, 1, decision, [OutsideTask + "lib/ilk.dart", LessonCanary]));
+        var second = await SeedLessonHistory("ikinci-proje",
+            (Stage.Review, 1, decision, [OutsideTask + "lib/ikinci.dart", LessonCanary]));
+        Assert.Equal(FounderNote, (await _store.GetAsync(second.Id, Ct))!.DecisionNote);
+
+        var (prompt, withoutLessons) = await RunLessonPrompt(Stage.Spec, new PromptLogger());
+
+        Assert.Equal(withoutLessons + LessonHeader + "- Yalnız görev tanımındaki dosyaları değiştir.", prompt);
+        Assert.DoesNotContain(FounderNote, prompt);
+        Assert.DoesNotContain("lib/ilk.dart", prompt);
+        Assert.DoesNotContain("lib/ikinci.dart", prompt);
+        Assert.DoesNotContain(LessonCanary, prompt);
+    }
+
+    [Fact]
+    public async Task Failed_verifications_of_two_features_become_one_fixed_lesson()
+    {
+        const string command = "flutter test";
+        var last = await SeedLessonHistory("eski-proje",
+            (Stage.Verify, 1, JobStatus.Failed, [JobWorker.VerifyFailedPrefix + command]),
+            (Stage.Verify, 1, JobStatus.Failed, [JobWorker.VerifyFailedPrefix + command]),
+            (Stage.Verify, 2, JobStatus.Failed, [JobWorker.VerifyFailedPrefix + "kapatılmış test var (1)"]));
+        Assert.Equal(CommandOutput, (await _store.GetAsync(last.Id, Ct))!.Error);
+
+        var (prompt, withoutLessons) = await RunLessonPrompt(Stage.Develop, new PromptLogger());
+
+        Assert.Equal(withoutLessons + LessonHeader + "- Teslimden önce analiz ve test komutlarını koş.", prompt);
+        Assert.DoesNotContain(CommandOutput, prompt);
+        Assert.DoesNotContain(command, prompt);
+        Assert.DoesNotContain("kapatılmış test var", prompt);
+    }
+
+    [Fact]
+    public async Task Repeated_failures_of_one_feature_and_unfinished_jobs_do_not_become_a_lesson()
+    {
+        const string failure = JobWorker.VerifyFailedPrefix + "flutter test";
+        await SeedLessonHistory("eski-proje",
+            (Stage.Verify, 1, JobStatus.Failed, [failure]),
+            (Stage.Verify, 1, JobStatus.Failed, [failure]),
+            (Stage.Verify, 2, JobStatus.Failed, null),
+            (Stage.Verify, 2, JobStatus.Cancelled, [failure]),
+            (Stage.Verify, null, JobStatus.Failed, [failure]),
+            (Stage.Review, 2, JobStatus.Failed, [failure]),
+            (Stage.Review, 2, JobStatus.Cancelled, [failure]),
+            (Stage.Develop, 2, JobStatus.Failed, [failure]));
+
+        var (prompt, withoutLessons) = await RunLessonPrompt(Stage.Spec, new PromptLogger());
+
+        Assert.Equal(withoutLessons, prompt);
     }
 
     [Fact]
@@ -78,13 +137,19 @@ public sealed partial class JobWorkerTests
         {
             previous = (await _store.CreateNextAsync(previous.Id, new NextJob(stage, previous.Input, seq), Ct))!;
             await Move(previous, JobStatus.Running);
-            var next = status == JobStatus.Approved ? JobStatus.WaitingGate : status;
+            var gated = status is JobStatus.Approved or JobStatus.Revised or JobStatus.Rejected;
+            var next = gated ? JobStatus.WaitingGate : status;
             var quality = issues is null ? null : new QualityVerdict(false, issues, true);
             Assert.NotNull(await _store.TryMoveAsync(previous.Id, JobStatus.Running, next,
-                new JobPatch(Quality: quality), "kopru", EventType.Status, "Geçmiş iş", Ct));
+                new JobPatch(Error: status == JobStatus.Failed ? CommandOutput : null, Quality: quality), "kopru", EventType.Status, "Geçmiş iş", Ct));
             if (status == JobStatus.Approved)
             {
                 await Approve(previous);
+            }
+            else if (gated)
+            {
+                Assert.NotNull(await _store.TryMoveAsync(previous.Id, JobStatus.WaitingGate, status,
+                    new JobPatch(DecisionNote: FounderNote), "kullanici", EventType.Status, "Karar verildi.", Ct));
             }
         }
         // Açılışta geçmiş projelerde yeni iş başlamasın.

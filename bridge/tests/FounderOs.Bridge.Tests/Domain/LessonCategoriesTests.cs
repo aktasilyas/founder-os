@@ -6,6 +6,8 @@ public sealed class LessonCategoriesTests
 {
     [Theory]
     [InlineData("Doğrulama koşulmadı.", "Teslimden önce doğrulama komutlarının koşabildiğinden emin ol.")]
+    [InlineData("Doğrulama başarısız: flutter test", "Teslimden önce analiz ve test komutlarını koş.")]
+    [InlineData("Doğrulama başarısız: kapatılmış test var (1)", "Teslimden önce analiz ve test komutlarını koş.")]
     [InlineData("İnceleyicinin hükmü: düzeltme gerekli.", "Teslimden önce görev tanımındaki kabul ölçütlerini tek tek denetle.")]
     [InlineData("Kritik ya da önemli bulgu var: 2.", "Teslimden önce hata yollarını ve kenar durumları test et.")]
     [InlineData("Kritik ya da önemli bulgu var: 9.", "Teslimden önce hata yollarını ve kenar durumları test et.")]
