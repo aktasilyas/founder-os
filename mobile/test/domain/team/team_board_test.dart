@@ -392,5 +392,43 @@ void main() {
       final p = project([jobJson(stage: 'verify', status: 'running')]);
       expect(verifyPassed(p), isNull);
     });
+
+    // Köprünün raporu (bridge Verifier.cs, VerifyReport.ToMarkdown).
+    const notRun =
+        '# Doğrulama\n\n'
+        'Doğrulama komutu tanımlı değil; testler koşulmadı.\n';
+    const passed = '# Doğrulama\n\nSonuç: geçti.\n';
+
+    for (final (name, status, result, expected) in [
+      ('komut koşmadan biten done → null', 'done', notRun, null),
+      ('sonucu geçti olan done → true', 'done', passed, true),
+      ('sonucu boş done → true', 'done', '', true),
+      (
+        'failed → false (sonuç yazılıyken)',
+        'failed',
+        '# Doğrulama\n\nSonuç: başarısız.\n',
+        false,
+      ),
+    ]) {
+      test(name, () {
+        final p = project([
+          jobJson(stage: 'verify', status: status, result: result),
+        ]);
+        expect(verifyPassed(p), expected);
+      });
+    }
+
+    for (final (name, first, last, expected) in [
+      ('önceki koşmadı, sonuncusu geçti → true', notRun, passed, true),
+      ('önceki geçti, sonuncusu koşmadı → null', passed, notRun, null),
+    ]) {
+      test(name, () {
+        final p = project([
+          jobJson(id: 'j1', stage: 'verify', status: 'done', result: first),
+          jobJson(id: 'j2', stage: 'verify', status: 'done', result: last),
+        ]);
+        expect(verifyPassed(p), expected);
+      });
+    }
   });
 }

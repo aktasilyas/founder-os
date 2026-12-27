@@ -99,10 +99,20 @@ TeamJob? gateJob(TeamProject project) {
   return last.status == TeamJobStatus.waitingGate ? last : null;
 }
 
-/// Son `verify` işi: done → true, failed → false, yok ya da sürüyor → null.
+/// Köprünün hiçbir komut koşmadan bitirdiği doğrulamanın raporundaki sabit
+/// cümle. Kaynağı köprüdeki `Verifier.NotDefinedMessage`; köprünün kendi
+/// denetimi de (`JobWorker.cs`, `VerifyRan`) aynı cümleyi arar.
+const _verifyNotDefinedMessage =
+    'Doğrulama komutu tanımlı değil; testler koşulmadı.';
+
+/// Son `verify` işi: done → true, failed → false; yok, sürüyor ya da komut
+/// koşmadan bitmiş → null.
 bool? verifyPassed(TeamProject project) {
   final job = lastJobOfStage(project, TeamStage.verify);
   return switch (job?.status) {
+    TeamJobStatus.done
+        when job?.result?.contains(_verifyNotDefinedMessage) ?? false =>
+      null,
     TeamJobStatus.done => true,
     TeamJobStatus.failed => false,
     _ => null,
