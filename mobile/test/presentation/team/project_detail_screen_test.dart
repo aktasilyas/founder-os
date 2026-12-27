@@ -462,6 +462,46 @@ void main() {
       await h.dispose(t);
     });
 
+    testWidgets('komut koşmadan biten doğrulama: "Koşulmadı" ve bulgu, '
+        '"Geçti" yok', (t) async {
+      const finding = 'Doğrulama koşulmadı.';
+      final h = await open(
+        t,
+        project(
+          phase: TeamPhase.awaitingDecision,
+          stage: TeamStage.review,
+          gate: 'birlestirme',
+          jobs: [
+            job(
+              'j-develop',
+              TeamStage.develop,
+              TeamJobStatus.done,
+              result: developDoc,
+            ),
+            job(
+              'j-verify',
+              TeamStage.verify,
+              TeamJobStatus.done,
+              result:
+                  '# Doğrulama\n\n'
+                  'Doğrulama komutu tanımlı değil; testler koşulmadı.\n',
+            ),
+            job(
+              'j-review',
+              TeamStage.review,
+              TeamJobStatus.waitingGate,
+              result: reviewDoc,
+              quality: const TeamQuality(passed: false, issues: [finding]),
+            ),
+          ],
+        ),
+      );
+      expect(find.text(l.verifyNotRunTag), findsOneWidget);
+      expect(find.textContaining(finding), findsOneWidget);
+      expect(find.text(l.verifyPassedTag), findsNothing);
+      await h.dispose(t);
+    });
+
     testWidgets('başlıksız inceleme: hüküm ve bulgu yok, Reddet çalışır', (
       t,
     ) async {
