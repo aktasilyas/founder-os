@@ -1023,6 +1023,7 @@ public sealed class GitCliClientTests : IDisposable
         "HOME", // HOMEDRIVE ve HOMEPATH'ten ya da USERPROFILE'dan türetilir
         "TMPDIR", // TMP ya da TEMP'ten türetilir
         "TERM", // renk desteği için varsayılan uçbirim adı
+        "COLORTERM", // TERM varsayılanıyla birlikte kurulur (yeni Windows sürümlerinde "truecolor")
         "LC_CTYPE", // LANG yoksa UTF-8 varsayılanı
     ];
 
