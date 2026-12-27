@@ -431,4 +431,98 @@ void main() {
       });
     }
   });
+
+  group('mergedWithoutTests', () {
+    const notRun =
+        '# Doğrulama\n\n'
+        'Doğrulama komutu tanımlı değil; testler koşulmadı.\n';
+    const passed = '# Doğrulama\n\nSonuç: geçti.\n';
+
+    /// [seq] maddesinin doğrulama işi.
+    Map<String, Object?> verify(
+      int seq,
+      String? result, {
+      String status = 'done',
+      String id = 'v',
+    }) => {
+      ...k5JobJson(
+        id: '$id-$seq',
+        stage: 'verify',
+        status: status,
+        featureSeq: seq,
+      ),
+      'result': result,
+    };
+
+    int count(
+      List<Map<String, Object?>> jobs, {
+      List<String> states = const ['merged', 'merged'],
+    }) => mergedWithoutTests(
+      k5(
+        jobs,
+        features: [
+          for (final (i, state) in states.indexed)
+            featureJson(seq: i + 1, state: state),
+        ],
+        stage: 'merge',
+        phase: 'merged',
+      ),
+    );
+
+    test('iki birleşmiş maddeden biri koşmamış → 1', () {
+      expect(count([verify(1, notRun), verify(2, passed)]), 1);
+      expect(count([verify(1, passed), verify(2, notRun)]), 1);
+    });
+
+    test('iki maddenin ikisi de koşmamış → 2', () {
+      expect(count([verify(1, notRun), verify(2, notRun)]), 2);
+    });
+
+    test('bütün doğrulamalar geçmiş → 0', () {
+      expect(count([verify(1, passed), verify(2, passed)]), 0);
+    });
+
+    test('sonucu boş done iş sayılmaz', () {
+      expect(count([verify(1, null), verify(2, '')]), 0);
+    });
+
+    test('done olmayan iş cümleyi taşısa da sayılmaz', () {
+      expect(count([verify(1, notRun, status: 'failed')]), 0);
+    });
+
+    test('doğrulama işi olmayan birleşmiş madde sayılmaz', () {
+      expect(count([fj('merge', 'done', 1)]), 0);
+    });
+
+    test('maddenin son doğrulaması geçerlidir', () {
+      expect(count([verify(1, notRun, id: 'a'), verify(1, passed)]), 0);
+      expect(count([verify(1, passed, id: 'a'), verify(1, notRun)]), 1);
+    });
+
+    test('çıkarılmış ve bekleyen madde sayılmaz', () {
+      expect(
+        count(
+          [verify(1, notRun), verify(2, notRun), verify(3, notRun)],
+          states: ['merged', 'dropped', 'pending'],
+        ),
+        1,
+      );
+    });
+
+    for (final (name, results, expected) in [
+      ('koşmamış → 1', [notRun], 1),
+      ('geçmiş → 0', [passed], 0),
+      ('önceki koşmadı, sonuncusu geçti → 0', [notRun, passed], 0),
+      ('önceki geçti, sonuncusu koşmadı → 1', [passed, notRun], 1),
+      ('doğrulama işi yok → 0', <String>[], 0),
+    ]) {
+      test('maddesiz proje: $name', () {
+        final p = project([
+          for (final (i, result) in results.indexed)
+            jobJson(id: 'v$i', stage: 'verify', status: 'done', result: result),
+        ]);
+        expect(mergedWithoutTests(p), expected);
+      });
+    }
+  });
 }

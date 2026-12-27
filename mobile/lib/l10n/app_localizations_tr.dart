@@ -1409,6 +1409,11 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String resultMergedUntested(int count) {
+    return 'Testleri koşulmadan birleşen iş: $count.';
+  }
+
+  @override
   String get resultAddRequest => 'İstek ekle';
 
   @override
