@@ -65,6 +65,8 @@ String eventText(AppLocalizations l, IdeaEvent e) {
       );
       if (kind == null) return e.type;
       return l.evHypothesisAdded(hypothesisKindText(l, kind));
+    case 'experiment.added':
+      return l.evExperimentAdded;
     default:
       return e.type;
   }
