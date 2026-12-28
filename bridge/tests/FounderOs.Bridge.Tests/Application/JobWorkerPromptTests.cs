@@ -1,5 +1,6 @@
 using FounderOs.Bridge.Application;
 using FounderOs.Bridge.Domain;
+using FounderOs.Bridge.Tests.Support;
 using Microsoft.Extensions.Logging;
 
 namespace FounderOs.Bridge.Tests.Application;
