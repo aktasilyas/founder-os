@@ -700,6 +700,18 @@ abstract class AppLocalizations {
   /// **'Son gün bugünden önce olamaz.'**
   String get experimentDeadlineInvalid;
 
+  /// Deney ayrıntısı: başarı eşiği. direction: higher_is_better ya da lower_is_better.
+  ///
+  /// In tr, this message translates to:
+  /// **'{direction, select, higher_is_better{Başarı: en az {value} {unit}} lower_is_better{Başarı: en çok {value} {unit}} other{}}'**
+  String experimentSuccessLine(String direction, String value, String unit);
+
+  /// Deney ayrıntısı: bırakma eşiği. direction: higher_is_better ya da lower_is_better.
+  ///
+  /// In tr, this message translates to:
+  /// **'{direction, select, higher_is_better{Bırakma: en çok {value} {unit}} lower_is_better{Bırakma: en az {value} {unit}} other{}}'**
+  String experimentStopLine(String direction, String value, String unit);
+
   /// Geri alma eylemi.
   ///
   /// In tr, this message translates to:

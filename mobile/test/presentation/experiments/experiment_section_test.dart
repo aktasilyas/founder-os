@@ -16,6 +16,7 @@ import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
 import 'package:founder_os/presentation/evidence/evidence_section.dart';
 import 'package:founder_os/presentation/experiments/experiment_providers.dart';
+import 'package:founder_os/presentation/experiments/experiment_screen.dart';
 import 'package:founder_os/presentation/experiments/experiment_section.dart';
 import 'package:founder_os/presentation/experiments/experiment_sheet.dart';
 import 'package:founder_os/presentation/experiments/hypothesis_sheet.dart';
@@ -666,6 +667,37 @@ void main() {
       expect(t.getRect(f).right, lessThanOrEqualTo(320));
     }
     await t.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('satır düğme olarak okunur; ekran okuyucunun dokunma eylemi '
+      'ayrıntıyı açar; yükseklik en az 48', (t) async {
+    final handle = t.ensureSemantics();
+    final h = AppHarness(_start);
+    final id = await _idea(h, IdeaStatus.go);
+    final repo = _FakeRepository(() => Stream.value([_named('h1')]));
+    repo.experiments = (_) => Stream.value([_experiment('Söz')]);
+    await _open(t, h, id, repo: repo);
+    t.view.physicalSize = const Size(780, 4000);
+    await t.pumpAndSettle();
+
+    final row = find.semantics.byLabel(RegExp('Söz|Sürüyor'));
+    expect(row, findsOne);
+    final node = row.evaluate().single;
+    expect(node.label, 'Sürüyor, Söz, Son gün 30 Aralık 2026');
+    expect(node.childrenCount, 0);
+    expect(node.flagsCollection.isButton, isTrue);
+    expect(node.rect.height, greaterThanOrEqualTo(48));
+    final ink = find.ancestor(
+      of: find.text('Söz · Son gün 30 Aralık 2026'),
+      matching: find.byType(InkWell),
+    );
+    expect(t.getSize(ink).height, greaterThanOrEqualTo(48));
+
+    t.semantics.tap(row);
+    await t.pumpAndSettle();
+    expect(find.byType(ExperimentScreen), findsOneWidget);
+    handle.dispose();
+    await h.dispose(t);
   });
 }
 

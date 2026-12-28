@@ -1,0 +1,503 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/app/router.dart';
+import 'package:founder_os/domain/experiments/experiment.dart';
+import 'package:founder_os/domain/experiments/experiment_repository.dart';
+import 'package:founder_os/domain/ideas/idea_status.dart';
+import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/clock_provider.dart';
+import 'package:founder_os/presentation/common/load_failure.dart';
+import 'package:founder_os/presentation/common/screen_header.dart';
+import 'package:founder_os/presentation/common/stale_notice.dart';
+import 'package:founder_os/presentation/common/status_tag.dart';
+import 'package:founder_os/presentation/experiments/experiment_providers.dart';
+import 'package:founder_os/presentation/experiments/experiment_screen.dart';
+import 'package:founder_os/presentation/ideas/idea_detail_screen.dart';
+import 'package:founder_os/presentation/ideas/ideas_screen.dart';
+import 'package:founder_os/presentation/theme/app_theme.dart';
+
+import '../../support/app_harness.dart';
+import '../../support/fixed_clock.dart';
+
+final _start = DateTime(2026, 12, 28, 12).toUtc();
+final _l = lookupAppLocalizations(const Locale('tr'));
+final _screen = find.byType(ExperimentScreen);
+
+Hypothesis _hypothesis({
+  String id = 'h1',
+  String ideaId = 'i1',
+  String statement = 'Kurucular öder',
+}) => Hypothesis(
+  id: id,
+  ideaId: ideaId,
+  kind: HypothesisKind.icp,
+  statement: statement,
+  createdAt: _start,
+);
+
+Experiment _experiment({
+  String method = 'On kurucuyla görüş',
+  String metric = 'Ödeme sözü',
+  String unit = 'kişi',
+  Direction direction = Direction.higherIsBetter,
+  double success = 10,
+  double stop = 2.5,
+  double? result,
+  ResultSource? source,
+}) => Experiment(
+  id: 'e1',
+  hypothesisId: 'h1',
+  method: method,
+  metric: metric,
+  unit: unit,
+  direction: direction,
+  successValue: success,
+  stopValue: stop,
+  deadline: DateTime.utc(2026, 12, 30),
+  createdAt: _start,
+  resultValue: result,
+  resultSource: source,
+  resultRecordedAt: result == null ? null : _start,
+);
+
+/// Yalnız ekranı çizer; kendiliğinden yeniden okuma kapalıdır.
+Future<void> _pump(
+  WidgetTester t,
+  _FakeRepository repo, {
+  FixedClock? clock,
+  String hypothesisId = 'h1',
+  String experimentId = 'e1',
+}) => t.pumpWidget(
+  ProviderScope(
+    retry: (_, _) => null,
+    overrides: [
+      experimentRepositoryProvider.overrideWithValue(repo),
+      clockProvider.overrideWithValue(clock ?? FixedClock(_start)),
+    ],
+    child: MaterialApp(
+      locale: const Locale('tr'),
+      supportedLocales: const [Locale('tr')],
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      theme: buildAppTheme(),
+      home: ExperimentScreen(
+        ideaId: 'i1',
+        hypothesisId: hypothesisId,
+        experimentId: experimentId,
+      ),
+    ),
+  ),
+);
+
+/// Fikri gerçek karar akışıyla GO yapar; kimliği döner.
+Future<String> _goIdea(AppHarness h) async {
+  final idea = await h.repo.capture(
+    title: 'Kalem SDK',
+    importance: Importance.high,
+  );
+  h.clock.advance(const Duration(hours: 25));
+  await h.repo.startResearch(idea.id);
+  await h.repo.decide(
+    idea.id,
+    verdict: Verdict.go,
+    rationale: 'Orta kesim boş.',
+    rejectedAlternative: 'Önce başka fikir',
+    overrideReason: 'Test',
+  );
+  return idea.id;
+}
+
+/// Üst satır durur, deneyin hiçbir bilgisi çizilmez.
+void _expectOnlyHeader() {
+  expect(find.byType(ScreenHeader), findsOneWidget);
+  expect(find.text('Deney'), findsOneWidget);
+  expect(find.byTooltip(_l.back), findsOneWidget);
+  expect(find.byType(StatusTag), findsNothing);
+  for (final text in [
+    'Ödeme sözü',
+    'Hedef müşteri',
+    'Kurucular öder',
+    'Yöntem',
+    'On kurucuyla görüş',
+    'Son gün',
+    '30 Aralık 2026',
+  ]) {
+    expect(find.text(text), findsNothing, reason: text);
+  }
+  expect(find.textContaining('Başarı:'), findsNothing);
+  expect(find.textContaining('Bırakma:'), findsNothing);
+}
+
+void _expectDetails() {
+  for (final text in [
+    'Sürüyor',
+    'Ödeme sözü',
+    'Hedef müşteri',
+    'Kurucular öder',
+    'Yöntem',
+    'On kurucuyla görüş',
+    'Başarı: en az 10 kişi',
+    'Bırakma: en çok 2,5 kişi',
+    'Son gün',
+    '30 Aralık 2026',
+  ]) {
+    expect(find.text(text), findsOneWidget, reason: text);
+  }
+  expect(find.byType(LoadFailure), findsNothing);
+  expect(find.byType(StaleNotice), findsNothing);
+}
+
+void main() {
+  testWidgets('dokunulan deneyin bilgisi açılır; geri düğmesi fikir detayına '
+      'döner', (t) async {
+    final h = AppHarness(_start);
+    final ideaId = await _goIdea(h);
+    final first = await h.experiments.addHypothesis(
+      ideaId: ideaId,
+      kind: HypothesisKind.icp,
+      statement: 'Kurucular öder',
+    );
+    // Aynı anda eklenen kayıtların sırası rastgele kimliğe kalır.
+    h.clock.advance(const Duration(minutes: 5));
+    final second = await h.experiments.addHypothesis(
+      ideaId: ideaId,
+      kind: HypothesisKind.price,
+      statement: 'Aylık 20 dolar uygun',
+    );
+    // Ekranda yukarıdan aşağı: C (ikinci hipotez), B, A.
+    for (final (i, (hypothesis, name)) in [
+      (first, 'A'),
+      (first, 'B'),
+      (second, 'C'),
+    ].indexed) {
+      h.clock.advance(const Duration(minutes: 5));
+      await h.experiments.addExperiment(
+        hypothesisId: hypothesis.id,
+        method: 'Yöntem $name',
+        metric: 'Ölçüt $name',
+        unit: 'kişi',
+        direction: Direction.higherIsBetter,
+        successValue: 10.5 + i,
+        stopValue: 3.0 + i,
+        deadline: DateTime.utc(2027, 1, 10 + i),
+      );
+    }
+    await h.pump(t);
+    unawaited(
+      ProviderScope.containerOf(t.element(find.byType(IdeasScreen)))
+          .read(routerProvider)
+          .push('/fikir/$ideaId'),
+    );
+    await t.pumpAndSettle();
+    t.view.physicalSize = const Size(780, 4000);
+    await t.pumpAndSettle();
+
+    double top(String name) =>
+        t.getTopLeft(find.textContaining('Ölçüt $name ·')).dy;
+    expect(top('C'), lessThan(top('B')));
+    expect(top('B'), lessThan(top('A')));
+    await t.tap(find.text('Ölçüt B · Son gün 11 Ocak 2027'));
+    await t.pumpAndSettle();
+
+    expect(_screen, findsOneWidget);
+    expect(find.byType(IdeaDetailScreen), findsNothing);
+    final order = [
+      for (final text in [
+        'Deney',
+        'Sürüyor',
+        'Ölçüt B',
+        'Hedef müşteri',
+        'Kurucular öder',
+        'Yöntem',
+        'Yöntem B',
+        'Başarı: en az 11,5 kişi',
+        'Bırakma: en çok 4 kişi',
+        'Son gün',
+        '11 Ocak 2027',
+      ])
+        t.getTopLeft(find.text(text)).dy,
+    ];
+    expect(order, [...order]..sort());
+    expect(order.toSet(), hasLength(order.length));
+    expect(find.text('Aylık 20 dolar uygun'), findsNothing);
+    expect(find.textContaining('Ölçüt A'), findsNothing);
+    expect(find.textContaining('Ölçüt C'), findsNothing);
+
+    await t.tap(find.byTooltip(_l.back));
+    await t.pumpAndSettle();
+    expect(_screen, findsNothing);
+    expect(find.byType(IdeaDetailScreen), findsOneWidget);
+    expect(find.text('Kalem SDK'), findsOneWidget);
+    await h.dispose(t);
+  });
+
+  for (final (direction, success, stop, lines) in [
+    (
+      Direction.higherIsBetter,
+      12.5,
+      0.1,
+      ['Başarı: en az 12,5 %', 'Bırakma: en çok 0,1 %'],
+    ),
+    (
+      Direction.lowerIsBetter,
+      0.1,
+      12.5,
+      ['Başarı: en çok 0,1 %', 'Bırakma: en az 12,5 %'],
+    ),
+  ]) {
+    testWidgets('eşik metinleri: ${direction.json}', (t) async {
+      final repo = _FakeRepository()
+        ..experiments = () => Stream.value([
+          _experiment(
+            direction: direction,
+            success: success,
+            stop: stop,
+            unit: '%',
+          ),
+        ]);
+      await _pump(t, repo);
+      await t.pumpAndSettle();
+      for (final line in lines) {
+        expect(find.text(line), findsOneWidget, reason: line);
+      }
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  testWidgets('ekran açıkken UTC günü dönünce etiket "Süresi geçti" olur', (
+    t,
+  ) async {
+    final clock = FixedClock(DateTime.utc(2026, 12, 30, 23, 59));
+    await _pump(t, _FakeRepository(), clock: clock);
+    await t.pumpAndSettle();
+    _expectDetails();
+
+    clock.advance(const Duration(minutes: 1));
+    await t.pump(const Duration(minutes: 1));
+    await t.pumpAndSettle();
+    expect(find.text('Sürüyor'), findsNothing);
+    expect(find.text('Süresi geçti'), findsOneWidget);
+    expect(t.widget<StatusTag>(find.byType(StatusTag)).tone, StatusTone.hold);
+    await t.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('sentetik başarı yeşil değildir; sonuç ve karar düğmesi yok', (
+    t,
+  ) async {
+    final repo = _FakeRepository()
+      ..experiments = () => Stream.value([
+        _experiment(result: 10, source: ResultSource.synthetic),
+      ]);
+    await _pump(t, repo);
+    await t.pumpAndSettle();
+    final tag = t.widget<StatusTag>(find.byType(StatusTag));
+    expect(tag.label, 'Başarılı, gerçek değil');
+    expect(tag.tone, isNot(StatusTone.go));
+    expect(find.text('Sonucu yaz'), findsNothing);
+    expect(find.text('Karar ver'), findsNothing);
+    expect(t.widget<Scaffold>(find.byType(Scaffold)).bottomNavigationBar, null);
+    await t.pumpWidget(const SizedBox.shrink());
+  });
+
+  for (final (name, hypothesisId, experimentId, ideaId) in [
+    ('bilinmeyen deney', 'h1', 'yok', 'i1'),
+    ('bilinmeyen hipotez', 'yok', 'e1', 'i1'),
+    ('başka fikrin hipotezi', 'h1', 'e1', 'i2'),
+  ]) {
+    testWidgets('$name: uyarı çıkar, deney bilgisi çizilmez', (t) async {
+      // Deney listesi her durumda doludur: hipotez denetimi atlanırsa
+      // deney görünürdü.
+      final repo = _FakeRepository()
+        ..byIdea = (id) =>
+            Stream.value([if (id == ideaId) _hypothesis(ideaId: ideaId)]);
+      await _pump(
+        t,
+        repo,
+        hypothesisId: hypothesisId,
+        experimentId: experimentId,
+      );
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.byType(StaleNotice), findsOneWidget);
+      expect(find.byType(LoadFailure), findsNothing);
+      _expectOnlyHeader();
+
+      await t.tap(find.text(_l.refresh));
+      await t.pumpAndSettle();
+      expect((repo.hypothesisReads, repo.experimentReads), (2, 2));
+      expect(find.byType(StaleNotice), findsOneWidget);
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  testWidgets('gerçek depoda başka fikrin hipotezi açılmaz', (t) async {
+    final h = AppHarness(_start);
+    final hypothesis = await h.experiments.addHypothesis(
+      ideaId: await _goIdea(h),
+      kind: HypothesisKind.icp,
+      statement: 'Kurucular öder',
+    );
+    final experiment = await h.experiments.addExperiment(
+      hypothesisId: hypothesis.id,
+      method: 'On kurucuyla görüş',
+      metric: 'Ödeme sözü',
+      unit: 'kişi',
+      direction: Direction.higherIsBetter,
+      successValue: 10,
+      stopValue: 3,
+      deadline: DateTime.utc(2026, 12, 30),
+    );
+    final other = await h.repo.capture(
+      title: 'Başka fikir',
+      importance: Importance.low,
+    );
+    await h.pump(t);
+    unawaited(
+      ProviderScope.containerOf(t.element(find.byType(IdeasScreen)))
+          .read(routerProvider)
+          .push('/fikir/${other.id}/deney/${hypothesis.id}/${experiment.id}'),
+    );
+    await t.pumpAndSettle();
+    expect(_screen, findsOneWidget);
+    expect(find.byType(StaleNotice), findsOneWidget);
+    _expectOnlyHeader();
+    await h.dispose(t);
+  });
+
+  for (final slow in ['hipotez', 'deney']) {
+    testWidgets('$slow okuması sürerken gösterge var, uyarı ve bilgi yok', (
+      t,
+    ) async {
+      final hypotheses = StreamController<List<Hypothesis>>.broadcast();
+      final experiments = StreamController<List<Experiment>>.broadcast();
+      addTearDown(hypotheses.close);
+      addTearDown(experiments.close);
+      final repo = _FakeRepository();
+      if (slow == 'hipotez') {
+        repo.byIdea = (_) => hypotheses.stream;
+      } else {
+        repo.experiments = () => experiments.stream;
+      }
+      await _pump(t, repo);
+      await t.pump();
+      await t.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(StaleNotice), findsNothing);
+      expect(find.byType(LoadFailure), findsNothing);
+      _expectOnlyHeader();
+
+      hypotheses.add([_hypothesis()]);
+      experiments.add([_experiment()]);
+      await t.pumpAndSettle();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      _expectDetails();
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  for (final broken in ['hipotez', 'deney']) {
+    testWidgets('$broken okuması hata verince uyarı ve bilgi yok; "Yenile" '
+        'ikisini de okutur, deney görünür', (t) async {
+      final repo = _FakeRepository();
+      if (broken == 'hipotez') {
+        repo.byIdea = (_) => repo.hypothesisReads == 1
+            ? Stream.error(StateError('disk'))
+            : Stream.value([_hypothesis()]);
+      } else {
+        repo.experiments = () => repo.experimentReads == 1
+            ? Stream.error(StateError('disk'))
+            : Stream.value([_experiment()]);
+      }
+      await _pump(t, repo);
+      await t.pumpAndSettle();
+      expect(find.byType(LoadFailure), findsOneWidget);
+      expect(find.text(_l.unexpectedError('experiment-load')), findsOneWidget);
+      expect(find.byType(StaleNotice), findsNothing);
+      _expectOnlyHeader();
+
+      await t.tap(find.text(_l.refresh));
+      await t.pumpAndSettle();
+      expect((repo.hypothesisReads, repo.experimentReads), (2, 2));
+      _expectDetails();
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  testWidgets('320 genişlik ve metin 2.0: sınırdaki uzunluklar tam görünür, '
+      'taşma yok', (t) async {
+    // Tembel liste bütün satırları kursun diye ekran uzundur.
+    t.view.physicalSize = const Size(640, 12000);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    String fill(String word, int length) =>
+        (word * length).substring(0, length - 1).padRight(length, 'x');
+    final metric = fill('Ölçüt ', experimentMetricMaxLength);
+    final method = fill('Yöntem ', experimentMethodMaxLength);
+    final unit = fill('Birim ', experimentUnitMaxLength);
+    final statement = fill('Hipotez ', hypothesisStatementMaxLength);
+    final repo = _FakeRepository()
+      ..byIdea = ((_) => Stream.value([_hypothesis(statement: statement)]))
+      ..experiments = () => Stream.value([
+        _experiment(
+          method: method,
+          metric: metric,
+          unit: unit,
+          success: 123456789.125,
+          stop: -1e15,
+          result: 123456789.125,
+          source: ResultSource.unknown,
+        ),
+      ]);
+    await _pump(t, repo);
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    for (final text in [
+      'Başarılı, kaynağı bilinmiyor',
+      metric,
+      statement,
+      method,
+      'Başarı: en az 123456789,125 $unit',
+      'Bırakma: en çok -1000000000000000 $unit',
+      '30 Aralık 2026',
+    ]) {
+      final f = find.text(text);
+      expect(f, findsOneWidget, reason: text);
+      final widget = t.widget<Text>(f);
+      expect(widget.maxLines, isNull, reason: text);
+      expect(widget.overflow, isNull, reason: text);
+      expect(t.getRect(f).right, lessThanOrEqualTo(320), reason: text);
+    }
+    await t.pumpWidget(const SizedBox.shrink());
+  });
+}
+
+/// Bir hipotezi ve bir deneyi olan depo; okuma sayısını tutar.
+class _FakeRepository implements ExperimentRepository {
+  int hypothesisReads = 0;
+  int experimentReads = 0;
+
+  Stream<List<Hypothesis>> Function(String ideaId) byIdea = (_) =>
+      Stream.value([_hypothesis()]);
+  Stream<List<Experiment>> Function() experiments = () =>
+      Stream.value([_experiment()]);
+
+  @override
+  Stream<List<Hypothesis>> watchHypotheses(String ideaId) {
+    hypothesisReads++;
+    return byIdea(ideaId);
+  }
+
+  @override
+  Stream<List<Experiment>> watchExperiments(String hypothesisId) {
+    experimentReads++;
+    return experiments();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError(invocation.memberName.toString());
+}

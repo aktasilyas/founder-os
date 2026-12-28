@@ -1,0 +1,167 @@
+import 'package:collection/collection.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/experiments/experiment.dart';
+import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/clock_provider.dart';
+import 'package:founder_os/presentation/common/format.dart';
+import 'package:founder_os/presentation/common/load_failure.dart';
+import 'package:founder_os/presentation/common/screen_header.dart';
+import 'package:founder_os/presentation/common/stale_notice.dart';
+import 'package:founder_os/presentation/common/status_tag.dart';
+import 'package:founder_os/presentation/experiments/experiment_number.dart';
+import 'package:founder_os/presentation/experiments/experiment_providers.dart';
+import 'package:founder_os/presentation/experiments/experiment_text.dart';
+import 'package:founder_os/presentation/ideas/idea_providers.dart';
+import 'package:founder_os/presentation/theme/app_colors.dart';
+import 'package:founder_os/presentation/theme/app_metrics.dart';
+import 'package:founder_os/presentation/theme/app_text_styles.dart';
+
+/// V1-DENEY-1c · Deney ayrıntısı (M5), salt okunur: etiket, ölçüt, hipotez,
+/// yöntem, eşikler ve son gün. Kayıt, fikrin ve hipotezin listesinde kimlikle
+/// bulunur; başka fikrin hipotezi "kayıt yok" sayılır.
+class ExperimentScreen extends ConsumerWidget {
+  const ExperimentScreen({
+    required this.ideaId,
+    required this.hypothesisId,
+    required this.experimentId,
+    super.key,
+  });
+
+  final String ideaId;
+  final String hypothesisId;
+  final String experimentId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final hypotheses = ref.watch(ideaHypothesesProvider(ideaId));
+    final experiments = ref.watch(hypothesisExperimentsProvider(hypothesisId));
+    void refresh() => ref
+      ..invalidate(ideaHypothesesProvider(ideaId))
+      ..invalidate(hypothesisExperimentsProvider(hypothesisId));
+
+    final failure = switch ((hypotheses, experiments)) {
+      (AsyncError(:final error), _) || (_, AsyncError(:final error)) => error,
+      _ => null,
+    };
+    final hypothesis = hypotheses.value?.firstWhereOrNull(
+      (h) => h.id == hypothesisId,
+    );
+    final experiment = experiments.value?.firstWhereOrNull(
+      (e) => e.id == experimentId,
+    );
+
+    final List<Widget> body;
+    if (failure != null) {
+      body = [
+        const SizedBox(height: AppSpacing.m),
+        LoadFailure(
+          error: failure,
+          code: 'experiment-load',
+          onRefresh: refresh,
+        ),
+      ];
+    } else if (!hypotheses.hasValue || !experiments.hasValue) {
+      body = const [
+        SizedBox(height: AppSpacing.m),
+        Center(child: CircularProgressIndicator()),
+      ];
+    } else if (hypothesis == null || experiment == null) {
+      body = [
+        const SizedBox(height: AppSpacing.m),
+        StaleNotice(onRefresh: refresh),
+      ];
+    } else {
+      // Gün dönünce etiket kendiliğinden yenilenir.
+      final now =
+          ref.watch(nowProvider).value ?? ref.watch(clockProvider).now();
+      body = _details(context, hypothesis, experiment, now);
+    }
+
+    return Scaffold(
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.screen,
+          MediaQuery.paddingOf(context).top + AppSpacing.xs,
+          AppSpacing.screen,
+          AppSpacing.l,
+        ),
+        children: [
+          ScreenHeader(title: l.experimentSectionTitle),
+          ...body,
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _details(
+    BuildContext context,
+    Hypothesis hypothesis,
+    Experiment e,
+    DateTime now,
+  ) {
+    final c = AppColors.of(context);
+    final l = AppLocalizations.of(context);
+    final (label, tone) = experimentTag(l, e, now);
+    final labelStyle = AppTextStyles.label.copyWith(color: c.textSecondary);
+    final bodyStyle = AppTextStyles.body.copyWith(color: c.textPrimary);
+    return [
+      const SizedBox(height: AppSpacing.inner),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: StatusTag(label: label, tone: tone, small: true),
+      ),
+      const SizedBox(height: AppSpacing.titleGap),
+      Text(
+        e.metric,
+        style: AppTextStyles.titleL.copyWith(color: c.textPrimary),
+      ),
+      const SizedBox(height: AppSpacing.m),
+      Text(hypothesisKindText(l, hypothesis.kind), style: labelStyle),
+      const SizedBox(height: AppSpacing.xs),
+      Text(hypothesis.statement, style: bodyStyle),
+      const SizedBox(height: AppSpacing.m),
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color: c.bgCard,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          boxShadow: AppShadows.card,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.cardPadding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l.experimentMethodLabel, style: labelStyle),
+              const SizedBox(height: AppSpacing.xs),
+              Text(e.method, style: bodyStyle),
+              const SizedBox(height: AppSpacing.inner),
+              Text(
+                l.experimentSuccessLine(
+                  e.direction.json,
+                  formatExperimentValue(e.successValue),
+                  e.unit,
+                ),
+                style: bodyStyle,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                l.experimentStopLine(
+                  e.direction.json,
+                  formatExperimentValue(e.stopValue),
+                  e.unit,
+                ),
+                style: bodyStyle,
+              ),
+              const SizedBox(height: AppSpacing.inner),
+              Text(l.experimentDeadlineLabel, style: labelStyle),
+              const SizedBox(height: AppSpacing.xs),
+              Text(utcDate(e.deadline), style: bodyStyle),
+            ],
+          ),
+        ),
+      ),
+    ];
+  }
+}
