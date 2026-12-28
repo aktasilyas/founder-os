@@ -1,5 +1,6 @@
 using FounderOs.Bridge.Application;
 using FounderOs.Bridge.Domain;
+using FounderOs.Bridge.Tests.Support;
 using Microsoft.Extensions.Logging;
 
 namespace FounderOs.Bridge.Tests.Application;
@@ -125,6 +126,137 @@ public sealed partial class JobWorkerTests
         Assert.Contains("geçmiş dersler okunamadı (JsonException)", warning.Message);
         Assert.DoesNotContain(LessonCanary, warning.Message);
         Assert.Null(warning.Exception);
+    }
+
+    [Theory]
+    [InlineData(Stage.Spec)]
+    [InlineData(Stage.Develop)]
+    public async Task Each_lesson_is_announced_with_its_source_before_the_agent_runs(Stage stage)
+    {
+        const string failure = JobWorker.VerifyFailedPrefix + "flutter test";
+        await SeedLessonHistory("arsiv-projesi",
+            (Stage.Review, 2, JobStatus.Revised, [OutsideTask + "lib/arsiv.dart", LessonCanary]),
+            (Stage.Verify, 1, JobStatus.Failed, [failure]));
+        Assert.True(await _store.ArchiveProjectAsync("arsiv-projesi", Ct));
+        _db.Clock.UtcNow = _db.Clock.UtcNow.AddMinutes(1);
+        await SeedLessonHistory("etkin-proje",
+            (Stage.Review, 1, JobStatus.Done, [OutsideTask + "lib/etkin.dart", OutsideTask + "lib/diger.dart"]),
+            (Stage.Review, 2, JobStatus.Done, [OutsideTask + "lib/etkin.dart", "Onaylı olmayan paket: example_package."]),
+            (Stage.Verify, 1, JobStatus.Failed, [failure]));
+        _runner.Lines = FakeAgentRunner.ResultLines("Ajan çıktısı");
+
+        await RunLessonPrompt(stage, new PromptLogger());
+
+        var events = await LessonJobEvents();
+        var texts = events.Select(e => e.Text).ToList();
+        var first = texts.FindIndex(text => text.StartsWith("Kaynak: ", StringComparison.Ordinal));
+        string[] expected =
+        [
+            "Kaynak: etkin-proje madde 1, etkin-proje madde 2, arsiv-projesi madde 2",
+            "Ders: Yalnız görev tanımındaki dosyaları değiştir.",
+            "Kaynak: etkin-proje madde 1, arsiv-projesi madde 1",
+            "Ders: Teslimden önce analiz ve test komutlarını koş.",
+        ];
+        Assert.Equal(expected, texts.Skip(first).Take(4));
+        Assert.All(events.Skip(first).Take(4), e => Assert.Equal((JobWorker.BridgeAgent, EventType.Status), (e.Agent, e.Type)));
+        Assert.Equal(4, texts.Count(IsLessonEvent));
+        Assert.True(texts.FindIndex(text => text.Contains("Ajan çıktısı")) > first + 3);
+        foreach (var raw in new[] { OutsideTask, "lib/", "example_package", "flutter test", LessonCanary, FounderNote, CommandOutput })
+        {
+            Assert.DoesNotContain(texts, text => text.Contains(raw, StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public async Task Lesson_source_event_stays_within_80_characters_for_long_ids_and_many_sources()
+    {
+        string[] projects = [new('a', 40), new('b', 40), new('c', 40)];
+        foreach (var project in projects)
+        {
+            await SeedLessonHistory(project,
+                (Stage.Review, 1, JobStatus.Done, [OutsideTask + "lib/bir.dart"]),
+                (Stage.Review, 2, JobStatus.Done, [OutsideTask + "lib/iki.dart"]));
+        }
+
+        await RunLessonPrompt(Stage.Spec, new PromptLogger());
+
+        var source = Assert.Single(await LessonJobEvents(), e => e.Text.StartsWith("Kaynak: ", StringComparison.Ordinal)).Text;
+        Assert.Equal($"Kaynak: {projects[0]} madde 1 ve 5 madde daha", source);
+        Assert.True(source.Length <= 80);
+    }
+
+    [Fact]
+    public async Task No_lesson_events_without_a_lesson()
+    {
+        await SeedLessonHistory("eski-proje", (Stage.Review, 1, JobStatus.Done, [OutsideTask + "lib/ilk.dart"]));
+
+        await RunLessonPrompt(Stage.Spec, new PromptLogger());
+
+        Assert.DoesNotContain(await LessonJobEvents(), e => IsLessonEvent(e.Text));
+    }
+
+    [Fact]
+    public async Task No_lesson_events_when_the_history_is_unreadable_and_the_agent_still_runs()
+    {
+        await SeedLessonHistory("ilk-proje", (Stage.Review, 1, JobStatus.Done, [OutsideTask + "lib/ilk.dart"]));
+        var unreadable = await SeedLessonHistory("ikinci-proje",
+            (Stage.Review, 1, JobStatus.Done, [OutsideTask + "lib/ikinci.dart"]),
+            (Stage.Review, 2, JobStatus.Done, [OutsideTask + "lib/ikinci.dart"]));
+        Assert.True(await _store.ArchiveProjectAsync("ikinci-proje", Ct));
+        using (var connection = _db.OpenRaw())
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "UPDATE jobs SET quality = $quality WHERE id = $id";
+            command.Parameters.AddWithValue("$quality", "{" + LessonCanary);
+            command.Parameters.AddWithValue("$id", unreadable.Id.ToString("D"));
+            Assert.Equal(1, command.ExecuteNonQuery());
+        }
+
+        // RunLessonPrompt ajanın bir kez koştuğunu da denetler.
+        await RunLessonPrompt(Stage.Spec, new PromptLogger());
+
+        var events = await LessonJobEvents();
+        Assert.DoesNotContain(events, e => IsLessonEvent(e.Text));
+        Assert.DoesNotContain(events, e => e.Text.Contains(LessonCanary));
+    }
+
+    [Fact]
+    public async Task No_lesson_events_in_a_fix_round()
+    {
+        const string branch = "ozellik/duzeltme";
+        await SeedLessonHistory("eski-proje",
+            (Stage.Review, 1, JobStatus.Done, [OutsideTask + "lib/ilk.dart"]),
+            (Stage.Review, 2, JobStatus.Done, [OutsideTask + "lib/ikinci.dart"]));
+        var research = await NewProject("yeni-proje", "Yeni proje", enqueue: false);
+        await Move(research, JobStatus.Running, JobStatus.Done);
+        var feature = await _store.AddFeatureAsync(research.ProjectId, FeatureKind.Feature, "Yeni iş", "Özet", null, Ct);
+        await _git.CreateBranchAsync(Dir(research.ProjectId), branch, Ct);
+        var job = (await _store.CreateNextAsync(research.Id,
+            new NextJob(Stage.Develop, research.Input, feature.Seq, JobReason.VerifyFix, Branch: branch), Ct))!;
+        _runner.ExitCode = 1;
+        using var worker = CreateWorker();
+        await worker.StartAsync(Ct);
+        try
+        {
+            await WaitForStatus(job.Id, s => s is not (JobStatus.Queued or JobStatus.Running));
+
+            Assert.DoesNotContain(LessonHeader, Assert.Single(_runner.Specs).Prompt);
+            Assert.DoesNotContain(await LessonJobEvents(), e => IsLessonEvent(e.Text));
+        }
+        finally
+        {
+            await worker.StopAsync(Ct);
+        }
+    }
+
+    private static bool IsLessonEvent(string text) =>
+        text.StartsWith("Kaynak:", StringComparison.Ordinal) || text.StartsWith("Ders:", StringComparison.Ordinal);
+
+    /// <summary>"yeni-proje"nin maddeli tek işinin olayları.</summary>
+    private async Task<IReadOnlyList<BridgeEvent>> LessonJobEvents()
+    {
+        var job = Assert.Single(await _store.ListAsync("yeni-proje", Ct), j => j.FeatureSeq is not null);
+        return await _store.ReadEventsAsync(job.Id, 0, Ct);
     }
 
     private async Task<Job> SeedLessonHistory(string projectId,
