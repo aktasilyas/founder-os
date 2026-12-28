@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/experiments/decision.dart';
 import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
@@ -207,8 +208,9 @@ class _Experiments extends ConsumerWidget {
 }
 
 /// Deney ayrıntısını açan satır. Etiket ölçütün üstündedir: dar ekranda ve
-/// büyük metinde yan yana sığmaz.
-class _ExperimentRow extends StatelessWidget {
+/// büyük metinde yan yana sığmaz. Her satır kendi deneyinin kararını okur;
+/// karar bilinmeden etiket çizilmez, birinin hatası ötekini etkilemez.
+class _ExperimentRow extends ConsumerWidget {
   const _ExperimentRow({
     required this.experiment,
     required this.now,
@@ -220,15 +222,23 @@ class _ExperimentRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
-    final (label, tone) = experimentTag(l, experiment, now);
+    final provider = experimentDecisionProvider(experiment.id);
+    final async = ref.watch(provider);
+    final failed = async is AsyncError<ExperimentDecision?>;
+    final tag = failed || !async.hasValue
+        ? null
+        : experimentTag(l, experiment, now, decision: async.value?.decision);
     final date = utcDate(experiment.deadline);
-    return Semantics(
+    final meta = l.experimentMeta(experiment.metric, date);
+    final row = Semantics(
       container: true,
       excludeSemantics: true,
-      label: l.experimentRowSemantics(label, experiment.metric, date),
+      label: tag == null
+          ? meta
+          : l.experimentRowSemantics(tag.$1, experiment.metric, date),
       button: true,
       // Alttaki InkWell'in eylemi gizlenir; ekran okuyucunun eylemi budur.
       onTap: onTap,
@@ -243,10 +253,12 @@ class _ExperimentRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                StatusTag(label: label, tone: tone, small: true),
-                const SizedBox(height: AppSpacing.xs),
+                if (tag case (final label, final tone)) ...[
+                  StatusTag(label: label, tone: tone, small: true),
+                  const SizedBox(height: AppSpacing.xs),
+                ],
                 Text(
-                  l.experimentMeta(experiment.metric, date),
+                  meta,
                   style: AppTextStyles.bodySmall.copyWith(color: c.textPrimary),
                 ),
               ],
@@ -254,6 +266,19 @@ class _ExperimentRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (!failed) return row;
+    // "Yenile" satırın dışındadır: ekran okuyucu ona ayrıca ulaşır.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        LoadFailure(
+          error: async.error,
+          code: 'experiment-load',
+          onRefresh: () => ref.invalidate(provider),
+        ),
+        row,
+      ],
     );
   }
 }

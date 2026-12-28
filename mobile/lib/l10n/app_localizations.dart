@@ -802,6 +802,84 @@ abstract class AppLocalizations {
   /// **'Telefonun saati deneyin kaydından geri. Saati düzelt.'**
   String get experimentResultClockInvalid;
 
+  /// Deney kararının adı. decision: go, pivot, stop ya da risk_proceed.
+  ///
+  /// In tr, this message translates to:
+  /// **'{decision, select, go{Devam} pivot{Pivot} stop{Bırak} risk_proceed{Riskle ilerle} other{}}'**
+  String experimentDecisionName(String decision);
+
+  /// Olay: deney kararı verildi. decision: kararın Türkçe adı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deney kararı: {decision}'**
+  String experimentDecisionEvent(String decision);
+
+  /// Karar ekranının başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deney kararı'**
+  String get experimentDecisionTitle;
+
+  /// Karar ekranı: seçeneğin açıklaması. decision: go, pivot, stop ya da risk_proceed.
+  ///
+  /// In tr, this message translates to:
+  /// **'{decision, select, go{Gerçek sonuç eşiği geçti ve kanıtla destekleniyor.} pivot{Bu hipotezi bırakıp yenisini yaz.} stop{Bu hipotezin peşini bırak. Fikir Go\'da kalır.} risk_proceed{Doğrulanmadan ilerle. Doğrulanmış sayılmaz; bu deneyde sonradan Devam seçilemez.} other{}}'**
+  String experimentDecisionDescription(String decision);
+
+  /// Karar ekranı: sonuç olmadığı için kapalı seçenek.
+  ///
+  /// In tr, this message translates to:
+  /// **'Önce sonucu yaz.'**
+  String get experimentDecisionNeedsResult;
+
+  /// Karar ekranı: sonuç eşiği geçmediği için kapalı seçenek.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sonuç başarı eşiğini karşılamıyor.'**
+  String get experimentDecisionBelowThreshold;
+
+  /// Karar ekranı: sonucun kaynağı gerçek olmadığı için kapalı seçenek.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sonuç gerçek olarak işaretlenmemiş.'**
+  String get experimentDecisionNotReal;
+
+  /// Karar ekranı: kapalı Bırak seçeneği.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sonuç yazılınca ya da son gün geçince açılır.'**
+  String get experimentDecisionStopLocked;
+
+  /// Karar ekranı: Pivot seçilince açılan bölümün başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni hipotez'**
+  String get experimentDecisionPivotTitle;
+
+  /// Karar ekranı: kaydet düğmesinin üstündeki uyarı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Karar bir kez verilir, değişmez.'**
+  String get experimentDecisionImmutable;
+
+  /// Karar ekranı: sabit not.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu karar deney içindir. Fikrin Go kararını değiştirmez ve ticari onay değildir.'**
+  String get experimentDecisionScopeNote;
+
+  /// Karar ekranı: karar daha önce verilmiş.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu deneyin kararı zaten verilmiş.'**
+  String get experimentDecisionExists;
+
+  /// Karar ekranı: kural karara izin vermedi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu karar şu an verilemiyor.'**
+  String get experimentDecisionNotAllowed;
+
   /// Geri alma eylemi.
   ///
   /// In tr, this message translates to:

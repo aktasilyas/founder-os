@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:founder_os/domain/experiments/decision.dart';
 import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/action_bar.dart';
@@ -21,7 +22,8 @@ import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
 /// V1-DENEY-1c · Deney ayrıntısı (M5): etiket, ölçüt, hipotez, yöntem,
-/// eşikler, son gün ve yazılmışsa sonuç; sonuç yoksa altta "Sonucu yaz".
+/// eşikler, son gün, yazılmışsa sonuç ve verilmişse kararın gerekçesi; sonuç
+/// yoksa altta "Sonucu yaz".
 /// Kayıt, fikrin ve hipotezin listesinde kimlikle bulunur; başka fikrin
 /// hipotezi "kayıt yok" sayılır.
 class ExperimentScreen extends ConsumerWidget {
@@ -41,23 +43,30 @@ class ExperimentScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final hypotheses = ref.watch(ideaHypothesesProvider(ideaId));
     final experiments = ref.watch(hypothesisExperimentsProvider(hypothesisId));
+    final decision = ref.watch(experimentDecisionProvider(experimentId));
     void refresh() => ref
       ..invalidate(ideaHypothesesProvider(ideaId))
-      ..invalidate(hypothesisExperimentsProvider(hypothesisId));
+      ..invalidate(hypothesisExperimentsProvider(hypothesisId))
+      ..invalidate(experimentDecisionProvider(experimentId));
 
-    final failure = switch ((hypotheses, experiments)) {
-      (AsyncError(:final error), _) || (_, AsyncError(:final error)) => error,
-      _ => null,
-    };
     final hypothesis = hypotheses.value?.firstWhereOrNull(
       (h) => h.id == hypothesisId,
     );
     final experiment = experiments.value?.firstWhereOrNull(
       (e) => e.id == experimentId,
     );
+    final listed = hypotheses.hasValue && experiments.hasValue;
+    final missing = listed && (hypothesis == null || experiment == null);
+    // Kararın hatası ve yüklenmesi "kayıt yok" uyarısının önüne geçmez.
+    final failure = switch ((hypotheses, experiments, decision)) {
+      (AsyncError(:final error), _, _) ||
+      (_, AsyncError(:final error), _) => error,
+      (_, _, AsyncError(:final error)) when listed && !missing => error,
+      _ => null,
+    };
 
     final List<Widget> body;
-    // Yalnız bilgisi çizilen ve sonucu olmayan deneyde dolar.
+    // Yalnız bilgisi çizilen ve sonucu yazılabilecek deneyde dolar.
     Experiment? open;
     if (failure != null) {
       body = [
@@ -68,7 +77,8 @@ class ExperimentScreen extends ConsumerWidget {
           onRefresh: refresh,
         ),
       ];
-    } else if (!hypotheses.hasValue || !experiments.hasValue) {
+    } else if (!listed || (!missing && !decision.hasValue)) {
+      // Kararı bilmeden etiket göstermek yanıltır.
       body = const [
         SizedBox(height: AppSpacing.m),
         Center(child: CircularProgressIndicator()),
@@ -82,8 +92,13 @@ class ExperimentScreen extends ConsumerWidget {
       // Gün dönünce etiket kendiliğinden yenilenir.
       final now =
           ref.watch(nowProvider).value ?? ref.watch(clockProvider).now();
-      body = _details(context, hypothesis, experiment, now);
-      if (!experiment.hasResult) open = experiment;
+      final decided = decision.value;
+      body = _details(context, hypothesis, experiment, decided, now);
+      final writable = switch (decided?.decision) {
+        null || Decision.riskProceed => true,
+        Decision.go || Decision.pivot || Decision.stop => false,
+      };
+      if (!experiment.hasResult && writable) open = experiment;
     }
 
     return Scaffold(
@@ -117,11 +132,12 @@ class ExperimentScreen extends ConsumerWidget {
     BuildContext context,
     Hypothesis hypothesis,
     Experiment e,
+    ExperimentDecision? decided,
     DateTime now,
   ) {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
-    final (label, tone) = experimentTag(l, e, now);
+    final (label, tone) = experimentTag(l, e, now, decision: decided?.decision);
     // Tür her zaman yazılır: başarısız ya da belirsiz etiketi sonucun sentetik
     // olduğunu söylemez.
     final source = [
@@ -190,6 +206,12 @@ class ExperimentScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(l.experimentResultSourceLine(source), style: bodyStyle),
+              ],
+              if (decided != null) ...[
+                const SizedBox(height: AppSpacing.inner),
+                Text(l.decisionRationaleLabel, style: labelStyle),
+                const SizedBox(height: AppSpacing.xs),
+                Text(decided.rationale, style: bodyStyle),
               ],
             ],
           ),
