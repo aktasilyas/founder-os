@@ -334,6 +334,34 @@
       }
     }
   },
+  "hypothesisSheetTitle": "Hipotez ekle",
+  "@hypothesisSheetTitle": {
+    "description": "Hipotez ekleme sayfasının başlığı."
+  },
+  "hypothesisKindLegend": "Tür",
+  "@hypothesisKindLegend": {
+    "description": "Hipotez ekleme: tür seçimi başlığı."
+  },
+  "hypothesisStatementLabel": "Hipotez",
+  "@hypothesisStatementLabel": {
+    "description": "Hipotez ekleme: cümle alanı."
+  },
+  "hypothesisStatementHint": "Kim, neyi, neden yapacak?",
+  "@hypothesisStatementHint": {
+    "description": "Hipotez ekleme: cümle alanı ipucu."
+  },
+  "hypothesisImmutable": "Hipotez kaydedilince değişmez.",
+  "@hypothesisImmutable": {
+    "description": "Hipotez ekleme: kaydet düğmesinin üstündeki uyarı."
+  },
+  "hypothesisSubmit": "Hipotezi kaydet",
+  "@hypothesisSubmit": {
+    "description": "Hipotez ekleme: kaydet düğmesi."
+  },
+  "hypothesisStatementInvalid": "Hipotez 1–280 karakter olmalı; denetim karakteri içeremez.",
+  "@hypothesisStatementInvalid": {
+    "description": "Hipotez ekleme: cümle alan hatası."
+  },
   "reopen": "Havuza geri al",
   "@reopen": {
     "description": "Geri alma eylemi."

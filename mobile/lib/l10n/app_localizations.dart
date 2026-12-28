@@ -454,6 +454,48 @@ abstract class AppLocalizations {
   /// **'{kind, select, icp{Hedef müşteri} problem{Sorun} channel{Kanal} price{Fiyat} willingness_to_pay{Ödeme isteği} other{}}'**
   String hypothesisKind(String kind);
 
+  /// Hipotez ekleme sayfasının başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hipotez ekle'**
+  String get hypothesisSheetTitle;
+
+  /// Hipotez ekleme: tür seçimi başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tür'**
+  String get hypothesisKindLegend;
+
+  /// Hipotez ekleme: cümle alanı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hipotez'**
+  String get hypothesisStatementLabel;
+
+  /// Hipotez ekleme: cümle alanı ipucu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kim, neyi, neden yapacak?'**
+  String get hypothesisStatementHint;
+
+  /// Hipotez ekleme: kaydet düğmesinin üstündeki uyarı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hipotez kaydedilince değişmez.'**
+  String get hypothesisImmutable;
+
+  /// Hipotez ekleme: kaydet düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hipotezi kaydet'**
+  String get hypothesisSubmit;
+
+  /// Hipotez ekleme: cümle alan hatası.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hipotez 1–280 karakter olmalı; denetim karakteri içeremez.'**
+  String get hypothesisStatementInvalid;
+
   /// Geri alma eylemi.
   ///
   /// In tr, this message translates to:
