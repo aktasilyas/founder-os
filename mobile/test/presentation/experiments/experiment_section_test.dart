@@ -156,28 +156,31 @@ Experiment _experiment(
 );
 
 /// Deneyi olan bölümü çizer: [_pumpSection]'dan farkı saatin de bağlı olması.
-Future<void> _pumpWithClock(WidgetTester t, ExperimentRepository repo) =>
-    t.pumpWidget(
-      ProviderScope(
-        retry: (_, _) => null,
-        overrides: [
-          experimentRepositoryProvider.overrideWithValue(repo),
-          clockProvider.overrideWithValue(FixedClock(_start)),
-        ],
-        child: MaterialApp(
-          locale: const Locale('tr'),
-          supportedLocales: const [Locale('tr')],
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          theme: buildAppTheme(),
-          home: const Scaffold(
-            body: SingleChildScrollView(
-              padding: EdgeInsets.all(20),
-              child: ExperimentSection(ideaId: 'i1'),
-            ),
-          ),
+Future<void> _pumpWithClock(
+  WidgetTester t,
+  ExperimentRepository repo, {
+  FixedClock? clock,
+}) => t.pumpWidget(
+  ProviderScope(
+    retry: (_, _) => null,
+    overrides: [
+      experimentRepositoryProvider.overrideWithValue(repo),
+      clockProvider.overrideWithValue(clock ?? FixedClock(_start)),
+    ],
+    child: MaterialApp(
+      locale: const Locale('tr'),
+      supportedLocales: const [Locale('tr')],
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      theme: buildAppTheme(),
+      home: const Scaffold(
+        body: SingleChildScrollView(
+          padding: EdgeInsets.all(20),
+          child: ExperimentSection(ideaId: 'i1'),
         ),
       ),
-    );
+    ),
+  ),
+);
 
 double _top(WidgetTester t, Finder f) => t.getTopLeft(_inSection(f)).dy;
 
@@ -515,6 +518,23 @@ void main() {
     expect(_inSection(find.text('Süresi geçti')), findsOneWidget);
     expect(_tone(t, 'Süresi geçti'), StatusTone.hold);
     await h.dispose(t);
+  });
+
+  testWidgets('gün dönünce bölüm, üst ekran çizilmeden kendisi yenilenir', (
+    t,
+  ) async {
+    final clock = FixedClock(DateTime.utc(2026, 12, 30, 23, 59));
+    final repo = _FakeRepository(() => Stream.value([_named('h1')]));
+    repo.experiments = (_) => Stream.value([_experiment('Ödeme sözü')]);
+    await _pumpWithClock(t, repo, clock: clock);
+    await t.pumpAndSettle();
+    expect(find.text('Sürüyor'), findsOneWidget);
+
+    clock.advance(const Duration(minutes: 1));
+    await t.pump(const Duration(minutes: 1));
+    await t.pumpAndSettle();
+    expect(find.text('Süresi geçti'), findsOneWidget);
+    await t.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('sentetik ve kaynağı bilinmeyen başarı yeşil değildir', (
