@@ -8,6 +8,7 @@ import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/domain/experiments/experiment_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/action_bar.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/screen_header.dart';
@@ -547,7 +548,7 @@ void main() {
     _expectDetails();
     expect(find.textContaining('Sonuç:'), findsNothing);
     expect(find.textContaining('Kaynak:'), findsNothing);
-    expect(find.text('Sonucu yaz'), findsNothing);
+    expect(find.text('Sonucu yaz'), findsOneWidget);
     expect(find.text('Karar ver'), findsNothing);
     await t.pumpWidget(const SizedBox.shrink());
   });
@@ -641,6 +642,57 @@ void main() {
       expect(t.getRect(f).right, lessThanOrEqualTo(320), reason: text);
     }
     await t.pumpWidget(const SizedBox.shrink());
+  });
+
+  group('"Sonucu yaz" çubuğu', () {
+    final bar = find.byType(IssueActionBar);
+
+    testWidgets('süren ve süresi geçmiş deneyde durur, sonuç gelince '
+        'kaybolur', (t) async {
+      final clock = FixedClock(_start);
+      final experiments = StreamController<List<Experiment>>();
+      addTearDown(experiments.close);
+      final repo = _FakeRepository()..experiments = () => experiments.stream;
+      await _pump(t, repo, clock: clock);
+      await t.pump();
+      expect(bar, findsNothing);
+
+      experiments.add([_experiment()]);
+      await t.pumpAndSettle();
+      expect(find.text('Sürüyor'), findsOneWidget);
+      expect(bar, findsOneWidget);
+
+      clock.advance(const Duration(days: 3));
+      await t.pump(const Duration(minutes: 1));
+      await t.pumpAndSettle();
+      expect(find.text('Süresi geçti'), findsOneWidget);
+      expect(
+        find.descendant(of: bar, matching: find.text('Sonucu yaz')),
+        findsOneWidget,
+      );
+
+      experiments.add([_experiment(result: 5, source: ResultSource.real)]);
+      await t.pumpAndSettle();
+      expect(find.text('Sonuç: 5 kişi'), findsOneWidget);
+      expect(bar, findsNothing);
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('kayıt yokken ve okuma hatasında yoktur', (t) async {
+      await _pump(t, _FakeRepository(), experimentId: 'yok');
+      await t.pumpAndSettle();
+      expect(find.byType(StaleNotice), findsOneWidget);
+      expect(bar, findsNothing);
+      await t.pumpWidget(const SizedBox.shrink());
+
+      final repo = _FakeRepository()
+        ..byIdea = (_) => Stream.error(StateError('disk'));
+      await _pump(t, repo);
+      await t.pumpAndSettle();
+      expect(find.byType(LoadFailure), findsOneWidget);
+      expect(bar, findsNothing);
+      await t.pumpWidget(const SizedBox.shrink());
+    });
   });
 }
 
