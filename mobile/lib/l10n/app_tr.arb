@@ -378,6 +378,69 @@
   "@hypothesisEmpty": {
     "description": "Deney bölümü: boş durum."
   },
+  "experimentAdd": "Deney aç",
+  "@experimentAdd": {
+    "description": "Deney bölümü: hipotezin altında deney açma sayfasını açan düğme."
+  },
+  "experimentEmpty": "Bu hipotez henüz denenmedi.",
+  "@experimentEmpty": {
+    "description": "Deney bölümü: deneyi olmayan hipotez."
+  },
+  "experimentMeta": "{metric} · Son gün {date}",
+  "@experimentMeta": {
+    "description": "Deney satırı: ölçüt ve son gün.",
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "experimentRowSemantics": "{tag}, {metric}, Son gün {date}",
+  "@experimentRowSemantics": {
+    "description": "Deney satırının ekran okuyucu metni. tag: durum etiketi.",
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "metric": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "experimentTagSuccess": "Başarılı",
+  "@experimentTagSuccess": {
+    "description": "Deney etiketi: eşik karşılandı, sonuç gerçek."
+  },
+  "experimentTagSuccessSynthetic": "Başarılı, gerçek değil",
+  "@experimentTagSuccessSynthetic": {
+    "description": "Deney etiketi: eşik karşılandı, sonuç sentetik."
+  },
+  "experimentTagSuccessUnknown": "Başarılı, kaynağı bilinmiyor",
+  "@experimentTagSuccessUnknown": {
+    "description": "Deney etiketi: eşik karşılandı, sonucun kaynağı bilinmiyor."
+  },
+  "experimentTagStopHit": "Başarısız",
+  "@experimentTagStopHit": {
+    "description": "Deney etiketi: sonuç bırakma eşiğine değdi."
+  },
+  "experimentTagInconclusive": "Belirsiz",
+  "@experimentTagInconclusive": {
+    "description": "Deney etiketi: sonuç iki eşiğin arasında."
+  },
+  "experimentTagOverdue": "Süresi geçti",
+  "@experimentTagOverdue": {
+    "description": "Deney etiketi: sonuç yok, son gün geçti."
+  },
+  "experimentTagRunning": "Sürüyor",
+  "@experimentTagRunning": {
+    "description": "Deney etiketi: sonuç yok, süre var."
+  },
   "experimentSheetTitle": "Deney aç",
   "@experimentSheetTitle": {
     "description": "Deney açma sayfasının başlığı."
