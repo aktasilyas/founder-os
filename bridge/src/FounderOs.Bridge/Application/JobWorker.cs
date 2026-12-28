@@ -582,7 +582,13 @@ public sealed class JobWorker(
         RunUsage? usage = null;
         int exitCode = -1;
         string? failure = null;
-        var prompt = await PromptAsync(job);
+        var (prompt, lessons) = await PromptAsync(job);
+        foreach (var lesson in lessons)
+        {
+            // Telefon yeniden eskiye sıralar: ders üstte, kaynağı altında görünür.
+            await PublishAsync(job.Id, EventType.Status, CompanyMemory.OriginLine(lesson.Origins));
+            await PublishAsync(job.Id, EventType.Status, $"Ders: {lesson.Text}");
+        }
         var systemFile = WriteSystemPrompt(options, job.Id, profile.RoleFile!);
         try
         {
@@ -669,13 +675,13 @@ public sealed class JobWorker(
         }
     }
 
-    /// <summary>İşin istemi: proje, madde, düzeltilen madde, son birleşen işin incelemesi ve maddenin önceki incelemeleri.</summary>
-    private async Task<string> PromptAsync(Job job)
+    /// <summary>İşin istemi: proje, madde, düzeltilen madde, son birleşen işin incelemesi ve maddenin önceki incelemeleri; yanında isteme giren dersler.</summary>
+    private async Task<(string Prompt, IReadOnlyList<Lesson> Lessons)> PromptAsync(Job job)
     {
         var project = await store.GetProjectAsync(job.ProjectId, None) ?? new Project(job.ProjectId, job.ProjectId, job.Input, job.CreatedAt);
         if (job.FeatureSeq is not { } seq)
         {
-            return PromptBuilder.Build(new PromptContext(project, job, null, null, null, [], false));
+            return (PromptBuilder.Build(new PromptContext(project, job, null, null, null, [], false)), []);
         }
         var features = await store.ListFeaturesAsync(job.ProjectId, None);
         var jobs = await store.ListAsync(job.ProjectId, None);
@@ -685,13 +691,14 @@ public sealed class JobWorker(
         var merged = lastMerge is null ? null : features.FirstOrDefault(f => f.Seq == lastMerge.FeatureSeq);
         var reviews = jobs.Where(j => j.FeatureSeq == seq && j.Stage == Stage.Review && j.Id != job.Id).ToList();
         var lessons = feature is not null && PromptBuilder.UsesLessons(job) ? await LessonsAsync(job, jobs) : [];
-        return PromptBuilder.Build(new PromptContext(project, job, feature, fixedItem,
+        var prompt = PromptBuilder.Build(new PromptContext(project, job, feature, fixedItem,
             merged is null ? null : $"{Features.Folder(merged)}/inceleme.md",
             reviews.FirstOrDefault()?.Quality?.Issues ?? [],
-            reviews.Any(j => j.Result is not null), lessons));
+            reviews.Any(j => j.Result is not null), lessons.Select(lesson => lesson.Text).ToArray()));
+        return (prompt, lessons);
     }
 
-    private async Task<IReadOnlyList<string>> LessonsAsync(Job job, IReadOnlyList<Job> currentProjectJobs)
+    private async Task<IReadOnlyList<Lesson>> LessonsAsync(Job job, IReadOnlyList<Job> currentProjectJobs)
     {
         try
         {
@@ -712,7 +719,7 @@ public sealed class JobWorker(
                     sources.Add(new LessonSource(source.ProjectId, seq, issues, source.UpdatedAt));
                 }
             }
-            return CompanyMemory.Lessons(sources);
+            return CompanyMemory.LessonsWithOrigins(sources);
         }
         catch (Exception ex)
         {

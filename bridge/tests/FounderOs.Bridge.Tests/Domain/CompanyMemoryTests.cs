@@ -104,4 +104,66 @@ public sealed class CompanyMemoryTests
             Source("p", 3, 2, "Foxtrot")
         ]));
     }
+
+    [Fact]
+    public void Origins_are_distinct_features_ordered_by_last_seen_then_project_then_feature()
+    {
+        LessonSource[] sources =
+        [
+            Source("eski", 1, 0, "Missing test"),
+            Source("b", 10, 3, "Missing test"),
+            Source("b", 2, 3, "missing  TEST"),
+            Source("a", 7, 3, "Missing test"),
+            Source("yeni", 4, 1, "Missing test"),
+            Source("yeni", 4, 5, "Missing test", "missing test"),
+            Source("baska", 1, 9, "Only once")
+        ];
+        LessonOrigin[] expected = [new("yeni", 4), new("a", 7), new("b", 2), new("b", 10), new("eski", 1)];
+
+        Assert.Equal(expected, Assert.Single(CompanyMemory.LessonsWithOrigins(sources)).Origins);
+        Assert.Equal(expected, Assert.Single(CompanyMemory.LessonsWithOrigins(sources.Reverse())).Origins);
+    }
+
+    [Fact]
+    public void Two_findings_of_one_feature_are_a_single_origin_and_not_a_lesson()
+    {
+        Assert.Empty(CompanyMemory.LessonsWithOrigins([Source("p", 1, 0, "Missing test"), Source("p", 1, 1, "missing test")]));
+        LessonOrigin[] expected = [new("p", 1), new("q", 1)];
+        Assert.Equal(expected, Assert.Single(CompanyMemory.LessonsWithOrigins([
+            Source("p", 1, 0, "Missing test"),
+            Source("p", 1, 1, "missing test"),
+            Source("q", 1, 0, "Missing test")
+        ])).Origins);
+    }
+
+    [Theory]
+    [InlineData(27, 27, true)]
+    [InlineData(27, 28, false)]
+    public void Origin_line_lists_every_origin_only_up_to_80_characters(int first, int second, bool fits)
+    {
+        var (a, b) = (new string('a', first), new string('b', second));
+
+        var line = CompanyMemory.OriginLine([new(a, 1), new(b, 2)]);
+
+        Assert.Equal(fits ? $"Kaynak: {a} madde 1, {b} madde 2" : $"Kaynak: {a} madde 1 ve 1 madde daha", line);
+        Assert.True(line.Length <= CompanyMemory.MaxOriginLineLength);
+    }
+
+    [Fact]
+    public void Origin_line_leaves_room_for_the_count_of_hidden_origins()
+    {
+        var (a, b, c) = (new string('a', 27), new string('b', 20), new string('c', 20));
+
+        // İlk ikisi tek başına sığar (73 karakter), sayıyla birlikte sığmaz.
+        Assert.Equal($"Kaynak: {a} madde 1 ve 2 madde daha", CompanyMemory.OriginLine([new(a, 1), new(b, 1), new(c, 1)]));
+    }
+
+    [Fact]
+    public void Origin_line_shows_as_many_of_many_short_origins_as_fit()
+    {
+        var line = CompanyMemory.OriginLine(Enumerable.Range(1, 20).Select(seq => new LessonOrigin("p", seq)).ToArray());
+
+        Assert.Equal("Kaynak: p madde 1, p madde 2, p madde 3, p madde 4, p madde 5 ve 15 madde daha", line);
+        Assert.True(line.Length <= CompanyMemory.MaxOriginLineLength);
+    }
 }
