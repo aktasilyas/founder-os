@@ -48,14 +48,17 @@ final class UnexpectedIssue extends ActionIssue {
   int get hashCode => Object.hash(UnexpectedIssue, code);
 }
 
-/// Tek hata eşlemesi: `InvalidTransitionError`, `StaleStateError` ve
-/// `BriefStateError` (dosya artık bekleyen değil) -> `StaleIssue`; `NotFoundError` -> `NotFoundIssue`; diğer her şey (`Error`
-/// türleri dahil) -> `UnexpectedIssue(code)`.
+/// Tek hata eşlemesi: `InvalidTransitionError`, `StaleStateError`,
+/// `BriefStateError` (dosya artık bekleyen değil) ve `HypothesisStateError`
+/// (fikir artık GO değil) -> `StaleIssue`; `NotFoundError` ->
+/// `NotFoundIssue`; diğer her şey (`Error` türleri dahil) ->
+/// `UnexpectedIssue(code)`.
 ActionIssue mapActionError(Object error, {String code = 'unexpected'}) =>
     switch (error) {
       InvalidTransitionError() ||
       StaleStateError() ||
-      BriefStateError() => const StaleIssue(),
+      BriefStateError() ||
+      HypothesisStateError() => const StaleIssue(),
       NotFoundError() => const NotFoundIssue(),
       _ => UnexpectedIssue(code, error: error),
     };

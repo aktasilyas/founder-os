@@ -233,6 +233,24 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String evHypothesisAdded(String kind) {
+    return 'Hipotez eklendi: $kind';
+  }
+
+  @override
+  String hypothesisKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'icp': 'Hedef müşteri',
+      'problem': 'Sorun',
+      'channel': 'Kanal',
+      'price': 'Fiyat',
+      'willingness_to_pay': 'Ödeme isteği',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get reopen => 'Havuza geri al';
 
   @override

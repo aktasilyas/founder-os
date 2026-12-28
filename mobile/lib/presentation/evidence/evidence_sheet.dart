@@ -6,6 +6,7 @@ import 'package:founder_os/domain/ideas/idea_errors.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/action_error.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
+import 'package:founder_os/presentation/common/choice_boxes.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/common/format.dart';
 import 'package:founder_os/presentation/common/load_failure.dart';
@@ -198,7 +199,7 @@ class _EvidenceSheetState extends ConsumerState<EvidenceSheet> {
           const SizedBox(height: AppSpacing.s),
           Text(l.evidencePolarityLegend, style: legend),
           const SizedBox(height: AppSpacing.s),
-          _Choices<Polarity>(
+          ChoiceBoxes<Polarity>(
             values: Polarity.values,
             selected: _polarity,
             label: (p) => switch (p) {
@@ -210,7 +211,7 @@ class _EvidenceSheetState extends ConsumerState<EvidenceSheet> {
           const SizedBox(height: AppSpacing.m),
           Text(l.evidenceStrengthLegend, style: legend),
           const SizedBox(height: AppSpacing.s),
-          _Choices<Strength>(
+          ChoiceBoxes<Strength>(
             values: Strength.values,
             selected: _strength,
             label: (s) => l.evidenceStrength(s.json),
@@ -298,70 +299,6 @@ class _EvidenceSheetState extends ConsumerState<EvidenceSheet> {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Yan yana seçenek kutuları (önem seçicisiyle aynı görünüm, noktasız).
-class _Choices<T> extends StatelessWidget {
-  const _Choices({
-    required this.values,
-    required this.selected,
-    required this.label,
-    required this.onChanged,
-  });
-
-  final List<T> values;
-  final T selected;
-  final String Function(T) label;
-  final ValueChanged<T> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    final radius = BorderRadius.circular(AppRadius.field);
-    return Row(
-      children: [
-        for (final (i, v) in values.indexed) ...[
-          if (i > 0) const SizedBox(width: AppSpacing.s),
-          Expanded(
-            child: Semantics(
-              button: true,
-              selected: v == selected,
-              child: Material(
-                color: v == selected ? c.statusResearchBg : c.bgField,
-                shape: RoundedRectangleBorder(
-                  borderRadius: radius,
-                  side: BorderSide(
-                    color: v == selected ? c.accent : c.bgField,
-                    width: 1.5,
-                  ),
-                ),
-                child: InkWell(
-                  onTap: () => onChanged(v),
-                  borderRadius: radius,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: AppSpacing.minTouch,
-                    ),
-                    child: Center(
-                      child: Text(
-                        label(v),
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.label.copyWith(
-                          color: v == selected
-                              ? c.statusResearchFg
-                              : c.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
     );
   }
 }

@@ -442,6 +442,18 @@ abstract class AppLocalizations {
   /// **'Dosyadan aktarıldı: {added} kanıt eklendi, {skipped} atlandı'**
   String evEvidenceImported(int added, int skipped);
 
+  /// Olay: hipotez eklendi. kind: hipotez türünün Türkçe adı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hipotez eklendi: {kind}'**
+  String evHypothesisAdded(String kind);
+
+  /// Hipotez türü. kind: icp, problem, channel, price ya da willingness_to_pay.
+  ///
+  /// In tr, this message translates to:
+  /// **'{kind, select, icp{Hedef müşteri} problem{Sorun} channel{Kanal} price{Fiyat} willingness_to_pay{Ödeme isteği} other{}}'**
+  String hypothesisKind(String kind);
+
   /// Geri alma eylemi.
   ///
   /// In tr, this message translates to:
