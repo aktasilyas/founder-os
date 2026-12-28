@@ -251,6 +251,28 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get hypothesisSheetTitle => 'Hipotez ekle';
+
+  @override
+  String get hypothesisKindLegend => 'Tür';
+
+  @override
+  String get hypothesisStatementLabel => 'Hipotez';
+
+  @override
+  String get hypothesisStatementHint => 'Kim, neyi, neden yapacak?';
+
+  @override
+  String get hypothesisImmutable => 'Hipotez kaydedilince değişmez.';
+
+  @override
+  String get hypothesisSubmit => 'Hipotezi kaydet';
+
+  @override
+  String get hypothesisStatementInvalid =>
+      'Hipotez 1–280 karakter olmalı; denetim karakteri içeremez.';
+
+  @override
   String get reopen => 'Havuza geri al';
 
   @override
