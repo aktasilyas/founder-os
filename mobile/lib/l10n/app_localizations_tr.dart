@@ -241,6 +241,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get evExperimentAdded => 'Deney açıldı';
 
   @override
+  String evExperimentResult(String source) {
+    return 'Deney sonucu yazıldı: $source';
+  }
+
+  @override
   String hypothesisKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'icp': 'Hedef müşteri',
@@ -410,6 +415,62 @@ class AppLocalizationsTr extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String experimentResultLine(String value, String unit) {
+    return 'Sonuç: $value $unit';
+  }
+
+  @override
+  String experimentResultSourceLine(String source) {
+    return 'Kaynak: $source';
+  }
+
+  @override
+  String experimentResultSource(String source) {
+    String _temp0 = intl.Intl.selectLogic(source, {
+      'real': 'Gerçek',
+      'synthetic': 'Sentetik',
+      'unknown': 'Bilinmiyor',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get experimentResultTitle => 'Sonucu yaz';
+
+  @override
+  String get experimentResultValueLabel => 'Değer';
+
+  @override
+  String get experimentResultSourceLegend => 'Sonuç nereden?';
+
+  @override
+  String get experimentResultRefOptional => 'Kaynak (isteğe bağlı)';
+
+  @override
+  String get experimentResultRefHint => 'Adres ya da not';
+
+  @override
+  String get experimentResultRealNote =>
+      'Gerçek, senin beyanındır; uygulama doğrulamaz.';
+
+  @override
+  String get experimentResultRefRequired => 'Gerçek sonuç için kaynak yaz.';
+
+  @override
+  String get experimentResultImmutable => 'Sonuç bir kez yazılır, değişmez.';
+
+  @override
+  String get experimentResultSubmit => 'Sonucu kaydet';
+
+  @override
+  String get experimentResultExists => 'Bu deneyin sonucu zaten yazılmış.';
+
+  @override
+  String get experimentResultClockInvalid =>
+      'Telefonun saati deneyin kaydından geri. Saati düzelt.';
 
   @override
   String get reopen => 'Havuza geri al';

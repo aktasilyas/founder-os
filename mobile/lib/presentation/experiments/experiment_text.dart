@@ -11,6 +11,10 @@ String hypothesisKindText(AppLocalizations l, HypothesisKind kind) =>
 String directionText(AppLocalizations l, Direction direction) =>
     l.experimentDirection(direction.json);
 
+/// Sonucun kaynak türünün Türkçe adı ("Gerçek").
+String resultSourceText(AppLocalizations l, ResultSource source) =>
+    l.experimentResultSource(source.json);
+
 /// Deneyin [now] anındaki etiketi ve tonu. Yalnız gerçek sonuç yeşildir:
 /// sentetik ya da kaynağı bilinmeyen başarı `go` tonu almaz. Karar etiketleri
 /// burada yoktur (V1-DENEY-2b).

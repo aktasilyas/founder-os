@@ -18,8 +18,8 @@ import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
 /// V1-DENEY-1c · Deney ayrıntısı (M5), salt okunur: etiket, ölçüt, hipotez,
-/// yöntem, eşikler ve son gün. Kayıt, fikrin ve hipotezin listesinde kimlikle
-/// bulunur; başka fikrin hipotezi "kayıt yok" sayılır.
+/// yöntem, eşikler, son gün ve yazılmışsa sonuç. Kayıt, fikrin ve hipotezin
+/// listesinde kimlikle bulunur; başka fikrin hipotezi "kayıt yok" sayılır.
 class ExperimentScreen extends ConsumerWidget {
   const ExperimentScreen({
     required this.ideaId,
@@ -104,6 +104,12 @@ class ExperimentScreen extends ConsumerWidget {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
     final (label, tone) = experimentTag(l, e, now);
+    // Tür her zaman yazılır: başarısız ya da belirsiz etiketi sonucun sentetik
+    // olduğunu söylemez.
+    final source = [
+      resultSourceText(l, e.resultSource ?? ResultSource.unknown),
+      ?e.resultRef,
+    ].join(' · ');
     final labelStyle = AppTextStyles.label.copyWith(color: c.textSecondary);
     final bodyStyle = AppTextStyles.body.copyWith(color: c.textPrimary);
     return [
@@ -158,6 +164,15 @@ class ExperimentScreen extends ConsumerWidget {
               Text(l.experimentDeadlineLabel, style: labelStyle),
               const SizedBox(height: AppSpacing.xs),
               Text(utcDate(e.deadline), style: bodyStyle),
+              if (e.resultValue case final value? when e.hasResult) ...[
+                const SizedBox(height: AppSpacing.inner),
+                Text(
+                  l.experimentResultLine(formatExperimentValue(value), e.unit),
+                  style: bodyStyle,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(l.experimentResultSourceLine(source), style: bodyStyle),
+              ],
             ],
           ),
         ),

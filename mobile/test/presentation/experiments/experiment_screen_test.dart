@@ -47,6 +47,7 @@ Experiment _experiment({
   double stop = 2.5,
   double? result,
   ResultSource? source,
+  String? resultRef,
 }) => Experiment(
   id: 'e1',
   hypothesisId: 'h1',
@@ -60,6 +61,7 @@ Experiment _experiment({
   createdAt: _start,
   resultValue: result,
   resultSource: source,
+  resultRef: resultRef,
   resultRecordedAt: result == null ? null : _start,
 );
 
@@ -463,6 +465,173 @@ void main() {
       'Başarı: en az 123456789,125 $unit',
       'Bırakma: en çok -1000000000000000 $unit',
       '30 Aralık 2026',
+    ]) {
+      final f = find.text(text);
+      expect(f, findsOneWidget, reason: text);
+      final widget = t.widget<Text>(f);
+      expect(widget.maxLines, isNull, reason: text);
+      expect(widget.overflow, isNull, reason: text);
+      expect(t.getRect(f).right, lessThanOrEqualTo(320), reason: text);
+    }
+    await t.pumpWidget(const SizedBox.shrink());
+  });
+
+  for (final (value, source, resultRef, tag, lines) in [
+    (
+      12.5,
+      ResultSource.real,
+      'Görüşme 3',
+      'Başarılı',
+      ['Sonuç: 12,5 kişi', 'Kaynak: Gerçek · Görüşme 3'],
+    ),
+    (
+      -3.25,
+      ResultSource.synthetic,
+      null,
+      'Başarısız',
+      ['Sonuç: -3,25 kişi', 'Kaynak: Sentetik'],
+    ),
+    (
+      5.0,
+      ResultSource.synthetic,
+      'Deneme verisi',
+      'Belirsiz',
+      ['Sonuç: 5 kişi', 'Kaynak: Sentetik · Deneme verisi'],
+    ),
+    (
+      5.0,
+      ResultSource.unknown,
+      'Eski not',
+      'Belirsiz',
+      ['Sonuç: 5 kişi', 'Kaynak: Bilinmiyor · Eski not'],
+    ),
+    (
+      10.0,
+      ResultSource.unknown,
+      null,
+      'Başarılı, kaynağı bilinmiyor',
+      ['Sonuç: 10 kişi', 'Kaynak: Bilinmiyor'],
+    ),
+    (
+      10.0,
+      null,
+      null,
+      'Başarılı, kaynağı bilinmiyor',
+      ['Sonuç: 10 kişi', 'Kaynak: Bilinmiyor'],
+    ),
+  ]) {
+    testWidgets('yazılmış sonuç son günün altında: ${lines.join(', ')} '
+        '(${source?.json})', (t) async {
+      final repo = _FakeRepository()
+        ..experiments = () => Stream.value([
+          _experiment(result: value, source: source, resultRef: resultRef),
+        ]);
+      await _pump(t, repo);
+      await t.pumpAndSettle();
+      expect(find.text(tag), findsOneWidget);
+      final order = [
+        for (final text in ['Son gün', '30 Aralık 2026', ...lines])
+          t.getTopLeft(find.text(text)).dy,
+      ];
+      expect(order, [...order]..sort());
+      expect(order.toSet(), hasLength(order.length));
+      expect(find.text('Sonucu yaz'), findsNothing);
+      expect(find.text('Karar ver'), findsNothing);
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  testWidgets('sonuç yokken sonuç ve kaynak satırı yok', (t) async {
+    await _pump(t, _FakeRepository());
+    await t.pumpAndSettle();
+    _expectDetails();
+    expect(find.textContaining('Sonuç:'), findsNothing);
+    expect(find.textContaining('Kaynak:'), findsNothing);
+    expect(find.text('Sonucu yaz'), findsNothing);
+    expect(find.text('Karar ver'), findsNothing);
+    await t.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('gerçek depoda sonuç yazılınca açık ekran ve fikrin geçmişi '
+      'yenilenir', (t) async {
+    final h = AppHarness(_start);
+    final ideaId = await _goIdea(h);
+    final hypothesis = await h.experiments.addHypothesis(
+      ideaId: ideaId,
+      kind: HypothesisKind.icp,
+      statement: 'Kurucular öder',
+    );
+    final experiment = await h.experiments.addExperiment(
+      hypothesisId: hypothesis.id,
+      method: 'On kurucuyla görüş',
+      metric: 'Ödeme sözü',
+      unit: 'kişi',
+      direction: Direction.higherIsBetter,
+      successValue: 10,
+      stopValue: 2.5,
+      deadline: DateTime.utc(2026, 12, 30),
+    );
+    await h.pump(t);
+    final router = ProviderScope.containerOf(
+      t.element(find.byType(IdeasScreen)),
+    ).read(routerProvider);
+    unawaited(router.push('/fikir/$ideaId'));
+    await t.pumpAndSettle();
+    t.view.physicalSize = const Size(780, 4000);
+    await t.pumpAndSettle();
+    expect(find.textContaining('Deney sonucu yazıldı'), findsNothing);
+    unawaited(
+      router.push('/fikir/$ideaId/deney/${hypothesis.id}/${experiment.id}'),
+    );
+    await t.pumpAndSettle();
+    _expectDetails();
+    expect(find.textContaining('Sonuç:'), findsNothing);
+
+    await h.experiments.recordResult(
+      experimentId: experiment.id,
+      value: 12.5,
+      source: ResultSource.real,
+      ref: 'Görüşme 3',
+    );
+    await t.pumpAndSettle();
+    expect(_screen, findsOneWidget);
+    expect(find.text('Sürüyor'), findsNothing);
+    expect(find.text('Başarılı'), findsOneWidget);
+    expect(find.text('Sonuç: 12,5 kişi'), findsOneWidget);
+    expect(find.text('Kaynak: Gerçek · Görüşme 3'), findsOneWidget);
+
+    await t.tap(find.byTooltip(_l.back));
+    await t.pumpAndSettle();
+    expect(find.byType(IdeaDetailScreen), findsOneWidget);
+    expect(find.text('Deney sonucu yazıldı: Gerçek'), findsOneWidget);
+    await h.dispose(t);
+  });
+
+  testWidgets('320 genişlik ve metin 2.0: en uzun birim ve kaynakla sonuç '
+      'satırları tam görünür, taşma yok', (t) async {
+    t.view.physicalSize = const Size(640, 12000);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    final unit = 'b' * experimentUnitMaxLength;
+    final source = 'https://ornek/${'k' * experimentResultRefMaxLength}'
+        .substring(0, experimentResultRefMaxLength);
+    final repo = _FakeRepository()
+      ..experiments = () => Stream.value([
+        _experiment(
+          unit: unit,
+          result: -123456789.125,
+          source: ResultSource.real,
+          resultRef: source,
+        ),
+      ]);
+    await _pump(t, repo);
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    for (final text in [
+      'Sonuç: -123456789,125 $unit',
+      'Kaynak: Gerçek · $source',
     ]) {
       final f = find.text(text);
       expect(f, findsOneWidget, reason: text);

@@ -179,4 +179,45 @@ void main() {
       expect(eventText(l, _event(type, {'experimentId': 'x1'})), type);
     }
   });
+
+  test('eventText: deney sonucu üç kaynak türünün üçünü Türkçe yazar', () {
+    const cases = {
+      'synthetic': 'Sentetik',
+      'real': 'Gerçek',
+      'unknown': 'Bilinmiyor',
+    };
+    expect(cases.keys, ResultSource.values.map((s) => s.json));
+    for (final MapEntry(key: source, value: text) in cases.entries) {
+      expect(
+        eventText(
+          l,
+          _event('experiment.result_recorded', {
+            'experimentId': 'x1',
+            'source': source,
+          }),
+        ),
+        'Deney sonucu yazıldı: $text',
+        reason: source,
+      );
+    }
+  });
+
+  test('eventText: bozuk deney sonucu olayı tür adını döndürür', () {
+    final payloads = <Map<String, Object?>>[
+      {},
+      {'experimentId': 'x1'},
+      {'source': null},
+      {'source': 1},
+      {'source': ''},
+      {'source': 'Real'},
+      {'source': 'manual'},
+    ];
+    for (final payload in payloads) {
+      expect(
+        eventText(l, _event('experiment.result_recorded', payload)),
+        'experiment.result_recorded',
+        reason: '$payload',
+      );
+    }
+  });
 }

@@ -329,6 +329,11 @@
   "@evExperimentAdded": {
     "description": "Olay: deney açıldı."
   },
+  "evExperimentResult": "Deney sonucu yazıldı: {source}",
+  "@evExperimentResult": {
+    "description": "Olay: deney sonucu yazıldı. source: kaynak türünün Türkçe adı.",
+    "placeholders": {"source": {"type": "String"}}
+  },
   "hypothesisKind": "{kind, select, icp{Hedef müşteri} problem{Sorun} channel{Kanal} price{Fiyat} willingness_to_pay{Ödeme isteği} other{}}",
   "@hypothesisKind": {
     "description": "Hipotez türü. kind: icp, problem, channel, price ya da willingness_to_pay.",
@@ -560,6 +565,43 @@
       }
     }
   },
+  "experimentResultLine": "Sonuç: {value} {unit}",
+  "@experimentResultLine": {
+    "description": "Deney ayrıntısı: yazılmış sonuç.",
+    "placeholders": {"value": {"type": "String"}, "unit": {"type": "String"}}
+  },
+  "experimentResultSourceLine": "Kaynak: {source}",
+  "@experimentResultSourceLine": {
+    "description": "Deney ayrıntısı: sonucun kaynağı. source: kaynak türünün adı, varsa kaynak metniyle.",
+    "placeholders": {"source": {"type": "String"}}
+  },
+  "experimentResultSource": "{source, select, real{Gerçek} synthetic{Sentetik} unknown{Bilinmiyor} other{}}",
+  "@experimentResultSource": {
+    "description": "Sonucun kaynak türü. source: real, synthetic ya da unknown.",
+    "placeholders": {"source": {"type": "String"}}
+  },
+  "experimentResultTitle": "Sonucu yaz",
+  "@experimentResultTitle": {"description": "Sonuç yazma sayfasının başlığı ve onu açan düğme."},
+  "experimentResultValueLabel": "Değer",
+  "@experimentResultValueLabel": {"description": "Sonuç yazma: değer alanı."},
+  "experimentResultSourceLegend": "Sonuç nereden?",
+  "@experimentResultSourceLegend": {"description": "Sonuç yazma: kaynak türü seçimi başlığı."},
+  "experimentResultRefOptional": "Kaynak (isteğe bağlı)",
+  "@experimentResultRefOptional": {"description": "Sonuç yazma: sonuç gerçek değilken kaynak alanı."},
+  "experimentResultRefHint": "Adres ya da not",
+  "@experimentResultRefHint": {"description": "Sonuç yazma: kaynak alanı ipucu."},
+  "experimentResultRealNote": "Gerçek, senin beyanındır; uygulama doğrulamaz.",
+  "@experimentResultRealNote": {"description": "Sonuç yazma: kaynak türü seçiminin altındaki not."},
+  "experimentResultRefRequired": "Gerçek sonuç için kaynak yaz.",
+  "@experimentResultRefRequired": {"description": "Sonuç yazma: sonuç gerçekken kaynak boş."},
+  "experimentResultImmutable": "Sonuç bir kez yazılır, değişmez.",
+  "@experimentResultImmutable": {"description": "Sonuç yazma: kaydet düğmesinin üstündeki uyarı."},
+  "experimentResultSubmit": "Sonucu kaydet",
+  "@experimentResultSubmit": {"description": "Sonuç yazma: kaydet düğmesi."},
+  "experimentResultExists": "Bu deneyin sonucu zaten yazılmış.",
+  "@experimentResultExists": {"description": "Sonuç yazma: sonuç daha önce yazılmış."},
+  "experimentResultClockInvalid": "Telefonun saati deneyin kaydından geri. Saati düzelt.",
+  "@experimentResultClockInvalid": {"description": "Sonuç yazma: saat deneyin kayıt anından geri."},
   "reopen": "Havuza geri al",
   "@reopen": {
     "description": "Geri alma eylemi."
