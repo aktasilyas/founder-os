@@ -1,10 +1,12 @@
 import 'package:collection/collection.dart';
 import 'package:founder_os/domain/evidence/evidence.dart';
+import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/format.dart';
 import 'package:founder_os/presentation/common/importance_dots.dart';
+import 'package:founder_os/presentation/experiments/experiment_text.dart';
 import 'package:founder_os/presentation/ideas/widgets/verdict_selector.dart';
 
 String _text(Map<String, Object?> payload, String key) {
@@ -57,6 +59,12 @@ String eventText(AppLocalizations l, IdeaEvent e) {
       final skipped = p['skipped'];
       if (added is! int || skipped is! int) return e.type;
       return l.evEvidenceImported(added, skipped);
+    case 'hypothesis.added':
+      final kind = HypothesisKind.values.firstWhereOrNull(
+        (v) => v.json == p['kind'],
+      );
+      if (kind == null) return e.type;
+      return l.evHypothesisAdded(hypothesisKindText(l, kind));
     default:
       return e.type;
   }

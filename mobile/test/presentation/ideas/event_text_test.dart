@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/ideas/event_text.dart';
@@ -116,6 +117,46 @@ void main() {
     ];
     for (final (type, payload) in cases) {
       expect(eventText(l, _event(type, payload)), type, reason: '$payload');
+    }
+  });
+
+  test('eventText: hipotez olayı beş türün beşini Türkçe yazar', () {
+    const cases = {
+      'icp': 'Hedef müşteri',
+      'problem': 'Sorun',
+      'channel': 'Kanal',
+      'price': 'Fiyat',
+      'willingness_to_pay': 'Ödeme isteği',
+    };
+    expect(cases.keys, HypothesisKind.values.map((k) => k.json));
+    for (final MapEntry(key: kind, value: text) in cases.entries) {
+      expect(
+        eventText(
+          l,
+          _event('hypothesis.added', {'hypothesisId': 'h1', 'kind': kind}),
+        ),
+        'Hipotez eklendi: $text',
+        reason: kind,
+      );
+    }
+  });
+
+  test('eventText: bozuk hipotez olayı tür adını döndürür', () {
+    final payloads = <Map<String, Object?>>[
+      {},
+      {'hypothesisId': 'h1'},
+      {'kind': null},
+      {'kind': 1},
+      {'kind': ''},
+      {'kind': 'willingnessToPay'},
+      {'kind': 'team'},
+    ];
+    for (final payload in payloads) {
+      expect(
+        eventText(l, _event('hypothesis.added', payload)),
+        'hypothesis.added',
+        reason: '$payload',
+      );
     }
   });
 }

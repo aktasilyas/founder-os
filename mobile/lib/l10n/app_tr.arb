@@ -316,6 +316,24 @@
       }
     }
   },
+  "evHypothesisAdded": "Hipotez eklendi: {kind}",
+  "@evHypothesisAdded": {
+    "description": "Olay: hipotez eklendi. kind: hipotez türünün Türkçe adı.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "hypothesisKind": "{kind, select, icp{Hedef müşteri} problem{Sorun} channel{Kanal} price{Fiyat} willingness_to_pay{Ödeme isteği} other{}}",
+  "@hypothesisKind": {
+    "description": "Hipotez türü. kind: icp, problem, channel, price ya da willingness_to_pay.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
   "reopen": "Havuza geri al",
   "@reopen": {
     "description": "Geri alma eylemi."

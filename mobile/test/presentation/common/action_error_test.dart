@@ -29,6 +29,23 @@ void main() {
     );
   });
 
+  test('HypothesisStateError (fikir artık GO değil) bayat durumdur', () {
+    expect(
+      mapActionError(const HypothesisStateError('x', IdeaStatus.parked)),
+      isA<StaleIssue>(),
+    );
+  });
+
+  test('ExperimentStateError beklenmeyen kalır', () {
+    for (final conflict in ExperimentConflict.values) {
+      expect(
+        mapActionError(ExperimentStateError('e', conflict), code: 'result'),
+        const UnexpectedIssue('result'),
+        reason: conflict.name,
+      );
+    }
+  });
+
   test('NotFoundError bulunamadıdır', () {
     expect(mapActionError(const NotFoundError('x')), isA<NotFoundIssue>());
   });
