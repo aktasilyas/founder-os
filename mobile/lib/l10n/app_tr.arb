@@ -530,6 +530,36 @@
   "@experimentDeadlineInvalid": {
     "description": "Deney açma: son gün hatası."
   },
+  "experimentSuccessLine": "{direction, select, higher_is_better{Başarı: en az {value} {unit}} lower_is_better{Başarı: en çok {value} {unit}} other{}}",
+  "@experimentSuccessLine": {
+    "description": "Deney ayrıntısı: başarı eşiği. direction: higher_is_better ya da lower_is_better.",
+    "placeholders": {
+      "direction": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "experimentStopLine": "{direction, select, higher_is_better{Bırakma: en çok {value} {unit}} lower_is_better{Bırakma: en az {value} {unit}} other{}}",
+  "@experimentStopLine": {
+    "description": "Deney ayrıntısı: bırakma eşiği. direction: higher_is_better ya da lower_is_better.",
+    "placeholders": {
+      "direction": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "reopen": "Havuza geri al",
   "@reopen": {
     "description": "Geri alma eylemi."

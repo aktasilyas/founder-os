@@ -392,6 +392,26 @@ class AppLocalizationsTr extends AppLocalizations {
   String get experimentDeadlineInvalid => 'Son gün bugünden önce olamaz.';
 
   @override
+  String experimentSuccessLine(String direction, String value, String unit) {
+    String _temp0 = intl.Intl.selectLogic(direction, {
+      'higher_is_better': 'Başarı: en az $value $unit',
+      'lower_is_better': 'Başarı: en çok $value $unit',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String experimentStopLine(String direction, String value, String unit) {
+    String _temp0 = intl.Intl.selectLogic(direction, {
+      'higher_is_better': 'Bırakma: en çok $value $unit',
+      'lower_is_better': 'Bırakma: en az $value $unit',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get reopen => 'Havuza geri al';
 
   @override

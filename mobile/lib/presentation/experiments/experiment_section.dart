@@ -15,6 +15,7 @@ import 'package:founder_os/presentation/ideas/idea_providers.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
+import 'package:go_router/go_router.dart';
 
 /// V1-DENEY-1a-3 · GO fikrin ayrıntısındaki deney bölümü: hipotezler, yeniden
 /// eskiye; altında deneyleri (1b-3). Kart biçimi kanıt bölümüyle aynı.
@@ -133,7 +134,7 @@ class _HypothesisRow extends StatelessWidget {
           style: AppTextStyles.body.copyWith(color: c.textPrimary),
         ),
         const SizedBox(height: AppSpacing.inner),
-        _Experiments(hypothesisId: hypothesis.id),
+        _Experiments(hypothesis: hypothesis),
         // Deneyler yüklenirken ve okunamazken de etkindir.
         TextButton.icon(
           key: ValueKey('experiment-add-${hypothesis.id}'),
@@ -154,15 +155,15 @@ class _HypothesisRow extends StatelessWidget {
 /// Hipotezin deneyleri, yeniden eskiye. Her hipotez kendi sağlayıcısını okur:
 /// birinin hatası ötekini etkilemez.
 class _Experiments extends ConsumerWidget {
-  const _Experiments({required this.hypothesisId});
+  const _Experiments({required this.hypothesis});
 
-  final String hypothesisId;
+  final Hypothesis hypothesis;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
-    final provider = hypothesisExperimentsProvider(hypothesisId);
+    final provider = hypothesisExperimentsProvider(hypothesis.id);
     final async = ref.watch(provider);
 
     if (async is AsyncError<List<Experiment>>) {
@@ -192,19 +193,31 @@ class _Experiments extends ConsumerWidget {
       children: [
         for (final (i, e) in list.reversed.indexed) ...[
           if (i > 0) const SizedBox(height: AppSpacing.inner),
-          _ExperimentRow(experiment: e, now: now),
+          _ExperimentRow(
+            experiment: e,
+            now: now,
+            onTap: () => context.push(
+              '/fikir/${hypothesis.ideaId}/deney/${hypothesis.id}/${e.id}',
+            ),
+          ),
         ],
       ],
     );
   }
 }
 
-/// Etiket ölçütün üstündedir: dar ekranda ve büyük metinde yan yana sığmaz.
+/// Deney ayrıntısını açan satır. Etiket ölçütün üstündedir: dar ekranda ve
+/// büyük metinde yan yana sığmaz.
 class _ExperimentRow extends StatelessWidget {
-  const _ExperimentRow({required this.experiment, required this.now});
+  const _ExperimentRow({
+    required this.experiment,
+    required this.now,
+    required this.onTap,
+  });
 
   final Experiment experiment;
   final DateTime now;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -216,16 +229,30 @@ class _ExperimentRow extends StatelessWidget {
       container: true,
       excludeSemantics: true,
       label: l.experimentRowSemantics(label, experiment.metric, date),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          StatusTag(label: label, tone: tone, small: true),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            l.experimentMeta(experiment.metric, date),
-            style: AppTextStyles.bodySmall.copyWith(color: c.textPrimary),
+      button: true,
+      // Alttaki InkWell'in eylemi gizlenir; ekran okuyucunun eylemi budur.
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.field),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            heightFactor: 1,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                StatusTag(label: label, tone: tone, small: true),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  l.experimentMeta(experiment.metric, date),
+                  style: AppTextStyles.bodySmall.copyWith(color: c.textPrimary),
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
   }

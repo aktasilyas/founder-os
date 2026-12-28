@@ -57,4 +57,29 @@ void main() {
       expect(value!.isNegative, isFalse, reason: text);
     }
   });
+
+  test('formatExperimentValue: kesin yazar; geri okunan sayı aynıdır', () {
+    const cases = <(double, String)>[
+      (0, '0'),
+      (10.0, '10'),
+      (100, '100'),
+      (12.5, '12,5'),
+      (0.1, '0,1'),
+      (-0.1, '-0,1'),
+      (1e15, '1000000000000000'),
+      (-1e15, '-1000000000000000'),
+      (1e-7, '0,0000001'),
+      (-1.25e-7, '-0,000000125'),
+      (123456789.125, '123456789,125'),
+    ];
+    for (final (value, expected) in cases) {
+      final text = formatExperimentValue(value);
+      expect(text, expected, reason: '$value');
+      expect(parseExperimentValue(text), value, reason: text);
+    }
+  });
+
+  test('formatExperimentValue: eksi sıfır "0" yazılır', () {
+    expect(formatExperimentValue(-0.0), '0');
+  });
 }
