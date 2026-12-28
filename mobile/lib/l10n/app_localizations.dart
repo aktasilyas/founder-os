@@ -520,6 +520,72 @@ abstract class AppLocalizations {
   /// **'Henüz hipotez yok. Fikrin tutması için neyin doğru olması gerektiğini yaz.'**
   String get hypothesisEmpty;
 
+  /// Deney bölümü: hipotezin altında deney açma sayfasını açan düğme.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deney aç'**
+  String get experimentAdd;
+
+  /// Deney bölümü: deneyi olmayan hipotez.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu hipotez henüz denenmedi.'**
+  String get experimentEmpty;
+
+  /// Deney satırı: ölçüt ve son gün.
+  ///
+  /// In tr, this message translates to:
+  /// **'{metric} · Son gün {date}'**
+  String experimentMeta(String metric, String date);
+
+  /// Deney satırının ekran okuyucu metni. tag: durum etiketi.
+  ///
+  /// In tr, this message translates to:
+  /// **'{tag}, {metric}, Son gün {date}'**
+  String experimentRowSemantics(String tag, String metric, String date);
+
+  /// Deney etiketi: eşik karşılandı, sonuç gerçek.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başarılı'**
+  String get experimentTagSuccess;
+
+  /// Deney etiketi: eşik karşılandı, sonuç sentetik.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başarılı, gerçek değil'**
+  String get experimentTagSuccessSynthetic;
+
+  /// Deney etiketi: eşik karşılandı, sonucun kaynağı bilinmiyor.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başarılı, kaynağı bilinmiyor'**
+  String get experimentTagSuccessUnknown;
+
+  /// Deney etiketi: sonuç bırakma eşiğine değdi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başarısız'**
+  String get experimentTagStopHit;
+
+  /// Deney etiketi: sonuç iki eşiğin arasında.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belirsiz'**
+  String get experimentTagInconclusive;
+
+  /// Deney etiketi: sonuç yok, son gün geçti.
+  ///
+  /// In tr, this message translates to:
+  /// **'Süresi geçti'**
+  String get experimentTagOverdue;
+
+  /// Deney etiketi: sonuç yok, süre var.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sürüyor'**
+  String get experimentTagRunning;
+
   /// Deney açma sayfasının başlığı.
   ///
   /// In tr, this message translates to:

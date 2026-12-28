@@ -3,16 +3,21 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/clock_provider.dart';
+import 'package:founder_os/presentation/common/format.dart';
 import 'package:founder_os/presentation/common/load_failure.dart';
+import 'package:founder_os/presentation/common/status_tag.dart';
 import 'package:founder_os/presentation/experiments/experiment_providers.dart';
+import 'package:founder_os/presentation/experiments/experiment_sheet.dart';
 import 'package:founder_os/presentation/experiments/experiment_text.dart';
 import 'package:founder_os/presentation/experiments/hypothesis_sheet.dart';
+import 'package:founder_os/presentation/ideas/idea_providers.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
 /// V1-DENEY-1a-3 · GO fikrin ayrıntısındaki deney bölümü: hipotezler, yeniden
-/// eskiye. Kart biçimi kanıt bölümüyle aynı.
+/// eskiye; altında deneyleri (1b-3). Kart biçimi kanıt bölümüyle aynı.
 class ExperimentSection extends ConsumerWidget {
   const ExperimentSection({required this.ideaId, super.key});
 
@@ -127,7 +132,101 @@ class _HypothesisRow extends StatelessWidget {
           hypothesis.statement,
           style: AppTextStyles.body.copyWith(color: c.textPrimary),
         ),
+        const SizedBox(height: AppSpacing.inner),
+        _Experiments(hypothesisId: hypothesis.id),
+        // Deneyler yüklenirken ve okunamazken de etkindir.
+        TextButton.icon(
+          key: ValueKey('experiment-add-${hypothesis.id}'),
+          onPressed: () => showExperimentSheet(context, hypothesis.id),
+          style: TextButton.styleFrom(
+            minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch),
+            foregroundColor: c.accentStrong,
+            textStyle: AppTextStyles.button,
+          ),
+          icon: const Icon(LucideIcons.plus, size: AppIconSize.m),
+          label: Text(l.experimentAdd),
+        ),
       ],
+    );
+  }
+}
+
+/// Hipotezin deneyleri, yeniden eskiye. Her hipotez kendi sağlayıcısını okur:
+/// birinin hatası ötekini etkilemez.
+class _Experiments extends ConsumerWidget {
+  const _Experiments({required this.hypothesisId});
+
+  final String hypothesisId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = AppColors.of(context);
+    final l = AppLocalizations.of(context);
+    final provider = hypothesisExperimentsProvider(hypothesisId);
+    final async = ref.watch(provider);
+
+    if (async is AsyncError<List<Experiment>>) {
+      return LoadFailure(
+        error: async.error,
+        code: 'experiment-load',
+        onRefresh: () => ref.invalidate(provider),
+      );
+    }
+    final list = async.value;
+    if (list == null) {
+      return const SizedBox.square(
+        dimension: AppIconSize.l,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      );
+    }
+    if (list.isEmpty) {
+      return Text(
+        l.experimentEmpty,
+        style: AppTextStyles.bodySmall.copyWith(color: c.textSecondary),
+      );
+    }
+    // An yalnız çizilecek deney varken okunur; gün dönünce etiket yenilenir.
+    final now = ref.watch(nowProvider).value ?? ref.watch(clockProvider).now();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (i, e) in list.reversed.indexed) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.inner),
+          _ExperimentRow(experiment: e, now: now),
+        ],
+      ],
+    );
+  }
+}
+
+/// Etiket ölçütün üstündedir: dar ekranda ve büyük metinde yan yana sığmaz.
+class _ExperimentRow extends StatelessWidget {
+  const _ExperimentRow({required this.experiment, required this.now});
+
+  final Experiment experiment;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final l = AppLocalizations.of(context);
+    final (label, tone) = experimentTag(l, experiment, now);
+    final date = utcDate(experiment.deadline);
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: l.experimentRowSemantics(label, experiment.metric, date),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          StatusTag(label: label, tone: tone, small: true),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            l.experimentMeta(experiment.metric, date),
+            style: AppTextStyles.bodySmall.copyWith(color: c.textPrimary),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/status_tag.dart';
 import 'package:founder_os/presentation/experiments/experiment_text.dart';
 
 void main() {
@@ -13,6 +14,72 @@ void main() {
       {for (final d in Direction.values) d: directionText(l, d)},
       {Direction.higherIsBetter: 'Yüksek', Direction.lowerIsBetter: 'Düşük'},
     );
+  });
+
+  group('experimentTag', () {
+    final deadline = DateTime.utc(2026, 12, 30);
+    final lastMoment = DateTime.utc(2026, 12, 30, 23, 59, 59);
+
+    Experiment experiment(
+      Direction direction, {
+      double? value,
+      ResultSource? source,
+    }) {
+      final higher = direction == Direction.higherIsBetter;
+      return Experiment(
+        id: 'e1',
+        hypothesisId: 'h1',
+        method: 'Görüşme',
+        metric: 'Ödeme sözü',
+        unit: 'kişi',
+        direction: direction,
+        successValue: higher ? 10 : 3,
+        stopValue: higher ? 3 : 10,
+        deadline: deadline,
+        createdAt: DateTime.utc(2026, 12, 28),
+        resultValue: value,
+        resultSource: source,
+        resultRecordedAt: value == null ? null : DateTime.utc(2026, 12, 29),
+      );
+    }
+
+    const success = ('Başarılı', StatusTone.go);
+    const synthetic = ('Başarılı, gerçek değil', StatusTone.neutral);
+    const unknown = ('Başarılı, kaynağı bilinmiyor', StatusTone.neutral);
+    const failed = ('Başarısız', StatusTone.noGo);
+    const between = ('Belirsiz', StatusTone.hold);
+
+    for (final (direction, atSuccess, atStop) in [
+      (Direction.higherIsBetter, 10.0, 3.0),
+      (Direction.lowerIsBetter, 3.0, 10.0),
+    ]) {
+      for (final (value, source, expected) in [
+        (atSuccess, ResultSource.real, success),
+        (atSuccess, ResultSource.synthetic, synthetic),
+        (atSuccess, ResultSource.unknown, unknown),
+        (atSuccess, null, unknown),
+        for (final source in ResultSource.values) ...[
+          (atStop, source, failed),
+          (5.0, source, between),
+        ],
+      ]) {
+        test('${direction.json}, $value, ${source?.json}: ${expected.$1}', () {
+          final e = experiment(direction, value: value, source: source);
+          expect(experimentTag(l, e, lastMoment), expected);
+          // Sonuç yazıldıysa süre etiketi değiştirmez.
+          expect(experimentTag(l, e, DateTime.utc(2027, 2)), expected);
+        });
+      }
+    }
+
+    test('sonuç yokken son günün sonuna dek sürer, ertesi UTC günü geçer', () {
+      final e = experiment(Direction.higherIsBetter);
+      expect(experimentTag(l, e, lastMoment), ('Sürüyor', StatusTone.research));
+      expect(experimentTag(l, e, DateTime.utc(2026, 12, 31)), (
+        'Süresi geçti',
+        StatusTone.hold,
+      ));
+    });
   });
 
   test('deney açma metinleri', () {

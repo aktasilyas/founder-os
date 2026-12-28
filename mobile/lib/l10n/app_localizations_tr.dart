@@ -286,6 +286,43 @@ class AppLocalizationsTr extends AppLocalizations {
       'Henüz hipotez yok. Fikrin tutması için neyin doğru olması gerektiğini yaz.';
 
   @override
+  String get experimentAdd => 'Deney aç';
+
+  @override
+  String get experimentEmpty => 'Bu hipotez henüz denenmedi.';
+
+  @override
+  String experimentMeta(String metric, String date) {
+    return '$metric · Son gün $date';
+  }
+
+  @override
+  String experimentRowSemantics(String tag, String metric, String date) {
+    return '$tag, $metric, Son gün $date';
+  }
+
+  @override
+  String get experimentTagSuccess => 'Başarılı';
+
+  @override
+  String get experimentTagSuccessSynthetic => 'Başarılı, gerçek değil';
+
+  @override
+  String get experimentTagSuccessUnknown => 'Başarılı, kaynağı bilinmiyor';
+
+  @override
+  String get experimentTagStopHit => 'Başarısız';
+
+  @override
+  String get experimentTagInconclusive => 'Belirsiz';
+
+  @override
+  String get experimentTagOverdue => 'Süresi geçti';
+
+  @override
+  String get experimentTagRunning => 'Sürüyor';
+
+  @override
   String get experimentSheetTitle => 'Deney aç';
 
   @override
