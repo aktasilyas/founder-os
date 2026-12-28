@@ -496,6 +496,24 @@ abstract class AppLocalizations {
   /// **'Hipotez 1–280 karakter olmalı; denetim karakteri içeremez.'**
   String get hypothesisStatementInvalid;
 
+  /// Fikir ayrıntısı: deney bölümünün başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deney'**
+  String get experimentSectionTitle;
+
+  /// Deney bölümü: hipotez ekleme sayfasını açan düğme.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hipotez ekle'**
+  String get hypothesisAdd;
+
+  /// Deney bölümü: boş durum.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz hipotez yok. Fikrin tutması için neyin doğru olması gerektiğini yaz.'**
+  String get hypothesisEmpty;
+
   /// Geri alma eylemi.
   ///
   /// In tr, this message translates to:

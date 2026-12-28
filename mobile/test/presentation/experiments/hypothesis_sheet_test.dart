@@ -422,6 +422,10 @@ class _SpyRepository implements ExperimentRepository {
   }
 
   @override
+  Stream<List<Hypothesis>> watchHypotheses(String ideaId) =>
+      _inner!.watchHypotheses(ideaId);
+
+  @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnimplementedError(invocation.memberName.toString());
 }

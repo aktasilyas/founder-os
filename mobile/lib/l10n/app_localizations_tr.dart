@@ -273,6 +273,16 @@ class AppLocalizationsTr extends AppLocalizations {
       'Hipotez 1–280 karakter olmalı; denetim karakteri içeremez.';
 
   @override
+  String get experimentSectionTitle => 'Deney';
+
+  @override
+  String get hypothesisAdd => 'Hipotez ekle';
+
+  @override
+  String get hypothesisEmpty =>
+      'Henüz hipotez yok. Fikrin tutması için neyin doğru olması gerektiğini yaz.';
+
+  @override
   String get reopen => 'Havuza geri al';
 
   @override
