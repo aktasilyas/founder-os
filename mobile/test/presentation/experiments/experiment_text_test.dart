@@ -123,4 +123,42 @@ void main() {
       expect(actual, expected);
     }
   });
+
+  test('resultSourceText: üç kaynak türünün üçü Türkçe yazılır', () {
+    expect(
+      {for (final s in ResultSource.values) s: resultSourceText(l, s)},
+      {
+        ResultSource.real: 'Gerçek',
+        ResultSource.synthetic: 'Sentetik',
+        ResultSource.unknown: 'Bilinmiyor',
+      },
+    );
+  });
+
+  test('sonuç metinleri', () {
+    final cases = <(String, String)>[
+      (l.experimentResultLine('12,5', 'kişi'), 'Sonuç: 12,5 kişi'),
+      (l.experimentResultSourceLine('Gerçek'), 'Kaynak: Gerçek'),
+      (l.experimentResultTitle, 'Sonucu yaz'),
+      (l.experimentResultValueLabel, 'Değer'),
+      (l.experimentResultSourceLegend, 'Sonuç nereden?'),
+      (l.experimentResultRefOptional, 'Kaynak (isteğe bağlı)'),
+      (l.experimentResultRefHint, 'Adres ya da not'),
+      (
+        l.experimentResultRealNote,
+        'Gerçek, senin beyanındır; uygulama doğrulamaz.',
+      ),
+      (l.experimentResultRefRequired, 'Gerçek sonuç için kaynak yaz.'),
+      (l.experimentResultImmutable, 'Sonuç bir kez yazılır, değişmez.'),
+      (l.experimentResultSubmit, 'Sonucu kaydet'),
+      (l.experimentResultExists, 'Bu deneyin sonucu zaten yazılmış.'),
+      (
+        l.experimentResultClockInvalid,
+        'Telefonun saati deneyin kaydından geri. Saati düzelt.',
+      ),
+    ];
+    for (final (actual, expected) in cases) {
+      expect(actual, expected);
+    }
+  });
 }

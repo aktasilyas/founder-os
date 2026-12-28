@@ -67,6 +67,12 @@ String eventText(AppLocalizations l, IdeaEvent e) {
       return l.evHypothesisAdded(hypothesisKindText(l, kind));
     case 'experiment.added':
       return l.evExperimentAdded;
+    case 'experiment.result_recorded':
+      final source = ResultSource.values.firstWhereOrNull(
+        (v) => v.json == p['source'],
+      );
+      if (source == null) return e.type;
+      return l.evExperimentResult(resultSourceText(l, source));
     default:
       return e.type;
   }

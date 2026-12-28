@@ -454,6 +454,12 @@ abstract class AppLocalizations {
   /// **'Deney açıldı'**
   String get evExperimentAdded;
 
+  /// Olay: deney sonucu yazıldı. source: kaynak türünün Türkçe adı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deney sonucu yazıldı: {source}'**
+  String evExperimentResult(String source);
+
   /// Hipotez türü. kind: icp, problem, channel, price ya da willingness_to_pay.
   ///
   /// In tr, this message translates to:
@@ -711,6 +717,90 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'{direction, select, higher_is_better{Bırakma: en çok {value} {unit}} lower_is_better{Bırakma: en az {value} {unit}} other{}}'**
   String experimentStopLine(String direction, String value, String unit);
+
+  /// Deney ayrıntısı: yazılmış sonuç.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sonuç: {value} {unit}'**
+  String experimentResultLine(String value, String unit);
+
+  /// Deney ayrıntısı: sonucun kaynağı. source: kaynak türünün adı, varsa kaynak metniyle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaynak: {source}'**
+  String experimentResultSourceLine(String source);
+
+  /// Sonucun kaynak türü. source: real, synthetic ya da unknown.
+  ///
+  /// In tr, this message translates to:
+  /// **'{source, select, real{Gerçek} synthetic{Sentetik} unknown{Bilinmiyor} other{}}'**
+  String experimentResultSource(String source);
+
+  /// Sonuç yazma sayfasının başlığı ve onu açan düğme.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sonucu yaz'**
+  String get experimentResultTitle;
+
+  /// Sonuç yazma: değer alanı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Değer'**
+  String get experimentResultValueLabel;
+
+  /// Sonuç yazma: kaynak türü seçimi başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sonuç nereden?'**
+  String get experimentResultSourceLegend;
+
+  /// Sonuç yazma: sonuç gerçek değilken kaynak alanı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaynak (isteğe bağlı)'**
+  String get experimentResultRefOptional;
+
+  /// Sonuç yazma: kaynak alanı ipucu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Adres ya da not'**
+  String get experimentResultRefHint;
+
+  /// Sonuç yazma: kaynak türü seçiminin altındaki not.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gerçek, senin beyanındır; uygulama doğrulamaz.'**
+  String get experimentResultRealNote;
+
+  /// Sonuç yazma: sonuç gerçekken kaynak boş.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gerçek sonuç için kaynak yaz.'**
+  String get experimentResultRefRequired;
+
+  /// Sonuç yazma: kaydet düğmesinin üstündeki uyarı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sonuç bir kez yazılır, değişmez.'**
+  String get experimentResultImmutable;
+
+  /// Sonuç yazma: kaydet düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sonucu kaydet'**
+  String get experimentResultSubmit;
+
+  /// Sonuç yazma: sonuç daha önce yazılmış.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu deneyin sonucu zaten yazılmış.'**
+  String get experimentResultExists;
+
+  /// Sonuç yazma: saat deneyin kayıt anından geri.
+  ///
+  /// In tr, this message translates to:
+  /// **'Telefonun saati deneyin kaydından geri. Saati düzelt.'**
+  String get experimentResultClockInvalid;
 
   /// Geri alma eylemi.
   ///
