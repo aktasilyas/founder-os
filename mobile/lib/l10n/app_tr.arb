@@ -362,6 +362,18 @@
   "@hypothesisStatementInvalid": {
     "description": "Hipotez ekleme: cümle alan hatası."
   },
+  "experimentSectionTitle": "Deney",
+  "@experimentSectionTitle": {
+    "description": "Fikir ayrıntısı: deney bölümünün başlığı."
+  },
+  "hypothesisAdd": "Hipotez ekle",
+  "@hypothesisAdd": {
+    "description": "Deney bölümü: hipotez ekleme sayfasını açan düğme."
+  },
+  "hypothesisEmpty": "Henüz hipotez yok. Fikrin tutması için neyin doğru olması gerektiğini yaz.",
+  "@hypothesisEmpty": {
+    "description": "Deney bölümü: boş durum."
+  },
   "reopen": "Havuza geri al",
   "@reopen": {
     "description": "Geri alma eylemi."
