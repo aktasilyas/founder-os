@@ -31,6 +31,17 @@ if (BackupCommand.Handles(args))
 }
 
 var builder = WebApplication.CreateBuilder(args);
+
+if (StartGuard.IsUnattended(args, builder.Configuration))
+{
+    Environment.ExitCode = StartGuard.Refuse(() =>
+    {
+        Console.OutputEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        return Console.Error;
+    });
+    return;
+}
+
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = ApiMessages.MaxRequestBodyBytes);
 
 var urls = builder.Configuration[$"{BridgeOptions.SectionName}:Urls"];
