@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/action_bar.dart';
+import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/common/format.dart';
 import 'package:founder_os/presentation/common/load_failure.dart';
@@ -12,14 +14,16 @@ import 'package:founder_os/presentation/common/status_tag.dart';
 import 'package:founder_os/presentation/experiments/experiment_number.dart';
 import 'package:founder_os/presentation/experiments/experiment_providers.dart';
 import 'package:founder_os/presentation/experiments/experiment_text.dart';
+import 'package:founder_os/presentation/experiments/result_sheet.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 
-/// V1-DENEY-1c · Deney ayrıntısı (M5), salt okunur: etiket, ölçüt, hipotez,
-/// yöntem, eşikler, son gün ve yazılmışsa sonuç. Kayıt, fikrin ve hipotezin
-/// listesinde kimlikle bulunur; başka fikrin hipotezi "kayıt yok" sayılır.
+/// V1-DENEY-1c · Deney ayrıntısı (M5): etiket, ölçüt, hipotez, yöntem,
+/// eşikler, son gün ve yazılmışsa sonuç; sonuç yoksa altta "Sonucu yaz".
+/// Kayıt, fikrin ve hipotezin listesinde kimlikle bulunur; başka fikrin
+/// hipotezi "kayıt yok" sayılır.
 class ExperimentScreen extends ConsumerWidget {
   const ExperimentScreen({
     required this.ideaId,
@@ -53,6 +57,8 @@ class ExperimentScreen extends ConsumerWidget {
     );
 
     final List<Widget> body;
+    // Yalnız bilgisi çizilen ve sonucu olmayan deneyde dolar.
+    Experiment? open;
     if (failure != null) {
       body = [
         const SizedBox(height: AppSpacing.m),
@@ -77,6 +83,7 @@ class ExperimentScreen extends ConsumerWidget {
       final now =
           ref.watch(nowProvider).value ?? ref.watch(clockProvider).now();
       body = _details(context, hypothesis, experiment, now);
+      if (!experiment.hasResult) open = experiment;
     }
 
     return Scaffold(
@@ -92,6 +99,17 @@ class ExperimentScreen extends ConsumerWidget {
           ...body,
         ],
       ),
+      bottomNavigationBar: switch (open) {
+        null => null,
+        final e => IssueActionBar(
+          issue: null,
+          onRefresh: refresh,
+          child: PrimaryButton(
+            label: l.experimentResultTitle,
+            onPressed: () => showResultSheet(context, e),
+          ),
+        ),
+      },
     );
   }
 
