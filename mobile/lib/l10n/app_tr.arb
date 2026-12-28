@@ -325,6 +325,10 @@
       }
     }
   },
+  "evExperimentAdded": "Deney açıldı",
+  "@evExperimentAdded": {
+    "description": "Olay: deney açıldı."
+  },
   "hypothesisKind": "{kind, select, icp{Hedef müşteri} problem{Sorun} channel{Kanal} price{Fiyat} willingness_to_pay{Ödeme isteği} other{}}",
   "@hypothesisKind": {
     "description": "Hipotez türü. kind: icp, problem, channel, price ya da willingness_to_pay.",
@@ -373,6 +377,95 @@
   "hypothesisEmpty": "Henüz hipotez yok. Fikrin tutması için neyin doğru olması gerektiğini yaz.",
   "@hypothesisEmpty": {
     "description": "Deney bölümü: boş durum."
+  },
+  "experimentSheetTitle": "Deney aç",
+  "@experimentSheetTitle": {
+    "description": "Deney açma sayfasının başlığı."
+  },
+  "experimentMethodLabel": "Yöntem",
+  "@experimentMethodLabel": {
+    "description": "Deney açma: yöntem alanı."
+  },
+  "experimentMethodHint": "Nasıl deneyeceksin?",
+  "@experimentMethodHint": {
+    "description": "Deney açma: yöntem alanı ipucu."
+  },
+  "experimentMetricLabel": "Ölçüt",
+  "@experimentMetricLabel": {
+    "description": "Deney açma: ölçüt alanı."
+  },
+  "experimentMetricHint": "Neyi sayacaksın?",
+  "@experimentMetricHint": {
+    "description": "Deney açma: ölçüt alanı ipucu."
+  },
+  "experimentUnitLabel": "Birim",
+  "@experimentUnitLabel": {
+    "description": "Deney açma: birim alanı."
+  },
+  "experimentUnitHint": "kişi, TL, %",
+  "@experimentUnitHint": {
+    "description": "Deney açma: birim alanı ipucu."
+  },
+  "experimentDirectionLegend": "Hangisi iyi?",
+  "@experimentDirectionLegend": {
+    "description": "Deney açma: yön seçimi başlığı."
+  },
+  "experimentDirection": "{direction, select, higher_is_better{Yüksek} lower_is_better{Düşük} other{}}",
+  "@experimentDirection": {
+    "description": "Ölçütün iyi yönü. direction: higher_is_better ya da lower_is_better.",
+    "placeholders": {
+      "direction": {
+        "type": "String"
+      }
+    }
+  },
+  "experimentSuccessLabel": "Başarı eşiği",
+  "@experimentSuccessLabel": {
+    "description": "Deney açma: başarı eşiği alanı."
+  },
+  "experimentStopLabel": "Bırakma eşiği",
+  "@experimentStopLabel": {
+    "description": "Deney açma: bırakma eşiği alanı."
+  },
+  "experimentDeadlineLabel": "Son gün",
+  "@experimentDeadlineLabel": {
+    "description": "Deney açma: son gün alanı."
+  },
+  "experimentDeadlinePick": "Gün seç",
+  "@experimentDeadlinePick": {
+    "description": "Deney açma: gün seçiciyi açan düğme."
+  },
+  "experimentImmutable": "Ölçüt, eşikler ve son gün kaydedilince değişmez.",
+  "@experimentImmutable": {
+    "description": "Deney açma: kaydet düğmesinin üstündeki uyarı."
+  },
+  "experimentSubmit": "Deneyi başlat",
+  "@experimentSubmit": {
+    "description": "Deney açma: kaydet düğmesi."
+  },
+  "experimentTextInvalid": "{field} 1–{limit} karakter olmalı; denetim karakteri içeremez.",
+  "@experimentTextInvalid": {
+    "description": "Deney açma: metin alanı hatası. field: alanın adı; limit: en çok uzunluk.",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "experimentNumberInvalid": "Geçerli bir sayı yaz; ondalık için virgül kullan, nokta kullanma.",
+  "@experimentNumberInvalid": {
+    "description": "Deney açma: sayı alanı hatası."
+  },
+  "experimentStopInvalid": "Bırakma eşiği başarı eşiğinden kötü olmalı.",
+  "@experimentStopInvalid": {
+    "description": "Deney açma: eşik sırası hatası."
+  },
+  "experimentDeadlineInvalid": "Son gün bugünden önce olamaz.",
+  "@experimentDeadlineInvalid": {
+    "description": "Deney açma: son gün hatası."
   },
   "reopen": "Havuza geri al",
   "@reopen": {

@@ -159,4 +159,24 @@ void main() {
       );
     }
   });
+
+  test('eventText: deney açma olayı kimlik yazmaz, veriyi okumaz', () {
+    final payloads = <Map<String, Object?>>[
+      {'experimentId': 'x1', 'hypothesisId': 'h1'},
+      {},
+    ];
+    for (final payload in payloads) {
+      expect(
+        eventText(l, _event('experiment.added', payload)),
+        'Deney açıldı',
+        reason: '$payload',
+      );
+    }
+  });
+
+  test('eventText: deney sonucu ve kararı şimdilik tür adını döndürür', () {
+    for (final type in ['experiment.result_recorded', 'experiment.decided']) {
+      expect(eventText(l, _event(type, {'experimentId': 'x1'})), type);
+    }
+  });
 }

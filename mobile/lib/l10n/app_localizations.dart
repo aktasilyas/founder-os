@@ -448,6 +448,12 @@ abstract class AppLocalizations {
   /// **'Hipotez eklendi: {kind}'**
   String evHypothesisAdded(String kind);
 
+  /// Olay: deney açıldı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deney açıldı'**
+  String get evExperimentAdded;
+
   /// Hipotez türü. kind: icp, problem, channel, price ya da willingness_to_pay.
   ///
   /// In tr, this message translates to:
@@ -513,6 +519,120 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Henüz hipotez yok. Fikrin tutması için neyin doğru olması gerektiğini yaz.'**
   String get hypothesisEmpty;
+
+  /// Deney açma sayfasının başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deney aç'**
+  String get experimentSheetTitle;
+
+  /// Deney açma: yöntem alanı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yöntem'**
+  String get experimentMethodLabel;
+
+  /// Deney açma: yöntem alanı ipucu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Nasıl deneyeceksin?'**
+  String get experimentMethodHint;
+
+  /// Deney açma: ölçüt alanı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ölçüt'**
+  String get experimentMetricLabel;
+
+  /// Deney açma: ölçüt alanı ipucu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Neyi sayacaksın?'**
+  String get experimentMetricHint;
+
+  /// Deney açma: birim alanı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Birim'**
+  String get experimentUnitLabel;
+
+  /// Deney açma: birim alanı ipucu.
+  ///
+  /// In tr, this message translates to:
+  /// **'kişi, TL, %'**
+  String get experimentUnitHint;
+
+  /// Deney açma: yön seçimi başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hangisi iyi?'**
+  String get experimentDirectionLegend;
+
+  /// Ölçütün iyi yönü. direction: higher_is_better ya da lower_is_better.
+  ///
+  /// In tr, this message translates to:
+  /// **'{direction, select, higher_is_better{Yüksek} lower_is_better{Düşük} other{}}'**
+  String experimentDirection(String direction);
+
+  /// Deney açma: başarı eşiği alanı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başarı eşiği'**
+  String get experimentSuccessLabel;
+
+  /// Deney açma: bırakma eşiği alanı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bırakma eşiği'**
+  String get experimentStopLabel;
+
+  /// Deney açma: son gün alanı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Son gün'**
+  String get experimentDeadlineLabel;
+
+  /// Deney açma: gün seçiciyi açan düğme.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gün seç'**
+  String get experimentDeadlinePick;
+
+  /// Deney açma: kaydet düğmesinin üstündeki uyarı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ölçüt, eşikler ve son gün kaydedilince değişmez.'**
+  String get experimentImmutable;
+
+  /// Deney açma: kaydet düğmesi.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deneyi başlat'**
+  String get experimentSubmit;
+
+  /// Deney açma: metin alanı hatası. field: alanın adı; limit: en çok uzunluk.
+  ///
+  /// In tr, this message translates to:
+  /// **'{field} 1–{limit} karakter olmalı; denetim karakteri içeremez.'**
+  String experimentTextInvalid(String field, int limit);
+
+  /// Deney açma: sayı alanı hatası.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geçerli bir sayı yaz; ondalık için virgül kullan, nokta kullanma.'**
+  String get experimentNumberInvalid;
+
+  /// Deney açma: eşik sırası hatası.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bırakma eşiği başarı eşiğinden kötü olmalı.'**
+  String get experimentStopInvalid;
+
+  /// Deney açma: son gün hatası.
+  ///
+  /// In tr, this message translates to:
+  /// **'Son gün bugünden önce olamaz.'**
+  String get experimentDeadlineInvalid;
 
   /// Geri alma eylemi.
   ///

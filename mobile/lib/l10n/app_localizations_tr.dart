@@ -238,6 +238,9 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get evExperimentAdded => 'Deney açıldı';
+
+  @override
   String hypothesisKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'icp': 'Hedef müşteri',
@@ -281,6 +284,75 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get hypothesisEmpty =>
       'Henüz hipotez yok. Fikrin tutması için neyin doğru olması gerektiğini yaz.';
+
+  @override
+  String get experimentSheetTitle => 'Deney aç';
+
+  @override
+  String get experimentMethodLabel => 'Yöntem';
+
+  @override
+  String get experimentMethodHint => 'Nasıl deneyeceksin?';
+
+  @override
+  String get experimentMetricLabel => 'Ölçüt';
+
+  @override
+  String get experimentMetricHint => 'Neyi sayacaksın?';
+
+  @override
+  String get experimentUnitLabel => 'Birim';
+
+  @override
+  String get experimentUnitHint => 'kişi, TL, %';
+
+  @override
+  String get experimentDirectionLegend => 'Hangisi iyi?';
+
+  @override
+  String experimentDirection(String direction) {
+    String _temp0 = intl.Intl.selectLogic(direction, {
+      'higher_is_better': 'Yüksek',
+      'lower_is_better': 'Düşük',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get experimentSuccessLabel => 'Başarı eşiği';
+
+  @override
+  String get experimentStopLabel => 'Bırakma eşiği';
+
+  @override
+  String get experimentDeadlineLabel => 'Son gün';
+
+  @override
+  String get experimentDeadlinePick => 'Gün seç';
+
+  @override
+  String get experimentImmutable =>
+      'Ölçüt, eşikler ve son gün kaydedilince değişmez.';
+
+  @override
+  String get experimentSubmit => 'Deneyi başlat';
+
+  @override
+  String experimentTextInvalid(String field, int limit) {
+    return '$field 1–$limit karakter olmalı; denetim karakteri içeremez.';
+  }
+
+  @override
+  String get experimentNumberInvalid =>
+      'Geçerli bir sayı yaz; ondalık için virgül kullan, nokta kullanma.';
+
+  @override
+  String get experimentStopInvalid =>
+      'Bırakma eşiği başarı eşiğinden kötü olmalı.';
+
+  @override
+  String get experimentDeadlineInvalid => 'Son gün bugünden önce olamaz.';
 
   @override
   String get reopen => 'Havuza geri al';
