@@ -159,6 +159,8 @@ void main() {
       kind: HypothesisKind.icp,
       statement: 'Kurucular öder',
     );
+    // Aynı anda eklenen kayıtların sırası rastgele kimliğe kalır.
+    h.clock.advance(const Duration(minutes: 5));
     final second = await h.experiments.addHypothesis(
       ideaId: ideaId,
       kind: HypothesisKind.price,
