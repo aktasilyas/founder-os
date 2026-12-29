@@ -4,6 +4,7 @@ import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/domain/experiments/experiment_notice.dart';
 import 'package:founder_os/domain/experiments/experiment_repository.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
+import 'package:founder_os/presentation/common/no_retry.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
 
 /// Hipotez ve deney deposu (BETA-B1); gerçeklemesi `app/bootstrap.dart`
@@ -19,6 +20,7 @@ final ideaHypothesesProvider = StreamProvider.autoDispose
     .family<List<Hypothesis>, String>(
       (ref, ideaId) =>
           ref.watch(experimentRepositoryProvider).watchHypotheses(ideaId),
+      retry: noRetry,
     );
 
 /// Hipotezin deneyleri, kayıt sırasıyla. Her yazımda yeni değer.
@@ -27,6 +29,7 @@ final hypothesisExperimentsProvider = StreamProvider.autoDispose
       (ref, hypothesisId) => ref
           .watch(experimentRepositoryProvider)
           .watchExperiments(hypothesisId),
+      retry: noRetry,
     );
 
 /// Deneyin kararı; yoksa null (BETA-B2). Her yazımda yeni değer.
@@ -34,12 +37,13 @@ final experimentDecisionProvider = StreamProvider.autoDispose
     .family<ExperimentDecision?, String>(
       (ref, experimentId) =>
           ref.watch(experimentRepositoryProvider).watchDecision(experimentId),
+      retry: noRetry,
     );
 
 /// Fikrin öne çıkan deney kaydı (V1-DENEY-3c); seçimi `experimentNotice`
 /// yapar. Okumalardan biri hatalıysa hata, biri değer vermediyse yükleniyor:
-/// kısmi veriyle seçim yapılmaz. Hata `hasError` ile aranır; Riverpod
-/// yeniden denerken durum, hatayı taşıyan `AsyncLoading`'dir.
+/// kısmi veriyle seçim yapılmaz. Hata `hasError` ile aranır; önceki hatayı
+/// taşıyan `AsyncLoading` de hata sayılır.
 final experimentNoticeProvider = Provider.autoDispose
     .family<AsyncValue<ExperimentNotice>, String>((ref, ideaId) {
       final hypotheses = ref.watch(ideaHypothesesProvider(ideaId));

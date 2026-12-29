@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_repository.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
+import 'package:founder_os/presentation/common/no_retry.dart';
 
 /// Fikir deposu; gerçeklemesi `app/bootstrap.dart` içinde bağlanır.
 final ideaRepositoryProvider = Provider<IdeaRepository>(
@@ -13,20 +14,24 @@ final ideaRepositoryProvider = Provider<IdeaRepository>(
 
 final ideaListsProvider = StreamProvider<IdeaLists>(
   (ref) => ref.watch(ideaRepositoryProvider).watchLists(),
+  retry: noRetry,
 );
 
 final ideaProvider = StreamProvider.autoDispose.family<Idea?, String>(
   (ref, id) => ref.watch(ideaRepositoryProvider).watchIdea(id),
+  retry: noRetry,
 );
 
 final ideaHistoryProvider = StreamProvider.autoDispose
     .family<List<IdeaEvent>, String>(
       (ref, id) => ref.watch(ideaRepositoryProvider).watchHistory(id),
+      retry: noRetry,
     );
 
 final ideaDecisionProvider = StreamProvider.autoDispose
     .family<IdeaDecision?, String>(
       (ref, id) => ref.watch(ideaRepositoryProvider).watchDecision(id),
+      retry: noRetry,
     );
 
 /// Şimdiki an: hemen bir kez, sonra dakikada bir; uygulama ön plana dönünce
