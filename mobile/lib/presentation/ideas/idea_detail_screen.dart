@@ -22,6 +22,7 @@ import 'package:founder_os/presentation/common/stale_notice.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
 import 'package:founder_os/presentation/evidence/evidence_providers.dart';
 import 'package:founder_os/presentation/evidence/evidence_section.dart';
+import 'package:founder_os/presentation/experiments/experiment_notice_row.dart';
 import 'package:founder_os/presentation/experiments/experiment_section.dart';
 import 'package:founder_os/presentation/ideas/idea_actions.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
@@ -325,12 +326,20 @@ class _IdeaDetailScreenState extends ConsumerState<IdeaDetailScreen> {
                   ),
           );
         }
-        return PrimaryButton(
-          key: const ValueKey('convert-to-project'),
-          label: l.convertToProject,
-          onPressed: disabled
-              ? null
-              : () => _run(() => _convertToProject(l, idea, decision)),
+        // Deney uyarısı yalnız bilgidir; düğme her hâlde etkindir.
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ExperimentNoticeRow(ideaId: idea.id),
+            PrimaryButton(
+              key: const ValueKey('convert-to-project'),
+              label: l.convertToProject,
+              onPressed: disabled
+                  ? null
+                  : () => _run(() => _convertToProject(l, idea, decision)),
+            ),
+          ],
         );
     }
   }

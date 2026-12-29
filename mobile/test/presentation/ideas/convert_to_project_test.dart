@@ -8,12 +8,19 @@ import 'package:founder_os/domain/brief/brief_repository.dart';
 import 'package:founder_os/domain/brief/research_brief.dart';
 import 'package:founder_os/domain/evidence/evidence.dart';
 import 'package:founder_os/domain/evidence/evidence_repository.dart';
+import 'package:founder_os/domain/experiments/decision.dart';
+import 'package:founder_os/domain/experiments/experiment.dart';
+import 'package:founder_os/domain/experiments/experiment_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/domain/ideas/project_seed.dart';
 import 'package:founder_os/domain/team/team_errors.dart';
 import 'package:founder_os/presentation/team/project_detail_screen.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/info_row.dart';
+import 'package:founder_os/presentation/common/status_tag.dart';
+import 'package:founder_os/presentation/experiments/experiment_notice_row.dart';
 import 'package:founder_os/presentation/ideas/ideas_screen.dart';
+import 'package:founder_os/presentation/theme/app_metrics.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/brief_fixture.dart';
@@ -99,6 +106,51 @@ Future<void> _openWithEvidence(
 
 String _text(WidgetTester t, Finder f) =>
     t.widget<TextField>(f).controller!.text;
+
+final _notice = find.byType(ExperimentNoticeRow);
+final _noticeRow = find.descendant(of: _notice, matching: find.byType(InfoRow));
+
+(String, StatusTone) _noticeOf(WidgetTester t) {
+  final row = t.widget<InfoRow>(_noticeRow);
+  return (row.text, row.tone);
+}
+
+/// Deney deposu [repo] ile açar. Deney bölümünün göstergesi dönebildiği için
+/// ekranın durulması beklenmez.
+Future<void> _openWithExperiments(
+  WidgetTester t,
+  AppHarness h,
+  String id,
+  ExperimentRepository repo,
+) async {
+  await h.pump(t, experimentRepo: repo);
+  unawaited(
+    ProviderScope.containerOf(t.element(find.byType(IdeasScreen)))
+        .read(routerProvider)
+        .push('/fikir/$id'),
+  );
+  await _pumpFrames(t);
+}
+
+Future<void> _pumpFrames(WidgetTester t) async {
+  for (var i = 0; i < 12; i++) {
+    await t.pump(const Duration(milliseconds: 50));
+  }
+}
+
+/// Yalnız hipotez okumasını veren depo.
+class _HypothesesOnly implements ExperimentRepository {
+  _HypothesesOnly(this._hypotheses);
+
+  final Stream<List<Hypothesis>> Function() _hypotheses;
+
+  @override
+  Stream<List<Hypothesis>> watchHypotheses(String ideaId) => _hypotheses();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError(invocation.memberName.toString());
+}
 
 void main() {
   final l = lookupAppLocalizations(const Locale('tr'));
@@ -378,5 +430,193 @@ void main() {
         await h.dispose(t);
       });
     }
+  });
+
+  group('deney uyarısı (V1-DENEY-3c)', () {
+    Future<Experiment> addExperiment(AppHarness h, String hypothesisId) =>
+        h.experiments.addExperiment(
+          hypothesisId: hypothesisId,
+          method: 'Görüşme',
+          metric: 'Ödeme sözü',
+          unit: 'kişi',
+          direction: Direction.higherIsBetter,
+          successValue: 10,
+          stopValue: 3,
+          deadline: DateTime.utc(2026, 12, 30),
+        );
+
+    testWidgets('satır düğmenin üstünde; hipotez, deney, sonuç ve karar '
+        'yazılınca ekran yenilenmeden değişir', (t) async {
+      final h = AppHarness(_start);
+      final id = await _decided(h);
+      await _open(t, h, id);
+      expect(_noticeOf(t), (l.experimentNoticeNoHypothesis, StatusTone.hold));
+      expect(
+        t.getTopLeft(_button).dy - t.getBottomLeft(_noticeRow).dy,
+        AppSpacing.s,
+      );
+
+      final hypothesis = await h.experiments.addHypothesis(
+        ideaId: id,
+        kind: HypothesisKind.price,
+        statement: 'Kurucular öder',
+      );
+      await t.pumpAndSettle();
+      expect(_noticeOf(t), (
+        l.experimentNoticeUntested('Kurucular öder'),
+        StatusTone.hold,
+      ));
+
+      final experiment = await addExperiment(h, hypothesis.id);
+      await t.pumpAndSettle();
+      expect(_noticeOf(t).$1, startsWith('Deney sürüyor, son gün '));
+      expect(_noticeOf(t).$2, StatusTone.research);
+
+      await h.experiments.recordResult(
+        experimentId: experiment.id,
+        value: 2,
+        source: ResultSource.real,
+        ref: 'Görüşme notları',
+      );
+      await t.pumpAndSettle();
+      expect(_noticeOf(t), (
+        l.experimentNoticeFailed('Kurucular öder'),
+        StatusTone.noGo,
+      ));
+
+      await h.experiments.decide(
+        experimentId: experiment.id,
+        decision: Decision.stop,
+        rationale: 'Kimse ödemedi.',
+      );
+      await t.pumpAndSettle();
+      expect(_noticeOf(t), (
+        l.experimentNoticeStopped('Kurucular öder'),
+        StatusTone.noGo,
+      ));
+      await h.dispose(t);
+    });
+
+    for (final (name, hypotheses, row) in [
+      (
+        'yüklenirken',
+        () => StreamController<List<Hypothesis>>().stream,
+        findsNothing,
+      ),
+      (
+        'okunamazken',
+        () => Stream<List<Hypothesis>>.error(Exception('disk')),
+        findsOneWidget,
+      ),
+    ]) {
+      testWidgets('deneyler $name düğme etkindir ve sayfayı açar; proje '
+          'kendiliğinden oluşmaz', (t) async {
+        final h = AppHarness(_start);
+        final id = await _decided(h);
+        await _openWithExperiments(t, h, id, _HypothesesOnly(hypotheses));
+        expect(_noticeRow, row);
+        expect(find.text(l.experimentNoticeLoadFailed), row);
+        expect(find.text(l.experimentNoticeNoHypothesis), findsNothing);
+
+        await t.tap(_button);
+        await _pumpFrames(t);
+        expect(_text(t, _name), _title);
+        expect(h.team.createCalls, isEmpty);
+        await h.dispose(t);
+      });
+    }
+
+    testWidgets('"Projeye git" varken satır yok; köprü listesi okunamazsa '
+        'satır kalır', (t) async {
+      final h = AppHarness(_start);
+      final id = await _decided(h);
+      h.team.projects = [summary('kalem', sourceIdeaId: id)];
+      await _open(t, h, id);
+      expect(_goTo, findsOneWidget);
+      expect(_notice, findsNothing);
+      await h.dispose(t);
+
+      final broken = AppHarness(_start);
+      final other = await _decided(broken);
+      broken.team.listFailure = const Unreachable();
+      await _open(t, broken, other);
+      expect(_button, findsOneWidget);
+      expect(_noticeRow, findsOneWidget);
+      await broken.dispose(t);
+    });
+
+    for (final status in [
+      IdeaStatus.pool,
+      IdeaStatus.researching,
+      IdeaStatus.noGo,
+      IdeaStatus.parked,
+    ]) {
+      testWidgets('${status.dbValue} durumundaki fikirde satır yok', (t) async {
+        final h = AppHarness(_start);
+        final String id;
+        if (status.isDecided) {
+          id = await _decided(
+            h,
+            verdict: status == IdeaStatus.noGo ? Verdict.noGo : Verdict.parked,
+          );
+        } else {
+          id = (await h.repo.capture(
+            title: _title,
+            importance: Importance.low,
+          )).id;
+          if (status == IdeaStatus.researching) {
+            await h.repo.startResearch(id, overrideReason: 'Test');
+          }
+        }
+        await _open(t, h, id);
+        expect(find.text(_title), findsWidgets);
+        expect(_notice, findsNothing);
+        await h.dispose(t);
+      });
+    }
+
+    testWidgets('390 px ve metin 2.0: en uzun cümle taşmaz, düğme görünür ve '
+        'dokunulur', (t) async {
+      t.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      final h = AppHarness(_start);
+      final id = await _decided(h);
+      for (var i = 0; i < 12; i++) {
+        final hypothesis = await h.experiments.addHypothesis(
+          ideaId: id,
+          kind: HypothesisKind.price,
+          statement:
+              'Kurucular bunun için her ay ödeme yapmayı kabul eder ' * 3,
+        );
+        if (i > 0) continue;
+        final experiment = await addExperiment(h, hypothesis.id);
+        await h.experiments.recordResult(
+          experimentId: experiment.id,
+          value: 2,
+          source: ResultSource.real,
+          ref: 'Görüşme notları',
+        );
+        await h.experiments.decide(
+          experimentId: experiment.id,
+          decision: Decision.riskProceed,
+          rationale: 'Beklemek pahalı.',
+        );
+      }
+      await _open(t, h, id);
+      expect(t.takeException(), isNull);
+      final (text, tone) = _noticeOf(t);
+      expect(text, startsWith('Riskle ilerleme kararı verdin;'));
+      expect(text, contains(l.experimentNoticeResultFailed));
+      expect(text, endsWith(l.experimentNoticeRemaining(11)));
+      expect(tone, StatusTone.hold);
+      expect(t.getTopLeft(_noticeRow).dy, greaterThan(0));
+      expect(t.getBottomLeft(_button).dy, lessThanOrEqualTo(844));
+
+      await t.tap(_button);
+      await t.pumpAndSettle();
+      expect(_text(t, _name), _title);
+      expect(t.takeException(), isNull);
+      await h.dispose(t);
+    });
   });
 }
