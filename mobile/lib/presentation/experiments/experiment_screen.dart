@@ -20,10 +20,13 @@ import 'package:founder_os/presentation/ideas/idea_providers.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
+import 'package:go_router/go_router.dart';
 
 /// V1-DENEY-1c · Deney ayrıntısı (M5): etiket, ölçüt, hipotez, yöntem,
-/// eşikler, son gün, yazılmışsa sonuç ve verilmişse kararın gerekçesi; sonuç
-/// yoksa altta "Sonucu yaz".
+/// eşikler, son gün, yazılmışsa sonuç ve verilmişse kararın gerekçesi.
+/// Alt çubuk: karar yokken "Karar ver" (karar ekranını açar), sonuç yokken
+/// karar verilmemişse ya da "Riskle ilerle" ise "Sonucu yaz"; ikisi de yoksa
+/// çubuk çizilmez. Hangi kararın açık olduğunu karar ekranı söyler.
 /// Kayıt, fikrin ve hipotezin listesinde kimlikle bulunur; başka fikrin
 /// hipotezi "kayıt yok" sayılır.
 class ExperimentScreen extends ConsumerWidget {
@@ -66,8 +69,8 @@ class ExperimentScreen extends ConsumerWidget {
     };
 
     final List<Widget> body;
-    // Yalnız bilgisi çizilen ve sonucu yazılabilecek deneyde dolar.
-    Experiment? open;
+    // Yalnız bilgisi çizilen ve yapılacak işi kalan deneyde dolar.
+    Widget? actions;
     if (failure != null) {
       body = [
         const SizedBox(height: AppSpacing.m),
@@ -98,7 +101,12 @@ class ExperimentScreen extends ConsumerWidget {
         null || Decision.riskProceed => true,
         Decision.go || Decision.pivot || Decision.stop => false,
       };
-      if (!experiment.hasResult && writable) open = experiment;
+      actions = _actions(
+        context,
+        l,
+        canDecide: decided == null,
+        open: !experiment.hasResult && writable ? experiment : null,
+      );
     }
 
     return Scaffold(
@@ -114,17 +122,40 @@ class ExperimentScreen extends ConsumerWidget {
           ...body,
         ],
       ),
-      bottomNavigationBar: switch (open) {
-        null => null,
-        final e => IssueActionBar(
-          issue: null,
-          onRefresh: refresh,
-          child: PrimaryButton(
+      bottomNavigationBar: actions == null
+          ? null
+          : IssueActionBar(issue: null, onRefresh: refresh, child: actions),
+    );
+  }
+
+  /// [open]: sonucu yazılabilecek deney. Yapılacak iş yoksa null.
+  Widget? _actions(
+    BuildContext context,
+    AppLocalizations l, {
+    required bool canDecide,
+    required Experiment? open,
+  }) {
+    final decide = canDecide
+        ? SecondaryButton(
+            label: l.decide,
+            onPressed: () => context.push(
+              '/fikir/$ideaId/deney/$hypothesisId/$experimentId/karar',
+            ),
+          )
+        : null;
+    final write = open == null
+        ? null
+        : PrimaryButton(
             label: l.experimentResultTitle,
-            onPressed: () => showResultSheet(context, e),
-          ),
-        ),
-      },
+            onPressed: () => showResultSheet(context, open),
+          );
+    if (decide == null || write == null) return decide ?? write;
+    return Row(
+      children: [
+        Expanded(child: decide),
+        const SizedBox(width: AppSpacing.inner),
+        Expanded(child: write),
+      ],
     );
   }
 
