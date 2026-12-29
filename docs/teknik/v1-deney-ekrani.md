@@ -1,6 +1,28 @@
 # V1 deney ekranı: tasarım kaydı
 
-**Bu ekran kurucunun onayını bekler; onay gelmeden kodu yazılmaz.** Belgenin birleşmesi onay değildir (`docs/flutter/KAPSAM.md` 0, S1). Onaylanacaklar 8. bölümdedir.
+## Durum: 29 Aralık 2026 (`main` `dad1c39`)
+
+**Kurucu bu ekranı 28 Aralık'ta onayladı ([#433](https://github.com/aktasilyas/founder-os/issues/433#issuecomment-8144420616)); kodu birleşti.** 8. bölümdeki üç öneri olduğu gibi geçerlidir. Gerçek telefonda denenmedi (#422); gerçek bir deney yapılmadı.
+
+| Parça (7. bölüm) | Birleşen PR |
+|---|---|
+| Tasarım (bu belge) | #438 |
+| 1a hipotez bölümü ve sayfası | #445, #446, #447 |
+| 1b deney açma | #451, #452, #453 |
+| 1c "Deney" ekranı | #455 |
+| 2a sonuç | #458, #459 |
+| 2b kanıtsız üç karar | #462, #463, #466, #467 |
+| 2c "Devam" ve kanıt seçimi | #470, #472 |
+| "Deney" ekranında "Karar ver" düğmesi | #474 |
+| 3 uyarı | #476, #478, #480 |
+| Okuma hatasının hemen görünmesi | #481 |
+| Uçtan uca test | #484 |
+
+Aşağısı 27 Aralık'taki tasarım kaydıdır; yalnız giriş cümlesi geçmiş zamana çevrildi. Kayıttaki "bugün" ve her `dosya:satır` `c69078d` içindir. Kodla satır satır yeniden karşılaştırılmadı.
+
+## Tasarım kaydı: 27 Aralık 2026 (`main` `c69078d`)
+
+Bu kayıt yazıldığında ekran onay bekliyordu; onay gelmeden kod yazılmadı. Onaya sunulanlar 8. bölümdedir.
 
 İş: #436. Kanıt tabanı: `main` `c69078d` (tam SHA `c69078d13730a213bff3a8feb2bfbf164de7a7a4`); her `dosya:satır` bu SHA'dadır. Kurucu kararı (#433, A): deney fikrin GO'sundan sonra yapılır; başarısız deney fikri düşürmez, uyarır. Bulgular koddan okundu, test koşulmadı. Veri katmanı, veritabanı ve karar kuralı değişmez; yeni depo yöntemi, paket ve renk yoktur.
 

@@ -2,7 +2,7 @@
 
 Kurucu görünümü. Bakımı Lider'dedir; her paket kabulünde bir belge PR'ıyla güncellenir. Bu dosya yetki, kapsam ya da kapı geçme onayı değildir: yetki `docs/yonetim/ISLETIM.md`'de, kararlar `docs/yonetim/KARARLAR.md`'de, açık güvenlik maddeleri `docs/yonetim/P0.md`'dedir. Güncel iş durumu dosyada değil, GitHub issue ve PR'larındadır. Yüzde ilerleme uydurulmaz.
 
-Son güncelleme: 26 Aralık 2026. Önceki sürüm ve ayrıntılı geçmiş arşivdedir.
+Son güncelleme: 29 Aralık 2026 (F4 satırı ve 4. bölüm); öteki satırlar 26 Aralık durumundadır. Önceki sürüm ve ayrıntılı geçmiş arşivdedir.
 
 **Hedef:** güvenli, düşük maliyetli, sürdürülebilir gelir üreten yarı otonom ürün stüdyosu. Kurucu operasyonu değil önemli kararları yönetir.
 
@@ -48,13 +48,19 @@ Ana akış önce gelir: fikir → ajan takımı → ürün. Yan özellikler ikin
 | F1 şirket çekirdeği | 🟡 | Şirket süreci telefondan uçtan uca; hedefler ve günlük özet birleşti. Karar kuyruğu (PR #389, #390) ve günlük plan (PR #392, #394) mobil uygulamada, `main`'de; uçtan uca boşluk kaydı bitti (#397, PR #401, `f1-uctan-uca.md`) ve üç dilimi birleşti: takılan maddeyi atlama (PR #405), düşen geliştirmeye not (PR #406), arşivdeki projeyi salt okunur açma (PR #407). Kayıttaki B3 ve B4 açık; dilimler gerçek telefon ve gerçek köprüyle denenmedi |
 | F2 fırsat radarı | ⚪ | İzinli kaynaklardan kanıtlı fırsat kartları |
 | F3 şirket hafızası | ⚪ | Sürümlü dersler, karar ve kanıtlar |
-| F4 doğrulama | ⚪ | Küçük deney, ödeme isteği, devam/pivot/bırak kararı |
+| F4 doğrulama | 🟡 | Küçük deney, ödeme isteği, devam/pivot/bırak kararı. Deney ekranı ve karar kuralı mobil uygulamada, `main`'de; uçtan uca testi PR #484, PR listesi [`v1-uctan-uca.md`](v1-uctan-uca.md) "Durum" bölümünde. Gerçek deney yapılmadı; gerçek telefonda denenmedi (#422) |
 | F5 ilk ürün ve yayın, ilk gelir | ⛔ | Ürün GO kararına dek askıda; hedef aşağıda |
 | F6 büyüme ve medya, F7 yarı otonom portföy | ⚪ | Satışa ve yayına dönük kısımları askıda |
 
 Sentetik ve deneysel ürünler yalnız sistemi kanıtlamak için yapılır; sentetik sonuç ticari karar girdisi olamaz (KR-013).
 
-## 4. Hedef: 24 Ocak 2027 ilk ticari MVP (KR-034)
+## 4. Hedef: 10 Ocak 2027 uçtan uca V1
+
+27 Aralık tarihli kurucu kararı kaydı: 10 Ocak 2027'de Founder OS uçtan uca kullanılabilir V1 ([#400](https://github.com/aktasilyas/founder-os/issues/400#issuecomment-8121529216), ayrıntı [#386](https://github.com/aktasilyas/founder-os/issues/386#issuecomment-8121528477)). Hedeftir, taahhüt değildir.
+
+**KR-034 ile fark:** `docs/yonetim/KARARLAR.md` KR-034 hâlâ 24 Ocak 2027 ilk ticari MVP hedefini yazar; 10 Ocak hedefi orada kayıtlı değildir. 27 Aralık kaydı önceki tarih hedeflerinin yerine geçtiğini söyler, ama KR-034'ü adıyla anmaz. İki hedefin konusu da ayrıdır: 10 Ocak Founder OS'un kendisi, 24 Ocak satılacak ilk ürün içindir. Ürün GO, yayın ve satış kapıları (2. bölüm) değişmedi.
+
+### KR-034'teki önceki takvim: 24 Ocak 2027 ilk ticari MVP
 
 Hedeftir, taahhüt değildir. Tarih riske girerse kapsam küçülür, kapı değil. Ürün seçimi varsayılmaz.
 

@@ -1,5 +1,36 @@
 # V1 akışı: fırsattan yayın hazırlığına boşluk kaydı
 
+## Durum: 29 Aralık 2026 (`main` `dad1c39`)
+
+Bu bölüm günceldir. Altındaki kayıt 27 Aralık'ta `0eb9091` üzerinde yazıldı ve değiştirilmedi: "yok", "eksik", "taslak" ve "karar bekler" sözleri ile her `dosya:satır` o SHA'nındır. PR'ların `main`'e birleştiği GitHub'dan okundu; bu işte test koşulmadı.
+
+**Kapanan boşluklar**
+
+| # | Boşluk | Birleşen PR |
+|---|---|---|
+| V1 | Deney ekranı: hipotez, deney, sonuç, karar ve "Projeye dönüştür" önünde uyarı | Tasarım #438. Kod #445, #446, #447, #451, #452, #453, #455, #458, #459, #462, #463, #466, #467, #470, #472, #474, #476, #478, #480. Okuma hatasının hemen görünmesi #481. Uçtan uca test #484 |
+| V2 | Yayın hazırlığı kontrol listesi: [`yayin-hazirligi.md`](yayin-hazirligi.md). Yalnız belgedir; hatta yayın aşaması yoktur | #434 (dilim 1) |
+| V4 | Proje tohumunda kanıt. Köprü araştırmayı yine baştan yapar | #437 (dilim 2) |
+| V8 | Fikrin geçmişinde dosya ve kanıt satırları Türkçe | #439 (dilim 3) |
+| V9 | Dersin kaynağı telefonda, "Tüm adımlar"da | #440 (dilim 4) |
+| — | Köprü gözetimsiz bayrağıyla başlatılınca açılmaz. Akış boşluğu değildi; `P0.md` N1 açık kalır | #441 (dilim 5) |
+
+5. bölümdeki iki soruyu kurucu yanıtladı ([#433 kaydı](https://github.com/aktasilyas/founder-os/issues/433#issuecomment-8128915969)): deney GO'dan sonra yapılır; başarısız deney fikri düşürmez, uyarır.
+
+**Açık kalanlar**
+
+| # | Eksik |
+|---|---|
+| V3 | APK telefona elle taşınır |
+| V5 | Köprüde kirli klasörde yeniden deneme (B3) ve açılamayan sıradaki iş (B4) |
+| V6 | Kurucu dakikası kaydedilmez |
+| V10 | Projeler arası toplam harcama yok |
+| V11 | K5 uyarısı hiç çıkmaz |
+| — | Telefon veritabanı yedeği uygulamaya bağlı değil (3. bölüm; #201) |
+| — | Gerçek telefon ve gerçek köprüyle prova: **denenmedi** (#422) |
+
+## Kayıt: 27 Aralık 2026 (`main` `0eb9091`)
+
 İş: #423. Kanıt tabanı: `main` `0eb9091` (tam SHA `0eb90913d5a2c5b311a7ac89d95e517c657a3d92`); aşağıdaki her `dosya:satır` bu SHA'dadır. Belge kod yazmaz, ürün adayı önermez (#400) ve tarih taahhüdü vermez. Bulgular koddan okundu: köprü çalıştırılmadı, test koşulmadı. "Sınayan test" sütunu testin var olduğunu söyler, bu işte koşulduğunu değil.
 
 **Sonuç.** Fikir yakalamadan GO'ya, GO'dan birleşmiş koda giden yol uygulamada vardır. Üç halka eksiktir:
