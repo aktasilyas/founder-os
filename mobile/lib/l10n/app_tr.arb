@@ -641,6 +641,15 @@
   "@experimentDecisionExists": {"description": "Karar ekranı: karar daha önce verilmiş."},
   "experimentDecisionNotAllowed": "Bu karar şu an verilemiyor.",
   "@experimentDecisionNotAllowed": {"description": "Karar ekranı: kural karara izin vermedi."},
+  "experimentDecisionEvidenceTitle": "Dayandığın kanıt",
+  "@experimentDecisionEvidenceTitle": {"description": "Karar ekranı: Devam kararının dayanacağı kanıtın seçildiği bölümün başlığı."},
+  "experimentDecisionEvidenceNeeded": "Devam için elle girilmiş, destekleyen, en az orta güçte bir kanıt gerekir. Dosyadan aktarılan kanıt sayılmaz.",
+  "@experimentDecisionEvidenceNeeded": {"description": "Karar ekranı: uygun kanıt yokken ne gerektiği."},
+  "experimentDecisionEvidencePending": "Bugün tarihli kanıt saat {time}'ten sonra seçilebilir.",
+  "@experimentDecisionEvidencePending": {
+    "description": "Karar ekranı: bugün tarihli kanıtın seçilebileceği yerel saat (HH:mm).",
+    "placeholders": {"time": {"type": "String"}}
+  },
   "reopen": "Havuza geri al",
   "@reopen": {
     "description": "Geri alma eylemi."

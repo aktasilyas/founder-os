@@ -892,6 +892,24 @@ abstract class AppLocalizations {
   /// **'Bu karar şu an verilemiyor.'**
   String get experimentDecisionNotAllowed;
 
+  /// Karar ekranı: Devam kararının dayanacağı kanıtın seçildiği bölümün başlığı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dayandığın kanıt'**
+  String get experimentDecisionEvidenceTitle;
+
+  /// Karar ekranı: uygun kanıt yokken ne gerektiği.
+  ///
+  /// In tr, this message translates to:
+  /// **'Devam için elle girilmiş, destekleyen, en az orta güçte bir kanıt gerekir. Dosyadan aktarılan kanıt sayılmaz.'**
+  String get experimentDecisionEvidenceNeeded;
+
+  /// Karar ekranı: bugün tarihli kanıtın seçilebileceği yerel saat (HH:mm).
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugün tarihli kanıt saat {time}\'ten sonra seçilebilir.'**
+  String experimentDecisionEvidencePending(String time);
+
   /// Geri alma eylemi.
   ///
   /// In tr, this message translates to:
