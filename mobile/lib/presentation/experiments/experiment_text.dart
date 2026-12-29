@@ -1,4 +1,5 @@
 import 'package:founder_os/domain/experiments/decision.dart';
+import 'package:founder_os/domain/experiments/decision_options.dart';
 import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
@@ -18,6 +19,18 @@ String resultSourceText(AppLocalizations l, ResultSource source) =>
 /// Deney kararının Türkçe adı ("Riskle ilerle").
 String experimentDecisionText(AppLocalizations l, Decision decision) =>
     l.experimentDecisionName(decision.json);
+
+/// Kapalı deney kararının nedeni ("Önce sonucu yaz.").
+String decisionBlockText(AppLocalizations l, DecisionBlock block) =>
+    switch (block) {
+      DecisionBlock.clock => l.experimentResultClockInvalid,
+      DecisionBlock.noResult => l.experimentDecisionNeedsResult,
+      DecisionBlock.belowThreshold => l.experimentDecisionBelowThreshold,
+      DecisionBlock.notReal => l.experimentDecisionNotReal,
+      DecisionBlock.ideaNotGo => l.experimentDecisionIdeaNotGo,
+      DecisionBlock.noEvidence => l.experimentDecisionNoEvidence,
+      DecisionBlock.notDue => l.experimentDecisionStopLocked,
+    };
 
 /// Deneyin [now] anındaki etiketi ve tonu. Verilmiş [decision] sonuçtan ve
 /// süreden önce gelir; "Riskle ilerle" başarılı sonuçta da yeşil değildir.

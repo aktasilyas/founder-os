@@ -515,6 +515,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get experimentDecisionNotReal => 'Sonuç gerçek olarak işaretlenmemiş.';
 
   @override
+  String get experimentDecisionIdeaNotGo => 'Fikir artık Go durumunda değil.';
+
+  @override
+  String get experimentDecisionNoEvidence => 'Uygun kanıt yok.';
+
+  @override
   String get experimentDecisionStopLocked =>
       'Sonuç yazılınca ya da son gün geçince açılır.';
 
