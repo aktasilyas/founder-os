@@ -11,15 +11,20 @@ import 'package:founder_os/domain/experiments/experiment_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/action_bar.dart';
+import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/screen_header.dart';
 import 'package:founder_os/presentation/common/stale_notice.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
+import 'package:founder_os/presentation/experiments/decision_choices.dart';
+import 'package:founder_os/presentation/experiments/experiment_decision_screen.dart';
 import 'package:founder_os/presentation/experiments/experiment_providers.dart';
 import 'package:founder_os/presentation/experiments/experiment_screen.dart';
+import 'package:founder_os/presentation/experiments/result_sheet.dart';
 import 'package:founder_os/presentation/ideas/idea_detail_screen.dart';
 import 'package:founder_os/presentation/ideas/ideas_screen.dart';
+import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_theme.dart';
 
 import '../../support/app_harness.dart';
@@ -166,6 +171,25 @@ void _expectDetails() {
   expect(find.byType(StaleNotice), findsNothing);
 }
 
+/// Çubukta soldan sağa yalnız [secondary] ve [primary] düğmeleri var.
+void _expectBar({String? secondary, String? primary}) {
+  final bar = find.byType(IssueActionBar);
+  expect(bar, findsOneWidget);
+  for (final (type, label) in [
+    (SecondaryButton, secondary),
+    (PrimaryButton, primary),
+  ]) {
+    final button = find.descendant(of: bar, matching: find.byType(type));
+    expect(button, label == null ? findsNothing : findsOneWidget);
+    if (label != null) {
+      expect(
+        find.descendant(of: button, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
+  }
+}
+
 void main() {
   testWidgets('dokunulan deneyin bilgisi açılır; geri düğmesi fikir detayına '
       'döner', (t) async {
@@ -300,7 +324,7 @@ void main() {
     await t.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('sentetik başarı yeşil değildir; sonuç ve karar düğmesi yok', (
+  testWidgets('sentetik başarı yeşil değildir; yalnız karar düğmesi var', (
     t,
   ) async {
     final repo = _FakeRepository()
@@ -313,8 +337,7 @@ void main() {
     expect(tag.label, 'Başarılı, gerçek değil');
     expect(tag.tone, isNot(StatusTone.go));
     expect(find.text('Sonucu yaz'), findsNothing);
-    expect(find.text('Karar ver'), findsNothing);
-    expect(t.widget<Scaffold>(find.byType(Scaffold)).bottomNavigationBar, null);
+    _expectBar(secondary: 'Karar ver');
     await t.pumpWidget(const SizedBox.shrink());
   });
 
@@ -551,7 +574,7 @@ void main() {
       expect(order, [...order]..sort());
       expect(order.toSet(), hasLength(order.length));
       expect(find.text('Sonucu yaz'), findsNothing);
-      expect(find.text('Karar ver'), findsNothing);
+      expect(find.text('Karar ver'), findsOneWidget);
       await t.pumpWidget(const SizedBox.shrink());
     });
   }
@@ -563,7 +586,7 @@ void main() {
     expect(find.textContaining('Sonuç:'), findsNothing);
     expect(find.textContaining('Kaynak:'), findsNothing);
     expect(find.text('Sonucu yaz'), findsOneWidget);
-    expect(find.text('Karar ver'), findsNothing);
+    expect(find.text('Karar ver'), findsOneWidget);
     await t.pumpWidget(const SizedBox.shrink());
   });
 
@@ -662,7 +685,7 @@ void main() {
     final bar = find.byType(IssueActionBar);
 
     testWidgets('süren ve süresi geçmiş deneyde durur, sonuç gelince '
-        'kaybolur', (t) async {
+        'yalnız "Karar ver" kalır', (t) async {
       final clock = FixedClock(_start);
       final experiments = StreamController<List<Experiment>>();
       addTearDown(experiments.close);
@@ -688,7 +711,7 @@ void main() {
       experiments.add([_experiment(result: 5, source: ResultSource.real)]);
       await t.pumpAndSettle();
       expect(find.text('Sonuç: 5 kişi'), findsOneWidget);
-      expect(bar, findsNothing);
+      _expectBar(secondary: 'Karar ver');
       await t.pumpWidget(const SizedBox.shrink());
     });
 
@@ -980,6 +1003,219 @@ void main() {
       expect((tag.label, tag.tone), ('Riskle ilerle', StatusTone.hold));
       expect(bar, findsNothing);
       await h.dispose(t);
+    });
+
+    group('"Karar ver" düğmesi', () {
+      final decide = find.widgetWithText(SecondaryButton, 'Karar ver');
+      final write = find.widgetWithText(PrimaryButton, 'Sonucu yaz');
+
+      testWidgets('sonuç yokken solda, "Sonucu yaz" sağda, eşit genişlikte', (
+        t,
+      ) async {
+        await _pump(t, _FakeRepository());
+        await t.pumpAndSettle();
+        _expectBar(secondary: 'Karar ver', primary: 'Sonucu yaz');
+        final (left, right) = (t.getRect(decide), t.getRect(write));
+        expect(left.right, lessThan(right.left));
+        expect(left.top, right.top);
+        expect(left.width, right.width);
+        await t.pumpWidget(const SizedBox.shrink());
+      });
+
+      for (final (value, source) in [
+        (12.5, ResultSource.real),
+        (5.0, ResultSource.real),
+        (-3.0, ResultSource.real),
+        (12.5, ResultSource.synthetic),
+        (12.5, ResultSource.unknown),
+        (12.5, null),
+      ]) {
+        testWidgets(
+          'sonuç $value (${source?.json}): tek başına, tam genişlikte',
+          (t) async {
+            final repo = _FakeRepository()
+              ..experiments = () =>
+                  Stream.value([_experiment(result: value, source: source)]);
+            await _pump(t, repo);
+            await t.pumpAndSettle();
+            _expectBar(secondary: 'Karar ver');
+            expect(
+              t.getSize(decide).width,
+              t.getSize(bar).width - 2 * AppSpacing.screen,
+            );
+            await t.pumpWidget(const SizedBox.shrink());
+          },
+        );
+      }
+
+      testWidgets('sonuçsuz "Riskle ilerle"de yalnız "Sonucu yaz" var', (
+        t,
+      ) async {
+        final repo = _FakeRepository()
+          ..decision = () => Stream.value(_decision(Decision.riskProceed));
+        await _pump(t, repo);
+        await t.pumpAndSettle();
+        _expectBar(primary: 'Sonucu yaz');
+        await t.pumpWidget(const SizedBox.shrink());
+      });
+
+      for (final (decision, hasResult) in [
+        (Decision.go, false),
+        (Decision.pivot, false),
+        (Decision.stop, false),
+        (Decision.go, true),
+        (Decision.pivot, true),
+        (Decision.stop, true),
+        (Decision.riskProceed, true),
+      ]) {
+        testWidgets('"${decision.name}" kararı, sonuç '
+            '${hasResult ? 'var' : 'yok'}: çubuk yok', (t) async {
+          final repo = _FakeRepository()
+            ..experiments = (() => Stream.value([
+              if (hasResult)
+                _experiment(result: 12.5, source: ResultSource.real)
+              else
+                _experiment(),
+            ]))
+            ..decision = () => Stream.value(_decision(decision));
+          await _pump(t, repo);
+          await t.pumpAndSettle();
+          expect(find.text('Üç görüşme yetti.'), findsOneWidget);
+          expect(bar, findsNothing);
+          expect(find.text('Karar ver'), findsNothing);
+          await t.pumpWidget(const SizedBox.shrink());
+        });
+      }
+
+      for (final (name, broken) in [('yüklenirken', false), ('hatada', true)]) {
+        testWidgets('sonuçlu deneyde karar $name yoktur', (t) async {
+          final decisions = StreamController<ExperimentDecision?>.broadcast();
+          addTearDown(decisions.close);
+          final repo = _FakeRepository()
+            ..experiments = (() => Stream.value([
+              _experiment(result: 12.5, source: ResultSource.real),
+            ]))
+            ..decision = () =>
+                broken ? Stream.error(StateError('disk')) : decisions.stream;
+          await _pump(t, repo);
+          await t.pump();
+          await t.pump();
+          expect(
+            find.byType(broken ? LoadFailure : CircularProgressIndicator),
+            findsOneWidget,
+          );
+          expect(bar, findsNothing);
+          expect(find.text('Karar ver'), findsNothing);
+          await t.pumpWidget(const SizedBox.shrink());
+        });
+      }
+
+      testWidgets('320 genişlik ve metin 2.0: iki düğmeyle taşma yok', (
+        t,
+      ) async {
+        t.view.physicalSize = const Size(640, 1600);
+        t.view.devicePixelRatio = 2;
+        addTearDown(t.view.reset);
+        t.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        await _pump(t, _FakeRepository());
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+        _expectBar(secondary: 'Karar ver', primary: 'Sonucu yaz');
+        for (final (button, label) in [
+          (decide, 'Karar ver'),
+          (write, 'Sonucu yaz'),
+        ]) {
+          final box = t.getRect(button);
+          final text = t.getRect(find.text(label));
+          expect(box.left, greaterThanOrEqualTo(0));
+          expect(box.right, lessThanOrEqualTo(320));
+          expect(box.expandToInclude(text), box, reason: label);
+        }
+        await t.pumpWidget(const SizedBox.shrink());
+      });
+
+      testWidgets(
+        'gerçek depoda karar ekranını üstüne açar; geri dönünce ekran '
+        'durur, "Bırak" kaydedilince etiket gelir ve çubuk kalkar',
+        (t) async {
+          final h = AppHarness(_start);
+          final (ideaId, experimentId) = await openReal(t, h);
+          _expectBar(secondary: 'Karar ver', primary: 'Sonucu yaz');
+
+          await t.tap(decide);
+          await t.pumpAndSettle();
+          final screen = find.byType(ExperimentDecisionScreen);
+          final opened = t.widget<ExperimentDecisionScreen>(screen);
+          expect((opened.ideaId, opened.experimentId), (ideaId, experimentId));
+          await t.tap(
+            find.descendant(of: screen, matching: find.byTooltip(_l.back)),
+          );
+          await t.pumpAndSettle();
+          expect(screen, findsNothing);
+          expect(_screen, findsOneWidget);
+          _expectBar(secondary: 'Karar ver', primary: 'Sonucu yaz');
+
+          // "Bırak" ancak sonuç varsa ya da süre geçtiyse açıktır.
+          await h.experiments.recordResult(
+            experimentId: experimentId,
+            value: 5,
+            source: ResultSource.real,
+            ref: 'Görüşme 3',
+          );
+          await t.pumpAndSettle();
+          _expectBar(secondary: 'Karar ver');
+          await t.tap(decide);
+          await t.pumpAndSettle();
+          await t.tap(
+            find.descendant(
+              of: find.byType(DecisionChoices),
+              matching: find.text('Bırak'),
+            ),
+          );
+          await t.pumpAndSettle();
+          await t.enterText(
+            find.descendant(of: screen, matching: find.byType(TextField)),
+            'Kimse ödemedi.',
+          );
+          await t.pumpAndSettle();
+          await t.tap(
+            find.descendant(
+              of: find.descendant(of: screen, matching: bar),
+              matching: find.byType(PrimaryButton),
+            ),
+          );
+          await t.pumpAndSettle();
+          expect(screen, findsNothing);
+          expect(_screen, findsOneWidget);
+          expect(t.widget<StatusTag>(find.byType(StatusTag)).label, 'Bırak');
+          expect(find.text('Kimse ödemedi.'), findsOneWidget);
+          expect(bar, findsNothing);
+          await h.dispose(t);
+        },
+      );
+
+      testWidgets('gerçek depoda "Sonucu yaz" ile sonuç yazılınca yalnız '
+          '"Karar ver" kalır', (t) async {
+        final h = AppHarness(_start);
+        await openReal(t, h);
+        await t.tap(write);
+        await t.pumpAndSettle();
+        final sheet = find.byType(ResultSheet);
+        await t.enterText(find.byKey(const ValueKey('result-value')), '5');
+        await t.tap(
+          find.descendant(of: sheet, matching: find.text('Sentetik')),
+        );
+        await t.pumpAndSettle();
+        await t.tap(
+          find.descendant(of: sheet, matching: find.byType(PrimaryButton)),
+        );
+        await t.pumpAndSettle();
+        expect(sheet, findsNothing);
+        expect(find.text('Sonuç: 5 kişi'), findsOneWidget);
+        _expectBar(secondary: 'Karar ver');
+        await h.dispose(t);
+      });
     });
   });
 }

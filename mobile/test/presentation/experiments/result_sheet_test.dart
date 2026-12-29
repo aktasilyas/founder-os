@@ -290,7 +290,9 @@ void main() {
     ),
   ]) {
     testWidgets('kayıt: ${source.json}, ${later.inDays} gün sonra, "$value"; '
-        'ekran yenilenir, çubuk kaybolur, fikir değişmez', (t) async {
+        'ekran yenilenir, çubukta yalnız "Karar ver" kalır, fikir değişmez', (
+      t,
+    ) async {
       final (h, spy, id) = await _open(t, later: later);
       expect(
         find.text(later == Duration.zero ? 'Sürüyor' : 'Süresi geçti'),
@@ -302,7 +304,15 @@ void main() {
 
       expect(find.byType(ResultSheet), findsNothing);
       expect(find.byType(ExperimentScreen), findsOneWidget);
-      expect(find.byType(IssueActionBar), findsNothing);
+      final bar = find.byType(IssueActionBar);
+      expect(
+        find.descendant(of: bar, matching: find.text('Karar ver')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: bar, matching: find.byType(PrimaryButton)),
+        findsNothing,
+      );
       for (final line in lines) {
         expect(find.text(line), findsOneWidget, reason: line);
       }
