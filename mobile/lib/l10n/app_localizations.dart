@@ -844,6 +844,18 @@ abstract class AppLocalizations {
   /// **'Sonuç gerçek olarak işaretlenmemiş.'**
   String get experimentDecisionNotReal;
 
+  /// Karar ekranı: fikir Go olmadığı için kapalı seçenek.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fikir artık Go durumunda değil.'**
+  String get experimentDecisionIdeaNotGo;
+
+  /// Karar ekranı: uygun kanıt olmadığı için kapalı seçenek.
+  ///
+  /// In tr, this message translates to:
+  /// **'Uygun kanıt yok.'**
+  String get experimentDecisionNoEvidence;
+
   /// Karar ekranı: kapalı Bırak seçeneği.
   ///
   /// In tr, this message translates to:

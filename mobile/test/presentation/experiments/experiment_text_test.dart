@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/domain/experiments/decision.dart';
+import 'package:founder_os/domain/experiments/decision_options.dart';
 import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
@@ -184,6 +185,22 @@ void main() {
     for (final (actual, expected) in cases) {
       expect(actual, expected);
     }
+  });
+
+  test('decisionBlockText: yedi nedenin yedisi Türkçe yazılır', () {
+    expect(
+      {for (final b in DecisionBlock.values) b: decisionBlockText(l, b)},
+      {
+        DecisionBlock.clock:
+            'Telefonun saati deneyin kaydından geri. Saati düzelt.',
+        DecisionBlock.noResult: 'Önce sonucu yaz.',
+        DecisionBlock.belowThreshold: 'Sonuç başarı eşiğini karşılamıyor.',
+        DecisionBlock.notReal: 'Sonuç gerçek olarak işaretlenmemiş.',
+        DecisionBlock.ideaNotGo: 'Fikir artık Go durumunda değil.',
+        DecisionBlock.noEvidence: 'Uygun kanıt yok.',
+        DecisionBlock.notDue: 'Sonuç yazılınca ya da son gün geçince açılır.',
+      },
+    );
   });
 
   test('deney açma metinleri', () {
