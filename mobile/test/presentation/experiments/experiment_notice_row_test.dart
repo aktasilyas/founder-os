@@ -58,7 +58,8 @@ ExperimentDecision _decision(String experimentId, Decision decision) =>
       decidedAt: _start,
     );
 
-/// Yalnız satırı çizer. Riverpod'un varsayılan yeniden denemesi açıktır.
+/// Yalnız satırı çizer. Kap varsayılandır; yeniden denemeyi okumaların
+/// sağlayıcıları kapatır.
 Future<void> _pump(WidgetTester t, _FakeRepository repo, {FixedClock? clock}) =>
     t.pumpWidget(
       ProviderScope(
@@ -205,12 +206,12 @@ void main() {
                 read == 'karar' ? Stream.error(error) : Stream.value(null),
           ),
         );
-        // Yeniden deneme 200 ms sonra başlar; cümle onu beklemez.
+        // Cümle ilk okumanın hatasıyla çıkar; süre beklemez.
         for (var i = 0; i < 5; i++) {
           await t.pump(const Duration(milliseconds: 10));
         }
         _expectRow(t, _failed, StatusTone.hold);
-        // Denemeler sürerken de kalır.
+        // Süre geçince de kalır.
         for (var i = 0; i < 10; i++) {
           await t.pump(const Duration(seconds: 1));
           _expectRow(t, _failed, StatusTone.hold);
@@ -238,7 +239,7 @@ void main() {
     unawaited(pending.close());
   });
 
-  testWidgets('yeniden deneme başarılı olunca hata yerini uyarıya bırakır', (
+  testWidgets('hata kendiliğinden geçmez; yeniden okuma yerine uyarıyı yazar', (
     t,
   ) async {
     var calls = 0;
@@ -252,7 +253,12 @@ void main() {
     );
     await t.pump(const Duration(milliseconds: 10));
     _expectRow(t, _failed, StatusTone.hold);
-    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 60));
+    expect(calls, 1);
+    _expectRow(t, _failed, StatusTone.hold);
+
+    ProviderScope.containerOf(t.element(find.byType(ExperimentNoticeRow)))
+        .invalidate(ideaHypothesesProvider('i1'));
     await t.pumpAndSettle();
     expect(calls, 2);
     _expectRow(t, _none, StatusTone.hold);
