@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:founder_os/presentation/brief/brief_screen.dart';
+import 'package:founder_os/presentation/experiments/experiment_decision_screen.dart';
 import 'package:founder_os/presentation/experiments/experiment_screen.dart';
 import 'package:founder_os/presentation/ideas/decided_ideas_screen.dart';
 import 'package:founder_os/presentation/ideas/decision_screen.dart';
@@ -124,6 +125,17 @@ final routerProvider = Provider<GoRouter>((ref) {
               hypothesisId: state.pathParameters['hipotezId']!,
               experimentId: state.pathParameters['deneyId']!,
             ),
+            routes: [
+              GoRoute(
+                path: 'karar',
+                parentNavigatorKey: rootKey,
+                builder: (context, state) => ExperimentDecisionScreen(
+                  ideaId: state.pathParameters['id']!,
+                  hypothesisId: state.pathParameters['hipotezId']!,
+                  experimentId: state.pathParameters['deneyId']!,
+                ),
+              ),
+            ],
           ),
         ],
       ),
