@@ -14,19 +14,22 @@ import 'package:founder_os/presentation/common/clock_provider.dart';
 import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/screen_header.dart';
 import 'package:founder_os/presentation/common/stale_notice.dart';
+import 'package:founder_os/presentation/evidence/evidence_providers.dart';
+import 'package:founder_os/presentation/evidence/evidence_sheet.dart';
 import 'package:founder_os/presentation/experiments/decision_choices.dart';
 import 'package:founder_os/presentation/experiments/experiment_number.dart';
 import 'package:founder_os/presentation/experiments/experiment_providers.dart';
 import 'package:founder_os/presentation/experiments/experiment_text.dart';
+import 'package:founder_os/presentation/experiments/go_evidence_picker.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
 import 'package:founder_os/presentation/theme/app_colors.dart';
 import 'package:founder_os/presentation/theme/app_metrics.dart';
 import 'package:founder_os/presentation/theme/app_text_styles.dart';
 import 'package:go_router/go_router.dart';
 
-/// V1-DENEY-2b-4 · Deneyin kararını bir kez verme. Seçim yok ve gerekçe boş
-/// başlar. "Devam" kanıt ister; kanıt seçimi 2c'de geldiği için burada hep
-/// kapalıdır.
+/// V1-DENEY-2b-4, 2c-2 · Deneyin kararını bir kez verme. Seçim yok ve gerekçe
+/// boş başlar. "Devam" kurucunun seçtiği uygun kanıtla verilir; kanıt yoksa bu
+/// ekrandan eklenir.
 class ExperimentDecisionScreen extends ConsumerStatefulWidget {
   const ExperimentDecisionScreen({
     required this.ideaId,
@@ -54,6 +57,9 @@ class _ExperimentDecisionScreenState
   final _statement = TextEditingController();
   Decision? _decision;
 
+  /// Seçili kanıt; başka karara geçince silinmez, yalnız "Devam"da gönderilir.
+  String? _evidenceId;
+
   /// Kurucu seçene dek boş (hipotez sayfasındaki gibi).
   HypothesisKind? _kind;
 
@@ -78,6 +84,7 @@ class _ExperimentDecisionScreenState
       !_busy &&
       _decision != null &&
       _rationale.text.trim().isNotEmpty &&
+      (_decision != Decision.go || _evidenceId != null) &&
       (_decision != Decision.pivot ||
           (_kind != null && _statement.text.trim().isNotEmpty));
 
@@ -92,7 +99,8 @@ class _ExperimentDecisionScreenState
       ..invalidate(ideaProvider(widget.ideaId))
       ..invalidate(ideaHypothesesProvider(widget.ideaId))
       ..invalidate(hypothesisExperimentsProvider(widget.hypothesisId))
-      ..invalidate(experimentDecisionProvider(widget.experimentId));
+      ..invalidate(experimentDecisionProvider(widget.experimentId))
+      ..invalidate(ideaEvidenceProvider(widget.ideaId));
     setState(_clearErrors);
   }
 
@@ -113,6 +121,7 @@ class _ExperimentDecisionScreenState
             experimentId: widget.experimentId,
             decision: decision,
             rationale: _rationale.text,
+            evidenceId: decision == Decision.go ? _evidenceId : null,
             pivotKind: pivot ? _kind : null,
             pivotStatement: pivot ? _statement.text : null,
           );
@@ -172,6 +181,7 @@ class _ExperimentDecisionScreenState
       hypothesisExperimentsProvider(widget.hypothesisId),
     );
     final decided = ref.watch(experimentDecisionProvider(widget.experimentId));
+    final evidence = ref.watch(ideaEvidenceProvider(widget.ideaId));
     // Dakikada bir yeniden çizdirir; an, her çizimde saatten okunur.
     ref.watch(nowProvider);
 
@@ -186,10 +196,11 @@ class _ExperimentDecisionScreenState
     );
     final missing =
         listed && (status == null || hypothesis == null || experiment == null);
-    // Kararın hatası ve yüklenmesi "kayıt yok" uyarısının önüne geçmez.
+    // Kararın ve kanıtın hatası ve yüklenmesi "kayıt yok" uyarısının önüne
+    // geçmez.
     final failure = [
       ...records,
-      if (listed && !missing) decided,
+      if (listed && !missing) ...[decided, evidence],
     ].whereType<AsyncError<Object?>>().firstOrNull;
 
     final List<Widget> body;
@@ -202,26 +213,37 @@ class _ExperimentDecisionScreenState
           onRefresh: _refresh,
         ),
       ];
-    } else if (!listed || (!missing && !decided.hasValue)) {
+    } else if (!listed ||
+        (!missing && !(decided.hasValue && evidence.hasValue))) {
       body = const [Center(child: CircularProgressIndicator())];
     } else if (status == null || hypothesis == null || experiment == null) {
       body = [StaleNotice(onRefresh: _refresh)];
     } else {
       form = _busy || !(_exists || decided.value != null);
-      final options = decisionOptions(
+      DecisionOptions optionsAt(DateTime at) => decisionOptions(
         experiment: experiment,
         ideaId: widget.ideaId,
         ideaStatus: status,
-        evidence: const [],
-        now: ref.watch(clockProvider).now(),
+        evidence: evidence.requireValue,
+        now: at,
       );
-      // Seçili karar kapandıysa seçim düşer.
+      final now = ref.watch(clockProvider).now().toUtc();
+      final options = optionsAt(now);
+      // Seçili karar kapandıysa, seçili kanıt uygun değilse seçim düşer.
       if (!options.open.contains(_decision)) _decision = null;
+      if (!options.goEvidence.any((e) => e.id == _evidenceId)) {
+        _evidenceId = null;
+      }
+      // Kanıt günü UTC gün başıdır: bugün eklenen kanıt ancak o an uygun
+      // olabilir.
+      final nextDay = DateTime.utc(now.year, now.month, now.day + 1);
+      final pending = !optionsAt(nextDay).goEvidence
+          .every(options.goEvidence.contains);
       body = [
         _summary(context, hypothesis, experiment),
         const SizedBox(height: AppSpacing.section),
         if (form) ...[
-          ..._form(context, options),
+          ..._form(context, options, pending ? nextDay : null),
           const SizedBox(height: AppSpacing.m),
           Text(l.experimentDecisionScopeNote, style: note),
         ] else
@@ -271,7 +293,11 @@ class _ExperimentDecisionScreenState
     );
   }
 
-  List<Widget> _form(BuildContext context, DecisionOptions options) {
+  List<Widget> _form(
+    BuildContext context,
+    DecisionOptions options,
+    DateTime? pendingAt,
+  ) {
     final c = AppColors.of(context);
     final l = AppLocalizations.of(context);
     return [
@@ -284,6 +310,20 @@ class _ExperimentDecisionScreenState
         }),
       ),
       const SizedBox(height: AppSpacing.section),
+      if (_decision == Decision.go ||
+          options.closed[Decision.go] == DecisionBlock.noEvidence) ...[
+        GoEvidencePicker(
+          evidence: options.goEvidence,
+          selectedId: _evidenceId,
+          onChanged: (id) => setState(() {
+            _evidenceId = id;
+            _clearErrors();
+          }),
+          pendingAt: pendingAt,
+          onAdd: _busy ? null : () => showEvidenceSheet(context, widget.ideaId),
+        ),
+        const SizedBox(height: AppSpacing.section),
+      ],
       _field(l, IdeaField.rationale),
       if (_decision == Decision.pivot) ...[
         const SizedBox(height: AppSpacing.section),

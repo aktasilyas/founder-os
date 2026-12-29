@@ -5,7 +5,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/app/router.dart';
+import 'package:founder_os/domain/brief/research_brief.dart';
+import 'package:founder_os/domain/evidence/evidence.dart';
 import 'package:founder_os/domain/experiments/decision.dart';
+import 'package:founder_os/domain/experiments/decision_options.dart';
 import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/domain/experiments/experiment_repository.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
@@ -16,13 +19,17 @@ import 'package:founder_os/presentation/common/action_bar.dart';
 import 'package:founder_os/presentation/common/app_buttons.dart';
 import 'package:founder_os/presentation/common/choice_boxes.dart';
 import 'package:founder_os/presentation/common/clock_provider.dart';
+import 'package:founder_os/presentation/common/format.dart';
 import 'package:founder_os/presentation/common/load_failure.dart';
 import 'package:founder_os/presentation/common/screen_header.dart';
 import 'package:founder_os/presentation/common/stale_notice.dart';
+import 'package:founder_os/presentation/evidence/evidence_providers.dart';
+import 'package:founder_os/presentation/evidence/evidence_sheet.dart';
 import 'package:founder_os/presentation/experiments/decision_choices.dart';
 import 'package:founder_os/presentation/experiments/experiment_decision_screen.dart';
 import 'package:founder_os/presentation/experiments/experiment_providers.dart';
 import 'package:founder_os/presentation/experiments/experiment_screen.dart';
+import 'package:founder_os/presentation/experiments/go_evidence_picker.dart';
 import 'package:founder_os/presentation/ideas/idea_providers.dart';
 import 'package:founder_os/presentation/ideas/ideas_screen.dart';
 
@@ -226,6 +233,7 @@ Future<_SpyRepository> _openFake(
   WidgetTester t, {
   _SpyRepository? repo,
   Stream<Idea?> Function()? idea,
+  Stream<List<Evidence>> Function()? evidence,
   FixedClock? clock,
   bool tall = true,
   bool settle = true,
@@ -243,6 +251,8 @@ Future<_SpyRepository> _openFake(
       clockProvider.overrideWithValue(clock ?? FixedClock(_now)),
       ideaProvider('i1')
           .overrideWith((_) => idea?.call() ?? Stream.value(_idea)),
+      ideaEvidenceProvider('i1')
+          .overrideWith((_) => evidence?.call() ?? Stream.value(const [])),
     ],
   );
   unawaited(
@@ -301,6 +311,47 @@ Future<List<String>> _eventTypes(WidgetTester t, AppHarness h) async => [
 
 Future<List<Hypothesis>> _hypotheses(WidgetTester t, AppHarness h) async =>
     (await t.runAsync(() => h.experiments.watchHypotheses('i1').first))!;
+
+Evidence _evidence(
+  String id, {
+  EvidenceKind kind = EvidenceKind.manual,
+  Polarity polarity = Polarity.supports,
+  Strength strength = Strength.medium,
+  String? claim,
+  String sourceRef = 'Görüşme notu',
+  DateTime? observedAt,
+}) => Evidence(
+  id: id,
+  ideaId: 'i1',
+  kind: kind,
+  polarity: polarity,
+  strength: strength,
+  claim: claim ?? 'İddia $id',
+  sourceRef: sourceRef,
+  observedAt: observedAt ?? DateTime.utc(2026, 12, 20),
+  briefSuggestionId: kind == EvidenceKind.brief ? 's1' : null,
+  createdAt: _now,
+);
+
+final Finder _picker = find.byType(GoEvidencePicker);
+
+GoEvidencePicker _pickerOf(WidgetTester t) =>
+    t.widget<GoEvidencePicker>(_picker);
+
+Finder _claim(String text) =>
+    find.descendant(of: _picker, matching: find.text(text));
+
+final Finder _addEvidence = find.descendant(
+  of: _picker,
+  matching: find.byType(SecondaryButton),
+);
+
+/// Ekranın saatini ilerletir ve dakikalık yenilemeyi bekler.
+Future<void> _advance(WidgetTester t, FixedClock clock, Duration d) async {
+  clock.advance(d);
+  await t.pump(const Duration(minutes: 1));
+  await t.pump();
+}
 
 void main() {
   testWidgets('başlık, dayanak, seçenekler ve notlar sırayla; seçim yok, '
@@ -926,6 +977,398 @@ void main() {
       await t.pumpAndSettle();
       expectWhole(text);
     }
+  });
+
+  group('"Devam" ve kanıt', () {
+    testWidgets('gerçek depo: iki kanıttan ikincisi seçilir, karar onunla '
+        'yazılır, fikir değişmez', (t) async {
+      final (h, spy, e) = await _openReal(t, result: 12.5);
+      final ids = <String>[];
+      for (final (claim, strength) in [
+        ('Güçlü iddia', Strength.strong),
+        ('Orta iddia', Strength.medium),
+      ]) {
+        final added = await h.evidence.addManual(
+          ideaId: 'i1',
+          polarity: Polarity.supports,
+          strength: strength,
+          claim: claim,
+          sourceRef: 'Görüşme notu',
+          observedAt: DateTime.utc(2026, 12, 20),
+        );
+        ids.add(added.id);
+      }
+      await t.pumpAndSettle();
+      await _tap(t, _box(Decision.go));
+      expect([for (final e in _pickerOf(t).evidence) e.id], ids);
+      expect(_pickerOf(t).selectedId, isNull);
+      await _type(t, _rationale, 'Sonuç çok iyi.');
+      expect(_enabled(t), isFalse);
+      await _tap(t, _claim('Orta iddia'));
+      expect(_pickerOf(t).selectedId, ids.last);
+      await _tap(t, _submit);
+
+      expect(_screen, findsNothing);
+      expect(find.byType(ExperimentScreen), findsOneWidget);
+      expect(find.text('Sonuç çok iyi.'), findsOneWidget);
+      expect(spy.calls.single.evidenceId, ids.last);
+      final saved = (await t.runAsync(
+        () => h.experiments.watchDecision(e.id).first,
+      ))!;
+      expect(saved.decision, Decision.go);
+      expect(saved.evidenceId, ids.last);
+      final idea = (await t.runAsync(
+        () => h.db.customSelect('SELECT status FROM ideas').getSingle(),
+      ))!;
+      expect(idea.read<String>('status'), IdeaStatus.go.dbValue);
+
+      final router = ProviderScope.containerOf(
+        t.element(find.byType(ExperimentScreen)),
+      ).read(routerProvider);
+      unawaited(router.push('/fikir/i1'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Deney kararı: Devam'), findsOneWidget);
+      await h.dispose(t);
+    });
+
+    testWidgets('gerçek depo: kanıt yokken bu ekrandan eklenir, "Devam" '
+        'açılır, hiçbir şey kendiliğinden seçilmez', (t) async {
+      final (h, spy, _) = await _openReal(t, result: 12.5);
+      await _type(t, _rationale, 'Sonuç çok iyi.');
+      expect(_choices(t).options.open, isNot(contains(Decision.go)));
+      await _tap(t, _addEvidence);
+      expect(find.byType(EvidenceSheet), findsOneWidget);
+      await _type(
+        t,
+        find.byKey(const ValueKey('evidence-claim')),
+        'Üç kurucu ödedi',
+      );
+      await _type(
+        t,
+        find.byKey(const ValueKey('evidence-source')),
+        'Görüşme notu',
+      );
+      await _tap(t, find.text(_l.evidenceSubmit));
+
+      expect(find.byType(EvidenceSheet), findsNothing);
+      expect(_choices(t).options.open, contains(Decision.go));
+      expect(_choices(t).selected, isNull);
+      expect(_text(t, _rationale), 'Sonuç çok iyi.');
+      expect(_enabled(t), isFalse);
+      await _tap(t, _box(Decision.go));
+      expect(_pickerOf(t).selectedId, isNull);
+      expect(_enabled(t), isFalse);
+      await _tap(t, _claim('Üç kurucu ödedi'));
+      await _tap(t, _submit);
+      expect(_screen, findsNothing);
+      expect(spy.calls.single.decision, Decision.go);
+      expect(spy.calls.single.evidenceId, isNotNull);
+      await h.dispose(t);
+    });
+
+    testWidgets('seçici karar kutuları ile gerekçe arasında ve yalnız '
+        '"Devam" seçiliyken', (t) async {
+      await _openFake(t, evidence: () => Stream.value([_evidence('k1')]));
+      expect(_picker, findsNothing);
+      await _tap(t, _box(Decision.go));
+      expect(
+        t.getTopLeft(_picker).dy,
+        greaterThan(t.getBottomLeft(find.byType(DecisionChoices)).dy),
+      );
+      expect(
+        t.getBottomLeft(_picker).dy,
+        lessThan(t.getTopLeft(_rationale).dy),
+      );
+      await _tap(t, _box(Decision.stop));
+      expect(_picker, findsNothing);
+    });
+
+    testWidgets('kanıt seçilmeden düğme pasif; gerekçe onu açmaz', (t) async {
+      final spy = await _openFake(
+        t,
+        evidence: () => Stream.value([_evidence('k1')]),
+      );
+      await _tap(t, _box(Decision.go));
+      await _type(t, _rationale, 'Sonuç çok iyi.');
+      expect(_enabled(t), isFalse);
+      await _tap(t, _submit);
+      expect(spy.calls, isEmpty);
+      await _tap(t, _claim('İddia k1'));
+      expect(_enabled(t), isTrue);
+    });
+
+    testWidgets('kanıt seçilip "Bırak"a geçilince kanıt gönderilmez; seçim '
+        'silinmez', (t) async {
+      final spy = await _openFake(
+        t,
+        evidence: () => Stream.value([_evidence('k1')]),
+      );
+      spy.onDecide = () => Future.error(StateError('disk'));
+      await _tap(t, _box(Decision.go));
+      await _tap(t, _claim('İddia k1'));
+      await _type(t, _rationale, 'Yeter');
+      await _tap(t, _box(Decision.stop));
+      await _tap(t, _submit);
+      expect(spy.calls.single.decision, Decision.stop);
+      expect(spy.calls.single.evidenceId, isNull);
+      await _tap(t, _box(Decision.go));
+      expect(_pickerOf(t).selectedId, 'k1');
+      await _tap(t, _submit);
+      expect(spy.calls.last.evidenceId, 'k1');
+    });
+
+    testWidgets('dosyadan gelen, zayıf ve çelişen kanıt listelenmez; yalnız '
+        'onlar varken "Devam" kapalı', (t) async {
+      final stream = StreamController<List<Evidence>>();
+      addTearDown(stream.close);
+      final unfit = [
+        _evidence('k1', kind: EvidenceKind.brief, strength: Strength.strong),
+        _evidence('k2', strength: Strength.weak),
+        _evidence('k3', polarity: Polarity.contradicts),
+      ];
+      stream.add(unfit);
+      await _openFake(t, evidence: () => stream.stream);
+      expect(_choices(t).options.closed[Decision.go], DecisionBlock.noEvidence);
+      expect(_pickerOf(t).evidence, isEmpty);
+      expect(_pickerOf(t).pendingAt, isNull);
+      expect(_addEvidence, findsOneWidget);
+
+      stream.add([...unfit, _evidence('k4')]);
+      await t.pumpAndSettle();
+      await _tap(t, _box(Decision.go));
+      expect([for (final e in _pickerOf(t).evidence) e.id], ['k4']);
+    });
+
+    for (final (name, experiment) in [
+      ('sonuçsuz', _experiment(result: null)),
+      ('sentetik', _experiment(source: ResultSource.synthetic)),
+      ('eşik altı', _experiment(result: 5)),
+    ]) {
+      testWidgets('$name deneyde uygun kanıt "Devam"ı açmaz, seçici yok', (
+        t,
+      ) async {
+        final spy = await _openFake(
+          t,
+          repo: _SpyRepository(null)..experiment = experiment,
+          evidence: () => Stream.value([_evidence('k1')]),
+        );
+        await _type(t, _rationale, 'Sonuç çok iyi.');
+        await _tap(t, _box(Decision.go));
+        expect(_choices(t).options.open, isNot(contains(Decision.go)));
+        expect(_choices(t).selected, isNull);
+        expect(_picker, findsNothing);
+        expect(_enabled(t), isFalse);
+        await _tap(t, _submit);
+        expect(spy.calls, isEmpty);
+      });
+    }
+
+    testWidgets('gözlemi sonraki UTC gününde olan kanıt bekler, gün dönünce '
+        'listelenir', (t) async {
+      final clock = FixedClock(DateTime.utc(2026, 12, 28, 22));
+      final nextDay = DateTime.utc(2026, 12, 29);
+      final text = _l.experimentDecisionEvidencePending(clockTime(nextDay));
+      await _openFake(
+        t,
+        clock: clock,
+        evidence: () => Stream.value([
+          _evidence('k1', observedAt: nextDay),
+          // Daha sonraki günün kanıtı bekleyen sayılmaz.
+          _evidence('k2', observedAt: DateTime.utc(2026, 12, 31)),
+        ]),
+      );
+      expect(_pickerOf(t).pendingAt, nextDay);
+      expect(find.text(text), findsOneWidget);
+      expect(_claim('İddia k1'), findsNothing);
+      expect(_choices(t).options.open, isNot(contains(Decision.go)));
+
+      await _advance(t, clock, const Duration(hours: 2));
+      expect(_choices(t).options.open, contains(Decision.go));
+      await _tap(t, _box(Decision.go));
+      expect([for (final e in _pickerOf(t).evidence) e.id], ['k1']);
+      expect(find.text(text), findsNothing);
+      expect(_pickerOf(t).pendingAt, isNull);
+    });
+
+    testWidgets('seçili kanıt uygun olmaktan çıkınca seçim düşer, dönünce '
+        'geri gelmez', (t) async {
+      final stream = StreamController<List<Evidence>>()
+        ..add([_evidence('k1'), _evidence('k2')]);
+      addTearDown(stream.close);
+      await _openFake(t, evidence: () => stream.stream);
+      await _tap(t, _box(Decision.go));
+      await _tap(t, _claim('İddia k1'));
+      await _type(t, _rationale, 'Sonuç çok iyi.');
+      expect(_enabled(t), isTrue);
+      for (final list in [
+        [_evidence('k2')],
+        [_evidence('k1'), _evidence('k2')],
+      ]) {
+        stream.add(list);
+        await t.pumpAndSettle();
+        expect(_choices(t).selected, Decision.go);
+        expect(_pickerOf(t).selectedId, isNull);
+        expect(_enabled(t), isFalse);
+      }
+      expect(_text(t, _rationale), 'Sonuç çok iyi.');
+    });
+
+    testWidgets('kapı hatasında gerekçe ve kanıt kalır; kanıt seçmek uyarıyı '
+        'kaldırır', (t) async {
+      final spy = await _openFake(
+        t,
+        evidence: () => Stream.value([_evidence('k1'), _evidence('k2')]),
+      );
+      spy.onDecide = () =>
+          Future.error(const DecisionGateError('e1', Decision.go));
+      await _tap(t, _box(Decision.go));
+      await _tap(t, _claim('İddia k1'));
+      await _type(t, _rationale, 'Sonuç çok iyi.');
+      await _tap(t, _submit);
+      expect(find.text(_notAllowed), findsOneWidget);
+      expect(_text(t, _rationale), 'Sonuç çok iyi.');
+      expect(_pickerOf(t).selectedId, 'k1');
+      await _tap(t, _claim('İddia k2'));
+      expect(find.text(_notAllowed), findsNothing);
+      expect(_pickerOf(t).selectedId, 'k2');
+    });
+
+    testWidgets('kayıt sürerken "Kanıt ekle" pasif', (t) async {
+      final gate = Completer<ExperimentDecision>();
+      final spy = await _openFake(t);
+      spy.onDecide = () => gate.future;
+      expect(t.widget<SecondaryButton>(_addEvidence).onPressed, isNotNull);
+      await _tap(t, _box(Decision.stop));
+      await _type(t, _rationale, 'Yeter');
+      await t.tap(_submit);
+      await t.pump();
+      expect(t.widget<SecondaryButton>(_addEvidence).onPressed, isNull);
+      gate.complete(_decision());
+      await t.pumpAndSettle();
+      expect(_screen, findsNothing);
+    });
+
+    testWidgets('kanıt yüklenirken tek gösterge, form yok', (t) async {
+      await _openFake(
+        t,
+        settle: false,
+        evidence: () => StreamController<List<Evidence>>().stream,
+      );
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('Uygun kanıt yok.'), findsNothing);
+      _expectNoForm();
+    });
+
+    testWidgets('kanıt okunamazken kod görünür, form yok; "Yenile" açar', (
+      t,
+    ) async {
+      var broken = true;
+      await _openFake(
+        t,
+        settle: false,
+        evidence: () => broken
+            ? Stream.error(StateError('disk'))
+            : Stream.value([_evidence('k1')]),
+      );
+      expect(find.text(_l.unexpectedError('experiment-load')), findsOne);
+      expect(find.text('Uygun kanıt yok.'), findsNothing);
+      _expectNoForm();
+      broken = false;
+      await _tap(t, find.text(_l.refresh));
+      expect(find.byType(LoadFailure), findsNothing);
+      expect(_choices(t).options.open, contains(Decision.go));
+    });
+
+    testWidgets('"Yenile" kanıtı yeniden okur', (t) async {
+      var reads = 0;
+      final spy = await _openFake(
+        t,
+        evidence: () {
+          reads++;
+          return Stream.value([_evidence('k1')]);
+        },
+      );
+      spy.onDecide = () => Future.error(StateError('disk'));
+      await _tap(t, _box(Decision.stop));
+      await _type(t, _rationale, 'Yeter');
+      await _tap(t, _submit);
+      expect(reads, 1);
+      await _tap(t, find.text(_l.refresh));
+      expect(reads, 2);
+    });
+
+    for (final (name, evidence) in [
+      ('yüklenirken', () => StreamController<List<Evidence>>().stream),
+      ('okunamazken', () => Stream<List<Evidence>>.error(StateError('disk'))),
+    ]) {
+      testWidgets('deney yoksa kanıt $name de "kayıt yok" uyarısı görünür', (
+        t,
+      ) async {
+        await _openFake(
+          t,
+          settle: false,
+          evidence: evidence,
+          repo: _SpyRepository(null)
+            ..experiments = () => Stream.value(const []),
+        );
+        expect(find.byType(StaleNotice), findsOneWidget);
+        expect(find.byType(LoadFailure), findsNothing);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        _expectNoForm();
+      });
+    }
+
+    testWidgets('320 genişlik ve metin 2.0: boş, bekleyen ve dolu seçicide '
+        'taşma yok', (t) async {
+      t.view.physicalSize = const Size(640, 1136);
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      t.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      final clock = FixedClock(DateTime.utc(2026, 12, 28, 22));
+      await _openFake(
+        t,
+        tall: false,
+        clock: clock,
+        evidence: () => Stream.value([
+          _evidence(
+            'k1',
+            claim: 'W' * evidenceClaimMaxLength,
+            sourceRef: 'k' * evidenceSourceRefMaxLength,
+            observedAt: DateTime.utc(2026, 12, 29),
+          ),
+        ]),
+      );
+      void expectFits() {
+        expect(t.takeException(), isNull);
+        final texts = find.descendant(
+          of: _picker,
+          matching: find.byType(RichText),
+        );
+        expect(texts, findsWidgets);
+        for (final e in texts.evaluate()) {
+          final box = e.renderObject! as RenderBox;
+          final right = box.localToGlobal(Offset(box.size.width, 0)).dx;
+          expect(right, lessThanOrEqualTo(320));
+        }
+      }
+
+      expect(_pickerOf(t).evidence, isEmpty);
+      expect(_pickerOf(t).pendingAt, isNotNull);
+      expectFits();
+      await _advance(t, clock, const Duration(hours: 2));
+      await _tap(t, _box(Decision.go));
+      expect(_pickerOf(t).evidence, hasLength(1));
+      expectFits();
+      // Metin ekrandan uzundur: ortasına değil başına dokunulur.
+      final claim = _claim('W' * evidenceClaimMaxLength);
+      await t.ensureVisible(claim);
+      await t.pumpAndSettle();
+      await t.tapAt(t.getTopLeft(claim) + const Offset(20, 20));
+      await t.pumpAndSettle();
+      expect(_pickerOf(t).selectedId, 'k1');
+      expectFits();
+    });
   });
 }
 
