@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/domain/experiments/decision.dart';
 import 'package:founder_os/domain/experiments/decision_options.dart';
 import 'package:founder_os/domain/experiments/experiment.dart';
+import 'package:founder_os/domain/experiments/experiment_notice.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
 import 'package:founder_os/presentation/experiments/experiment_text.dart';
@@ -280,6 +281,196 @@ void main() {
     ];
     for (final (actual, expected) in cases) {
       expect(actual, expected);
+    }
+  });
+
+  group('experimentNoticeText', () {
+    RecordNotice record(
+      NoticeKind kind, {
+      String statement = 'Ajanslar öder',
+      double? value,
+      int remaining = 0,
+    }) => RecordNotice(
+      kind: kind,
+      hypothesis: Hypothesis(
+        id: 'h1',
+        ideaId: 'i1',
+        kind: HypothesisKind.icp,
+        statement: statement,
+        createdAt: DateTime.utc(2026, 12, 27),
+      ),
+      experiment: kind == NoticeKind.untested
+          ? null
+          : Experiment(
+              id: 'e1',
+              hypothesisId: 'h1',
+              method: 'Görüşme',
+              metric: 'Ödeme sözü',
+              unit: 'kişi',
+              direction: Direction.higherIsBetter,
+              successValue: 10,
+              stopValue: 3,
+              deadline: DateTime.utc(2026, 12, 30),
+              createdAt: DateTime.utc(2026, 12, 28),
+              resultValue: value,
+              resultSource: value == null ? null : ResultSource.real,
+              resultRecordedAt: value == null
+                  ? null
+                  : DateTime.utc(2026, 12, 29),
+            ),
+      remaining: remaining,
+    );
+
+    const expected = {
+      NoticeKind.stopped: (
+        'Bu deneyde bırakma kararı verdin: “Ajanslar öder”.',
+        StatusTone.noGo,
+      ),
+      NoticeKind.failed: ('Deney başarısız: “Ajanslar öder”.', StatusTone.noGo),
+      NoticeKind.inconclusive: (
+        'Deneyin sonucu belirsiz: “Ajanslar öder”.',
+        StatusTone.hold,
+      ),
+      NoticeKind.overdue: (
+        'Deneyin süresi geçti, sonucu yazılmadı: “Ajanslar öder”.',
+        StatusTone.hold,
+      ),
+      NoticeKind.unverifiedSuccess: (
+        'Deney eşiği geçti ama sonucun gerçek olduğu yazılmadı: '
+            '“Ajanslar öder”.',
+        StatusTone.hold,
+      ),
+      NoticeKind.riskAccepted: (
+        'Riskle ilerleme kararı verdin; hipotez doğrulanmadı: '
+            '“Ajanslar öder”.',
+        StatusTone.hold,
+      ),
+      NoticeKind.untested: (
+        'Bu hipotez henüz denenmedi: “Ajanslar öder”.',
+        StatusTone.hold,
+      ),
+      NoticeKind.running: (
+        'Deney sürüyor, son gün 30 Aralık 2026: “Ajanslar öder”.',
+        StatusTone.research,
+      ),
+      NoticeKind.succeeded: (
+        'Deney başarılı, kararını bekliyor: “Ajanslar öder”.',
+        StatusTone.research,
+      ),
+      NoticeKind.pivoted: (
+        'Pivot kararı verdin: “Ajanslar öder”.',
+        StatusTone.neutral,
+      ),
+      NoticeKind.continued: (
+        'Deney hipotezi destekledi, devam kararı verdin: “Ajanslar öder”.',
+        StatusTone.go,
+      ),
+    };
+
+    test('on bir türün on biri de beklenir', () {
+      expect(expected.keys, NoticeKind.values);
+    });
+
+    for (final MapEntry(key: kind, value: notice) in expected.entries) {
+      test('${kind.name}: cümle ve ton', () {
+        expect(experimentNoticeText(l, record(kind)), notice);
+      });
+    }
+
+    test('hipotez yok', () {
+      expect(experimentNoticeText(l, const NoHypothesisNotice()), (
+        'Bu fikir için deney yapılmadı.',
+        StatusTone.hold,
+      ));
+    });
+
+    test('okuma hatası', () {
+      expect(experimentNoticeLoadFailed(l), (
+        'Deneyler yüklenemedi; sonucu görmeden ilerliyorsun.',
+        StatusTone.hold,
+      ));
+    });
+
+    test('go tonu yalnız "Devam" kararındadır', () {
+      expect(
+        [
+          for (final k in NoticeKind.values)
+            if (experimentNoticeText(l, record(k)).$2 == StatusTone.go) k,
+        ],
+        [NoticeKind.continued],
+      );
+    });
+
+    test('gerçek olduğu yazılmamış sonuca "başarılı" denmez', () {
+      final (text, _) = experimentNoticeText(
+        l,
+        record(NoticeKind.unverifiedSuccess, value: 10),
+      );
+      expect(text.toLowerCase(), isNot(contains('başarılı')));
+    });
+
+    final risk = expected[NoticeKind.riskAccepted]!.$1;
+    for (final (name, value, suffix) in [
+      ('başarısız', 3.0, ' Sonuç başarısız.'),
+      ('yok', null, ''),
+      ('belirsiz', 5.0, ''),
+      ('başarılı', 10.0, ''),
+    ]) {
+      test('riskle ilerle, sonuç $name', () {
+        final notice = record(NoticeKind.riskAccepted, value: value);
+        expect(experimentNoticeText(l, notice).$1, '$risk$suffix');
+      });
+    }
+
+    test('sonuç eki yalnız "Riskle ilerle" kararındadır', () {
+      for (final k in [NoticeKind.stopped, NoticeKind.failed]) {
+        expect(
+          experimentNoticeText(l, record(k, value: 3)).$1,
+          expected[k]!.$1,
+        );
+      }
+    });
+
+    for (final (remaining, suffix) in [
+      (0, ''),
+      (1, ' Deney bölümünde 1 kayıt daha var.'),
+      (12, ' Deney bölümünde 12 kayıt daha var.'),
+    ]) {
+      test('kalan kayıt $remaining', () {
+        final notice = record(NoticeKind.failed, remaining: remaining);
+        expect(
+          experimentNoticeText(l, notice).$1,
+          'Deney başarısız: “Ajanslar öder”.$suffix',
+        );
+      });
+    }
+
+    test('sonuç eki kalan kayıttan önce gelir', () {
+      final notice = record(NoticeKind.riskAccepted, value: 3, remaining: 2);
+      expect(
+        experimentNoticeText(l, notice).$1,
+        '$risk Sonuç başarısız. Deney bölümünde 2 kayıt daha var.',
+      );
+    });
+
+    for (final (name, statement, written) in [
+      ('60 birim kırpılmaz', 'a' * 60, 'a' * 60),
+      ('61 birim kırpılır', 'a' * 61, '${'a' * 59}…'),
+      ('emoji bölünmez', '${'a' * 58}😀bb', '${'a' * 58}…'),
+      ('satır sonu boşluk olur', ' Ajanslar\n\n  öder\t', 'Ajanslar öder'),
+      (
+        'boşluklar kırpmadan önce iner',
+        '${'a' * 30}${' ' * 10}${'b' * 29}',
+        '${'a' * 30} ${'b' * 29}',
+      ),
+    ]) {
+      test('hipotez: $name', () {
+        final notice = record(NoticeKind.failed, statement: statement);
+        expect(
+          experimentNoticeText(l, notice).$1,
+          'Deney başarısız: “$written”.',
+        );
+      });
     }
   });
 }

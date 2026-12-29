@@ -1,7 +1,11 @@
 import 'package:founder_os/domain/experiments/decision.dart';
 import 'package:founder_os/domain/experiments/decision_options.dart';
 import 'package:founder_os/domain/experiments/experiment.dart';
+import 'package:founder_os/domain/experiments/experiment_notice.dart';
+import 'package:founder_os/domain/ideas/project_seed.dart' show clipText;
+import 'package:founder_os/domain/team/text_clip.dart' show collapseSpaces;
 import 'package:founder_os/l10n/app_localizations.dart';
+import 'package:founder_os/presentation/common/format.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
 
 /// Hipotez türünün Türkçe adı ("Hedef müşteri").
@@ -75,3 +79,63 @@ String decisionBlockText(AppLocalizations l, DecisionBlock block) =>
         ? (l.experimentTagOverdue, StatusTone.hold)
         : (l.experimentTagRunning, StatusTone.research),
 };
+
+/// Uyarı cümlesindeki hipotezin en çok uzunluğu (UTF-16 birimi, kırpma
+/// işareti dahil).
+const int _noticeHypothesisMaxLength = 60;
+
+/// "Projeye dönüştür"den önceki uyarının cümlesi ve tonu. Kaydı
+/// `experimentNotice` seçer; burada sıra, sonuç ve süre yeniden hesaplanmaz.
+(String, StatusTone) experimentNoticeText(
+  AppLocalizations l,
+  ExperimentNotice notice,
+) => switch (notice) {
+  NoHypothesisNotice() => (l.experimentNoticeNoHypothesis, StatusTone.hold),
+  RecordNotice() => _recordNoticeText(l, notice),
+};
+
+/// Deneyler okunamadığında uyarının yerine geçen cümle ve tonu.
+(String, StatusTone) experimentNoticeLoadFailed(AppLocalizations l) =>
+    (l.experimentNoticeLoadFailed, StatusTone.hold);
+
+(String, StatusTone) _recordNoticeText(AppLocalizations l, RecordNotice n) {
+  final h = clipText(
+    collapseSpaces(n.hypothesis.statement),
+    _noticeHypothesisMaxLength,
+  );
+  final (text, tone) = switch (n.kind) {
+    NoticeKind.stopped => (l.experimentNoticeStopped(h), StatusTone.noGo),
+    NoticeKind.failed => (l.experimentNoticeFailed(h), StatusTone.noGo),
+    NoticeKind.inconclusive => (
+      l.experimentNoticeInconclusive(h),
+      StatusTone.hold,
+    ),
+    NoticeKind.overdue => (l.experimentNoticeOverdue(h), StatusTone.hold),
+    NoticeKind.unverifiedSuccess => (
+      l.experimentNoticeUnverifiedSuccess(h),
+      StatusTone.hold,
+    ),
+    NoticeKind.riskAccepted => (
+      l.experimentNoticeRiskAccepted(h),
+      StatusTone.hold,
+    ),
+    NoticeKind.untested => (l.experimentNoticeUntested(h), StatusTone.hold),
+    NoticeKind.running => (
+      l.experimentNoticeRunning(utcDate(n.experiment!.deadline), h),
+      StatusTone.research,
+    ),
+    NoticeKind.succeeded => (
+      l.experimentNoticeSucceeded(h),
+      StatusTone.research,
+    ),
+    NoticeKind.pivoted => (l.experimentNoticePivoted(h), StatusTone.neutral),
+    NoticeKind.continued => (l.experimentNoticeContinued(h), StatusTone.go),
+  };
+  final sentences = [
+    text,
+    if (n.kind == NoticeKind.riskAccepted && n.resultFailed)
+      l.experimentNoticeResultFailed,
+    if (n.remaining > 0) l.experimentNoticeRemaining(n.remaining),
+  ];
+  return (sentences.join(' '), tone);
+}

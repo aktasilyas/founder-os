@@ -650,6 +650,72 @@
     "description": "Karar ekranı: bugün tarihli kanıtın seçilebileceği yerel saat (HH:mm).",
     "placeholders": {"time": {"type": "String"}}
   },
+  "experimentNoticeStopped": "Bu deneyde bırakma kararı verdin: “{hypothesis}”.",
+  "@experimentNoticeStopped": {
+    "description": "Projeye dönüştürme uyarısı: karar \"Bırak\".",
+    "placeholders": {"hypothesis": {"type": "String"}}
+  },
+  "experimentNoticeFailed": "Deney başarısız: “{hypothesis}”.",
+  "@experimentNoticeFailed": {
+    "description": "Projeye dönüştürme uyarısı: sonuç bırakma eşiğinde, karar yok.",
+    "placeholders": {"hypothesis": {"type": "String"}}
+  },
+  "experimentNoticeInconclusive": "Deneyin sonucu belirsiz: “{hypothesis}”.",
+  "@experimentNoticeInconclusive": {
+    "description": "Projeye dönüştürme uyarısı: sonuç iki eşiğin arasında, karar yok.",
+    "placeholders": {"hypothesis": {"type": "String"}}
+  },
+  "experimentNoticeOverdue": "Deneyin süresi geçti, sonucu yazılmadı: “{hypothesis}”.",
+  "@experimentNoticeOverdue": {
+    "description": "Projeye dönüştürme uyarısı: süre geçti, sonuç yok.",
+    "placeholders": {"hypothesis": {"type": "String"}}
+  },
+  "experimentNoticeUnverifiedSuccess": "Deney eşiği geçti ama sonucun gerçek olduğu yazılmadı: “{hypothesis}”.",
+  "@experimentNoticeUnverifiedSuccess": {
+    "description": "Projeye dönüştürme uyarısı: eşik geçildi ama kaynak gerçek değil, karar yok.",
+    "placeholders": {"hypothesis": {"type": "String"}}
+  },
+  "experimentNoticeRiskAccepted": "Riskle ilerleme kararı verdin; hipotez doğrulanmadı: “{hypothesis}”.",
+  "@experimentNoticeRiskAccepted": {
+    "description": "Projeye dönüştürme uyarısı: karar \"Riskle ilerle\".",
+    "placeholders": {"hypothesis": {"type": "String"}}
+  },
+  "experimentNoticeUntested": "Bu hipotez henüz denenmedi: “{hypothesis}”.",
+  "@experimentNoticeUntested": {
+    "description": "Projeye dönüştürme uyarısı: hipotezin deneyi yok.",
+    "placeholders": {"hypothesis": {"type": "String"}}
+  },
+  "experimentNoticeRunning": "Deney sürüyor, son gün {date}: “{hypothesis}”.",
+  "@experimentNoticeRunning": {
+    "description": "Projeye dönüştürme uyarısı: deney sürüyor.",
+    "placeholders": {"date": {"type": "String"}, "hypothesis": {"type": "String"}}
+  },
+  "experimentNoticeSucceeded": "Deney başarılı, kararını bekliyor: “{hypothesis}”.",
+  "@experimentNoticeSucceeded": {
+    "description": "Projeye dönüştürme uyarısı: gerçek ve başarılı sonuç, karar yok.",
+    "placeholders": {"hypothesis": {"type": "String"}}
+  },
+  "experimentNoticePivoted": "Pivot kararı verdin: “{hypothesis}”.",
+  "@experimentNoticePivoted": {
+    "description": "Projeye dönüştürme uyarısı: karar \"Pivot\".",
+    "placeholders": {"hypothesis": {"type": "String"}}
+  },
+  "experimentNoticeContinued": "Deney hipotezi destekledi, devam kararı verdin: “{hypothesis}”.",
+  "@experimentNoticeContinued": {
+    "description": "Projeye dönüştürme uyarısı: karar \"Devam\".",
+    "placeholders": {"hypothesis": {"type": "String"}}
+  },
+  "experimentNoticeNoHypothesis": "Bu fikir için deney yapılmadı.",
+  "@experimentNoticeNoHypothesis": {"description": "Projeye dönüştürme uyarısı: fikrin hipotezi yok."},
+  "experimentNoticeLoadFailed": "Deneyler yüklenemedi; sonucu görmeden ilerliyorsun.",
+  "@experimentNoticeLoadFailed": {"description": "Projeye dönüştürme uyarısı: deneyler okunamadı."},
+  "experimentNoticeResultFailed": "Sonuç başarısız.",
+  "@experimentNoticeResultFailed": {"description": "Projeye dönüştürme uyarısı: \"Riskle ilerle\" cümlesinin eki, sonuç bırakma eşiğindeyken."},
+  "experimentNoticeRemaining": "Deney bölümünde {count} kayıt daha var.",
+  "@experimentNoticeRemaining": {
+    "description": "Projeye dönüştürme uyarısı: cümlenin eki, yazılmayan kayıt sayısı.",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "reopen": "Havuza geri al",
   "@reopen": {
     "description": "Geri alma eylemi."

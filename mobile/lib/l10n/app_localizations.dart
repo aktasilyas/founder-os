@@ -910,6 +910,96 @@ abstract class AppLocalizations {
   /// **'Bugün tarihli kanıt saat {time}\'ten sonra seçilebilir.'**
   String experimentDecisionEvidencePending(String time);
 
+  /// Projeye dönüştürme uyarısı: karar "Bırak".
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu deneyde bırakma kararı verdin: “{hypothesis}”.'**
+  String experimentNoticeStopped(String hypothesis);
+
+  /// Projeye dönüştürme uyarısı: sonuç bırakma eşiğinde, karar yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deney başarısız: “{hypothesis}”.'**
+  String experimentNoticeFailed(String hypothesis);
+
+  /// Projeye dönüştürme uyarısı: sonuç iki eşiğin arasında, karar yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deneyin sonucu belirsiz: “{hypothesis}”.'**
+  String experimentNoticeInconclusive(String hypothesis);
+
+  /// Projeye dönüştürme uyarısı: süre geçti, sonuç yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deneyin süresi geçti, sonucu yazılmadı: “{hypothesis}”.'**
+  String experimentNoticeOverdue(String hypothesis);
+
+  /// Projeye dönüştürme uyarısı: eşik geçildi ama kaynak gerçek değil, karar yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deney eşiği geçti ama sonucun gerçek olduğu yazılmadı: “{hypothesis}”.'**
+  String experimentNoticeUnverifiedSuccess(String hypothesis);
+
+  /// Projeye dönüştürme uyarısı: karar "Riskle ilerle".
+  ///
+  /// In tr, this message translates to:
+  /// **'Riskle ilerleme kararı verdin; hipotez doğrulanmadı: “{hypothesis}”.'**
+  String experimentNoticeRiskAccepted(String hypothesis);
+
+  /// Projeye dönüştürme uyarısı: hipotezin deneyi yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu hipotez henüz denenmedi: “{hypothesis}”.'**
+  String experimentNoticeUntested(String hypothesis);
+
+  /// Projeye dönüştürme uyarısı: deney sürüyor.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deney sürüyor, son gün {date}: “{hypothesis}”.'**
+  String experimentNoticeRunning(String date, String hypothesis);
+
+  /// Projeye dönüştürme uyarısı: gerçek ve başarılı sonuç, karar yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deney başarılı, kararını bekliyor: “{hypothesis}”.'**
+  String experimentNoticeSucceeded(String hypothesis);
+
+  /// Projeye dönüştürme uyarısı: karar "Pivot".
+  ///
+  /// In tr, this message translates to:
+  /// **'Pivot kararı verdin: “{hypothesis}”.'**
+  String experimentNoticePivoted(String hypothesis);
+
+  /// Projeye dönüştürme uyarısı: karar "Devam".
+  ///
+  /// In tr, this message translates to:
+  /// **'Deney hipotezi destekledi, devam kararı verdin: “{hypothesis}”.'**
+  String experimentNoticeContinued(String hypothesis);
+
+  /// Projeye dönüştürme uyarısı: fikrin hipotezi yok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu fikir için deney yapılmadı.'**
+  String get experimentNoticeNoHypothesis;
+
+  /// Projeye dönüştürme uyarısı: deneyler okunamadı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deneyler yüklenemedi; sonucu görmeden ilerliyorsun.'**
+  String get experimentNoticeLoadFailed;
+
+  /// Projeye dönüştürme uyarısı: "Riskle ilerle" cümlesinin eki, sonuç bırakma eşiğindeyken.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sonuç başarısız.'**
+  String get experimentNoticeResultFailed;
+
+  /// Projeye dönüştürme uyarısı: cümlenin eki, yazılmayan kayıt sayısı.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deney bölümünde {count} kayıt daha var.'**
+  String experimentNoticeRemaining(int count);
+
   /// Geri alma eylemi.
   ///
   /// In tr, this message translates to:

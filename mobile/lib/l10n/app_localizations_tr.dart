@@ -553,6 +553,76 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String experimentNoticeStopped(String hypothesis) {
+    return 'Bu deneyde bırakma kararı verdin: “$hypothesis”.';
+  }
+
+  @override
+  String experimentNoticeFailed(String hypothesis) {
+    return 'Deney başarısız: “$hypothesis”.';
+  }
+
+  @override
+  String experimentNoticeInconclusive(String hypothesis) {
+    return 'Deneyin sonucu belirsiz: “$hypothesis”.';
+  }
+
+  @override
+  String experimentNoticeOverdue(String hypothesis) {
+    return 'Deneyin süresi geçti, sonucu yazılmadı: “$hypothesis”.';
+  }
+
+  @override
+  String experimentNoticeUnverifiedSuccess(String hypothesis) {
+    return 'Deney eşiği geçti ama sonucun gerçek olduğu yazılmadı: “$hypothesis”.';
+  }
+
+  @override
+  String experimentNoticeRiskAccepted(String hypothesis) {
+    return 'Riskle ilerleme kararı verdin; hipotez doğrulanmadı: “$hypothesis”.';
+  }
+
+  @override
+  String experimentNoticeUntested(String hypothesis) {
+    return 'Bu hipotez henüz denenmedi: “$hypothesis”.';
+  }
+
+  @override
+  String experimentNoticeRunning(String date, String hypothesis) {
+    return 'Deney sürüyor, son gün $date: “$hypothesis”.';
+  }
+
+  @override
+  String experimentNoticeSucceeded(String hypothesis) {
+    return 'Deney başarılı, kararını bekliyor: “$hypothesis”.';
+  }
+
+  @override
+  String experimentNoticePivoted(String hypothesis) {
+    return 'Pivot kararı verdin: “$hypothesis”.';
+  }
+
+  @override
+  String experimentNoticeContinued(String hypothesis) {
+    return 'Deney hipotezi destekledi, devam kararı verdin: “$hypothesis”.';
+  }
+
+  @override
+  String get experimentNoticeNoHypothesis => 'Bu fikir için deney yapılmadı.';
+
+  @override
+  String get experimentNoticeLoadFailed =>
+      'Deneyler yüklenemedi; sonucu görmeden ilerliyorsun.';
+
+  @override
+  String get experimentNoticeResultFailed => 'Sonuç başarısız.';
+
+  @override
+  String experimentNoticeRemaining(int count) {
+    return 'Deney bölümünde $count kayıt daha var.';
+  }
+
+  @override
   String get reopen => 'Havuza geri al';
 
   @override
