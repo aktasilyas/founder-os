@@ -541,6 +541,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get experimentDecisionNotAllowed => 'Bu karar şu an verilemiyor.';
 
   @override
+  String get experimentDecisionEvidenceTitle => 'Dayandığın kanıt';
+
+  @override
+  String get experimentDecisionEvidenceNeeded =>
+      'Devam için elle girilmiş, destekleyen, en az orta güçte bir kanıt gerekir. Dosyadan aktarılan kanıt sayılmaz.';
+
+  @override
+  String experimentDecisionEvidencePending(String time) {
+    return 'Bugün tarihli kanıt saat $time\'ten sonra seçilebilir.';
+  }
+
+  @override
   String get reopen => 'Havuza geri al';
 
   @override

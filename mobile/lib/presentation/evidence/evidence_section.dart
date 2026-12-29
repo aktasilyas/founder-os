@@ -120,7 +120,7 @@ class _EvidenceSectionState extends ConsumerState<EvidenceSection> {
                   ),
                   child: Divider(height: 1, thickness: 1, color: c.line),
                 ),
-              _EvidenceRow(evidence: e),
+              EvidenceRow(evidence: e),
             ],
         ],
       );
@@ -179,8 +179,9 @@ class _EvidenceSectionState extends ConsumerState<EvidenceSection> {
   }
 }
 
-class _EvidenceRow extends StatelessWidget {
-  const _EvidenceRow({required this.evidence});
+/// Bir kanıtın satırı: yön, güç ve gün; altında iddia ve kaynak.
+class EvidenceRow extends StatelessWidget {
+  const EvidenceRow({required this.evidence, super.key});
 
   final Evidence evidence;
 
