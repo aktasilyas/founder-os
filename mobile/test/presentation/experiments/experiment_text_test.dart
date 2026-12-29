@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/experiments/decision.dart';
 import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
 import 'package:founder_os/presentation/common/status_tag.dart';
@@ -80,6 +81,109 @@ void main() {
         StatusTone.hold,
       ));
     });
+  });
+
+  group('experimentTag, karar verilmiş', () {
+    Experiment experiment(double? value) => Experiment(
+      id: 'e1',
+      hypothesisId: 'h1',
+      method: 'Görüşme',
+      metric: 'Ödeme sözü',
+      unit: 'kişi',
+      direction: Direction.higherIsBetter,
+      successValue: 10,
+      stopValue: 3,
+      deadline: DateTime.utc(2026, 12, 30),
+      createdAt: DateTime.utc(2026, 12, 28),
+      resultValue: value,
+      resultSource: value == null ? null : ResultSource.real,
+      resultRecordedAt: value == null ? null : DateTime.utc(2026, 12, 29),
+    );
+    const expected = {
+      Decision.go: ('Devam', StatusTone.go),
+      Decision.pivot: ('Pivot', StatusTone.neutral),
+      Decision.stop: ('Bırak', StatusTone.noGo),
+      Decision.riskProceed: ('Riskle ilerle', StatusTone.hold),
+    };
+
+    test('dört kararın dördü de beklenir', () {
+      expect(expected.keys, Decision.values);
+    });
+
+    for (final MapEntry(key: decision, value: tag) in expected.entries) {
+      test('${tag.$1}: sonuç ve süre etiketi değiştirmez', () {
+        for (final (name, value, now) in [
+          ('başarılı', 10.0, DateTime.utc(2026, 12, 29)),
+          ('başarısız', 3.0, DateTime.utc(2026, 12, 29)),
+          ('sonuçsuz', null, DateTime.utc(2026, 12, 29)),
+          ('süresi geçmiş', null, DateTime.utc(2027, 2)),
+        ]) {
+          expect(
+            experimentTag(l, experiment(value), now, decision: decision),
+            tag,
+            reason: name,
+          );
+        }
+      });
+    }
+  });
+
+  test('experimentDecisionText: dört kararın dördü Türkçe yazılır', () {
+    expect(
+      {for (final d in Decision.values) d: experimentDecisionText(l, d)},
+      {
+        Decision.go: 'Devam',
+        Decision.pivot: 'Pivot',
+        Decision.stop: 'Bırak',
+        Decision.riskProceed: 'Riskle ilerle',
+      },
+    );
+  });
+
+  test('karar açıklamaları', () {
+    expect(
+      {
+        for (final d in Decision.values)
+          d: l.experimentDecisionDescription(d.json),
+      },
+      {
+        Decision.go: 'Gerçek sonuç eşiği geçti ve kanıtla destekleniyor.',
+        Decision.pivot: 'Bu hipotezi bırakıp yenisini yaz.',
+        Decision.stop: "Bu hipotezin peşini bırak. Fikir Go'da kalır.",
+        Decision.riskProceed:
+            'Doğrulanmadan ilerle. Doğrulanmış sayılmaz; bu deneyde sonradan '
+            'Devam seçilemez.',
+      },
+    );
+  });
+
+  test('karar metinleri', () {
+    final cases = <(String, String)>[
+      (l.experimentDecisionEvent('Bırak'), 'Deney kararı: Bırak'),
+      (l.experimentDecisionTitle, 'Deney kararı'),
+      (l.experimentDecisionNeedsResult, 'Önce sonucu yaz.'),
+      (
+        l.experimentDecisionBelowThreshold,
+        'Sonuç başarı eşiğini karşılamıyor.',
+      ),
+      (l.experimentDecisionNotReal, 'Sonuç gerçek olarak işaretlenmemiş.'),
+      (
+        l.experimentDecisionStopLocked,
+        'Sonuç yazılınca ya da son gün geçince açılır.',
+      ),
+      (l.experimentDecisionPivotTitle, 'Yeni hipotez'),
+      (l.experimentDecisionImmutable, 'Karar bir kez verilir, değişmez.'),
+      (
+        l.experimentDecisionScopeNote,
+        'Bu karar deney içindir. Fikrin Go kararını değiştirmez ve ticari '
+            'onay değildir.',
+      ),
+      (l.experimentDecisionExists, 'Bu deneyin kararı zaten verilmiş.'),
+      (l.experimentDecisionNotAllowed, 'Bu karar şu an verilemiyor.'),
+    ];
+    for (final (actual, expected) in cases) {
+      expect(actual, expected);
+    }
   });
 
   test('deney açma metinleri', () {

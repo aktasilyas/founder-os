@@ -473,6 +473,68 @@ class AppLocalizationsTr extends AppLocalizations {
       'Telefonun saati deneyin kaydından geri. Saati düzelt.';
 
   @override
+  String experimentDecisionName(String decision) {
+    String _temp0 = intl.Intl.selectLogic(decision, {
+      'go': 'Devam',
+      'pivot': 'Pivot',
+      'stop': 'Bırak',
+      'risk_proceed': 'Riskle ilerle',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String experimentDecisionEvent(String decision) {
+    return 'Deney kararı: $decision';
+  }
+
+  @override
+  String get experimentDecisionTitle => 'Deney kararı';
+
+  @override
+  String experimentDecisionDescription(String decision) {
+    String _temp0 = intl.Intl.selectLogic(decision, {
+      'go': 'Gerçek sonuç eşiği geçti ve kanıtla destekleniyor.',
+      'pivot': 'Bu hipotezi bırakıp yenisini yaz.',
+      'stop': 'Bu hipotezin peşini bırak. Fikir Go\'da kalır.',
+      'risk_proceed': 'Doğrulanmadan ilerle. Doğrulanmış sayılmaz; bu deneyde sonradan Devam seçilemez.',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get experimentDecisionNeedsResult => 'Önce sonucu yaz.';
+
+  @override
+  String get experimentDecisionBelowThreshold =>
+      'Sonuç başarı eşiğini karşılamıyor.';
+
+  @override
+  String get experimentDecisionNotReal => 'Sonuç gerçek olarak işaretlenmemiş.';
+
+  @override
+  String get experimentDecisionStopLocked =>
+      'Sonuç yazılınca ya da son gün geçince açılır.';
+
+  @override
+  String get experimentDecisionPivotTitle => 'Yeni hipotez';
+
+  @override
+  String get experimentDecisionImmutable => 'Karar bir kez verilir, değişmez.';
+
+  @override
+  String get experimentDecisionScopeNote =>
+      'Bu karar deney içindir. Fikrin Go kararını değiştirmez ve ticari onay değildir.';
+
+  @override
+  String get experimentDecisionExists => 'Bu deneyin kararı zaten verilmiş.';
+
+  @override
+  String get experimentDecisionNotAllowed => 'Bu karar şu an verilemiyor.';
+
+  @override
   String get reopen => 'Havuza geri al';
 
   @override

@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:founder_os/domain/evidence/evidence.dart';
+import 'package:founder_os/domain/experiments/decision.dart';
 import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
@@ -73,6 +74,12 @@ String eventText(AppLocalizations l, IdeaEvent e) {
       );
       if (source == null) return e.type;
       return l.evExperimentResult(resultSourceText(l, source));
+    case 'experiment.decided':
+      final decision = Decision.values.firstWhereOrNull(
+        (v) => v.json == p['decision'],
+      );
+      if (decision == null) return e.type;
+      return l.experimentDecisionEvent(experimentDecisionText(l, decision));
     default:
       return e.type;
   }

@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/app/router.dart';
+import 'package:founder_os/domain/experiments/decision.dart';
 import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/domain/experiments/experiment_repository.dart';
 import 'package:founder_os/domain/ideas/idea_errors.dart';
@@ -666,6 +667,10 @@ class _SpyRepository implements ExperimentRepository {
   @override
   Stream<List<Experiment>> watchExperiments(String hypothesisId) =>
       _inner!.watchExperiments(hypothesisId);
+
+  @override
+  Stream<ExperimentDecision?> watchDecision(String experimentId) =>
+      _inner?.watchDecision(experimentId) ?? Stream.value(null);
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:founder_os/domain/experiments/decision.dart';
 import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/domain/ideas/idea.dart';
 import 'package:founder_os/l10n/app_localizations.dart';
@@ -216,6 +217,49 @@ void main() {
       expect(
         eventText(l, _event('experiment.result_recorded', payload)),
         'experiment.result_recorded',
+        reason: '$payload',
+      );
+    }
+  });
+
+  test('eventText: deney kararı dört kararın dördünü Türkçe yazar', () {
+    const cases = {
+      'go': 'Devam',
+      'pivot': 'Pivot',
+      'stop': 'Bırak',
+      'risk_proceed': 'Riskle ilerle',
+    };
+    expect(cases.keys, Decision.values.map((d) => d.json));
+    for (final MapEntry(key: decision, value: text) in cases.entries) {
+      expect(
+        eventText(
+          l,
+          _event('experiment.decided', {
+            'experimentId': 'x1',
+            'decision': decision,
+          }),
+        ),
+        'Deney kararı: $text',
+        reason: decision,
+      );
+    }
+  });
+
+  test('eventText: bozuk deney kararı olayı tür adını döndürür', () {
+    final payloads = <Map<String, Object?>>[
+      {},
+      {'experimentId': 'x1'},
+      {'decision': null},
+      {'decision': 1},
+      {'decision': ''},
+      {'decision': 'Go'},
+      {'decision': 'riskProceed'},
+      {'decision': 'no_go'},
+    ];
+    for (final payload in payloads) {
+      expect(
+        eventText(l, _event('experiment.decided', payload)),
+        'experiment.decided',
         reason: '$payload',
       );
     }

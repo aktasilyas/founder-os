@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Variable;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:founder_os/app/router.dart';
+import 'package:founder_os/domain/experiments/decision.dart';
 import 'package:founder_os/domain/experiments/experiment.dart';
 import 'package:founder_os/domain/experiments/experiment_repository.dart';
 import 'package:founder_os/domain/ideas/idea_status.dart';
@@ -64,6 +66,18 @@ Experiment _experiment({
   resultSource: source,
   resultRef: resultRef,
   resultRecordedAt: result == null ? null : _start,
+);
+
+ExperimentDecision _decision(
+  Decision decision, {
+  String experimentId = 'e1',
+  String rationale = 'Üç görüşme yetti.',
+}) => ExperimentDecision(
+  id: 'k-$experimentId',
+  experimentId: experimentId,
+  decision: decision,
+  rationale: rationale,
+  decidedAt: _start,
 );
 
 /// Yalnız ekranı çizer; kendiliğinden yeniden okuma kapalıdır.
@@ -694,12 +708,287 @@ void main() {
       await t.pumpWidget(const SizedBox.shrink());
     });
   });
+
+  group('karar', () {
+    final bar = find.byType(IssueActionBar);
+
+    for (final (decision, label, tone) in [
+      (Decision.go, 'Devam', StatusTone.go),
+      (Decision.pivot, 'Pivot', StatusTone.neutral),
+      (Decision.stop, 'Bırak', StatusTone.noGo),
+      (Decision.riskProceed, 'Riskle ilerle', StatusTone.hold),
+    ]) {
+      testWidgets('$label: etiket sonucun önüne geçer, gerekçe kartın '
+          'sonundadır', (t) async {
+        final repo = _FakeRepository()
+          ..experiments = (() => Stream.value([
+            _experiment(
+              result: 12.5,
+              source: ResultSource.real,
+              resultRef: 'Görüşme 3',
+            ),
+          ]))
+          ..decision = () => Stream.value(_decision(decision));
+        await _pump(t, repo);
+        await t.pumpAndSettle();
+        final tag = t.widget<StatusTag>(find.byType(StatusTag));
+        expect((tag.label, tag.tone), (label, tone));
+        expect(find.text('Başarılı'), findsNothing);
+        final order = [
+          for (final text in [
+            'Son gün',
+            'Sonuç: 12,5 kişi',
+            'Kaynak: Gerçek · Görüşme 3',
+            'Gerekçe',
+            'Üç görüşme yetti.',
+          ])
+            t.getTopLeft(find.text(text)).dy,
+        ];
+        expect(order, [...order]..sort());
+        expect(order.toSet(), hasLength(order.length));
+        expect(bar, findsNothing);
+        expect(find.text('Karar ver'), findsNothing);
+        await t.pumpWidget(const SizedBox.shrink());
+      });
+    }
+
+    testWidgets('karar yokken "Gerekçe" yok', (t) async {
+      await _pump(t, _FakeRepository());
+      await t.pumpAndSettle();
+      _expectDetails();
+      expect(find.text('Gerekçe'), findsNothing);
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+
+    for (final (decision, label, open) in [
+      (Decision.riskProceed, 'Riskle ilerle', true),
+      (Decision.stop, 'Bırak', false),
+    ]) {
+      testWidgets('sonuçsuz "$label": "Sonucu yaz" ${open ? 'durur' : 'yok'}', (
+        t,
+      ) async {
+        final repo = _FakeRepository()
+          ..decision = () => Stream.value(_decision(decision));
+        await _pump(t, repo);
+        await t.pumpAndSettle();
+        expect(find.text(label), findsOneWidget);
+        expect(find.text('Sürüyor'), findsNothing);
+        expect(bar, open ? findsOneWidget : findsNothing);
+        expect(find.text('Sonucu yaz'), open ? findsOneWidget : findsNothing);
+        expect(find.text('Karar ver'), findsNothing);
+        await t.pumpWidget(const SizedBox.shrink());
+      });
+    }
+
+    testWidgets('yüklenirken tek gösterge; etiket, sonuç ve çubuk yok', (
+      t,
+    ) async {
+      final decisions = StreamController<ExperimentDecision?>.broadcast();
+      addTearDown(decisions.close);
+      final repo = _FakeRepository()..decision = () => decisions.stream;
+      await _pump(t, repo);
+      await t.pump();
+      await t.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(StaleNotice), findsNothing);
+      expect(find.byType(LoadFailure), findsNothing);
+      expect(bar, findsNothing);
+      _expectOnlyHeader();
+
+      decisions.add(null);
+      await t.pumpAndSettle();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(bar, findsOneWidget);
+      _expectDetails();
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('okunamazken etiket, sonuç ve çubuk yok; "Yenile" üç okumayı '
+        'da yeniler, doğru etiket gelir', (t) async {
+      final repo = _FakeRepository();
+      repo
+        ..experiments = (() => Stream.value([
+          _experiment(result: 12.5, source: ResultSource.real),
+        ]))
+        ..decision = () => repo.decisionReads == 1
+            ? Stream.error(StateError('disk'))
+            : Stream.value(_decision(Decision.stop));
+      await _pump(t, repo);
+      await t.pumpAndSettle();
+      expect(find.byType(LoadFailure), findsOneWidget);
+      expect(find.text(_l.unexpectedError('experiment-load')), findsOneWidget);
+      expect(find.byType(StaleNotice), findsNothing);
+      expect(find.textContaining('Sonuç:'), findsNothing);
+      expect(find.text('Gerekçe'), findsNothing);
+      expect(bar, findsNothing);
+      _expectOnlyHeader();
+
+      await t.tap(find.text(_l.refresh));
+      await t.pumpAndSettle();
+      expect(
+        (repo.hypothesisReads, repo.experimentReads, repo.decisionReads),
+        (2, 2, 2),
+      );
+      expect(find.byType(LoadFailure), findsNothing);
+      expect(t.widget<StatusTag>(find.byType(StatusTag)).label, 'Bırak');
+      expect(find.text('Üç görüşme yetti.'), findsOneWidget);
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+
+    for (final (name, broken) in [('yüklenirken', false), ('hatada', true)]) {
+      testWidgets('kayıt yoksa karar $name de uyarı kalır', (t) async {
+        final decisions = StreamController<ExperimentDecision?>.broadcast();
+        addTearDown(decisions.close);
+        final repo = _FakeRepository()
+          ..decision = () =>
+              broken ? Stream.error(StateError('disk')) : decisions.stream;
+        await _pump(t, repo, experimentId: 'yok');
+        await t.pumpAndSettle();
+        expect(find.byType(StaleNotice), findsOneWidget);
+        expect(find.byType(LoadFailure), findsNothing);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        _expectOnlyHeader();
+        await t.pumpWidget(const SizedBox.shrink());
+      });
+    }
+
+    for (final word in ['Gerekçe ', 'g']) {
+      testWidgets('320 genişlik ve metin 2.0: 500 karakterlik gerekçe tam '
+          'görünür, taşma yok ("$word")', (t) async {
+        t.view.physicalSize = const Size(640, 12000);
+        t.view.devicePixelRatio = 2;
+        addTearDown(t.view.reset);
+        t.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        final rationale = (word * decisionRationaleMaxLength)
+            .substring(0, decisionRationaleMaxLength - 1)
+            .padRight(decisionRationaleMaxLength, 'x');
+        final repo = _FakeRepository()
+          ..decision = () => Stream.value(
+            _decision(Decision.riskProceed, rationale: rationale),
+          );
+        await _pump(t, repo);
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+        final f = find.text(rationale);
+        expect(f, findsOneWidget);
+        final widget = t.widget<Text>(f);
+        expect(widget.maxLines, isNull);
+        expect(widget.overflow, isNull);
+        expect(t.getRect(f).right, lessThanOrEqualTo(320));
+        await t.pumpWidget(const SizedBox.shrink());
+      });
+    }
+
+    /// Gerçek depoda fikri, hipotezi ve deneyi açar; ekranı fikir
+    /// ayrıntısının üstünde açık bırakır.
+    Future<(String, String)> openReal(WidgetTester t, AppHarness h) async {
+      final ideaId = await _goIdea(h);
+      final hypothesis = await h.experiments.addHypothesis(
+        ideaId: ideaId,
+        kind: HypothesisKind.icp,
+        statement: 'Kurucular öder',
+      );
+      final experiment = await h.experiments.addExperiment(
+        hypothesisId: hypothesis.id,
+        method: 'On kurucuyla görüş',
+        metric: 'Ödeme sözü',
+        unit: 'kişi',
+        direction: Direction.higherIsBetter,
+        successValue: 10,
+        stopValue: 2.5,
+        deadline: DateTime.utc(2026, 12, 30),
+      );
+      await h.pump(t);
+      t.view.physicalSize = const Size(780, 4000);
+      final router = ProviderScope.containerOf(
+        t.element(find.byType(IdeasScreen)),
+      ).read(routerProvider);
+      unawaited(router.push('/fikir/$ideaId'));
+      await t.pumpAndSettle();
+      unawaited(
+        router.push('/fikir/$ideaId/deney/${hypothesis.id}/${experiment.id}'),
+      );
+      await t.pumpAndSettle();
+      return (ideaId, experiment.id);
+    }
+
+    testWidgets('gerçek depoda karar verilince açık ekran, bölüm ve geçmiş '
+        'yenilenir; fikrin durumu değişmez', (t) async {
+      final h = AppHarness(_start);
+      final (ideaId, experimentId) = await openReal(t, h);
+      await h.experiments.recordResult(
+        experimentId: experimentId,
+        value: 12.5,
+        source: ResultSource.real,
+        ref: 'Görüşme 3',
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Başarılı'), findsOneWidget);
+      expect(find.text('Gerekçe'), findsNothing);
+
+      await h.experiments.decide(
+        experimentId: experimentId,
+        decision: Decision.stop,
+        rationale: 'Pazar küçük.',
+      );
+      await t.pumpAndSettle();
+      expect(_screen, findsOneWidget);
+      expect(find.text('Başarılı'), findsNothing);
+      expect(find.text('Bırak'), findsOneWidget);
+      expect(find.text('Gerekçe'), findsOneWidget);
+      expect(find.text('Pazar küçük.'), findsOneWidget);
+
+      await t.tap(find.byTooltip(_l.back));
+      await t.pumpAndSettle();
+      expect(find.byType(IdeaDetailScreen), findsOneWidget);
+      expect(find.text('Bırak'), findsOneWidget);
+      expect(find.text('Deney kararı: Bırak'), findsOneWidget);
+      final status = await h.db
+          .customSelect(
+            'SELECT status FROM ideas WHERE id = ?',
+            variables: [Variable.withString(ideaId)],
+          )
+          .getSingle();
+      expect(status.read<String>('status'), IdeaStatus.go.dbValue);
+      await h.dispose(t);
+    });
+
+    testWidgets('gerçek depoda sonuçsuz "Riskle ilerle": sonuç sonradan '
+        'yazılır, etiket aynı kalır', (t) async {
+      final h = AppHarness(_start);
+      final (_, experimentId) = await openReal(t, h);
+      await h.experiments.decide(
+        experimentId: experimentId,
+        decision: Decision.riskProceed,
+        rationale: 'Beklemek pahalı.',
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Riskle ilerle'), findsOneWidget);
+      expect(find.text('Beklemek pahalı.'), findsOneWidget);
+      expect(bar, findsOneWidget);
+
+      await h.experiments.recordResult(
+        experimentId: experimentId,
+        value: 12.5,
+        source: ResultSource.real,
+        ref: 'Görüşme 3',
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Sonuç: 12,5 kişi'), findsOneWidget);
+      final tag = t.widget<StatusTag>(find.byType(StatusTag));
+      expect((tag.label, tag.tone), ('Riskle ilerle', StatusTone.hold));
+      expect(bar, findsNothing);
+      await h.dispose(t);
+    });
+  });
 }
 
 /// Bir hipotezi ve bir deneyi olan depo; okuma sayısını tutar.
 class _FakeRepository implements ExperimentRepository {
   int hypothesisReads = 0;
   int experimentReads = 0;
+  int decisionReads = 0;
 
   Stream<List<Hypothesis>> Function(String ideaId) byIdea = (_) =>
       Stream.value([_hypothesis()]);
@@ -716,6 +1005,14 @@ class _FakeRepository implements ExperimentRepository {
   Stream<List<Experiment>> watchExperiments(String hypothesisId) {
     experimentReads++;
     return experiments();
+  }
+
+  Stream<ExperimentDecision?> Function() decision = () => Stream.value(null);
+
+  @override
+  Stream<ExperimentDecision?> watchDecision(String experimentId) {
+    decisionReads++;
+    return decision();
   }
 
   @override

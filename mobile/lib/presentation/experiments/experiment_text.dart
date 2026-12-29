@@ -15,10 +15,33 @@ String directionText(AppLocalizations l, Direction direction) =>
 String resultSourceText(AppLocalizations l, ResultSource source) =>
     l.experimentResultSource(source.json);
 
-/// Deneyin [now] anındaki etiketi ve tonu. Yalnız gerçek sonuç yeşildir:
-/// sentetik ya da kaynağı bilinmeyen başarı `go` tonu almaz. Karar etiketleri
-/// burada yoktur (V1-DENEY-2b).
+/// Deney kararının Türkçe adı ("Riskle ilerle").
+String experimentDecisionText(AppLocalizations l, Decision decision) =>
+    l.experimentDecisionName(decision.json);
+
+/// Deneyin [now] anındaki etiketi ve tonu. Verilmiş [decision] sonuçtan ve
+/// süreden önce gelir; "Riskle ilerle" başarılı sonuçta da yeşil değildir.
+/// Karar yoksa yalnız gerçek sonuç yeşildir: sentetik ya da kaynağı
+/// bilinmeyen başarı `go` tonu almaz.
 (String, StatusTone) experimentTag(
+  AppLocalizations l,
+  Experiment e,
+  DateTime now, {
+  Decision? decision,
+}) => switch (decision) {
+  null => _resultTag(l, e, now),
+  final d => (
+    experimentDecisionText(l, d),
+    switch (d) {
+      Decision.go => StatusTone.go,
+      Decision.pivot => StatusTone.neutral,
+      Decision.stop => StatusTone.noGo,
+      Decision.riskProceed => StatusTone.hold,
+    },
+  ),
+};
+
+(String, StatusTone) _resultTag(
   AppLocalizations l,
   Experiment e,
   DateTime now,
