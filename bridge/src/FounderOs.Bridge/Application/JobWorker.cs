@@ -72,6 +72,24 @@ public sealed class JobWorker(
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
     private static readonly CancellationToken None = CancellationToken.None;
 
+    /// <summary>
+    /// Doluysa bir koşudan yaşayan süreç kalmış olabilir (<see cref="ProcessContainmentException.MayStillRun"/>): köprü kapanana dek
+    /// hiçbir iş koşmaz ve işçi git adımı atmaz. Yalnız işçi döngüsü okur ve yazar.
+    /// </summary>
+    private string? _mayStillRun;
+
+    /// <summary>İstisna süreç kalmış olabileceğini söylüyorsa bunu köprünün ömrü boyunca hatırlar.</summary>
+    private bool NoteMayStillRun(Exception ex)
+    {
+        if (ex is not ProcessContainmentException { MayStillRun: true })
+        {
+            return false;
+        }
+        logger.LogError(ex, "Koşudan süreç kalmış olabilir; köprü yeniden başlatılana dek iş koşulmayacak.");
+        _mayStillRun ??= ex.Message;
+        return true;
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await RecoverAsync(stoppingToken);
@@ -130,7 +148,7 @@ public sealed class JobWorker(
     private async Task SaveInterruptedAsync(Job job)
     {
         var workDir = ResolveWorkDir(options.ProjectsRoot, job.ProjectId);
-        if (workDir is null || !IsRepository(workDir))
+        if (_mayStillRun is not null || workDir is null || !IsRepository(workDir))
         {
             return;
         }
@@ -152,6 +170,7 @@ public sealed class JobWorker(
         }
         catch (Exception ex) when (IsSaveRefusal(ex))
         {
+            NoteMayStillRun(ex);
             logger.LogWarning(ex, "İş {JobId}: yarım geliştirme saklanamadı.", job.Id);
         }
     }
@@ -176,6 +195,12 @@ public sealed class JobWorker(
         {
             if (await MoveAsync(id, JobStatus.Queued, JobStatus.Running, new JobPatch(), EventType.Status, StartText(job.Stage)) is null)
             {
+                return;
+            }
+
+            if (_mayStillRun is { } blocked)
+            {
+                await FailAsync(id, null, blocked);
                 return;
             }
 
@@ -274,6 +299,11 @@ public sealed class JobWorker(
                 {
                     await TrySaveWipAsync(job, workDir, branch);
                 }
+                if (_mayStillRun is { } left)
+                {
+                    await FailAsync(job.Id, sessionId, left, usage);
+                    return;
+                }
                 await MoveAsync(job.Id, JobStatus.Running, JobStatus.Cancelled, new JobPatch(SessionId: sessionId, Usage: usage), EventType.Status, "Koşu iptal edildi.");
                 return;
             }
@@ -288,6 +318,10 @@ public sealed class JobWorker(
             }
 
             await CompleteAsync(job, feature, profile, workDir, outcome.SessionId, outcome.Result!, usage);
+        }
+        catch (Exception ex) when (NoteMayStillRun(ex))
+        {
+            await FailAsync(job.Id, sessionId, ex.Message, usage);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -616,6 +650,10 @@ public sealed class JobWorker(
         {
             return new AgentOutcome(true, sessionId, null, null, usage);
         }
+        catch (Exception ex) when (NoteMayStillRun(ex))
+        {
+            return new AgentOutcome(false, sessionId, null, ex.Message, usage);
+        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "Koşu başlatılamadı: {JobId}", job.Id);
@@ -649,9 +687,16 @@ public sealed class JobWorker(
         return new AgentOutcome(false, sessionId, null, failure, usage);
     }
 
-    /// <summary>Yarım değişiklikleri dalda commit eder ve dalda kalır; git hatasında iletiyi döner.</summary>
+    /// <summary>
+    /// Yarım değişiklikleri dalda commit eder ve dalda kalır; git hatasında iletiyi döner. Koşudan süreç kalmış olabilirse git'e
+    /// dokunmaz: yarım iş klasörde kalır.
+    /// </summary>
     private async Task<string?> TrySaveWipAsync(Job job, string workDir, string branch)
     {
+        if (_mayStillRun is not null)
+        {
+            return null;
+        }
         try
         {
             await SaveWipAsync(workDir, branch);
@@ -659,6 +704,7 @@ public sealed class JobWorker(
         }
         catch (Exception ex) when (IsSaveRefusal(ex))
         {
+            NoteMayStillRun(ex);
             logger.LogWarning(ex, "İş {JobId}: yarım geliştirme saklanamadı.", job.Id);
             return GitFailure(ex.Message);
         }

@@ -9,6 +9,7 @@ namespace FounderOs.Bridge.Infrastructure;
 /// Komutu kabuksuz başlatır; stdout ve stderr birleşik toplanır (en çok 1 MB, sonu tutulur). Süreç köprüyle yaşayan
 /// <see cref="ChildProcessJob"/>'a eklenir; eklenemezse süreç durdurulur ve <see cref="ProcessContainmentException"/> atılır.
 /// Köprü süreci kapsanmamışsa (<see cref="ChildProcessJob.IsContained"/>) hiçbir süreç başlatılmaz.
+/// Her koşunun ayrıca kendi işi vardır: koşu nasıl biterse bitsin ağacından kalanlar bitirilmeden dönülmez.
 /// Ad PATH'te `.exe`, `.bat`, `.cmd` sırasıyla aranır (Windows'ta `flutter.bat`).
 /// </summary>
 public sealed class ProcessCommandRunner : ICommandRunner, IDisposable
@@ -19,6 +20,7 @@ public sealed class ProcessCommandRunner : ICommandRunner, IDisposable
     private readonly IProcessJob _job;
     private readonly ChildProcessJob? _ownedJob;
     private readonly bool _explicitJob;
+    private readonly Func<IRunJob> _newRunJob = () => new ChildProcessJob();
 
     public ProcessCommandRunner(ILogger<ProcessCommandRunner> logger)
     {
@@ -27,12 +29,15 @@ public sealed class ProcessCommandRunner : ICommandRunner, IDisposable
         _job = _ownedJob;
     }
 
-    /// <summary>Testler için: süreçler verilen işe eklenir, köprünün kendi kapsaması aranmaz.</summary>
-    internal ProcessCommandRunner(ILogger<ProcessCommandRunner> logger, IProcessJob job)
+    /// <summary>
+    /// Testler için: süreçler verilen işe eklenir, köprünün kendi kapsaması aranmaz. <paramref name="newRunJob"/> verilirse koşu işini o açar.
+    /// </summary>
+    internal ProcessCommandRunner(ILogger<ProcessCommandRunner> logger, IProcessJob job, Func<IRunJob>? newRunJob = null)
     {
         _logger = logger;
         _job = job;
         _explicitJob = true;
+        _newRunJob = newRunJob ?? _newRunJob;
     }
 
     public void Dispose() => _ownedJob?.Dispose();
@@ -59,6 +64,7 @@ public sealed class ProcessCommandRunner : ICommandRunner, IDisposable
 
         using var timer = new CancellationTokenSource(timeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timer.Token);
+        using var runJob = _newRunJob();
         using var process = new Process { StartInfo = psi };
         var output = new StringBuilder();
         void Append(string? line)
@@ -80,11 +86,12 @@ public sealed class ProcessCommandRunner : ICommandRunner, IDisposable
         process.ErrorDataReceived += (_, e) => Append(e.Data);
         process.Start();
         ProcessContainment.Attach(_job, process, _logger);
-        process.StandardInput.Close();
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
+        ProcessContainment.Attach(runJob, process, _logger);
         try
         {
+            process.StandardInput.Close();
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
             await process.WaitForExitAsync(linked.Token);
         }
         catch (OperationCanceledException)
@@ -95,6 +102,10 @@ public sealed class ProcessCommandRunner : ICommandRunner, IDisposable
                 throw new TimeoutException($"Komut {timeout} süresini aştı.");
             }
             throw;
+        }
+        finally
+        {
+            await ProcessContainment.EndRunAsync(runJob, _logger);
         }
         lock (output)
         {
