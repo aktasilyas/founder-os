@@ -9,6 +9,7 @@ namespace FounderOs.Bridge.Infrastructure;
 /// `claude -p` sürecini başlatır; istemi stdin'den verir, stdout'u satır satır iletir. Başlattığı her süreç
 /// köprüyle yaşayan tek bir <see cref="ChildProcessJob"/>'a eklenir: köprü sert biçimde ölse de çocuk ölür. Eklenemezse süreç
 /// durdurulur ve <see cref="ProcessContainmentException"/> atılır; köprü süreci kapsanmamışsa hiçbir süreç başlatılmaz.
+/// Her koşunun ayrıca kendi işi vardır: koşu nasıl biterse bitsin ağacından kalanlar bitirilmeden dönülmez.
 /// </summary>
 public sealed class ClaudeCliRunner : IAgentRunner, IDisposable
 {
@@ -27,6 +28,7 @@ public sealed class ClaudeCliRunner : IAgentRunner, IDisposable
     private readonly IProcessJob _job;
     private readonly ChildProcessJob? _ownedJob;
     private readonly bool _explicitJob;
+    private readonly Func<IRunJob> _newRunJob = () => new ChildProcessJob();
 
     public ClaudeCliRunner(BridgeOptions options, ILogger<ClaudeCliRunner> logger)
     {
@@ -36,13 +38,16 @@ public sealed class ClaudeCliRunner : IAgentRunner, IDisposable
         _job = _ownedJob;
     }
 
-    /// <summary>Testler için: süreçler verilen işe eklenir, köprünün kendi kapsaması aranmaz.</summary>
-    internal ClaudeCliRunner(BridgeOptions options, ILogger<ClaudeCliRunner> logger, IProcessJob job)
+    /// <summary>
+    /// Testler için: süreçler verilen işe eklenir, köprünün kendi kapsaması aranmaz. <paramref name="newRunJob"/> verilirse koşu işini o açar.
+    /// </summary>
+    internal ClaudeCliRunner(BridgeOptions options, ILogger<ClaudeCliRunner> logger, IProcessJob job, Func<IRunJob>? newRunJob = null)
     {
         _options = options;
         _logger = logger;
         _job = job;
         _explicitJob = true;
+        _newRunJob = newRunJob ?? _newRunJob;
     }
 
     public string LastStderr { get; private set; } = "";
@@ -73,9 +78,11 @@ public sealed class ClaudeCliRunner : IAgentRunner, IDisposable
 
         using var timeout = new CancellationTokenSource(spec.Timeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
+        using var runJob = _newRunJob();
         using var process = new Process { StartInfo = psi };
         process.Start();
         ProcessContainment.Attach(_job, process, _logger);
+        ProcessContainment.Attach(runJob, process, _logger);
         _logger.LogInformation("claude başladı (pid {Pid}) {Dir}", process.Id, spec.WorkingDirectory);
         var stderrTask = ReadCappedAsync(process.StandardError);
         try
@@ -99,7 +106,14 @@ public sealed class ClaudeCliRunner : IAgentRunner, IDisposable
         }
         finally
         {
-            LastStderr = await WaitStderrAsync(stderrTask);
+            try
+            {
+                await ProcessContainment.EndRunAsync(runJob, _logger);
+            }
+            finally
+            {
+                LastStderr = await WaitStderrAsync(stderrTask);
+            }
         }
         return process.ExitCode;
     }

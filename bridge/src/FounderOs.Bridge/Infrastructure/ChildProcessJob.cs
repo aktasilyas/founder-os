@@ -12,20 +12,30 @@ internal interface IProcessJob
     void Add(Process process);
 }
 
+/// <summary>Tek koşunun işi: koşu bitince ağacından kalan bütün süreçleri bitirir.</summary>
+internal interface IRunJob : IProcessJob, IDisposable
+{
+    /// <summary>İşteki süreçleri sonlandırır; etkin süreç kalmadıysa true, süre dolduysa false. Çağrı hatasında istisna atar.</summary>
+    Task<bool> EndAsync(TimeSpan timeout);
+}
+
 /// <summary>
 /// Windows Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`). Eklenen süreçler ve onların sonradan başlattığı
 /// çocuklar, tutamaç kapanınca işletim sistemince öldürülür; köprü süreci nasıl ölürse ölsün (çökme,
 /// `Stop-Process -Force`) tutamaç kapanır. Windows dışında örnek işlem yapmaz.
 /// <see cref="EnterSelf"/> köprü sürecinin kendisini de böyle bir işe alır (açılışta, koşulsuz).
 /// </summary>
-public sealed class ChildProcessJob : IProcessJob, IDisposable
+public sealed class ChildProcessJob : IRunJob
 {
     public const string ContainmentFailedMessage = "Süreç köprünün Job Object'ine eklenemedi ve durduruldu.";
     public const string ContainmentNotStoppedMessage = "Süreç köprünün Job Object'ine eklenemedi ve durdurulamadı.";
+    public const string RunNotEndedMessage = "Koşunun süreçleri durdurulamadı; köprüyü yeniden başlat.";
 
+    private const int JobObjectBasicAccountingInformation = 1;
     private const int JobObjectExtendedLimitInformation = 9;
     private const uint JobObjectLimitKillOnJobClose = 0x00002000;
 
+    private static readonly TimeSpan EndPollInterval = TimeSpan.FromMilliseconds(20);
     private static readonly object SelfGate = new();
     private static ChildProcessJob? _self;
 
@@ -126,6 +136,52 @@ public sealed class ChildProcessJob : IProcessJob, IDisposable
         }
     }
 
+    /// <summary>
+    /// İşteki (ve içindeki işlerdeki) bütün süreçleri sonlandırır, etkin süreç sayısı 0 olana dek bekler. Ara süreci ölmüş torun da
+    /// işte kaldığı için bulunur. Windows dışında işlem yapmaz ve true döner.
+    /// </summary>
+    public async Task<bool> EndAsync(TimeSpan timeout)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return true;
+        }
+        var clock = Stopwatch.StartNew();
+        var first = true;
+        while (TerminateAndCount(first) > 0)
+        {
+            if (clock.Elapsed >= timeout)
+            {
+                return false;
+            }
+            first = false;
+            await Task.Delay(EndPollInterval);
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Sonlandırır ve kalan etkin süreçleri sayar. Yinelenen çağrı, sonlandırma sırasında doğan süreci yakalamak içindir; onda
+    /// yalnız sayı belirleyicidir, ilk çağrıda sonlandırma hatası da istisnadır.
+    /// </summary>
+    private uint TerminateAndCount(bool requireTerminate)
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_handle == IntPtr.Zero, this);
+            if (!TerminateJobObject(_handle, 1) && requireTerminate)
+            {
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Job Object sonlandırılamadı.");
+            }
+            var size = (uint)Marshal.SizeOf<JOBOBJECT_BASIC_ACCOUNTING_INFORMATION>();
+            if (!QueryInformationJobObject(_handle, JobObjectBasicAccountingInformation, out var info, size, IntPtr.Zero))
+            {
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Job Object'teki süreçler sayılamadı.");
+            }
+            return info.ActiveProcesses;
+        }
+    }
+
     public void Dispose()
     {
         lock (_gate)
@@ -150,6 +206,19 @@ public sealed class ChildProcessJob : IProcessJob, IDisposable
         public UIntPtr Affinity;
         public uint PriorityClass;
         public uint SchedulingClass;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct JOBOBJECT_BASIC_ACCOUNTING_INFORMATION
+    {
+        public long TotalUserTime;
+        public long TotalKernelTime;
+        public long ThisPeriodTotalUserTime;
+        public long ThisPeriodTotalKernelTime;
+        public uint TotalPageFaultCount;
+        public uint TotalProcesses;
+        public uint ActiveProcesses;
+        public uint TotalTerminatedProcesses;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -187,15 +256,51 @@ public sealed class ChildProcessJob : IProcessJob, IDisposable
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool TerminateJobObject(IntPtr hJob, uint uExitCode);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool QueryInformationJobObject(IntPtr hJob, int infoClass, out JOBOBJECT_BASIC_ACCOUNTING_INFORMATION lpInfo,
+        uint cbInfoLength, IntPtr lpReturnLength);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CloseHandle(IntPtr hObject);
 
     [DllImport("kernel32.dll")]
     private static extern IntPtr GetCurrentProcess();
 }
 
-/// <summary>Koşucuların ortak kapsama adımları: başlatmadan önce denetim, başlattıktan hemen sonra işe bağlama.</summary>
+/// <summary>Koşucuların ortak kapsama adımları: başlatmadan önce denetim, başlattıktan hemen sonra işe bağlama, koşu bitince bitirme.</summary>
 internal static class ProcessContainment
 {
+    /// <summary>Koşu bittikten sonra kalan süreçlerin ölmesi için beklenen en uzun süre.</summary>
+    public static readonly TimeSpan EndTimeout = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// Koşunun kalan süreçlerini bitirir; koşunun iptal belirtecine bağlı değildir. Bitirilemezse ya da bitirme çağrısı hata verirse
+    /// <see cref="ProcessContainmentException.MayStillRun"/> taşıyan istisna atar; <c>finally</c> içinde çağrılınca koşunun kendi
+    /// sonucunun ve istisnasının yerine geçer.
+    /// </summary>
+    public static async Task EndRunAsync(IRunJob runJob, ILogger logger)
+    {
+        bool ended;
+        try
+        {
+            ended = await runJob.EndAsync(EndTimeout);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Koşunun süreçleri bitirilemedi.");
+            throw new ProcessContainmentException(ChildProcessJob.RunNotEndedMessage, ex) { MayStillRun = true };
+        }
+        if (!ended)
+        {
+            logger.LogError("Koşunun süreçleri {Timeout} içinde bitmedi.", EndTimeout);
+            throw new ProcessContainmentException(ChildProcessJob.RunNotEndedMessage) { MayStillRun = true };
+        }
+    }
+
     /// <summary>Açık bir job verilmemişse köprü süreci kapsanmış olmalıdır; değilse süreç başlatılmaz.</summary>
     public static void EnsureCanStart(bool explicitJob)
     {
@@ -224,7 +329,10 @@ internal static class ProcessContainment
             var stopped = stop(process);
             logger?.LogError(ex, "Süreç (pid {Pid}) Job Object'ine eklenemedi; durduruldu: {Stopped}.", process.Id, stopped);
             throw new ProcessContainmentException(
-                stopped ? ChildProcessJob.ContainmentFailedMessage : ChildProcessJob.ContainmentNotStoppedMessage, ex);
+                stopped ? ChildProcessJob.ContainmentFailedMessage : ChildProcessJob.ContainmentNotStoppedMessage, ex)
+            {
+                MayStillRun = !stopped,
+            };
         }
     }
 
