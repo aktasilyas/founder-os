@@ -17,6 +17,7 @@ namespace FounderOs.Bridge.Infrastructure;
 /// gitdir'in ajanın yazamayacağı yerde durmasıdır (F0-2b). Her `git` süreci bir Job Object'e eklenir;
 /// eklenemezse süreç durdurulur ve <see cref="ProcessContainmentException"/> atılır. Köprü proje klasöründe dosya silmez
 /// (yok sayılan dosyaları temizleme yoktur); commit ve birleştirme aşamalanan yolları <see cref="ProtectedPaths"/> ile denetler.
+/// Commit, dal değiştirme ve birleştirme, dokunacağı yollarda bağ varsa başlamaz (<see cref="WorkTreeLinks"/>).
 /// </summary>
 public sealed class GitCliClient : IGitClient, IDisposable
 {
@@ -95,6 +96,7 @@ public sealed class GitCliClient : IGitClient, IDisposable
         {
             throw await IndexNotOwnedAsync(dir, ct);
         }
+        await ThrowIfLinkedAsync(dir, null, ct);
         await RunAsync(dir, ["add", "-A"], ct);
         var staged = await StagedChangesAsync(dir, null, ct);
         if (staged.Count == 0)
@@ -195,11 +197,35 @@ public sealed class GitCliClient : IGitClient, IDisposable
         }
     }
 
-    public Task CreateBranchAsync(string dir, string name, CancellationToken ct) =>
-        RunAsync(dir, ["switch", "-q", "-c", RefArg(name), "main"], ct);
+    public async Task CreateBranchAsync(string dir, string name, CancellationToken ct)
+    {
+        var branch = RefArg(name);
+        await ThrowIfLinkedAsync(dir, "refs/heads/main", ct);
+        await RunAsync(dir, ["switch", "-q", "-c", branch, "main"], ct);
+    }
 
-    public Task CheckoutAsync(string dir, string name, CancellationToken ct) =>
-        RunAsync(dir, ["switch", "-q", RefArg(name)], ct);
+    public async Task CheckoutAsync(string dir, string name, CancellationToken ct)
+    {
+        var branch = RefArg(name);
+        await ThrowIfLinkedAsync(dir, "refs/heads/" + branch, ct);
+        await RunAsync(dir, ["switch", "-q", branch], ct);
+    }
+
+    /// <summary>
+    /// Git'in dokunacağı yollarda bağ varsa hiçbir şey değiştirmeden <see cref="GitException"/> atar (<see cref="WorkTreeLinks"/>).
+    /// Yollar izlenen ve yok sayılmayan dosyalardır; <paramref name="target"/> verilmişse onun ağacı da eklenir, çünkü yok
+    /// sayılan bir bağ ilk listede görünmez ama git hedefteki dosyayı onun içinden yazar. Dal tam adıyla (`refs/heads/`)
+    /// verilir: aynı adlı etiketin ağacı okunmaz.
+    /// </summary>
+    private async Task ThrowIfLinkedAsync(string dir, string? target, CancellationToken ct)
+    {
+        var paths = WorkTreeLinks.ParsePaths(await RunAsync(dir, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], ct));
+        if (target is not null)
+        {
+            paths = [.. paths, .. WorkTreeLinks.ParsePaths(await RunAsync(dir, ["ls-tree", "-r", "-z", "--name-only", "--full-tree", target], ct))];
+        }
+        WorkTreeLinks.ThrowIfLinked(dir, paths);
+    }
 
     public Task<string> DiffAsync(string dir, string baseRef, string headRef, string? excludePath, CancellationToken ct) =>
         RunAsync(dir, ["diff", "--no-color", "--no-ext-diff", "--no-textconv", $"{RefArg(baseRef)}...{RefArg(headRef)}", .. PathFilter(excludePath)], ct);
@@ -360,6 +386,7 @@ public sealed class GitCliClient : IGitClient, IDisposable
             // Köprünün açmadığı birleştirme durumuna dokunulmaz.
             throw new GitException("Depoda yarım kalmış bir birleştirme var; birleştirme başlatılmadı.");
         }
+        await ThrowIfLinkedAsync(dir, source, ct);
         var pinned = $"{message}\n\nKaynak: {source}\nHedef: {target}";
         try
         {
