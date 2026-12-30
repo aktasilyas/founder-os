@@ -18,7 +18,7 @@ public sealed class RunProcessesTests : IDisposable
     /// <summary>Torunun ömründen (120 saniye) kısa: torun boruyu tutsaydı olağan bitiş testi zaman aşımıyla düşerdi.</summary>
     private static readonly TimeSpan Long = TimeSpan.FromSeconds(60);
 
-    /// <summary>PowerShell'in torunu başlatmasına yeter.</summary>
+    /// <summary>PowerShell'in torunu başlatmasına çoğunlukla yeter; yetmezse <see cref="TimesOut"/> bir kez daha uzun süreyle koşar.</summary>
     private static readonly TimeSpan Short = TimeSpan.FromSeconds(15);
 
     private readonly TempDir _tmp = new("kosu");
@@ -202,7 +202,13 @@ public sealed class RunProcessesTests : IDisposable
 
     private async Task TimesOut(Run run)
     {
-        await Assert.ThrowsAsync<TimeoutException>(() => run(WriteWindowsScript("ping -n 120 127.0.0.1 > nul"), Short, CancellationToken.None));
+        var script = WriteWindowsScript("ping -n 120 127.0.0.1 > nul");
+        await Assert.ThrowsAsync<TimeoutException>(() => run(script, Short, CancellationToken.None));
+        if (ReadPid() is null)
+        {
+            // Soğuk PowerShell başlangıcı CI'da 15 saniyeyi aşabiliyor; torun başlamadan biten koşu bir şey kanıtlamaz.
+            await Assert.ThrowsAsync<TimeoutException>(() => run(script, Long, CancellationToken.None));
+        }
 
         AssertGrandchildDied();
     }
