@@ -308,8 +308,8 @@ public sealed class WorkTreeRaceTests : IDisposable
 
             var adds = Adds(mode);
             Assert.Equal(2, adds.Length);
-            Assert.All(adds, a => Assert.InRange(a.Skip(4).Sum(p => p.Length), 1, GitCliClient.AddPathCharacters));
-            Assert.Equal(paths, adds.SelectMany(a => a.Skip(4)));
+            Assert.All(adds, a => Assert.InRange(a[4..].Sum(p => p.Length), 1, GitCliClient.AddPathCharacters));
+            Assert.Equal(paths, adds.SelectMany(a => a[4..]));
             Assert.Equal(paths.Select(p => $"{status}\t{p}"), LastCommit());
         }
     }
