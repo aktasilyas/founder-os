@@ -17,7 +17,8 @@ namespace FounderOs.Bridge.Infrastructure;
 /// gitdir'in ajanın yazamayacağı yerde durmasıdır (F0-2b). Her `git` süreci bir Job Object'e eklenir;
 /// eklenemezse süreç durdurulur ve <see cref="ProcessContainmentException"/> atılır. Köprü proje klasöründe dosya silmez
 /// (yok sayılan dosyaları temizleme yoktur); commit ve birleştirme aşamalanan yolları <see cref="ProtectedPaths"/> ile denetler.
-/// Commit, dal değiştirme ve birleştirme, dokunacağı yollarda bağ varsa başlamaz (<see cref="WorkTreeLinks"/>).
+/// Commit, dal değiştirme ve birleştirme, dokunacağı yollarda bağ varsa başlamaz (<see cref="WorkTreeLinks"/>). Commit yalnız
+/// taranmış yolları ekler ve ekleme sırasında değişen dosya varsa atılmaz.
 /// </summary>
 public sealed class GitCliClient : IGitClient, IDisposable
 {
@@ -52,8 +53,12 @@ public sealed class GitCliClient : IGitClient, IDisposable
     /// <summary>`--name-status` durum harfleri (`--no-renames` ile R ve C gelmez); başka harf ayrıştırma hatasıdır.</summary>
     private const string KnownStatuses = "ADMTU";
     private const string UnreadableStagedMessage = "Aşamalı değişiklik listesi okunamadı; commit atılmadı.";
+    private const string ChangedDuringCommitMessage = "Dosyalar commit sırasında değişti; commit atılmadı: ";
     private const string UnreadableChangedMessage = "Değişen dosya listesi okunamadı.";
     private const string UnreadableTreeMessage = "Commit'teki dosya listesi okunamadı.";
+
+    /// <summary>Tek `add` çağrısındaki yol metninin üst sınırı (Windows komut satırı 32.767 karakterdir).</summary>
+    internal const int AddPathCharacters = 8000;
 
     /// <summary>Normal dosya blobunun kipleri; bağ (<c>120000</c>), alt modül (<c>160000</c>) ve klasör (<c>040000</c>) değildir.</summary>
     private static readonly string[] RegularFileModes = ["100644", "100755"];
@@ -96,8 +101,17 @@ public sealed class GitCliClient : IGitClient, IDisposable
         {
             throw await IndexNotOwnedAsync(dir, ct);
         }
-        await ThrowIfLinkedAsync(dir, null, ct);
-        await RunAsync(dir, ["add", "-A"], ct);
+        var tracked = await TrackedChangesAsync(dir, ct);
+        var untracked = await ListFilesAsync(dir, ["--others", "--exclude-standard"], ct);
+        List<string> listed = [.. tracked, .. untracked];
+        await ThrowIfLinkedAsync(dir, null, ct, listed);
+        if (listed.Count == 0)
+        {
+            return false;
+        }
+        // İzlenenler `-u` ile eklenir: `-A`, yok sayılan klasördeki izlenen dosyada düşer ve dosyanın yerine gelen klasörü tümüyle alır.
+        await AddAsync(dir, "-u", tracked, ct);
+        await AddAsync(dir, "-A", untracked, ct);
         var staged = await StagedChangesAsync(dir, null, ct);
         if (staged.Count == 0)
         {
@@ -105,8 +119,52 @@ public sealed class GitCliClient : IGitClient, IDisposable
         }
         // İhlalde otomatik geri alma yoktur: index ve çalışma ağacı olduğu gibi kalır, kurucu dosyayı kendisi çıkarır.
         ThrowIfProtected(staged, null);
+        await ThrowIfChangedSinceListedAsync(dir, listed, staged.Select(s => s.Path).ToList(), ct);
         await RunAsync(dir, [.. Identity, "commit", "-q", "--no-verify", "-m", message], ct);
         return true;
+    }
+
+    private async Task<List<string>> ListFilesAsync(string dir, string[] filter, CancellationToken ct) =>
+        WorkTreeLinks.ParsePaths(await RunAsync(dir, ["ls-files", "-z", .. filter], ct)).Distinct(StringComparer.Ordinal).ToList();
+
+    /// <summary>Diskteki hâli index'tekinden farklı izlenen dosyalar; silinen dosyayı git iki kez yazar.</summary>
+    private Task<List<string>> TrackedChangesAsync(string dir, CancellationToken ct) =>
+        ListFilesAsync(dir, ["--modified", "--deleted"], ct);
+
+    /// <summary>
+    /// Yalnız verilen yolları, en çok <see cref="AddPathCharacters"/> karakterlik parçalarla ekler. Boş listede git çağrılmaz:
+    /// yolsuz `add` bütün ağacı alır. Hata veren parçadan sonrası koşmaz.
+    /// </summary>
+    private async Task AddAsync(string dir, string mode, List<string> paths, CancellationToken ct)
+    {
+        for (var start = 0; start < paths.Count;)
+        {
+            var end = start;
+            var length = 0;
+            do
+            {
+                length += paths[end++].Length + 1;
+            }
+            while (end < paths.Count && length + paths[end].Length + 1 <= AddPathCharacters);
+            await RunAsync(dir, ["--literal-pathspecs", "add", mode, "--", .. paths[start..end]], ct);
+            start = end;
+        }
+    }
+
+    /// <summary>
+    /// Tarama ile `add` arasındaki yarışı yakalar: duran bağ yeniden taramada, geri alınmış bağ index ile diskin farkında,
+    /// listelenen dosyanın yerine gelen klasörün içeriği listede olmayan aşamalı yolda görünür.
+    /// </summary>
+    private async Task ThrowIfChangedSinceListedAsync(string dir, List<string> listed, List<string> staged, CancellationToken ct)
+    {
+        WorkTreeLinks.ThrowIfLinked(dir, [.. listed, .. staged]);
+        // Windows'ta git klasör adının harf büyüklüğünü index'teki yazıma çevirebilir.
+        var known = listed.ToHashSet(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+        List<string> changed = [.. staged.Where(p => !known.Contains(p)), .. await TrackedChangesAsync(dir, ct)];
+        if (changed.Count > 0)
+        {
+            throw new GitException(ChangedDuringCommitMessage + string.Join(", ", changed.Distinct().Take(WorkTreeLinks.ListedPathLimit)));
+        }
     }
 
     /// <summary>
@@ -215,16 +273,16 @@ public sealed class GitCliClient : IGitClient, IDisposable
     /// Git'in dokunacağı yollarda bağ varsa hiçbir şey değiştirmeden <see cref="GitException"/> atar (<see cref="WorkTreeLinks"/>).
     /// Yollar izlenen ve yok sayılmayan dosyalardır; <paramref name="target"/> verilmişse onun ağacı da eklenir, çünkü yok
     /// sayılan bir bağ ilk listede görünmez ama git hedefteki dosyayı onun içinden yazar. Dal tam adıyla (`refs/heads/`)
-    /// verilir: aynı adlı etiketin ağacı okunmaz.
+    /// verilir: aynı adlı etiketin ağacı okunmaz. <paramref name="listed"/> önceden okunmuş yolları ekler.
     /// </summary>
-    private async Task ThrowIfLinkedAsync(string dir, string? target, CancellationToken ct)
+    private async Task ThrowIfLinkedAsync(string dir, string? target, CancellationToken ct, IReadOnlyList<string>? listed = null)
     {
         var paths = WorkTreeLinks.ParsePaths(await RunAsync(dir, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], ct));
         if (target is not null)
         {
             paths = [.. paths, .. WorkTreeLinks.ParsePaths(await RunAsync(dir, ["ls-tree", "-r", "-z", "--name-only", "--full-tree", target], ct))];
         }
-        WorkTreeLinks.ThrowIfLinked(dir, paths);
+        WorkTreeLinks.ThrowIfLinked(dir, [.. paths, .. listed ?? []]);
     }
 
     public Task<string> DiffAsync(string dir, string baseRef, string headRef, string? excludePath, CancellationToken ct) =>
